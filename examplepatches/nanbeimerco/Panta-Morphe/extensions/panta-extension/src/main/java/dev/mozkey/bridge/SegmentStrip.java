@@ -44,7 +44,7 @@ public final class SegmentStrip {
 
     private static FrameLayout wrapper;
     private static View gboardView;
-    private static View band;  // keyboard-coloured gap above Gboard's header when the strip is lowered
+    private static View band;  // unused when detached card is active; kept for layout safety
     private static LinearLayout strip;
     private static LinearLayout segRow;        // one line: scrolls sideways
     private static HorizontalScrollView segScroll;
@@ -60,10 +60,14 @@ public final class SegmentStrip {
     private static int stripHeight;
     private static int chipHeight;     // one line: fits Gboard's header row, so no gap above it
     private static InputMethodService service;
+    /** True while an in-keyboard EditText (Translate source box, Emoji/GIF search) is active. */
+    private static volatile boolean inlineEditorActive;
     /** Keyboard top in Gboard's view, from the last insets (-1: not known yet). */
     private static int keyboardTopInView = -1;
-    /** Keyboard colors read off Gboard's view: {background, key}; null until read. */
+    /** Keyboard colors read off Gboard's view: {background, key, cornerPx}; null until read. */
     private static int[] keyboardColors;
+    /** Measured top corner radius (px) of Gboard's docked surface, or 0 when flat. */
+    private static int topCornerPx;
     private static final Object SAMPLE_TOKEN = new Object();
 
     // Gboard's candidate row is shown only while a segment is picked: otherwise the strip lies
@@ -97,6 +101,69 @@ public final class SegmentStrip {
         return service;
     }
 
+    /**
+     * True while typing into an editor inside Gboard itself (such as Google Translate's source box
+     * or Emoji/GIF search). SegmentStrip and SoftCommit fall back to stock Gboard composing there
+     * because those inline EditTextOnKeyboard boxes do not route selection pokes through the host
+     * InputMethodService.
+     */
+    static boolean isInlineEditorActive() {
+        if (inlineEditorActive) return true;
+        InputMethodService ims = service;
+        if (ims != null) {
+            android.view.inputmethod.EditorInfo ei = ims.getCurrentInputEditorInfo();
+            if (ei != null && ims.getPackageName().equals(ei.packageName)) return true;
+        }
+        return false;
+    }
+
+    static void refreshInlineEditor() {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            updateInlineEditorOnMain();
+        } else {
+            main.post(SegmentStrip::updateInlineEditorOnMain);
+        }
+    }
+
+    private static boolean updateInlineEditorOnMain() {
+        boolean active = false;
+        InputMethodService ims = service;
+        if (ims != null) {
+            android.view.inputmethod.EditorInfo ei = ims.getCurrentInputEditorInfo();
+            if (ei != null && ims.getPackageName().equals(ei.packageName)) active = true;
+        }
+        if (!active && gboardView != null && gboardView.isAttachedToWindow()
+                && gboardView.getVisibility() == View.VISIBLE) {
+            active = hasVisibleInlineEditText(gboardView);
+        }
+        boolean prev = inlineEditorActive;
+        inlineEditorActive = active;
+        if (active && !prev) {
+            MozkeyBridge.trace("strip inline editor active: fallback to stock Gboard");
+            segments.clear();
+            tempAscii = false;
+            if (strip != null) strip.setVisibility(View.INVISIBLE);
+            if (band != null) band.setVisibility(View.GONE);
+        } else if (!active && prev) {
+            MozkeyBridge.trace("strip inline editor closed");
+        }
+        return active;
+    }
+
+    private static boolean hasVisibleInlineEditText(View view) {
+        if (view == null || view.getVisibility() != View.VISIBLE) return false;
+        if (view instanceof android.widget.EditText) {
+            return view.isShown();
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) view;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (hasVisibleInlineEditText(g.getChildAt(i))) return true;
+            }
+        }
+        return false;
+    }
+
     // ------------------------------------------------------------------ hooks
 
     /** Called from the patched LatinIME.setInputView: puts the strip over Gboard's view. */
@@ -109,6 +176,7 @@ public final class SegmentStrip {
             if (wrapper != null && parent == wrapper) return wrapper;
             if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(gboardView);
             keyboardColors = null;  // a new view: maybe a new theme
+            topCornerPx = 0;
             build(gboardView.getContext());
             ViewGroup.LayoutParams lp = gboardView.getLayoutParams();
             wrapper.addView(gboardView, lp != null ? new FrameLayout.LayoutParams(lp)
@@ -128,6 +196,11 @@ public final class SegmentStrip {
     public static void fixInsets(InputMethodService ims, InputMethodService.Insets insets) {
         try {
             if (strip == null || wrapper == null || !wrapper.isAttachedToWindow()) return;
+            if (updateInlineEditorOnMain()) {
+                strip.setVisibility(View.INVISIBLE);
+                if (band != null) band.setVisibility(View.GONE);
+                return;
+            }
             int[] loc = new int[2];
             wrapper.getLocationInWindow(loc);
             int keyboardTop = insets.contentTopInsets;
@@ -144,34 +217,41 @@ public final class SegmentStrip {
                 main.post(SegmentStrip::render);  // the strip's height follows the header row
                 scheduleSample(0);
             }
-            // Raised: above Gboard's header row (as before). Lowered: over the header row.
-            int high = keyboardTop - stripHeight;
+            // Expressive rounded top (topCornerPx > 0): Option C detached card 6dp above Gboard.
+            // Flat keyboard (Expressive OFF): classic v1.3.2 flush layout right above Gboard.
+            boolean rounded = expressiveRounded();
+            int cardGap = rounded ? dp(wrapper.getContext(), CARD_GAP_DP) : 0;
+            int high = keyboardTop - stripHeight - cardGap;
             int low = header > 0 ? keyboardTop + header - stripHeight : high;
             if (high < loc[1]) return;  // no room above (full screen keyboards etc.)
             highTop = high - loc[1];
             lowTop = low - loc[1];
-            // The band fills what the lowered strip leaves: the gap above the header row, or
-            // (a header taller than the strip, an emoji row over the candidates) its top part.
             bandBelow = low > keyboardTop;
-            band.setTranslationY(Math.min(low, keyboardTop) - loc[1]);
-            int bandHeight = Math.abs(keyboardTop - low);
-            if (band.getLayoutParams().height != bandHeight) {
-                band.getLayoutParams().height = bandHeight;
-                band.requestLayout();
+            if (rounded) {
+                bandOn = false;
+            } else {
+                band.setTranslationY(Math.min(low, keyboardTop) - loc[1]);
+                int bandHeight = Math.abs(keyboardTop - low);
+                if (band.getLayoutParams().height != bandHeight) {
+                    band.getLayoutParams().height = bandHeight;
+                    band.requestLayout();
+                }
+                bandOn = header > 0 && bandHeight > 0;
             }
-            bandOn = header > 0 && bandHeight > 0;
             applyRaise();
             int top = (raised ? highTop : lowTop) + loc[1];  // touchable from the strip's resting place
-            // The app's area ends at the lowered strip; a raised strip floats over the app.
-            insets.contentTopInsets = Math.min(low, keyboardTop);
+            insets.contentTopInsets = header == 0 ? keyboardTop : Math.min(low, keyboardTop);
             insets.visibleTopInsets = Math.min(insets.visibleTopInsets, insets.contentTopInsets);
-            Rect area = new Rect(loc[0], top, loc[0] + wrapper.getWidth(), keyboardTop);
-            if (insets.touchableInsets == InputMethodService.Insets.TOUCHABLE_INSETS_REGION) {
-                insets.touchableRegion.op(area, Region.Op.UNION);
-            } else {
-                insets.touchableRegion.setEmpty();
-                insets.touchableRegion.set(loc[0], top, loc[0] + wrapper.getWidth(), loc[1] + wrapper.getHeight());
-                insets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION;
+            boolean needTouch = strip.getVisibility() == View.VISIBLE && top < keyboardTop;
+            if (needTouch) {
+                Rect area = new Rect(loc[0], top, loc[0] + wrapper.getWidth(), keyboardTop);
+                if (insets.touchableInsets == InputMethodService.Insets.TOUCHABLE_INSETS_REGION) {
+                    insets.touchableRegion.op(area, Region.Op.UNION);
+                } else {
+                    insets.touchableRegion.setEmpty();
+                    insets.touchableRegion.set(loc[0], top, loc[0] + wrapper.getWidth(), loc[1] + wrapper.getHeight());
+                    insets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION;
+                }
             }
         } catch (Throwable t) {
             Log.e(TAG, "fixInsets", t);
@@ -437,6 +517,10 @@ public final class SegmentStrip {
     private static final Rect floatArea = new Rect();   // the strip over keys floating in the IME window
     private static final float FLOAT_RADIUS_DP = 18;     // Gboard's floating keyboard corners (measured)
     private static final float FLOAT_GAP_DP = 6;
+    private static final float CARD_RADIUS_DP = 22;      // detached floating card above docked Expressive Gboard
+    private static final float CARD_GAP_DP = 6;
+    private static final float CARD_SIDE_DP = 0;         // full width, flush with Gboard edges
+    private static final float CARD_ELEVATION_DP = 4;
     private static int sampleX0 = -1, sampleX1 = -1;
     private static int placedHeight = -1;  // the strip's height when last placed over floating keys     // the floating keyboard's columns in the view
 
@@ -542,21 +626,28 @@ public final class SegmentStrip {
         return result;
     }
 
+    private static boolean expressiveRounded() {
+        return floatingWidth == 0 && topCornerPx > 0;
+    }
+
+    private static boolean isDetachedCard() {
+        return expressiveRounded() && (!hideCandidates || headerHeight == 0 || raised);
+    }
+
     private static void applyRaise() {
         if (strip == null || lowTop < 0) return;
-        strip.setTranslationY(lowTop + (highTop - lowTop) * raise);
-        // Over floating keys the strip is a card of its own: shown only with something in it.
-        boolean show = tempAscii || !segments.isEmpty() || glidePreview != null
-            || (floatingWidth == 0 && (!hideCandidates || headerHeight == 0));
+        float stripTop = lowTop + (highTop - lowTop) * raise;
+        strip.setTranslationY(stripTop);
+        // Show the strip only while there is active content (no blank idle band).
+        boolean hasContent = tempAscii || !segments.isEmpty() || glidePreview != null;
+        boolean show = !inlineEditorActive && hasContent;
         int vis = show ? View.VISIBLE : View.INVISIBLE;
         if (strip.getVisibility() != vis) {
             strip.setVisibility(vis);
-            if (floatingWidth > 0 && wrapper != null) wrapper.requestLayout();  // touchable or not
+            if (wrapper != null) wrapper.requestLayout();  // update touchableRegion immediately
         }
         if (band != null) {
-            // Only a gap above the header row needs filling; below the keyboard's top is
-            // Gboard's own emoji row, which stays visible.
-            boolean b = bandOn && !bandBelow;
+            boolean b = show && bandOn && !bandBelow && topCornerPx == 0;
             band.setVisibility(b ? View.VISIBLE : View.GONE);
         }
     }
@@ -608,6 +699,7 @@ public final class SegmentStrip {
 
     /** Gboard changed the sentence (any thread). */
     static void onSentenceChanged() {
+        if (isInlineEditorActive()) return;
         main.post(SegmentStrip::refresh);
     }
 
@@ -724,6 +816,8 @@ public final class SegmentStrip {
         if (readings.equals(analyzedReadings)) return;
         worker.execute(() -> {
             String result = MozkeyBridge.analyze();
+            // Cancelled mid-flight by a new keystroke: do not record analyzedReadings as unanalyzable.
+            if ("\u0018".equals(result)) return;
             main.post(() -> {
                 if (gen != generation) return;
                 List<Integer> g = new ArrayList<>();
@@ -908,11 +1002,16 @@ public final class SegmentStrip {
         main.postAtTime(() -> {
             int[] c = sampleKeyboard();
             if (c == null) return;
-            boolean changed = keyboardColors == null || c[0] != keyboardColors[0] || c[1] != keyboardColors[1];
+            int corner = c.length > 2 ? c[2] : 0;
+            boolean cornerChanged = corner != topCornerPx;
+            boolean changed = keyboardColors == null || c[0] != keyboardColors[0]
+                || c[1] != keyboardColors[1] || cornerChanged;
             keyboardColors = c;
+            topCornerPx = corner;
             if (changed) {
-                MozkeyBridge.trace(String.format("strip colors bg=%08x key=%08x", c[0], c[1]));
+                MozkeyBridge.trace(String.format("strip colors bg=%08x key=%08x corner=%d", c[0], c[1], corner));
                 render();
+                if (cornerChanged && wrapper != null) wrapper.requestLayout();
             }
         }, SAMPLE_TOKEN, SystemClock.uptimeMillis() + delayMs);
     }
@@ -946,13 +1045,111 @@ public final class SegmentStrip {
             int bg = commonest(b, top + 1, Math.min(bh, top + header - 1), 0, false, x0, x1);
             if (bg == 0) return null;
             int key = commonest(b, Math.min(bh, top + header + 1), bottom, bg, true, x0, x1);
-            return new int[] {bg, key};
+            int corner = 0;
+            if (sampleX0 < 0) {
+                corner = detectOutlineCorner(v, keyboardTopInView, dp(ctx, 4), dp(ctx, 36), dp(ctx, 24));
+                if (corner == 0) {
+                    corner = measureTopCorner(b, top, bh, bw, s, dp(ctx, 8), dp(ctx, 36));
+                }
+            }
+            return new int[] {bg, key, corner};
         } catch (Throwable t) {
             Log.w(TAG, "keyboard colors", t);
             return null;
         } finally {
             if (b != null) b.recycle();
         }
+    }
+
+    /**
+     * Reads the top-corner radius from Gboard's hardware ViewOutlineProvider (software View.draw
+     * ignores clipToOutline). Falls back to drawable corner radii or [fallbackPx] for path outlines.
+     */
+    private static int detectOutlineCorner(View root, int kbTopInRoot, int minPx, int maxPx, int fallbackPx) {
+        if (root == null || root.getWidth() <= 0) return 0;
+        int minW = root.getWidth() * 9 / 10;
+        int tol = minPx * 4;
+        int[] rootLoc = new int[2];
+        int[] vLoc = new int[2];
+        root.getLocationInWindow(rootLoc);
+        android.graphics.Outline outline = new android.graphics.Outline();
+        java.util.ArrayDeque<View> todo = new java.util.ArrayDeque<>();
+        todo.add(root);
+        int best = 0;
+        boolean pathClipped = false;
+        while (!todo.isEmpty()) {
+            View cur = todo.poll();
+            if (cur == null || cur.getVisibility() != View.VISIBLE) continue;
+            if (cur.getWidth() >= minW && cur.getHeight() > 0) {
+                cur.getLocationInWindow(vLoc);
+                int relTop = vLoc[1] - rootLoc[1];
+                if (relTop <= kbTopInRoot + tol && relTop + cur.getHeight() > kbTopInRoot + minPx) {
+                    if (cur.getClipToOutline() && cur.getOutlineProvider() != null) {
+                        try {
+                            outline.setEmpty();
+                            cur.getOutlineProvider().getOutline(cur, outline);
+                            float r = outline.getRadius();
+                            if (r >= minPx) {
+                                int px = Math.min(maxPx, Math.round(r));
+                                if (px > best) best = px;
+                            } else if (!outline.isEmpty()) {
+                                pathClipped = true;
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                    android.graphics.drawable.Drawable d = cur.getBackground();
+                    if (d instanceof GradientDrawable) {
+                        GradientDrawable gd = (GradientDrawable) d;
+                        float r = gd.getCornerRadius();
+                        if (r < minPx) {
+                            float[] radii = gd.getCornerRadii();
+                            if (radii != null && radii.length >= 4) {
+                                r = Math.min(radii[0], radii[2]);
+                            }
+                        }
+                        if (r >= minPx) {
+                            int px = Math.min(maxPx, Math.round(r));
+                            if (px > best) best = px;
+                        }
+                    }
+                }
+            }
+            if (cur instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) cur;
+                for (int i = 0; i < g.getChildCount(); i++) todo.add(g.getChildAt(i));
+            }
+        }
+        if (best > 0) return best;
+        return pathClipped ? fallbackPx : 0;
+    }
+
+    /** Measures symmetric transparent rounded top corners on Gboard's drawn bitmap, or 0 if flat. */
+    private static int measureTopCorner(Bitmap b, int top, int bh, int bw, float s, int minPx, int maxPx) {
+        if (bw < 16 || bh <= 0) return 0;
+        int y = -1;
+        int yEnd = Math.min(bh - 1, Math.max(0, top) + 4);
+        for (int r = Math.max(0, top); r <= yEnd; r++) {
+            if ((b.getPixel(bw / 2, r) >>> 24) >= 0xF0) {
+                y = r;
+                break;
+            }
+        }
+        if (y < 0) return 0;
+        int maxScan = Math.min(bw / 4, Math.max(1, Math.round(maxPx * s)));
+        int left = 0;
+        while (left < maxScan && (b.getPixel(left, y) >>> 24) < 0x80) left++;
+        int right = 0;
+        while (right < maxScan && (b.getPixel(bw - 1 - right, y) >>> 24) < 0x80) right++;
+        int hGap = Math.min(left, right);
+        if (hGap <= 0) return 0;
+        int maxVScan = Math.min(bh - y, maxScan);
+        int vLeft = 0;
+        while (vLeft < maxVScan && (b.getPixel(0, y + vLeft) >>> 24) < 0xE0) vLeft++;
+        int vRight = 0;
+        while (vRight < maxVScan && (b.getPixel(bw - 1, y + vRight) >>> 24) < 0xE0) vRight++;
+        int vGap = Math.min(vLeft, vRight);
+        int px = Math.min(maxPx, Math.round(Math.max(hGap, vGap) / s));
+        return px >= minPx ? px : 0;
     }
 
     /** The commonest opaque color in rows [y0, y1); [exclude]: skip colors close to [other]. */
@@ -1189,12 +1386,24 @@ public final class SegmentStrip {
      * Lines beyond that scroll, keeping the picked segment (or the end, where typing goes) in view.
      */
     private static void fitLines(Context ctx, boolean multi, int focused) {
+        boolean detached = isDetachedCard();
         int want = 1;
         if (multi && wrapper != null && wrapper.getWidth() > 0) {
-            int avail = (floatingWidth > 0 ? floatingWidth : wrapper.getWidth()) - strip.getPaddingLeft() - strip.getPaddingRight() - dp(ctx, 48 + 6);
+            int sideMargin = detached ? dp(ctx, CARD_SIDE_DP) * 2 : 0;
+            int avail = (floatingWidth > 0 ? floatingWidth : wrapper.getWidth() - sideMargin)
+                - strip.getPaddingLeft() - strip.getPaddingRight() - dp(ctx, 48 + 6);
             want = Math.min(maxLines, segBand.countLines(avail));
         }
-        int margin = maxLines == 1 && chipHeight < dp(ctx, 48) ? dp(ctx, 4) : dp(ctx, 8);
+        int margin;
+        if (detached) {
+            margin = dp(ctx, 12);  // symmetric 6dp top & bottom inside detached card
+        } else if (expressiveRounded() && want == 1 && hideCandidates && !raised
+                && coverHeight > 0 && coverHeight <= dp(ctx, 72)) {
+            // Fit lowered 1-line strip cleanly into Gboard's rounded header row so it never overhangs.
+            margin = Math.max(dp(ctx, 4), coverHeight - chipHeight);
+        } else {
+            margin = maxLines == 1 && chipHeight < dp(ctx, 48) ? dp(ctx, 4) : dp(ctx, 8);
+        }
         int height = margin + want * chipHeight + (want - 1) * dp(ctx, 4);
         if (want != lines || height != stripHeight) {
             lines = want;
@@ -1214,19 +1423,18 @@ public final class SegmentStrip {
         }
     }
 
-    private static void render() {
-        if (strip == null) return;
-        Context ctx = strip.getContext();
-        if (keyboardColors == null && !segments.isEmpty()) scheduleSample(0);
-        int[] pal = palette(ctx);
-        int bg = pal[0], chip = pal[1], text = pal[2], lowBg = pal[3], lowText = pal[4], accent = pal[5];
-        // One line fits Gboard's header row, 2-4dp above and below: the strip then covers it
-        // exactly and leaves no band above the keyboard. 40dp keeps reading and word unclipped.
-        int chipH = dp(ctx, 48);
-        if (maxLines == 1 && hideCandidates && coverHeight > 0 && coverHeight <= dp(ctx, 72)) {
-            chipH = Math.max(dp(ctx, 40), Math.min(dp(ctx, 48), coverHeight - dp(ctx, 4)));
+    private static void applyCardStyle(Context ctx, int bg) {
+        boolean detached = isDetachedCard();
+        ViewGroup.LayoutParams rawLp = strip.getLayoutParams();
+        if (rawLp instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) rawLp;
+            int side = detached ? dp(ctx, CARD_SIDE_DP) : 0;
+            if (flp.leftMargin != side || flp.rightMargin != side) {
+                flp.leftMargin = side;
+                flp.rightMargin = side;
+                strip.setLayoutParams(flp);
+            }
         }
-        chipHeight = chipH;
         if (floatingWidth > 0) {
             // Over a floating keyboard: a card of its own, rounded like it.
             GradientDrawable card = new GradientDrawable();
@@ -1234,11 +1442,67 @@ public final class SegmentStrip {
             card.setCornerRadius(dp(ctx, FLOAT_RADIUS_DP));
             strip.setBackground(card);
             strip.setClipToOutline(true);
+            strip.setElevation(0f);
+            strip.setPadding(dp(ctx, 6), 0, dp(ctx, 6), 0);
+            if (segBand != null) segBand.setCornerRadius(dp(ctx, 14));
+        } else if (detached) {
+            // Option C: independent floating card detached 6dp above Gboard's rounded top corners.
+            GradientDrawable card = new GradientDrawable();
+            card.setColor(bg);
+            card.setCornerRadius(dp(ctx, CARD_RADIUS_DP));
+            strip.setBackground(card);
+            strip.setClipToOutline(true);
+            strip.setElevation(dp(ctx, CARD_ELEVATION_DP));
+            int pad = dp(ctx, 6);
+            strip.setPadding(pad, 0, pad, 0);
+            if (segBand != null) segBand.setCornerRadius(dp(ctx, CARD_RADIUS_DP - 6));
+        } else if (topCornerPx > 0) {
+            // Lowered flush over Gboard's Expressive header: match Gboard's exact top corner radius.
+            GradientDrawable topBg = new GradientDrawable();
+            topBg.setColor(bg);
+            topBg.setCornerRadii(new float[] {
+                topCornerPx, topCornerPx, topCornerPx, topCornerPx,
+                0f, 0f, 0f, 0f
+            });
+            strip.setBackground(topBg);
+            strip.setClipToOutline(true);
+            strip.setElevation(0f);
+            int hPad = dp(ctx, 10);
+            strip.setPadding(hPad, 0, hPad, 0);
+            if (segBand != null) {
+                segBand.setCornerRadius(Math.max(dp(ctx, 14), Math.min(dp(ctx, 20), topCornerPx - hPad)));
+            }
         } else {
             strip.setBackgroundColor(bg);
             strip.setClipToOutline(false);
+            strip.setElevation(0f);
+            strip.setPadding(dp(ctx, 6), 0, dp(ctx, 6), 0);
+            if (segBand != null) segBand.setCornerRadius(dp(ctx, 16));
         }
         if (band != null) band.setBackgroundColor(bg);
+    }
+
+    private static void render() {
+        if (strip == null) return;
+        Context ctx = strip.getContext();
+        if (keyboardColors == null && !segments.isEmpty()) scheduleSample(0);
+        int[] pal = palette(ctx);
+        int bg = pal[0], chip = pal[1], text = pal[2], lowBg = pal[3], lowText = pal[4], accent = pal[5];
+        int focusedNow = -1;
+        for (int i = 0; i < segments.size(); i++) if ("1".equals(segments.get(i)[2])) focusedNow = i;
+        boolean userDictHit = autoShowUserDict && UserDictTracker.matches(ctx, segments);
+        setRaised(focusedNow >= 0 || userDictHit);
+        boolean detached = isDetachedCard();
+        // Fit chip height: 44dp inside detached Expressive card, header-matched when lowered in
+        // Expressive mode, or classic v1.3.2 sizing (48dp / 1-line header fit) when flat.
+        int chipH = detached ? dp(ctx, 44) : dp(ctx, 48);
+        if (expressiveRounded() && !detached && hideCandidates && coverHeight > 0 && coverHeight <= dp(ctx, 72)) {
+            chipH = Math.max(dp(ctx, 40), Math.min(dp(ctx, 44), coverHeight - dp(ctx, 8)));
+        } else if (!expressiveRounded() && maxLines == 1 && hideCandidates && coverHeight > 0 && coverHeight <= dp(ctx, 72)) {
+            chipH = Math.max(dp(ctx, 40), Math.min(dp(ctx, 48), coverHeight - dp(ctx, 4)));
+        }
+        chipHeight = chipH;
+        applyCardStyle(ctx, bg);
         segBand.setColors(pal, dark(ctx));
         if (glidePreview != null) {
             if (segBand.getParent() instanceof ViewGroup) ((ViewGroup) segBand.getParent()).removeView(segBand);
@@ -1265,10 +1529,6 @@ public final class SegmentStrip {
                 if (segRow.getChildAt(i) != segBand) segRow.removeViewAt(i);
             }
         }
-        int focusedNow = -1;
-        for (int i = 0; i < segments.size(); i++) if ("1".equals(segments.get(i)[2])) focusedNow = i;
-        boolean userDictHit = autoShowUserDict && UserDictTracker.matches(ctx, segments);
-        setRaised(focusedNow >= 0 || userDictHit);
         applyRaise();
         boolean[] lowFlags = new boolean[segments.size()];
         for (int i = 0; i < segments.size(); i++) lowFlags[i] = isLow(i);

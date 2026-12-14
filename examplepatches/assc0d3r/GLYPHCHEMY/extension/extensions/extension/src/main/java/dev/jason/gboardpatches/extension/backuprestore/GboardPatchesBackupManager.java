@@ -31,6 +31,7 @@ import dev.jason.gboardpatches.extension.ocr.GboardOcrSettings;
 import dev.jason.gboardpatches.extension.settingshomepage.GboardSettingsHomepageSettings;
 import dev.jason.gboardpatches.extension.symbolfooter.GboardSymbolFooterOrderSettings;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings;
+import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeStorage;
 import dev.jason.gboardpatches.extension.webclipboard.WebClipboardPreferences;
 import dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsSettings;
 import dev.jason.gboardpatches.extension.zhuyinbottomrow.GboardZhuyinBottomRowWeightSettings;
@@ -57,6 +58,51 @@ public final class GboardPatchesBackupManager {
 
     static final String SNIPPETS_SCRIPTS_MODULE_ID = "gboard-patches.snippets-scripts";
     static final String LEGACY_CUSTOM_TOP_ROW_MODULE_ID = "gboard-patches.custom-top-row";
+
+    /**
+     * Secrets that stay on this phone: never written to a backup (which people share), dropped
+     * from old backups that have them, and kept at their current value when a module is restored.
+     */
+    static final Set<String> DEVICE_ONLY_KEYS = Set.of(
+            LanFtpPreferences.PREF_KEY_PASSWORD,
+            WebClipboardPreferences.PREF_KEY_PAIRING_CODE,
+            WebClipboardPreferences.PREF_KEY_LOOPBACK_INGRESS_TOKEN);
+
+    /**
+     * Script storage is backed up, except entries whose name looks like a secret (the AI
+     * examples keep their key as geminiApiKey and so on). Those stay on the phone.
+     */
+    private static final String SCRIPT_STORAGE_KEY =
+            GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_JS_STORAGE_JSON;
+
+    static boolean isSecretStorageEntry(String name) {
+        String lower = name == null ? "" : name.toLowerCase(Locale.ROOT);
+        return lower.contains("key") || lower.contains("token") || lower.contains("secret")
+                || lower.contains("password") || lower.contains("auth");
+    }
+
+    /** The storage entries split by name: secret ones ({@code secret}) or the rest. */
+    private static LinkedHashMap<String, String> storageEntries(Object json, boolean secret) {
+        LinkedHashMap<String, String> entries = GboardTopRowSwipeStorage.parseJson(
+                json instanceof String text ? text : null);
+        entries.keySet().removeIf(name -> isSecretStorageEntry(name) != secret);
+        return entries;
+    }
+
+    /** Drops the secret entries; drops the whole value when nothing else is left. */
+    private static void removeSecretStorageEntries(Map<String, PreferenceValue> values) {
+        PreferenceValue storage = values.get(SCRIPT_STORAGE_KEY);
+        if (storage == null) {
+            return;
+        }
+        LinkedHashMap<String, String> kept = storageEntries(storage.value, false);
+        if (kept.isEmpty()) {
+            values.remove(SCRIPT_STORAGE_KEY);
+        } else {
+            values.put(SCRIPT_STORAGE_KEY, new PreferenceValue(TYPE_STRING,
+                    GboardTopRowSwipeStorage.serializeJson(kept)));
+        }
+    }
 
     /** The only registration point for dedicated Patches settings stores. */
     private static final List<BackupModuleDescriptor> MODULE_CATALOG = validatedCatalog(List.of(
@@ -236,6 +282,7 @@ public final class GboardPatchesBackupManager {
             synchronized (preferences) {
                 Map<String, PreferenceValue> previousStore = capturePhysicalStore(preferences);
                 Set<String> previousKeys = new LinkedHashSet<>(preferences.getAll().keySet());
+                previousKeys.removeAll(DEVICE_ONLY_KEYS);
                 try {
                     if (!replaceModule(descriptor, preferences, values)) {
                         throw new RestoreOperationException(descriptor.logicalId, null,
@@ -468,7 +515,8 @@ public final class GboardPatchesBackupManager {
         synchronized (preferences) {
             Map<String, PreferenceValue> captured = new LinkedHashMap<>();
             for (Map.Entry<String, ?> entry : preferences.getAll().entrySet()) {
-                if (SecretBox.isSecretKey(entry.getKey())) {
+                if (SecretBox.isSecretKey(entry.getKey())
+                        || DEVICE_ONLY_KEYS.contains(entry.getKey())) {
                     // Keystore ciphertext is device-bound and must never leave the phone.
                     continue;
                 }
@@ -476,8 +524,9 @@ public final class GboardPatchesBackupManager {
                         entry.getKey(), PreferenceValue.fromStoredValue(entry.getValue())));
             }
             if (SNIPPETS_SCRIPTS_MODULE_ID.equals(descriptor.logicalId)) {
-                return normalizeSnippetsScriptsEntries(captured);
+                captured = normalizeSnippetsScriptsEntries(captured);
             }
+            removeSecretStorageEntries(captured);
             return captured;
         }
     }
@@ -496,8 +545,12 @@ public final class GboardPatchesBackupManager {
                 // Preserve an explicit current key when a backup includes both spellings.
                 if (source.containsKey(key)) continue;
             }
+            if (DEVICE_ONLY_KEYS.contains(key)) {
+                continue;
+            }
             normalized.put(key, descriptor.valueAdapter.toPortable(key, entry.getValue()));
         }
+        removeSecretStorageEntries(normalized);
         return normalized;
     }
 
@@ -581,9 +634,29 @@ public final class GboardPatchesBackupManager {
 
     private static boolean replaceModule(BackupModuleDescriptor descriptor,
             SharedPreferences preferences, Map<String, PreferenceValue> values) {
+        Map<String, ?> current = preferences.getAll();
+        Map<String, PreferenceValue> kept = new LinkedHashMap<>();
+        for (Map.Entry<String, ?> entry : current.entrySet()) {
+            if (DEVICE_ONLY_KEYS.contains(entry.getKey())) {
+                kept.put(entry.getKey(), PreferenceValue.fromStoredValue(entry.getValue()));
+            }
+        }
+        LinkedHashMap<String, String> secrets = storageEntries(current.get(SCRIPT_STORAGE_KEY), true);
+        if (!secrets.isEmpty()) {
+            PreferenceValue restored = values.get(SCRIPT_STORAGE_KEY);
+            LinkedHashMap<String, String> merged =
+                    storageEntries(restored == null ? null : restored.value, false);
+            merged.putAll(secrets);
+            values = new LinkedHashMap<>(values);
+            values.put(SCRIPT_STORAGE_KEY, new PreferenceValue(TYPE_STRING,
+                    GboardTopRowSwipeStorage.serializeJson(merged)));
+        }
         SharedPreferences.Editor editor = preferences.edit().clear();
         for (Map.Entry<String, PreferenceValue> entry : values.entrySet()) {
             descriptor.valueAdapter.putPhysical(editor, entry.getKey(), entry.getValue());
+        }
+        for (Map.Entry<String, PreferenceValue> entry : kept.entrySet()) {
+            entry.getValue().put(editor, entry.getKey());
         }
         return editor.commit();
     }

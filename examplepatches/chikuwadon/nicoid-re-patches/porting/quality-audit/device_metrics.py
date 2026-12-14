@@ -20,7 +20,11 @@ def summarize(values):
             "p95": values[math.ceil(.95 * len(values)) - 1], "max": values[-1]}
 
 
-def patch_metrics(paths):
+def patch_metrics(paths, diagnostics=False):
+    reports = []
+    if diagnostics:
+        from compact_log import summarize_stream
+        import io
     samples = {}
     version = None
     fields = {
@@ -33,7 +37,13 @@ def patch_metrics(paths):
         "residual_audit_ms": (r"full reference audit (\d+) ms", 1),
     }
     for path in paths:
-        log = path.read_text()
+        if diagnostics:
+            raw = path.read_bytes()
+            log = io.TextIOWrapper(io.BytesIO(raw)).read()
+            reports.append(summarize_stream(io.BytesIO(raw)))
+            del raw
+        else:
+            log = path.read_text()
         current = re.findall(r'Source:.*?version="([^"]+)"', log)
         if len(current) != 1 or (version is not None and current[0] != version):
             raise ValueError("Supply one successful run per file, all from the same version")
@@ -44,7 +54,10 @@ def patch_metrics(paths):
                 samples.setdefault(key, []).append(float(Decimal(match[0]) * multiplier))
             elif key in ("patch_ms", "compile_ms", "total_ms", "heap_max_mb") or match:
                 raise ValueError(f"Expected one {key} measurement in {path.name}")
-    return {"scenario": "patch", "version": version, "metrics": {k: summarize(v) for k, v in samples.items()}}
+    result = {"scenario": "patch", "version": version, "metrics": {k: summarize(v) for k, v in samples.items()}}
+    if diagnostics:
+        result["diagnostics"] = reports
+    return result
 
 
 def frame_durations(log):
@@ -130,10 +143,7 @@ def main():
     if args.max_regression_percent is not None and (args.baseline is None or not math.isfinite(args.max_regression_percent)
                                                     or args.max_regression_percent < 0):
         parser.error("A regression threshold requires --baseline and a finite, nonnegative percentage")
-    report = patch_metrics(args.logs) if args.mode == "patch" else device_metrics(args)
-    if args.mode == "patch" and args.diagnostics:
-        from compact_log import summarize as summarize_log
-        report["diagnostics"] = [summarize_log(path) for path in args.logs]
+    report = patch_metrics(args.logs, diagnostics=args.diagnostics) if args.mode == "patch" else device_metrics(args)
     regressions = []
     if args.baseline:
         baseline = json.loads(args.baseline.read_text())

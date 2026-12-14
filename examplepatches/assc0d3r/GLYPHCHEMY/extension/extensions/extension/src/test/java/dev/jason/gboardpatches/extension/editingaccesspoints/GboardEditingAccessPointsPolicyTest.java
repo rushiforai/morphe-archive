@@ -61,7 +61,10 @@ public class GboardEditingAccessPointsPolicyTest {
 
     @Test public void keyActionsCarryKeyCodesAndMenuActionsCarryMenuIds() {
         for (EditorAction action : EditorAction.values()) {
-            if (action.dispatchType == EditorAction.DispatchType.KEY_EVENT) {
+            if (action.dispatchType == EditorAction.DispatchType.KEYBOARD_SETTING) {
+                assertEquals(action.name(), 0, action.contextMenuId);
+                assertEquals(action.name(), 0, action.keyCode);
+            } else if (action.dispatchType == EditorAction.DispatchType.KEY_EVENT) {
                 assertTrue(action.name(), action.keyCode > 0);
                 assertEquals(action.name(), 0, action.contextMenuId);
             } else {

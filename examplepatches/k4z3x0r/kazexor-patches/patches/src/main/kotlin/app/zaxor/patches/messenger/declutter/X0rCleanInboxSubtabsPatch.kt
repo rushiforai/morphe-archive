@@ -29,7 +29,7 @@ private const val INBOX_SUBTABS_SUPPLIER =
 
 @Suppress("unused")
 val x0rCleanInboxSubtabsPatch = bytecodePatch(
-    name = "X0R Clean inbox subtabs & anti-spinner",
+    name = "Clean inbox subtabs & anti-spinner guard",
     description = "Hides cluttered All/Unread/Groups/Channels inbox subtabs and automatically removes Messenger's stuck 'Loading more chats' pagination spinner. [Toggle in Settings: Live]",
     default = true,
 ) {

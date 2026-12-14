@@ -1,3 +1,7 @@
+### Morphe
+# Private key that signs the patches file
+morphe-signing.key
+
 ### Java template
 # Compiled class file
 *.class
@@ -113,12 +117,6 @@ gradle-app.setting
 # # Work around https://youtrack.jetbrains.com/issue/IDEA-116898
 # gradle/wrapper/gradle-wrapper.properties
 
-# Local tools, dependencies, and copyrighted analysis inputs
-/work/
-/.gradle-home/
-*.mpp
-*.mpe
-*.apkm
 # Potentially copyrighted test APK
 *.apk
 
@@ -129,13 +127,8 @@ gradle-app.setting
 node_modules/
 
 # gradle properties, due to Github token
-./gradle.properties
+/gradle.properties
 
 # Ignore IDEA files
 .idea/
 local.properties
-
-# Python analysis/build caches
-__pycache__/
-*.pyc
-/work-build.log

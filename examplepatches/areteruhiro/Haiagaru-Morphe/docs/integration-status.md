@@ -1,3 +1,11 @@
+## 2026-12-14 Haiagaru 1.73.0 正式公開
+
+サポートスレッド513–523の設定検索・カテゴリ詳細設定・未読一覧の個別非表示を反映。項目説明文も検索対象にし、項目名／別名一致を優先。ChMate UIではカテゴリ末尾に標準詳細設定への入口を追加。HOMEの未読一覧だけをスレ単位で隠し、★・閲覧履歴・書込履歴・スレ保存データは変更せず、設定から再表示できる。レビュー済み共有NGデータ更新 `41d47dbb` も保持。
+
+Mi Note 10 Android 11の隔離191／226／242でFrida確認。説明文だけの検索、詳細画面遷移、設定UI切替後の戻り、板をまたぐ同番号スレの分離、★・履歴の維持、再表示が各版で成功。`build/support-20261214` のMPP適用・署名確認と `:patches:buildAndroid` も成功。CI Build `49225277418`、Release／Attest `49225277354` 成功。生成コミット `6e14a993` でmaster／main／devを同期。公開版はstable `1.73.0`（draft／prereleaseともにfalse）、アセット9点。
+
+SHA-256: MPP `5b9380360c1168e0f5bbd177f3d5746c576f23d0e3c9e3b0d9d3b7130d6e1e38`、両bundle JSON `962dfb4d5fbeb7c72913daf04fa487306e105f7b78381d468dd1ff6169937371`、画像検出モデルZIP `144d72e8e5169e5268c2b35cc0ad122eac7f1b5954b2c396de4b8af72f10c22d`、ONNX Runtime ZIP `6360bb1dc6a16665ee65bc32420b4b82ebdb29099c62ee69c59e2f1833378829`、画像判定・専用VPN ZIP `8dc7c446ccc47f22b24af6187a6658d43f46cec3a1ed87670763518c23a43f15`、画像判定統合ZIP `b5b9fe81544c9c59ef923675b67776f3332d2ae99874d5c9c289c87eecf34bbd`、191画像NG修正ZIP `66a7eaa6ef0fd05f036fc7c8232cfa4821d1b98ce969002e8919c4a8dac4deba`、画像VPN v2 ZIP `c8a691289c9428d4e51514f883f205754a5e1d5673ab772a6feb7d3d2ac70d17`。公開先 https://github.com/areteruhiro/Haiagaru-Morphe/releases/tag/1.73.0 。
+
 2026-11-21 Haiagaru 1.48.1 正式公開済み: 重複アーカイブDATの検索、HOMEからアーカイブ後の一覧更新、自分のレスに返信があった際の更新負荷を修正。READMEと公開版の謝辞は「Kitadai 様」と表記。Build CI `44867649870`、Release／Attest CI `44867649872` 成功。公開9アセットのSHA-256を照合。MPP SHA-256 `9b6944edd0242eec206d80d8527faa01c2669ccf7c7b2d693465db0f7897257d`、配布JSON両種 SHA-256 `d4c5e728213b79c2b38a6b82da04fa2c59e2fe760a44f2b2079887aac8270c76`。公開先 https://github.com/areteruhiro/Haiagaru-Morphe/releases/tag/1.48.1。
 
 2026-11-21 Haiagaru 1.48.0 正式公開済み: スレ名変更機能（独自スレ名の編集・表示フック・関連トグル）を削除し、キーワード表示名フックは維持。191／226／242の新着件数から透明NGを除く処理、履歴削除反映、X添付URL処理、読書位置・追加フィルター・エッヂ検索の修正を同梱。Build CI `44841096719`、Release／Attest CI `44841096787`成功。stable `draft=false`／`prerelease=false`、9アセット確認。MPP SHA-256 `257f9c0835fb061e8dee5796927a6dad8fad9e3ba3ba5e56c0625945bd96ed2a`、patches-bundle.json／pre SHA-256 `c7b6fb8ff6c15daa8d775c7d7fa077ff8c74e77ef043659cc821126b8a224c42`、version `1.48.0`。Frida 17.18.0で各版のスレ名変更削除4項目、共通回帰20項目、Xプレビュー7項目を確認。履歴確認は191=27／226=16／242=50項目成功。新着toastはテスト時に新規レスがなく実表示未確認。公開先 https://github.com/areteruhiro/Haiagaru-Morphe/releases/tag/1.48.0。

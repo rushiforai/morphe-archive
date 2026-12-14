@@ -678,7 +678,7 @@ Hide the event badge	Etkinlik rozetini gizle
 Hide the flag button TikTok puts above the creator's picture in some regions. You can still report a video from the share menu.	TikTok'un bazı bölgelerde içerik üreticisinin resminin üstüne koyduğu bayrak düğmesini gizle. Bir videoyu paylaşım menüsünden yine bildirebilirsin.
 Hide the floating promotional badge over the feed.	Akışın üzerindeki yüzen tanıtım rozetini gizle.
 Hide the follow button on the feed	Akıştaki takip et düğmesini gizle
-Hide the friend recommendation card and the other cards TikTok slots between videos.	Arkadaş öneri kartını ve TikTok'un videoların arasına yerleştirdiği diğer kartları gizle.
+Hide the People you may know card and the other cards TikTok slots between videos.	Tanıyor olabileceğin kişiler kartını ve TikTok'un videoların arasına yerleştirdiği diğer kartları gizle.
 Hide the launcher shortcuts	Başlatıcı kısayollarını gizle
 Hide the magnifying glass at the top right of the feed and the one over the video while comments are open. Search in Inbox and suggestions above comments stay unchanged.	Akışın sağ üstündeki büyüteci ve yorumlar açıkken videonun üstündeki büyüteci gizle. Gelen Kutusu'ndaki arama ve yorumların üzerindeki öneriler değişmez.
 Hide the music line	Müzik satırını gizle
@@ -769,6 +769,7 @@ LIVE	CANLI
 LIVE replays	CANLI tekrarları
 LIVE settings	CANLI ayarları
 LIVE share actions	CANLI paylaşım eylemleri
+LIVE unmuted	LIVE'ın sesi açıldı
 LIVE videos	CANLI videoları
 Lab data reset	Lab verileri sıfırlandı
 Lab data reset with no undo	Lab kalıcı sıfırlandı
@@ -1117,6 +1118,7 @@ Show last report	Son raporu göster
 Show search in LIVE	CANLI'da aramayı göster
 Show TikTok's feed buttons	TikTok'un akış düğmelerini göster
 Show the Not interested button	İlgilenmiyorum düğmesini göster
+Mute	Sesi kapat
 Mute feed videos	Akış videolarının sesini kapat
 Muted	Sessiz
 Sound on	Ses açık
@@ -1225,10 +1227,12 @@ System	Sistem
 Hide the streak button in a chat and the reminder message that goes with it.	Sohbetteki seri düğmesini ve onunla birlikte gelen hatırlatma mesajını gizle.
 Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.	Bir yorumun kalbine %1$d saniye içinde iki kez dokun. Yoruma çift dokunmak da ikinci bir çift dokunma ister. Beğeniyi kaldırmak yine anında olur.
 Tap a story's heart twice within %1$d seconds. Removing a like stays immediate.	Bir hikayenin kalbine %1$d saniye içinde iki kez dokun. Beğeniyi kaldırmak yine anında olur.
-Tap Repost on the bar under a video twice within %1$d seconds. A repost with a note is left alone.	Bir videonun altındaki çubukta Yeniden yayınla düğmesine %1$d saniye içinde iki kez dokun. Not eklenmiş bir yeniden yayınlama olduğu gibi kalır.
+Tap Repost on the bar under a video twice within %1$d seconds. Where holding Like reposts, hold it twice. A repost with a note is left alone.	Bir videonun altındaki çubukta Yeniden yayınla düğmesine %1$d saniye içinde iki kez dokun. Beğen'e basılı tutmanın yeniden yayınladığı yerde iki kez basılı tut. Not eklenmiş bir yeniden yayınlama olduğu gibi kalır.
 Tap again to follow	Takip etmek için yeniden dokun
 Tap again to like	Beğenmek için yeniden dokun
 Tap again to repost	Yeniden yayınlamak için yeniden dokun
+# context: Toast after a first hold on the feed's Like button when holding Like would repost the video; a second hold on it within a few seconds reposts
+Hold again to repost	Yeniden yayınlamak için yeniden basılı tut
 Tap the feed Follow button twice within %1$d seconds.	Akıştaki Takip et düğmesine %1$d saniye içinde iki kez dokun.
 Tap the like heart twice within %1$d seconds. Removing a like stays immediate.	Beğeni kalbine %1$d saniye içinde iki kez dokun. Beğeniyi kaldırmak yine anında olur.
 Tap to start the feed	Akışı başlatmak için dokun
@@ -1711,6 +1715,8 @@ LIVE viewers range	CANLI izleyici aralığı
 Show only LIVEs with this many people watching.	Yalnızca bu kadar izleyicisi olan CANLI yayınları göster.
 LIVE followers range	CANLI takipçi aralığı
 Show only LIVEs from creators with this many followers.	Yalnızca bu kadar takipçisi olan içerik üreticilerinin CANLI yayınlarını göster.
+Minutes a LIVE has been on	CANLI yayının süresi (dakika)
+Show only LIVEs that started this many minutes ago.	Yalnızca bu kadar dakika önce başlamış CANLI yayınları göster.
 Hide the comment bar on opened videos	Açılan videolarda yorum çubuğunu gizle
 Hide the Clear display controls	Temiz ekran kontrollerini gizle
 Keep the progress bar	İlerleme çubuğunu koru
@@ -1777,7 +1783,7 @@ Posts	Gönderiler
 Show exact counts	Tam sayıları göster
 Show counts as full numbers, like 1,234,567 instead of 1.2M.	Sayıları tam olarak gösterir, örneğin 1.2M yerine 1.234.567.
 Play SDR instead of HDR	HDR yerine SDR oynat
-HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. Videos with no standard version still play in HDR.	HDR videolar ekranı fazladan parlak yapar. Bu, ekranın tam parlaklığa sıçramaması için onun yerine standart (SDR) sürümü oynatır. Standart sürümü olmayan videolar yine HDR oynar.
+HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. On Android 13 and later it also draws videos inside TikTok instead of on a layer of their own, so one with no standard version (Dolby Vision, HDR10+) stays at normal brightness. It can use a little more battery.	HDR videolar ekranı fazladan parlak yapar. Bu, ekranın tam parlaklığa sıçramaması için onun yerine standart (SDR) sürümü oynatır. Android 13 ve sonrasında videoları ayrı bir katman yerine TikTok'un içinde de çizer, böylece standart sürümü olmayan bir video (Dolby Vision, HDR10+) da normal parlaklıkta kalır. Biraz daha fazla pil kullanabilir.
 Remove story rings	Hikâye halkalarını kaldır
 Take the story ring off profile pictures on the feed, in comments and on profiles. Tapping a picture opens the profile instead of the story.	Akışta, yorumlarda ve profillerde profil fotoğraflarındaki hikâye halkasını kaldır. Fotoğrafa dokunmak hikâye yerine profili açar.
 Remove the LIVE ring	LIVE halkasını kaldır
@@ -2324,6 +2330,7 @@ LIVE ended or dropped. Recording saved to %1$s	LIVE bitti veya koptu. Kayıt kay
 Storage almost full. Recording saved to %1$s	Depolama dolmak üzere. Kayıt kaydedildi: %1$s
 Size limit reached. Recording saved to %1$s	Boyut sınırına ulaşıldı. Kaydedildi: %1$s
 2 GB reached. Recording goes on in a new video.	2 GB'a ulaşıldı. Kayıt yeni videoda sürüyor.
+Recording goes on in a new video	Kayıt yeni videoda sürüyor
 TikTok closed. What was recorded is saved to %1$s	TikTok kapandı. Kayıt kaydedildi: %1$s
 Recording stopped early. Saved to %1$s	Kayıt erken durdu. Kaydedildi: %1$s
 This LIVE's stream can't be saved	Bu LIVE'ın yayını kaydedilemiyor
@@ -2593,6 +2600,7 @@ Under the @username on someone else's profile, show the month and year the accou
 Joined %s	Katıldı: %s
 Keep unsent messages	Geri alınan mesajları koru
 When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Biri bir mesajı geri aldığında, mesaj kaybolmak yerine sohbetinizde kalır. Kendi geri aldığınız mesajlar yine de kaldırılır.
+Unmute	Sesi aç
 Unsent messages	Geri alınan mesajlar
 Mark kept messages	Korunan mesajları işaretle
 Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Korunan bir mesajın metninden sonra (geri alındı) ekler, böylece onu diğerlerinden ayırabilirsiniz.
@@ -2619,7 +2627,9 @@ Sticker added to Saved	Çıkartma kaydedilenlere eklendi
 Recently used	Son kullanılanlar
 # context: A video's share sheet. Make sticker is a button Hushfeed adds after Save cover, and it turns the video's cover into one of your saved comment stickers. Keep it about as short as Save cover, since share sheet labels get two short lines under the icon
 Make sticker	Çıkartma oluştur
+TikTok refused the comment: %1$s	TikTok yorumu reddetti: %1$s
 TikTok refused the like: %1$s	TikTok beğeniyi reddetti: %1$s
+TikTok refused the comment with code %1$s	TikTok yorumu %1$s koduyla reddetti
 TikTok refused the like with code %1$s	TikTok beğeniyi %1$s koduyla reddetti
 Hide read receipts	Okundu bilgisini gizle
 Stops TikTok telling people you've read their messages. Your own unread badges still clear as usual.	TikTok'un insanlara mesajlarını okuduğunu bildirmesini engeller. Kendi okunmamış rozetlerin her zamanki gibi temizlenmeye devam eder.
@@ -2760,6 +2770,10 @@ Checks your followers first and says how many it found, then unfollows them one 
 Checking who you follow: %1$d	Takip ettikleriniz kontrol ediliyor: %1$d
 Checking your followers: %1$d	Takipçileriniz kontrol ediliyor: %1$d
 Everyone you follow follows you back	Takip ettiğiniz herkes sizi geri takip ediyor
+Couldn't change the sound. Reopen the LIVE.	Ses değişmedi. LIVE'ı yeniden aç.
+Follow	Takip et
+Followed the host	Yayıncıyı takip ediyorsun
+Couldn't follow. Try again.	Takip edilemedi. Tekrar dene.
 Couldn't check who follows you back. Try again.	Sizi kimin geri takip ettiği kontrol edilemedi. Tekrar deneyin.
 Accounts to unfollow: %1$d. Starting in %2$d	Takipten çıkılacak hesaplar: %1$d. Başlamasına %2$d
 Unfollowed: %1$d	Takipten çıkıldı: %1$d
@@ -2961,7 +2975,7 @@ That list is full	Bu liste dolu
 # context: Row title of the switch that adds a search to the Liked and Favorites tabs of a profile
 Search Liked and Favorites grids	Beğenilenler ve Favoriler ızgaralarında ara
 # context: Summary under that switch; Search is the button's own label
-Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it.	Beğenilenler ve Favoriler ızgaralarının üstüne bir Arama düğmesi ekler. Yalnızca onu içeren yüklenmiş videoları görmek için bir açıklamadan, içerik üreticisinden veya sesten bir kelime yazın.
+Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it. Each collection in Favorites gets one too, which searches only that collection.	Beğenilenler ve Favoriler ızgaralarının üstüne bir Arama düğmesi ekler. Yalnızca onu içeren yüklenmiş videoları görmek için bir açıklamadan, içerik üreticisinden veya sesten bir kelime yazın. Favoriler'deki her koleksiyona da yalnızca o koleksiyonda arayan bir tane eklenir.
 # context: Hint in the search box over a Liked or Favorites grid
 Caption, creator or sound	Açıklama, içerik üreticisi veya ses
 # context: Row title of the switch that makes holding the Profile tab open TikTok's account switcher
@@ -2992,7 +3006,9 @@ Leave TikTok	TikTok'tan çık
 You can continue now.	Artık devam edebilirsin.
 # context: A checklist in Feed filter of the tabs along the top of TikTok's search results (Top, Shop, LIVE, Places...)
 Hide search result tabs	Arama sonucu sekmelerini gizle
-Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you, and Top always stays.	Arama sonuçlarının üstünden kaldırılacak sekmeleri seç, örneğin Mağaza, LIVE veya Yerler. Listede TikTok'un sana gösterdiği sekmeler var ve Popüler her zaman kalır.
+Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you. With Top hidden, a search opens on Videos.	Arama sonuçlarının üstünden kaldırılacak sekmeleri seç, örneğin Mağaza, LIVE veya Yerler. Listede TikTok'un sana gösterdiği sekmeler var. Popüler gizlenince arama Videolar sekmesinde açılır.
+# context: Row label in the Hide search result tabs checklist for TikTok's Top tab, used when TikTok serves the tab without a name; Top is TikTok's own label of the first search results tab
+Top (the first tab)	Popüler (ilk sekme)
 # context: Shown in that checklist before TikTok has served any search tabs on this phone
 No search tabs have been seen yet	Henüz hiç arama sekmesi görülmedi
 Search for something once, then return here to choose its tabs.	Bir kez bir şey ara, sonra sekmelerini seçmek için buraya dön.
@@ -3114,6 +3130,7 @@ Letting the host see you	Sunucuya görünüyorsun
 The host can see you now	Sunucu artık seni görüyor
 The host sees you next time you open it	Bir dahaki açışında sunucu seni görecek
 Couldn't reach TikTok. Open this LIVE again.	TikTok'a ulaşılamadı. Bu LIVE'ı tekrar aç.
+LIVE muted	LIVE'ın sesi kapatıldı
 LIVE name alerts	LIVE'da isim uyarıları
 Tells you when your name comes up in a LIVE, in the chat or said out loud in a room with captions on. You get a notification when TikTok's notifications are on, and a banner in the room when they're off.	Adın bir LIVE'da geçtiğinde sana haber verir, sohbette ya da altyazıları açık bir odada yüksek sesle söylendiğinde. TikTok bildirimleri açıkken bildirim, kapalıyken odada bir banner görürsün.
 Names to listen for	Dinlenecek isimler
@@ -3970,3 +3987,189 @@ Not interested in this video?	Bu videoyla ilgilenmiyor musun?
 Block this creator?	Bu içerik üreticisi engellensin mi?
 # context: Ask before sheet title, asked before TikTok's Following button unfollows an account (#639)
 Unfollow this account?	Bu hesabı takipten çıkmak istiyor musun?
+# context: Feed screen page, under 'Show the country and date under the caption': the line under the caption shows a dot where the country goes, and a tap on the line shows the country or folds it back (#652)
+Fold the country into a dot	Ülkeyi bir noktaya daralt
+# context: Feed screen page: note under 'Fold the country into a dot' (#652). The line is the one 'Show the country and date under the caption' adds
+The line under the caption shows a dot in place of the country, so the date has room. Tap the line to show the country or fold it back, and it stays that way for the next videos.	Açıklamanın altındaki satır ülke yerine bir nokta gösterir, böylece tarihe yer kalır. Ülkeyi göstermek ya da yeniden daraltmak için satıra dokun, sonraki videolarda da öyle kalır.
+# context: Privacy page, the box a running account cleanup shows: its count, time left, hint and log lines (#650)
+Comments removed: %1$d of %2$d	Kaldırılan yorumlar: %1$d / %2$d
+Unfollowed: %1$d of %2$d	Takipten çıkıldı: %1$d / %2$d
+Checked: %1$d	Kontrol edildi: %1$d
+About %1$d min left	Yaklaşık %1$d dk kaldı
+It keeps going if you close this box, and pauses while TikTok isn't on screen.	Bu kutuyu kapatsan da devam eder ve TikTok ekranda değilken duraklar.
+Paused while TikTok wasn't on screen	TikTok ekranda değilken duraklatıldı
+Removed: %1$s	Kaldırıldı: %1$s
+Unfollowed: %1$s	Takipten çıkıldı: %1$s
+Skipped %1$s: %2$s	Atlandı %1$s: %2$s
+TikTok refused it (code %1$d)	TikTok reddetti (kod %1$d)
+TikTok refused it	TikTok reddetti
+Left %1$s: no date	Bırakıldı %1$s: tarih yok
+TikTok's answer: %1$s	TikTok'un yanıtı: %1$s
+# context: Privacy page, banner while 'Unfollow accounts that don't follow you back' reads the following list: %1$d accounts read so far out of the %2$d TikTok counts (#663)
+Checking who you follow: %1$d of %2$d	Takip ettikleriniz kontrol ediliyor: %1$d / %2$d
+# context: Privacy page, 'Unfollow accounts that don't follow you back': %1$d is how many accounts TikTok says you follow, %2$d how many its following list gave, %3$d the difference, accounts the check never saw (#663)
+TikTok counts %1$d but listed %2$d. %3$d couldn't be checked.	TikTok %1$d sayıyor ama %2$d listeledi. %3$d hesap kontrol edilemedi.
+# context: Privacy page, the box of 'Unfollow accounts that don't follow you back': why TikTok's following list is shorter than the number on the profile (#663)
+TikTok leaves banned, deactivated and hidden accounts out of its list.	TikTok yasaklanmış, devre dışı bırakılmış ve gizli hesapları listesine almaz.
+# context: Privacy page, 'Unfollow accounts that don't follow you back': the following list was longer than the %1$d accounts one check reads (#663)
+Only the first %1$d accounts you follow were checked.	Takip ettiğiniz hesaplardan yalnızca ilk %1$d tanesi kontrol edildi.
+# context: Privacy page, the box of 'Unfollow accounts that don't follow you back' once the run ended: how many of the accounts it found are still followed (#663)
+Not unfollowed: %1$d	Takipten çıkılmadı: %1$d
+# context: Privacy page, button in the box of 'Unfollow accounts that don't follow you back' after TikTok refused part of the run: unfollows the accounts that are left, with longer pauses (#663)
+Try the rest again	Kalanları yeniden dene
+# context: Privacy page, first log line in the box when 'Try the rest again' started the run: it waits longer between unfollows (#663)
+Going slower this time	Bu kez daha yavaş
+# context: Comments page, title of the choice right under 'Open the comments at full height': how tall the comment sheet opens, as a share of the screen (#666)
+Comment sheet height	Yorum panelinin yüksekliği
+# context: Comments page, first choice of 'Comment sheet height': leave the comment sheet at the height TikTok picks. The other choices are numbers, 40% to 90% (#666)
+TikTok's height	TikTok'un yüksekliği
+# context: Comments page, note under the chosen value of 'Comment sheet height'. 'Open the comments at full height' is the switch right above it and keeps that switch's translated name (#666)
+How much of the screen the comment sheet opens at. Open the comments at full height wins while it's on.	Yorum panelinin açıldığında ekranın ne kadarını kapladığı. Yorumları tam yükseklikte aç açıkken o geçerli olur.
+# context: Feed screen page, Video info section, right under 'Hide the music line': the track name line under the caption may grow as wide as the free room beside it before it's cut off with an ellipsis (#682)
+Let the music line use the free width	Müzik satırı boş genişliği kullansın
+# context: Feed screen page: note under 'Let the music line use the free width' (#682). TikTok gives the line a fixed shorter width of its own
+The track name runs on across the room beside the caption before it's cut off, rather than stopping at TikTok's shorter width.	Parça adı kesilmeden önce açıklamanın yanındaki boş alan boyunca devam eder, TikTok'un daha kısa genişliğinde durmaz.
+# context: Feed screen page, Video info section: a number in dp that moves the caption, music line and the buttons on the right of the video up, away from the progress bar and the bottom tabs (#680)
+Raise the caption and buttons	Açıklamayı ve düğmeleri yukarı al
+# context: Feed screen page: note under 'Raise the caption and buttons' (#680). dp is the unit the number is in; videos opened from a profile or search results aren't moved
+Lifts the caption, the music line and the buttons on the right this many dp on the main feed, away from the progress bar and the tabs. Videos you open from a profile or search keep their spot.	Ana akışta açıklamayı, müzik satırını ve sağdaki düğmeleri bu kadar dp yukarı alır, ilerleme çubuğundan ve sekmelerden uzaklaştırır. Bir profilden veya aramadan açtığın videolar yerinde kalır.
+# context: Playback page, Auto-advance section: switch that shows TikTok's own Auto scroll row in the press-and-hold menu of a video without turning on Auto-advance (#674). Use the same word for Auto scroll as 'Hide TikTok's Auto scroll button'
+Show Auto scroll in the hold menu	Otomatik kaydırmayı basılı tutma menüsünde göster
+# context: note under 'Show Auto scroll in the hold menu' (#674). Auto-advance is the 'Auto-advance videos' switch; the last sentence matches the existing 'Restart TikTok to apply this.' entry
+Puts TikTok's own Auto scroll in the menu you get when you press and hold a video, without Auto-advance. Nothing scrolls until you turn Auto scroll on there. Restart TikTok to apply this.	TikTok'un kendi Otomatik kaydırma seçeneğini bir videoya basılı tuttuğunda açılan menüye ekler, Otomatik geçiş olmadan. Orada Otomatik kaydırmayı açana kadar hiçbir şey kaymaz. Bunu uygulamak için TikTok'u yeniden başlat.
+# context: Comments page: switch that hides TikTok's 'Comment refined by AI for faster answers' box under your own new comment, which offers a Post to feed button (#673)
+Hide the Post to feed prompt	Akışta paylaş önerisini gizle
+# context: note under 'Hide the Post to feed prompt' (#673). 'Post to feed' and 'Post to get answers' are TikTok's own button and line labels
+Hide the box TikTok sometimes puts under a comment you just posted, with an AI rewrite of it and a Post to feed button, and the Post to get answers line it leaves once closed. Your comment posts as usual.	TikTok'un bazen yeni paylaştığın bir yorumun altına koyduğu, yorumun yapay zekâyla yeniden yazılmış hâlini ve akışta paylaş düğmesini içeren kutuyu ve kapatınca kalan yanıt almak için paylaş satırını gizle. Yorumun her zamanki gibi paylaşılır.
+# context: Inbox > In a chat: hide TikTok's notes among a chat's messages (emoji game invite, Streak hint, turn on message notifications) and the row of shortcut buttons above the message box (Share post, Saved replies) (#681)
+Hide chat tips	Sohbet ipuçlarını gizle
+TikTok's own notes in a chat stop showing, like a new emoji game, how to unlock a Streak or turning on message notifications. Messages people send aren't touched.	TikTok'un sohbetteki kendi notları artık görünmez, örneğin yeni bir emoji oyunu, bir Streak'in nasıl açılacağı ya da mesaj bildirimlerini açma. İnsanların gönderdiği mesajlara dokunulmaz.
+Hide the shortcuts above the message box	Mesaj kutusunun üstündeki kısayolları gizle
+The row of buttons over the message box, like Share post and Saved replies, stops showing. The message box, the + button and your stickers work as before.	Mesaj kutusunun üstündeki düğme sırası, örneğin gönderiyi paylaş ve kayıtlı yanıtlar, artık görünmez. Mesaj kutusu, + düğmesi ve çıkartmaların eskisi gibi çalışır.
+Excluded accounts	Hariç tutulan hesaplar
+Ghost mode lets these accounts see your story views, profile visits, typing, LIVE joins, likes and shared links. Online status is sent for your whole account, so it still applies to everyone. Needs Ghost mode on.	Hayalet modu bu hesapların hikaye görüntülemelerini, profil ziyaretlerini, yazıyor durumunu, CANLI katılımlarını, beğenilerini ve paylaşılan bağlantıları görmesine izin verir. Çevrimiçi durumu tüm hesabın için gönderilir, bu yüzden herkes için geçerli kalır. Hayalet modu açık olmalıdır.
+An exclusion names one account, so a pattern can't be one: %1$s	Hariç tutma tek bir hesabı belirtir, bu yüzden desen kullanılamaz: %1$s
+An exclusion takes a handle or id, not a display name: %1$s	Hariç tutma görünen ad değil, kullanıcı adı veya kimlik gerektirir: %1$s
+Search excluded accounts	Hariç tutulan hesaplarda ara
+Add an account	Hesap ekle
+Add excluded account	Hariç tutulan hesap ekle
+Enter an account handle or id	Bir hesap kullanıcı adı veya kimliği girin
+That account is already in the list	Bu hesap zaten listede
+No accounts are excluded yet. Add a handle or user ID above.	Henüz hariç tutulan hesap yok. Yukarıdan bir kullanıcı adı veya kimlik ekleyin.
+No excluded accounts match this search. Clear the search to see them all.	Bu aramayla eşleşen hariç tutulan hesap yok. Tümünü görmek için aramayı temizleyin.
+# context: label under the second picture in a setting's help sheet, the switch turned on
+On	Açık
+# context: screen reader text for a help sheet's two pictures: setting name, first label, second label
+Picture: %1$s, %2$s, then %3$s	Resim: %1$s, %2$s, sonra %3$s
+# context: switch on the settings home page that leaves the all-settings list view
+Show settings by category	Ayarları kategoriye göre göster
+# context: switch on the settings home page that turns the category grid back into rows
+Show categories as rows	Kategorileri satır olarak göster
+# context: row title in Feed navigation; picks a TikTok page for one more bottom-bar button
+Extra button in the bottom bar	Alt çubukta ek düğme
+# context: note under Extra button in the bottom bar
+One more button after your last bottom tab. A tap opens the TikTok page picked here, and your other tabs stay where they are.	Son alt sekmenizden sonra bir düğme daha. Dokunmak burada seçilen TikTok sayfasını açar, diğer sekmeleriniz yerinde kalır.
+# context: TikTok's own page name (Settings and privacy > Activity center > Watch history); use TikTok's label in this language
+Watch history	İzleme geçmişi
+# context: TikTok's own page name (profile menu > Settings and privacy); use TikTok's label in this language
+Settings and privacy	Ayarlar ve gizlilik
+# context: short name under the extra bottom-bar button that opens Watch history; as short as TikTok's tab names
+History	Geçmiş
+# context: toast when the extra bottom-bar button's page fails to open; fits two lines of 28
+TikTok didn't open that page	TikTok o sayfayı açmadı
+# context: row title on the App page; dots at the screen edges that move with a car's motion, like iOS Vehicle Motion Cues
+Vehicle motion cues	Araç hareketi işaretleri
+# context: description of Vehicle motion cues
+Dots along the sides of the screen sway as the car speeds up, brakes and turns, which can ease motion sickness when you watch as a passenger. They come in only while the phone feels the car moving, and the motion sensor is read only while TikTok is open.	Araba hızlanırken, fren yaparken ve dönerken ekranın kenarlarındaki noktalar sallanır, bu da yolcu olarak izlerken araç tutmasını hafifletebilir. Yalnızca telefon arabanın hareket ettiğini hissederken görünürler ve hareket sensörü yalnızca TikTok açıkken okunur.
+# context: row title on the Colors and language page (#676)
+Show descriptions under each setting	Açıklamaları her ayarın altında göster
+# context: description of Show descriptions under each setting; ? is the help badge
+Prints what each setting does right under its name, the way these settings used to look, instead of behind a ? button.	Her ayarın ne yaptığını bir ? düğmesinin arkasında değil, adının hemen altında yazar, bu ayarlar eskiden nasıl görünüyorsa öyle.
+# context: switch above the Block popups checklist on the Feed screen page (#647)
+Hide every pop-up	Tüm açılır pencereleri gizle
+# context: description of Hide every pop-up; below = the Block popups checklist under it
+Hides every prompt and promo sheet TikTok's pop-up layer tries to show, new ones included, so you don't have to tick them one by one below. Sign-in, CAPTCHA, verification, age, privacy and ban prompts still show. If something you tap stops opening, turn this off.	TikTok'un açılır pencere katmanının göstermeye çalıştığı her bildirimi ve tanıtım panelini, yeniler dahil, gizler, böylece aşağıda tek tek işaretlemeniz gerekmez. Giriş, CAPTCHA, doğrulama, yaş, gizlilik ve yasaklama bildirimleri yine görünür. Dokunduğunuz bir şey açılmaz olursa bunu kapatın.
+# context: Feed screen page: Count my likes and follows; warns when this many likes went out in the last hour (#686)
+Hourly like limit	Saatlik beğeni sınırı
+Hourly follow limit	Saatlik takip sınırı
+The note after a like warns you once this many went out in the last hour, since quick bursts are what TikTok reacts to. The like still goes through. It needs Count my likes and follows on.	Son bir saatte bu kadar beğeni gittiğinde beğeniden sonraki not seni uyarır, çünkü TikTok hızlı art arda işlemlere tepki verir. Beğeni yine de gönderilir. “Beğenilerimi ve takiplerimi say” açık olmalı.
+The note after a follow warns you once this many went out in the last hour, since quick bursts are what TikTok reacts to. The follow still goes through. It needs Count my likes and follows on.	Son bir saatte bu kadar takip gittiğinde takipten sonraki not seni uyarır, çünkü TikTok hızlı art arda işlemlere tepki verir. Takip yine de gönderilir. “Beğenilerimi ve takiplerimi say” açık olmalı.
+# context: Feed screen page: a switch that counts the comments and replies you send (#686)
+Count my comments	Yorumlarımı say
+After each comment or reply you send, a short note says how many you've sent today. The count stays on this phone.	Gönderdiğin her yorum veya yanıttan sonra kısa bir not bugün kaç tane gönderdiğini söyler. Sayım bu telefonda kalır.
+Daily comment limit	Günlük yorum sınırı
+A reminder you set for yourself, not one from TikTok. The note after each comment says when you're close to it and when you've reached it, and the comment still goes through. It needs Count my comments on.	Kendin için koyduğun bir hatırlatma, TikTok'un bir sınırı değil. Her yorumdan sonraki not, sınıra yaklaştığında ve ulaştığında bunu söyler ve yorum yine de gönderilir. “Yorumlarımı say” açık olmalı.
+Hourly comment limit	Saatlik yorum sınırı
+The note after a comment warns you once this many went out in the last hour. The comment still goes through. It needs Count my comments on.	Son bir saatte bu kadar yorum gittiğinde yorumdan sonraki not seni uyarır. Yorum yine de gönderilir. “Yorumlarımı say” açık olmalı.
+# context: Feed screen page: when the like, follow and comment counts go back to 0; the choices are After 24 hours and At midnight (#686)
+Counts start over	Sayımlar sıfırlanır
+After 24 hours	24 saat sonra
+At midnight	Gece yarısı
+# context: Counts start over: the note; After 24 hours and At midnight are the two choices above it, use their translations
+After 24 hours counts what you sent in the last 24 hours. At midnight starts the counts at 0 when your day starts. The history keeps each day either way.	“24 saat sonra” son 24 saatte gönderdiklerini sayar. “Gece yarısı” günün başladığında sayımları 0'dan başlatır. Geçmiş her iki durumda da her günü tutar.
+%1$d comments a day	Günde %1$d yorum
+%1$d likes an hour	Saatte %1$d beğeni
+%1$d follows an hour	Saatte %1$d takip
+%1$d comments an hour	Saatte %1$d yorum
+# context: Feed screen page: saves the per-day like, follow and comment counts to a file (#686)
+Export count history	Sayım geçmişini dışa aktar
+Saves how many likes, follows and comments you sent each day as a CSV or JSON file in Download/Hushfeed. Each day is kept on this phone for a year.	Her gün kaç beğeni, takip ve yorum gönderdiğini Download/Hushfeed içinde bir CSV veya JSON dosyası olarak kaydeder. Her gün bu telefonda bir yıl tutulur.
+No counts kept yet	Henüz kayıtlı sayım yok
+Count history saved to %1$s	Sayım geçmişi %1$s konumuna kaydedildi
+# context: Count my comments: toast after a comment with no daily comment limit set (#686)
+Comments today: %1$d	Bugün yorum: %1$d
+%1$d of %2$d comments today. Limit reached.	Bugün %1$d / %2$d yorum. Sınıra ulaştın.
+%1$d of %2$d comments today. Close to your limit.	Bugün %1$d / %2$d yorum. Sınıra yaklaştın.
+%1$d of %2$d comments today	Bugün %1$d / %2$d yorum
+# context: Hourly like limit: toast once the likes sent in the last hour reach the picked number (#686)
+%1$d likes in the last hour. Slow down.	Son bir saatte %1$d beğeni. Biraz yavaşla.
+%1$d follows in the last hour. Slow down.	Son bir saatte %1$d takip. Biraz yavaşla.
+%1$d comments in the last hour. Slow down.	Son bir saatte %1$d yorum. Biraz yavaşla.
+# context: Feed screen page, under 'Pages under the bar' with the other See-through bottom bar switches: a feed video whose shape is shorter than the screen sits between the status bar and the tabs instead of running on under them, the way TikTok lays it out on iPhones (#582)
+Only videos that fill the screen go under the bars	Yalnızca ekranı dolduran videolar çubukların altına uzanır
+# context: Feed screen page: note under 'Only videos that fill the screen go under the bars' (#582). 'See-through bottom bar' is the switch above it and keeps that switch's translated name
+A video shorter than the screen stays between the status bar and the tabs on the main feed, the way TikTok shows it on an iPhone. A taller one still runs on under them. Needs See-through bottom bar.	Ana akışta ekrandan kısa bir video, TikTok'un iPhone'da gösterdiği gibi durum çubuğu ile sekmeler arasında kalır. Daha uzun olanlar yine çubukların altına uzanır. Şeffaf alt çubuk açık olmalıdır.
+# context: heading on Backup and restore over the preset rows
+Presets	Hazır ayarlar
+Apply a preset	Hazır ayar uygula
+Viewer, Privacy, Creator, Research or one of yours. Only its own settings change, and you see each change first.	İzleyici, Gizlilik, İçerik üretici, Araştırma ya da kendi hazır ayarın. Yalnızca kendi ayarları değişir ve her değişikliği önce görürsün.
+Save current settings as a preset	Mevcut ayarları hazır ayar olarak kaydet
+Keeps every setting you changed from its default under a name, to apply later or share.	Varsayılandan değiştirdiğin her ayarı bir ad altında saklar, sonra uygulamak ya da paylaşmak için.
+Export a preset	Hazır ayarı dışa aktar
+Saves a preset as a file in Download/Hushfeed, for another phone or a friend.	Hazır ayarı başka bir telefon ya da bir arkadaş için Download/Hushfeed içine dosya olarak kaydeder.
+Import a preset	Hazır ayarı içe aktar
+Choose a preset file. It's added to your presets, and you see what it changes before anything does.	Bir hazır ayar dosyası seç. Hazır ayarlarına eklenir ve bir şey değişmeden önce neyi değiştirdiğini görürsün.
+Your settings already match this preset	Ayarların zaten bu hazır ayarla aynı
+%1$s deleted	%1$s silindi
+Couldn't delete that preset. Try again.	Bu hazır ayar silinemedi. Tekrar dene.
+# context: a preset preview's value for a typed text setting, after its row title and a colon
+your text	senin metnin
+That preset couldn't be applied. Nothing was changed.	Bu hazır ayar uygulanamadı. Hiçbir şey değişmedi.
+Settings put back	Ayarlar geri alındı
+# context: the field's label and hint in the Save current settings as a preset dialog
+Preset name	Hazır ayar adı
+Preset saved	Hazır ayar kaydedildi
+Type a name for the preset	Hazır ayar için bir ad yaz
+A built-in preset has that name. Pick another.	Yerleşik bir hazır ayar bu adı taşıyor. Başka bir ad seç.
+Every setting is at its default, so there's nothing to save.	Tüm ayarlar varsayılanda, bu yüzden kaydedilecek bir şey yok.
+You can keep %1$d presets. Delete one first.	%1$d hazır ayar saklayabilirsin. Önce birini sil.
+The preset couldn't be saved. Try again.	Hazır ayar kaydedilemedi. Tekrar dene.
+Preset saved to %1$s	Hazır ayar %1$s konumuna kaydedildi
+%1$s added	%1$s eklendi
+%1$s added. Settings a preset can't change were left out: %2$d	%1$s eklendi. Hazır ayarın değiştiremediği için dışarıda kalan ayarlar: %2$d
+That file couldn't be read. Try again.	Bu dosya okunamadı. Tekrar dene.
+# context: a built-in preset's name: a clean feed for watching
+Viewer	İzleyici
+# context: a built-in preset's name: pacing and numbers for your own account
+Creator	İçerik üretici
+# context: a built-in preset's name: countries, dates, exact numbers and detailed saves
+Research	Araştırma
+That file is too large to be a preset	Bu dosya bir hazır ayar için fazla büyük
+That file isn't a Hushfeed preset	Bu dosya bir Hushfeed hazır ayarı değil
+That preset is from a newer Hushfeed. Update Hushfeed, then import it again.	Bu hazır ayar daha yeni bir Hushfeed'den. Hushfeed'i güncelle, sonra yeniden içe aktar.
+Nothing in that preset can be changed here	Bu hazır ayardaki hiçbir şey burada değiştirilemez
+# context: Feed filter > Limits row: hide posts from accounts younger than this many days
+Minimum account age	Minimum hesap yaşı
+Days. Zero keeps every account. Hides posts from accounts made more recently, like the brand new ones content farms post from. The age comes from the account's ID, and Creator exceptions still show.	Gün. Sıfır her hesabı tutar. Daha yakın zamanda açılmış hesapların gönderilerini gizler, örneğin içerik çiftliklerinin paylaştığı yepyeni hesaplar. Yaş, hesabın kimliğinden okunur ve İçerik üretici istisnaları görünmeye devam eder.
+# context: a reason the feed filter names in its notice: posts hidden by Minimum account age
+Account age	Hesap yaşı

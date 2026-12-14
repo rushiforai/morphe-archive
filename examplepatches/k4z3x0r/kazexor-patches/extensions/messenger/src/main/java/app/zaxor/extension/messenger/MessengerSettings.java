@@ -39,6 +39,7 @@ public final class MessengerSettings {
     public static final String KEY_PAUSED = "msg_master_paused";
     public static final String KEY_LANGUAGE = "msg_language";
     public static final String KEY_QUICK_PILL = "msg_show_quick_pill";
+    public static final String KEY_HIDE_IN_APP_SETTINGS = "msg_hide_in_app_settings";
     public static final String KEY_NOTE_LIMIT = "msg_note_char_limit";
     public static final String KEY_QUICKSNAP_AUTOSAVE = "msg_quicksnap_autosave";
     public static final String KEY_BUBBLES_MODE = "msg_bubbles_mode";
@@ -231,6 +232,14 @@ public final class MessengerSettings {
 
     public static void setQuickPillEnabled(boolean enabled) {
         putBoolean(KEY_QUICK_PILL, enabled);
+    }
+
+    public static boolean isHideInAppSettingsEntry() {
+        return getBooleanRaw(KEY_HIDE_IN_APP_SETTINGS, false);
+    }
+
+    public static void setHideInAppSettingsEntry(boolean hidden) {
+        putBoolean(KEY_HIDE_IN_APP_SETTINGS, hidden);
     }
 
     public static boolean isUiLightTheme() {
@@ -789,11 +798,13 @@ public final class MessengerSettings {
                 || KEY_LOCAL_READ_HELD.equals(key)
                 || KEY_SPECIAL_CONTACT_IDS.equals(key)
                 || KEY_RECALLED_VAULT_LOCK.equals(key)
-                || MessengerPatchFeature.MESSENGER_APP_LOCK.prefKey.equals(key)) {
+                || MessengerPatchFeature.MESSENGER_APP_LOCK.prefKey.equals(key)
+                || MessengerPatchFeature.X0R_PER_CHAT_LOCK.prefKey.equals(key)
+                || MessengerPatchFeature.X0R_DECOY_PIN_PANIC_MODE.prefKey.equals(key)) {
             return false;
         }
         if (KEY_LANGUAGE.equals(key)
-                || KEY_QUICK_PILL.equals(key) || KEY_NOTE_LIMIT.equals(key)
+                || KEY_QUICK_PILL.equals(key) || KEY_HIDE_IN_APP_SETTINGS.equals(key) || KEY_NOTE_LIMIT.equals(key)
                 || KEY_QUICKSNAP_AUTOSAVE.equals(key)
                 || KEY_BUBBLES_MODE.equals(key) || KEY_REFRESH_RATE_HZ.equals(key)
                 || KEY_STORY_RING_PCT.equals(key) || KEY_HOME_HEADER_TEXT.equals(key)
@@ -821,7 +832,9 @@ public final class MessengerSettings {
                 || KEY_RECALLED_FONT_STYLE.equals(key) || KEY_RECALLED_BADGE_SCALE.equals(key)
                 || KEY_RECALLED_STRIKE_BODY.equals(key) || KEY_RECALLED_UNDERLINE_BADGE.equals(key)
                 || KEY_TRANSLATE_TARGET_LANG.equals(key) || KEY_TRANSLATE_PIN_BADGE.equals(key)
-                || KEY_TIMESTAMP_TIMEZONE_ID.equals(key)) {
+                || KEY_TIMESTAMP_TIMEZONE_ID.equals(key)
+                || "msg_x0r_hide_incoming_typing".equals(key)
+                || "msg_x0r_custom_picker_pkg".equals(key)) {
             return true;
         }
         for (MessengerPatchFeature f : MessengerPatchFeature.values()) {
@@ -831,7 +844,7 @@ public final class MessengerSettings {
     }
 
     /**
-     * Exports strictly allowlisted non-sensitive settings to JSON (fixes HushMessenger #318).
+     * Exports strictly allowlisted non-sensitive settings to a portable JSON v1 snapshot.
      */
     public static String exportJson() {
         try {
@@ -841,6 +854,7 @@ public final class MessengerSettings {
             JSONObject settings = new JSONObject();
             settings.put(KEY_LANGUAGE, getLanguage());
             settings.put(KEY_QUICK_PILL, isQuickPillEnabled());
+            settings.put(KEY_HIDE_IN_APP_SETTINGS, isHideInAppSettingsEntry());
             settings.put(KEY_NOTE_LIMIT, getNoteCharLimit());
             settings.put(KEY_QUICKSNAP_AUTOSAVE, isQuicksnapAutoSaveEnabled());
             settings.put(KEY_BUBBLES_MODE, getBubblesMode());
@@ -889,9 +903,11 @@ public final class MessengerSettings {
             settings.put(KEY_RECALLED_UNDERLINE_BADGE, isRecalledUnderlineBadgeEnabled());
             settings.put(KEY_TRANSLATE_TARGET_LANG, getTranslateTargetLang());
             settings.put(KEY_TRANSLATE_PIN_BADGE, isTranslatePinBadgeEnabled());
+            settings.put("msg_x0r_hide_incoming_typing", isHideIncomingTypingEnabled() ? 1 : 0);
+            settings.put("msg_x0r_custom_picker_pkg", getWave14CustomPickerPkg());
             settings.put(KEY_TIMESTAMP_TIMEZONE_ID, getTimestampDefaultTimezone());
             for (MessengerPatchFeature f : MessengerPatchFeature.values()) {
-                if (f.isToggleable() && f != MessengerPatchFeature.MESSENGER_APP_LOCK) {
+                if (f.isToggleable() && isAllowedBackupKey(f.prefKey)) {
                     settings.put(f.prefKey, getFeatureEnabled(f));
                 }
             }
@@ -1325,6 +1341,24 @@ public final class MessengerSettings {
 
     public static int getWave13VaultRetentionDays() {
         return getInt("msg_x0r_vault_retention_days", 0);
+    }
+
+    // ── Wave I / J / K (Wave 14) Settings ───────────────────────────────────
+
+    public static String getWave14CustomPickerPkg() {
+        return getString("msg_x0r_custom_picker_pkg", "");
+    }
+
+    public static void setWave14CustomPickerPkg(String pkg) {
+        putString("msg_x0r_custom_picker_pkg", pkg != null ? pkg.trim() : "");
+    }
+
+    public static boolean isHideIncomingTypingEnabled() {
+        return getInt("msg_x0r_hide_incoming_typing", 0) != 0;
+    }
+
+    public static void setHideIncomingTypingEnabled(boolean enabled) {
+        putInt("msg_x0r_hide_incoming_typing", enabled ? 1 : 0);
     }
 
     public static void setWave13VaultRetentionDays(int days) {

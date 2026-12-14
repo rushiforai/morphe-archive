@@ -115,6 +115,7 @@ private val samsungKeyboardControlsEntryPatch = bytecodePatch(
 internal val samsungKeyboardControls = hevalControlsPatch(
     COMPATIBILITY_SAMSUNG_KEYBOARD,
     dependencies = setOf(samsungKeyboardControlsEntryPatch),
+    mountHost = "com.samsung.android.honeyboard.settings.aboutsamsungkeyboard.OpenSourceLicensesActivity",
 )
 
 // Expose the host patch, so Manager lists "Patch settings".

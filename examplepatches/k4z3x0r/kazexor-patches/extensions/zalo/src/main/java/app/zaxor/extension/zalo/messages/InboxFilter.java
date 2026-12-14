@@ -1081,7 +1081,7 @@ public final class InboxFilter {
     private static void bindEmptyViewSwipeFallback(View emptyView, InboxSwipeTouchController controller) {
         if (emptyView == null || controller == null) return;
         if (isInteractiveOrTabView(emptyView)) return;
-        View.OnTouchListener fallback = (v, ev) -> controller.onRecyclerTouchFallback(v, ev);
+        View.OnTouchListener fallback = (v, ev) -> controller.onEmptyViewTouchFallback(v, ev);
         emptyView.setOnTouchListener(fallback);
         if (emptyView instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) emptyView;
@@ -2258,6 +2258,26 @@ public final class InboxFilter {
                     velocityTracker = null;
                 }
             }
+        }
+
+        /**
+         * Touch fallback for non-interactive empty-state views (already filtered by
+         * {@link #isInteractiveOrTabView}): claims {@code ACTION_DOWN} when tab swiping is active
+         * so Android continues delivering {@code ACTION_MOVE} and {@code ACTION_UP} on empty tabs.
+         */
+        boolean onEmptyViewTouchFallback(View emptyView, MotionEvent ev) {
+            if (emptyView == null || ev == null) return false;
+            Context ctx = emptyView.getContext();
+            if (!isEnabled(ctx) || !isSwipeTabsEnabled(ctx) || currentTabOrder(ctx).size() <= 1) {
+                return false;
+            }
+            if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                if (!tracking) {
+                    onInterceptTouchEvent(emptyView, ev);
+                }
+                return true;
+            }
+            return onRecyclerTouchFallback(emptyView, ev);
         }
 
         /**

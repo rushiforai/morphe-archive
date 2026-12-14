@@ -129,17 +129,107 @@ public final class NetflixPlayerToolbox {
         });
     }
 
+    private static volatile long currentDurationMs = -1L;
+    private static volatile String currentMediaTitle = "";
+
+    public static void updateCurrentMediaMetadata(String title, long durationMs) {
+        if (title != null && !title.trim().isEmpty()) {
+            String clean = title.trim();
+            currentMediaTitle = clean;
+            NetflixSettings.putString("nf_last_title", clean);
+        }
+        if (durationMs > 0L) {
+            currentDurationMs = durationMs;
+            NetflixSettings.putString("nf_last_duration_ms", String.valueOf(durationMs));
+        }
+    }
+
+    static double computeScrobbleProgressPercent(long posMs, long durationMs) {
+        if (posMs < 0L || durationMs <= 0L) {
+            return -1.0;
+        }
+        return Math.min(100.0, Math.max(0.0, (posMs * 100.0) / durationMs));
+    }
+
+    private static String resolveActiveTitle(Activity activity) {
+        if (currentMediaTitle != null && !currentMediaTitle.isEmpty()) {
+            return currentMediaTitle;
+        }
+        if (activity != null) {
+            try {
+                CharSequence t = activity.getTitle();
+                if (t != null) {
+                    String s = t.toString().trim();
+                    if (!s.isEmpty() && !"Netflix".equalsIgnoreCase(s)) {
+                        currentMediaTitle = s;
+                        NetflixSettings.putString("nf_last_title", s);
+                        return s;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return NetflixSettings.getString("nf_last_title", "");
+    }
+
+    private static long resolveActiveDurationMs(Object playerFragment) {
+        if (currentDurationMs > 0L) {
+            return currentDurationMs;
+        }
+        if (playerFragment != null) {
+            String[] methodNames = {"getDuration", "getDurationMs", "getVideoDuration", "getRuntimeMs"};
+            for (String mName : methodNames) {
+                try {
+                    java.lang.reflect.Method m = playerFragment.getClass().getMethod(mName);
+                    Object v = m.invoke(playerFragment);
+                    if (v instanceof Number) {
+                        long d = ((Number) v).longValue();
+                        if (d > 10_000L) {
+                            currentDurationMs = d;
+                            NetflixSettings.putString("nf_last_duration_ms", String.valueOf(d));
+                            return d;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        try {
+            long saved = Long.parseLong(NetflixSettings.getString("nf_last_duration_ms", "0"));
+            if (saved > 10_000L) {
+                currentDurationMs = saved;
+                return saved;
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1L;
+    }
+
     public static void onPlayerPaused(Activity activity) {
         flushWatchSeconds();
         lastHeartbeatUptimeMs = 0L;
         NetflixEarHealthGuard.onPlaybackPaused();
+        Object frag = playerFragmentRef != null ? playerFragmentRef.get() : null;
+        double progress = computeScrobbleProgressPercent(currentPosMs, resolveActiveDurationMs(frag));
+        String title = resolveActiveTitle(activity);
+        if (!title.isEmpty() && progress >= 0.0) {
+            NetflixTraktScrobbler.scrobbleProgress(title, progress, "pause");
+        }
     }
 
     public static void onPlayerDestroyed(Activity activity) {
         flushWatchSeconds();
+        Object frag = playerFragmentRef != null ? playerFragmentRef.get() : null;
+        double progress = computeScrobbleProgressPercent(currentPosMs, resolveActiveDurationMs(frag));
+        String title = resolveActiveTitle(activity);
+        if (!title.isEmpty() && progress >= 0.0) {
+            NetflixTraktScrobbler.scrobbleProgress(title, progress, "stop");
+        }
         lastHeartbeatUptimeMs = 0L;
         currentPosMs = -1L;
         lastPlayedPosMs = -1L;
+        currentDurationMs = -1L;
+        currentMediaTitle = "";
         NetflixEarHealthGuard.onPlaybackPaused();
         restoreDarkLiftBrightness(activity);
         blackoutActive = false;
@@ -201,6 +291,14 @@ public final class NetflixPlayerToolbox {
         NetflixExternalSubtitles.updateForPlaybackPosition(posMs);
         NetflixCinemaHud.onPlaybackHeartbeat();
         NetflixCinemaClock.onPlaybackHeartbeat();
+        if (posMs > 10_000L) {
+            Activity act = playerActivityRef != null ? playerActivityRef.get() : null;
+            double progress = computeScrobbleProgressPercent(posMs, resolveActiveDurationMs(playerFragment));
+            String title = resolveActiveTitle(act);
+            if (!title.isEmpty() && progress >= 0.0) {
+                NetflixTraktScrobbler.scrobbleProgress(title, progress, "start");
+            }
+        }
 
         // Execute A-B loop seek if active
         if (!NetflixSettings.isActive(NetflixPatchFeature.PLAYER_AB_LOOP)) {
@@ -1063,6 +1161,18 @@ public final class NetflixPlayerToolbox {
                         sActions.add(new Runnable() { @Override public void run() { NetflixExternalSubtitles.adjustSyncOffsetMs(500); rebuildRef[0].run(); } });
                         sLabels.add((NetflixSettings.isStripSdhSubtitles() ? "● " : "") + NetflixI18n.t("🔇 Lọc [CC/SDH]", "🔇 Strip [CC/SDH]"));
                         sActions.add(new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE, true); NetflixSettings.setStripSdhSubtitles(!NetflixSettings.isStripSdhSubtitles()); rebuildRef[0].run(); } });
+                        if (NetflixSettings.isApplied(NetflixPatchFeature.AI_SUB_TRANSLATOR)) {
+                            sLabels.add((NetflixSettings.isActive(NetflixPatchFeature.AI_SUB_TRANSLATOR) ? "● " : "") + NetflixI18n.t("🤖 AI Dịch", "🤖 AI Sub"));
+                            sActions.add(new Runnable() { @Override public void run() { dismissActiveDialog(); NetflixAiSubTranslator.openTranslatorConfigDialog(activity); } });
+                        }
+                        if (NetflixSettings.isApplied(NetflixPatchFeature.STUDY_AUTO_PAUSE)) {
+                            sLabels.add((NetflixSettings.isActive(NetflixPatchFeature.STUDY_AUTO_PAUSE) ? "● " : "") + NetflixI18n.t("⏸ Dừng từng câu", "⏸ Study Pause"));
+                            sActions.add(new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.STUDY_AUTO_PAUSE, !NetflixSettings.isActive(NetflixPatchFeature.STUDY_AUTO_PAUSE)); rebuildRef[0].run(); } });
+                        }
+                        if (NetflixSettings.isApplied(NetflixPatchFeature.INLINE_WORD_LOOKUP)) {
+                            sLabels.add(NetflixI18n.t("📖 Tra từ", "📖 Word Lookup"));
+                            sActions.add(new Runnable() { @Override public void run() { dismissActiveDialog(); NetflixAiSubTranslator.openWordLookupDialog(activity); } });
+                        }
                         int capCount = NetflixSubtitleTranscript.getCapturedCount();
                         sLabels.add((NetflixSettings.isCaptureSubtitleTranscript() ? "● " : "")
                                 + NetflixI18n.t("📝 Ghi & Xuất Sub", "📝 Export Subs")
@@ -1125,6 +1235,30 @@ public final class NetflixPlayerToolbox {
                             rebuildRef[0].run();
                         }
                     });
+                    if (NetflixSettings.isApplied(NetflixPatchFeature.CUSTOM_ASPECT_ZOOM)) {
+                        hLabels.add("📐 " + NetflixAiSubTranslator.getAspectMode());
+                        hActions.add(new Runnable() {
+                            @Override public void run() {
+                                NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CUSTOM_ASPECT_ZOOM, true);
+                                String next = NetflixAiSubTranslator.cycleAspectMode();
+                                float scale = NetflixAiSubTranslator.resolveAspectScale(next);
+                                android.view.View root = activity.getWindow() != null ? activity.getWindow().getDecorView() : null;
+                                if (root != null) {
+                                    applyScaleToVideoSurfaces(root, scale);
+                                }
+                                rebuildRef[0].run();
+                            }
+                        });
+                    }
+                    if (NetflixSettings.isApplied(NetflixPatchFeature.RANDOM_EPISODE_PICKER)) {
+                        hLabels.add(NetflixI18n.t("🎲 Ngẫu nhiên", "🎲 Random"));
+                        hActions.add(new Runnable() {
+                            @Override public void run() {
+                                dismissActiveDialog();
+                                activity.startActivity(new android.content.Intent(activity, SurpriseMeActivity.class));
+                            }
+                        });
+                    }
                     if (NetflixSettings.isApplied(NetflixPatchFeature.UNLOCK_CODECS_HDR)) {
                         boolean sdrOn = NetflixSettings.isForceSdr();
                         hLabels.add((sdrOn ? "● " : "") + NetflixI18n.t("☀ Ép SDR (Tắt HDR)", "☀ Force SDR"));
@@ -1489,6 +1623,27 @@ public final class NetflixPlayerToolbox {
 
     private static int dp(Context ctx, int v) {
         return Math.round(v * ctx.getResources().getDisplayMetrics().density);
+    }
+
+    private static boolean applyScaleToVideoSurfaces(android.view.View view, float scale) {
+        if (view == null) {
+            return false;
+        }
+        if (view instanceof android.view.SurfaceView || view instanceof android.view.TextureView) {
+            view.setScaleX(scale);
+            view.setScaleY(scale);
+            return true;
+        }
+        boolean scaled = false;
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                if (applyScaleToVideoSurfaces(vg.getChildAt(i), scale)) {
+                    scaled = true;
+                }
+            }
+        }
+        return scaled;
     }
 
     static void resetForTest() {

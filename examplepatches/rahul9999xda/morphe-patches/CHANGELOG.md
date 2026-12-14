@@ -1,3 +1,8 @@
+## [1.22.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.21.0...v1.22.0) (2026-12-14)
+### 🏗️ Build / Compatibility
+
+* Update Morphe patches Gradle plugin to 2.3.1 ([e9c01de](https://github.com/rahul9999xda/morphe-patches/commit/e9c01deabb3273e72f13ea22919772c867170322))
+
 ## [1.21.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.20.0...v1.21.0) (2026-12-12)
 ### ✨ New Features
 

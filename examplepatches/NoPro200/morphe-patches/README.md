@@ -24,12 +24,13 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.3.6](https://github.com/NoPro200/Morphe-Patches/releases/tag/v1.3.6)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**7 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.4.1](https://github.com/NoPro200/Morphe-Patches/releases/tag/v1.4.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**8 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Carly — OBD2 car scanner**](PATCHES.md#carly--obd2-car-scanner-comivinibmwhatlite) | 6 | `50.08` | [`com.iViNi.bmwhatLite`](https://play.google.com/store/apps/details?id=com.iViNi.bmwhatLite) |
-| 2 | [**Universal**](PATCHES.md#universal) | 1 | — | — |
+| 1 | [**AirConsole — Multiplayer games**](PATCHES.md#airconsole--multiplayer-games-comairconsolecontroller) | 2 | `2.8.27` | [`com.airconsole.controller`](https://play.google.com/store/apps/details?id=com.airconsole.controller) |
+| 2 | [**Carly — OBD2 car scanner**](PATCHES.md#carly--obd2-car-scanner-comivinibmwhatlite) | 5 | `50.08` | [`com.iViNi.bmwhatLite`](https://play.google.com/store/apps/details?id=com.iViNi.bmwhatLite) |
+| 3 | [**Universal**](PATCHES.md#universal) | 1 | — | — |
 <!-- PATCHES_END -->
 
 ## 🛠️ Building locally

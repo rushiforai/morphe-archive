@@ -33,6 +33,8 @@ the scenarios joins the phone, starts Appium in the session and exports what the
 | `E2E_MORPHE_DESKTOP` | `/opt/patch-tools/morphe-desktop.jar` | Morphe Desktop, the patcher (`tools/morphe-desktop.sh` installs it), run with `java -jar` (JDK 21) |
 | `E2E_VIDEO_DIR` | unset | record each run there (`record.sh` sets it) |
 | `E2E_ACTION_GAP` | `0.4` | least seconds between two recorded steps |
+| `E2E_SWIPE` | `10x20` | how a run without video swipes an Imgur album in a comment: `<moves>x<ms>`, Appium's moves, or `input:<ms>`, Android's `input swipe` |
+| `E2E_SWIPE_VIDEO` | `10x20` | the same, for a run with video |
 | `E2E_APPIUM_INSTALL_HELPERS` | unset | `1`: let Appium install its helper apps (a phone just reset) |
 
 The NAS the phone is plugged into has a GitHub Actions runner that plays the scenarios next to it, where each Appium
@@ -269,6 +271,9 @@ arguments: a Markdown table is `Scores\n\n¦ Player ¦ Score ¦\n¦---¦---¦\n�
 | `comment with spoiler link: <post title> \| <spoiler>` | a comment that is a spoiler linking to an image |
 | `comments: <post title> \| <count>` | that many comments, "Comment 1" to "Comment &lt;count&gt;" |
 | `reply: <post title> \| <comment text> \| <text>` | a reply to that comment |
+| `nested comments: <post title> \| <count>` | that many nested comments, "Level 1" to "Level &lt;count&gt;", each a reply to the one before |
+| `cut threads: <levels>` | Reddit cuts comment threads that many levels deep, with "continue this thread" |
+| `refuse load more comments` | Reddit refuses "load more comments" (`api/morechildren`) with 403 Blocked, as it does to apps since October 2026 |
 | `subscribe: <subreddit>` | the test account's subscription |
 | `message: <subject> \| <body>` | an unread message in the test account's inbox |
 | `late comments: <post title> \| <seconds>` | the post's comments answered that late, as Reddit held them when asked |
@@ -277,6 +282,7 @@ arguments: a Markdown table is `Scores\n\n¦ Player ¦ Score ¦\n¦---¦---¦\n�
 | `drop posts: <subreddit>` | the subreddit's posts answered by dropping the connection |
 | `image post: <subreddit> \| <title>`, `gif post`, `video post`, `nsfw image post`, `spoiler image post` | a media post |
 | `image post with text: <subreddit> \| <title> \| <text>` | an image post with that Markdown as its text, under the image |
+| `image post with text and tall image: <subreddit> \| <title> \| <text>` | an image post with that Markdown as its text, under the image, and then an image in the text five times taller than wide |
 | `signed thumbnail post: <subreddit> \| <title>` | an image post whose thumbnail is a signed preview, sent with its "&" HTML-escaped |
 | `link post with preview: <subreddit> \| <title>` | a link post to a web page that runs JavaScript, with a preview and no thumbnail |
 | `gallery post: <subreddit> \| <title> \| <images>` | a gallery of that many images |
@@ -298,7 +304,8 @@ arguments: a Markdown table is `Scores\n\n¦ Player ¦ Score ¦\n¦---¦---¦\n�
 | `comment with link: <post title> \| <text> \| <link>` | a comment: the text, then the link on its own line, bare or as `[words](address)` |
 | `comment with snoomoji: <post title> \| <text> \| <name>`, `comment with subreddit emote: <post title> \| <text>` | a comment: the text, then Reddit's emote of that name, or one of the post's subreddit, as Reddit sends emotes now |
 | `imgflip templates`, `removed imgflip template: <name>` | Imgflip serves the meme templates "Fix meme templates" shows; one of them no longer at full size |
-| `phone joins another network` | the fake RedGIFs refuses each token it gave, 401 WrongSender, as RedGIFs does once the phone's address changes |
+| `phone joins another network` | the fake RedGIFs refuses each token it gave, 401 Unauthorized, as RedGIFs does once the phone's address changes |
+| `phone gives each connection its own address` | the same, and the fake RedGIFs then takes a token only on the connection it gave it on, as RedGIFs does on a network that gives each connection its own address |
 
 **The phone and what Reddit saw:**
 

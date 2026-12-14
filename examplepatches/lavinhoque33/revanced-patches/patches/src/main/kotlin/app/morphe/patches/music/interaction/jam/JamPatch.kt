@@ -33,6 +33,7 @@ import app.morphe.patches.shared.mapping.resourceMappingPatch
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.adoptChild
 import app.morphe.util.findElementByAttributeValueOrThrow
+import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import org.w3c.dom.Element
 
@@ -105,7 +106,7 @@ private val jamResources = resourcePatch {
 val jamQueueSharingPatch = bytecodePatch(
     name = "Jam queue sharing",
     description = "Shares the host queue and playback controls through an authenticated Jam bridge. "
-            + "Root installation is not supported."
+            + "Mounted Music requires RVX Runtime and the official Jam Layer app."
 ) {
     dependsOn(
         sharedExtensionPatch,
@@ -132,6 +133,7 @@ val jamQueueSharingPatch = bytecodePatch(
         installJamQueueBridges(queue)
         installJamUiBridges(ui, queue)
 
+        setExtensionIsPatchIncluded(EXTENSION_CLASS)
         injectOnCreateMethodCall(EXTENSION_CLASS, "install")
 
         val bottomSheetPeekHeightFingerprint = if (is_9_50_or_greater) {

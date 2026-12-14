@@ -33,7 +33,7 @@ result is distinguishable from a failed run.
 The Backup & Restore port needs the rollout flag that decides whether Gboard's own backup data
 providers are registered. Gboard renames the holder class every release, so the flag is derived from
 the release's dex and then re-checked the same way. Values below are for
-**18.8.0.1022711984-beta-arm64-v8a**, sha256
+**18.8.0.1022711984-arm64-v8a**, sha256
 `d1406caa270011aaea2a58bf828a3ffd94a58927a53688dc7bcd26e537c4d34b`; they are what
 `GboardBackupRestoreTargets.kt` records.
 
@@ -153,3 +153,4 @@ caller of `Laadr;->m()` sets the label with `Laadm;->q(String)` immediately afte
 
 Every derivation in [`audits/`](audits/README.md) that says "matched by shape" should be
 reproducible with these queries and the APK the row names.
+

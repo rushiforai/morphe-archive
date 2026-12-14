@@ -102,6 +102,7 @@ public final class MessengerRuntime {
             MessengerAppearanceWave3Helpers.refreshMonetPalette(app);
             registerLifecycleCallbacks(app);
             installDynamicShortcut(app);
+            scheduleAutoCacheHygieneIfDue(app);
             MessengerLogger.i("Messenger X0R initialized (applied=" + MessengerSettings.getAppliedCount()
                     + ", safeMode=" + MessengerLogger.isSafeMode() + ")");
         } catch (Throwable t) {
@@ -172,6 +173,9 @@ public final class MessengerRuntime {
                 MessengerSystemAndCallsHelpers.onActivityResumedForCalls(activity);
                 MessengerWave7Helpers.clearEphemeralSecureFlagForActivity(activity);
                 MessengerWave7Helpers.applyFreeLandscape(activity);
+                MessengerWave14Helpers.onActivityResumed(activity);
+                MessengerWave16Helpers.registerShakeListener(activity);
+                MessengerWave17ApexHelpers.applyApexVisualPolish(activity);
                 String name = activity.getClass().getName();
                 if (name.contains("MessengerMePreferenceActivity")) {
                     attachSettingsBanner(activity);
@@ -181,6 +185,8 @@ public final class MessengerRuntime {
                     MessengerWave8Helpers.attachInboxAntiSpinner(activity);
                     MessengerWave8Helpers.armPendingScheduledItems();
                 } else if (name.contains("InCallActivity")) {
+                    MessengerCallIslandOverlay.dismiss();
+                    MessengerWave17ApexHelpers.dismissOngoingCallLiveActivity();
                     MessengerWave9Helpers.attachCallSubtitleButton(activity);
                 }
             }
@@ -188,6 +194,7 @@ public final class MessengerRuntime {
             @Override
             public void onActivityPaused(Activity activity) {
                 MessengerAppLock.onActivityPaused(activity);
+                MessengerWave16Helpers.unregisterShakeListener();
             }
 
             @Override
@@ -338,6 +345,10 @@ public final class MessengerRuntime {
         decor.post(() -> {
             try {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (MessengerSettings.isHideInAppSettingsEntry()) {
+                    app.zaxor.aurora.AuroraExclusiveSettingsEntry.detachFromActivity(activity);
+                    return;
+                }
                 boolean vi = MessengerI18n.isVietnamese();
                 int active = 0;
                 for (MessengerPatchFeature f : MessengerPatchFeature.values()) {
@@ -719,16 +730,45 @@ public final class MessengerRuntime {
     }
 
     public static boolean shouldDropMqttTopic(String topic) {
-        if (topic == null || !MessengerSettings.isActive(MessengerPatchFeature.STOP_MQTT_TELEMETRY)) {
+        if (topic == null) return false;
+        boolean stopMqtt = MessengerSettings.isActive(MessengerPatchFeature.STOP_MQTT_TELEMETRY);
+        boolean stopLiveConn = MessengerWave14Helpers.shouldBlockLiveConnLogging();
+        if (!stopMqtt && !stopLiveConn) {
             return false;
         }
         String lower = topic.toLowerCase(Locale.US);
-        return "/mqtt_health_stats".equals(lower)
+        if (stopMqtt && ("/mqtt_health_stats".equals(lower)
                 || "/t_rtc_log".equals(lower)
                 || "/t_rtc_multi_log".equals(lower)
                 || "/fbns_exp_logging".equals(lower)
                 || lower.startsWith("/analytics")
-                || lower.contains("telemetry");
+                || lower.contains("telemetry"))) {
+            return true;
+        }
+        return stopLiveConn && (lower.contains("live_conn")
+                || lower.contains("dgw_stats")
+                || "/t_net_stats".equals(lower)
+                || "/t_region_hint".equals(lower));
+    }
+
+    private static void scheduleAutoCacheHygieneIfDue(final Application app) {
+        if (app == null || !MessengerSettings.isActive(MessengerPatchFeature.X0R_AUTO_CACHE_HYGIENE)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long lastRun = MessengerSettings.getLong("msg_x0r_cache_hygiene_last_ms", 0L);
+        if (now - lastRun < 24L * 60L * 60L * 1000L) return;
+        MessengerSettings.putLong("msg_x0r_cache_hygiene_last_ms", now);
+        Thread t = new Thread(() -> {
+            try {
+                long freed = MessengerWave15Helpers.pruneStaleMediaCache(app);
+                if (freed > 0L) {
+                    MessengerLogger.i("Auto media cache hygiene reclaimed " + (freed / 1024L) + " KB");
+                }
+            } catch (Throwable ignored) {}
+        }, "zaxor-cache-hygiene");
+        t.setDaemon(true);
+        t.start();
     }
 
     public static boolean mqttHealthKeepalive(boolean stockUseHealth) {

@@ -7,13 +7,19 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
+import oto.catalog.OnlineSource;
+import oto.queue.QueueOrder;
 
 public final class OnlineTrackTests {
     private OnlineTrackTests() {}
 
     public static int run() throws Exception {
         long id = OnlineTrack.stableId("dQw4w9WgXcQ");
-        check(id < -1, "ID distinto dalla raccolta e dal brano vuoto");
+        check(OnlineTrack.hasOnlineId(id) && !OnlineTrack.hasOnlineId(42L), "ID persistibile riservato ai brani online");
+        long stored = QueueOrder.storeTrackId(id, QueueOrder.MANUAL_ENTRY | QueueOrder.PLAYED | 5);
+        check(OnlineTrack.baseId(stored) == id && QueueOrder.restoreTrackId(stored) == id, "ID online preservato nella coda prioritaria");
+        check(QueueOrder.restoreOccurrenceId(stored, 7) == (QueueOrder.MANUAL_ENTRY | QueueOrder.PLAYED | 7),
+                "Stato della voce manuale ripristinato");
         check(id == OnlineTrack.stableId("dQw4w9WgXcQ"), "ID stabile");
         check(id != OnlineTrack.stableId("M7lc1UVf-VE"), "ID distinti");
         String thumb = "https://yt3.googleusercontent.com/cover=w120-h120-l90-rj";
@@ -26,14 +32,26 @@ public final class OnlineTrackTests {
         check(OnlineArtwork.fullSize(URI.create(landscape)).equals(landscape), "Proporzioni originali preservate");
         String signed = thumb + "?token=abc";
         check(OnlineArtwork.fullSize(URI.create(signed)).equals(signed), "URL con query preservato");
-        return 8 + streamResolution();
+        String path = "content://com.piyush.music.patched.oto.online.audio/dQw4w9WgXcQ.m4a";
+        check("dQw4w9WgXcQ".equals(OnlineSource.videoId(path)), "Sorgente YouTube riproducibile dalla coda");
+        check(OnlineSource.videoId("content://media/external/audio/media/9") == null, "Brano locale riconosciuto");
+        check(OnlineSource.videoId(path + "/other") == null && OnlineSource.videoId(path + "?other=1") == null, "URI alterati rifiutati");
+        List<Integer> tracks = new java.util.ArrayList<>(List.of(1, 2, 3, 4));
+        QueueOrder.moveSelectedFirst(tracks, 2);
+        check(tracks.equals(List.of(3, 1, 2, 4)), "Risultati rimanenti ordinati dopo il brano scelto");
+        check(new AudioStreamInfo("", 129_600, 128, 44_100).label().equals("M4A  ·  130 kb/s  ·  44.1 kHz"),
+                "Bitrate dello stream e frequenza effettivi");
+        check(new AudioStreamInfo("", 0, 128, 0).label().equals("M4A  ·  128 kb/s"), "Bitrate medio senza frequenza");
+        check(new AudioStreamInfo("", -1, -1, 48_000).label().equals("M4A  ·  48 kHz"), "Solo la frequenza disponibile");
+        check(new AudioStreamInfo("", -1, -1, -1).label().equals("M4A"), "Nessun separatore o valore fittizio");
+        return 18 + streamResolution();
     }
 
     private static int streamResolution() throws Exception {
         ArrayDeque<Runnable> jobs = new ArrayDeque<>();
         AtomicLong time = new AtomicLong();
         AtomicLong lookups = new AtomicLong();
-        StreamResolver resolver = new StreamResolver(jobs::add, video -> {
+        StreamResolver<String> resolver = new StreamResolver<>(jobs::add, video -> {
             long attempt = lookups.incrementAndGet();
             if (video.equals("retry") && attempt == 5) throw new IOException("Timeout");
             return List.of(video + ":" + attempt);

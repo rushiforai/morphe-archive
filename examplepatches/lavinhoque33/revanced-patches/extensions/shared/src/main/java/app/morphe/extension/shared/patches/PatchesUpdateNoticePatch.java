@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4178
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-12
  */
@@ -29,6 +30,8 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import app.morphe.extension.shared.requests.Requester;
+import app.morphe.extension.shared.runtime.RuntimeClient;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.utils.Logger;
@@ -123,8 +126,8 @@ public final class PatchesUpdateNoticePatch {
     }
 
     private static JSONObject fetchFeed(String branch) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(FEED_ROOT + branch + "/patches-bundle.json")
-                .openConnection();
+        URL url = new URL(FEED_ROOT + branch + "/patches-bundle.json");
+        HttpURLConnection connection = Requester.openDirectConnection(url);
         try {
             connection.setConnectTimeout(5000);
             connection.setReadTimeout(10000);
@@ -198,10 +201,15 @@ public final class PatchesUpdateNoticePatch {
         buttons.addView(button, parameters);
     }
 
-    private static void openManager(Activity activity, String version) {
+    static void openManager(Activity activity, String version) {
         for (String managerPackage : MANAGER_PACKAGES) {
             try {
                 Intent intent = activity.getPackageManager().getLaunchIntentForPackage(managerPackage);
+                if (intent == null && RuntimeClient.isMounted(activity)) {
+                    // Android can launch a package-scoped activity even when the stock manifest cannot query it.
+                    intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                            .setPackage(managerPackage).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                }
                 if (intent != null) {
                     activity.startActivity(intent);
                     return;

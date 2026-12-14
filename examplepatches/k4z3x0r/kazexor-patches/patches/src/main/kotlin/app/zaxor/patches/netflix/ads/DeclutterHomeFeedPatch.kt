@@ -84,6 +84,7 @@ val declutterHomeFeedPatch = patch(
 
     execute {
         markNetflixFeatureApplied(NetflixFeatureId.DECLUTTER_HOME_FEED)
+        markNetflixFeatureApplied(NetflixFeatureId.PIN_MY_LIST_TOP)
         applyNetflixDefault("nf_hide_billboard", (hideBillboard == true).toString())
         applyNetflixDefault("nf_hide_coming_soon", (hideComingSoon == true).toString())
         applyNetflixDefault("nf_hide_top_ten", (hideTopTen == true).toString())

@@ -9,5 +9,6 @@ public final class SettingLinkEntry {
  private String batchId;
  String batchId(){if(batchId==null)batchId=SettingLinkBatch.settingId(locator());return batchId;}
  public String locator(){Object key=control.getTag(KEY_TAG);return key instanceof String?(String)key:label;}
- public boolean matches(SettingLinkRequest request){return (request.category.isEmpty()||request.category.equals(category))&&(SettingLinkRequest.normalize(label).equals(SettingLinkRequest.alias(request.name))||SettingLinkRequest.normalize(locator()).equals(request.name));}
+ boolean matchesName(SettingLinkRequest request){return SettingLinkRequest.normalize(label).equals(SettingLinkRequest.alias(request.name))||SettingLinkRequest.normalize(locator()).equals(request.name);}
+ public boolean matches(SettingLinkRequest request){return (request.category.isEmpty()||request.category.equals(category))&&matchesName(request);}
 }

@@ -32,51 +32,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-@Suppress("unused")
-val audioVolumeBoostPatch = patch(
-    name = "Cinema Loudness Boost & 5-Band EQ",
-    description = "Hardware LoudnessEnhancer dialogue boost (+3 to +15 dB), 5-Band Cinema EQ (API 28+), and Night DRC.",
-    default = true,
-) {
-    category(CATEGORY_PLAYBACK)
-    compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    val defaultGainDb by intOption(
-        key = "defaultAudioBoostDb",
-        default = 6,
-        values = mapOf(
-            "0 dB (DSP only)" to 0,
-            "+3 dB" to 3,
-            "+6 dB" to 6,
-            "+9 dB" to 9,
-            "+12 dB" to 12,
-            "+15 dB" to 15,
-        ),
-        title = "Default volume boost gain (dB)",
-        description = "Initial LoudnessEnhancer boost level when enabled in Settings.",
-        required = true,
-    ) { it in 0..15 }
-
-    val defaultDspPreset by stringOption(
-        key = "defaultAudioDspPreset",
-        default = "off",
-        values = mapOf(
-            "Off (Loudness boost only)" to "off",
-            "Night Mode (DRC — boost whispers, tame explosions)" to "night",
-            "Dialogue Clarity (Vocal boost)" to "dialogue",
-            "Cinema Bass" to "bass",
-        ),
-        title = "Default Cinema Audio DSP preset",
-        description = "Initial DynamicsProcessing compressor/EQ preset (Android 9+).",
-        required = true,
-    ) { it in setOf("off", "night", "dialogue", "bass") }
-
-    execute {
-        markNetflixFeatureApplied(NetflixFeatureId.AUDIO_VOLUME_BOOST)
-        applyNetflixDefault("nf_audio_boost_db", (defaultGainDb ?: 6).toString())
-        applyNetflixDefault("nf_audio_dsp_preset", defaultDspPreset ?: "off")
+internal fun applyAudioVolumeBoost(defaultGainDb: Int = 6, defaultDspPreset: String = "off") {
+    markNetflixFeatureApplied(NetflixFeatureId.AUDIO_VOLUME_BOOST)
+    applyNetflixDefault("nf_audio_boost_db", defaultGainDb.toString())
+    applyNetflixDefault("nf_audio_dsp_preset", defaultDspPreset)
 
         var hooked = 0
         classDefForEach { cls ->
@@ -117,5 +76,4 @@ val audioVolumeBoostPatch = patch(
         if (hooked == 0) {
             throw PatchException("Netflix AudioTrack.Builder factory method not found")
         }
-    }
 }

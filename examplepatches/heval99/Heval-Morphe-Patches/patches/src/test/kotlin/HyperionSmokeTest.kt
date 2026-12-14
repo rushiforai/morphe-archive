@@ -89,7 +89,7 @@ class HyperionSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "2.2.19",
+            version = "2.2.20",
             patchNames = setOf("Enable Premium"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -114,15 +114,33 @@ class HyperionSmokeTest {
         )
         flow!!
 
-        // 2. Every static no-arg void (not <clinit>) that writes FALSE into the flow, i.e. the
-        // reset, now returns at once. Its original body stays behind the return-void.
+        // 2. Every holder method (not constructors or <clinit>) that writes FALSE into the flow.
+        // 2.2.20's reset takes a boolean setter parameter: force that parameter true at entry so
+        // the true path survives; older no-arg resets become inert.
         val resets = holder.methods.filter { method ->
-            method.name != "<clinit>" && method.returnType == "V" && method.parameterTypes.isEmpty() &&
-                AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
+            method.name != "<clinit>" && method.name != "<init>" && method.returnType == "V" &&
+                method.implementation != null &&
                 method.flowValueSources(flow).any { method.instructions()[it].isBoolean("FALSE") }
         }
         assertTrue(resets.isNotEmpty(), "no reset writing FALSE into ${flow.name} found in ${holder.type}")
-        resets.forEach { assertReturnsEarlyVoid(it, label = "${holder.type}.${it.name}() (premium reset)") }
+        resets.forEach { method ->
+            when (val params = method.parameterTypes.map(CharSequence::toString)) {
+                listOf("Z") -> {
+                    val first = method.instructions().first()
+                    val paramRegister = method.implementation!!.registerCount - 1
+                    assertTrue(
+                        first is NarrowLiteralInstruction && first.narrowLiteral == 1 &&
+                            (first as OneRegisterInstruction).registerA == paramRegister,
+                        "${holder.type}.${method.name}: boolean setter is not forced true",
+                    )
+                }
+                emptyList<String>() -> assertReturnsEarlyVoid(
+                    method,
+                    "${holder.type}.${method.name} (premium reset)",
+                )
+                else -> error("${holder.type}.${method.name}(${params.joinToString("")}) is not the expected reset shape")
+            }
+        }
 
         // 1. App.onCreate loads 1 into the boolean right before the Boolean.valueOf whose
         // result it writes into the flow.

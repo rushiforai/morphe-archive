@@ -21,7 +21,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rBatchSelectRestrictedPatch = patch(
-    name = "X0R Batch chat select & restricted alerts",
+    name = "Batch chat select & restricted alerts",
     description = "Enables bulk chat selection workflows and restores local alerts for conversations in your Restricted list. [Toggle in Settings: Live]",
     default = true,
 ) {

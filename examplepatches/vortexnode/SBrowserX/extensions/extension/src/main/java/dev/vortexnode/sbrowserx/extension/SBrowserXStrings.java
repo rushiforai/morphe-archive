@@ -108,6 +108,8 @@ public final class SBrowserXStrings {
     public static final String LAYOUT_TRANSPARENCY_TITLE = "layout_transparency_title";
     public static final String COMPACT_AI_BTN_TITLE = "compact_ai_btn_title";
     public static final String HOME_LONG_PRESS_TITLE = "home_long_press_title";
+    public static final String TABS_LONG_PRESS_TITLE = "tabs_long_press_title";
+    public static final String TABS_LONG_PRESS_SUMMARY = "tabs_long_press_summary";
     public static final String HOME_LONG_PRESS_SUMMARY = "home_long_press_summary";
     public static final String HOME_LONG_PRESS_TOAST_CLOSED = "home_long_press_toast_closed";
     public static final String HOME_LONG_PRESS_TOAST_RELOADED = "home_long_press_toast_reloaded";
@@ -508,7 +510,7 @@ public final class SBrowserXStrings {
             putOne(lang, URL_BAR_BLUR_LEVEL_TITLE, "Address bar transparency");
         }
         putOne("en", COMPACT_BAR_BLUR_TITLE, "Semi-transparent compact bar");
-        putOne("en", COMPACT_BAR_BLUR_SUMMARY, "Independent translucency & blur for the Compact floating pill");
+        putOne("en", COMPACT_BAR_BLUR_SUMMARY, "Independent translucency & blur for the Compact floating bar");
         putOne("en", COMPACT_BAR_BLUR_LEVEL_TITLE, "Compact bar transparency");
         putOne("ru", COMPACT_BAR_BLUR_TITLE, "Полупрозрачная компактная панель");
         putOne("ru", COMPACT_BAR_BLUR_SUMMARY, "Отдельная прозрачность и размытие для Компактного макета");
@@ -518,7 +520,7 @@ public final class SBrowserXStrings {
         putOne("uk", COMPACT_BAR_BLUR_LEVEL_TITLE, "Прозорість компактної панелі");
         for (String lang : new String[] {"es", "pt", "de", "fr", "it", "pl", "tr", "ar", "hi", "zh", "ja", "ko"}) {
             putOne(lang, COMPACT_BAR_BLUR_TITLE, "Semi-transparent compact bar");
-            putOne(lang, COMPACT_BAR_BLUR_SUMMARY, "Independent translucency & blur for the Compact floating pill");
+            putOne(lang, COMPACT_BAR_BLUR_SUMMARY, "Independent translucency & blur for the Compact floating bar");
             putOne(lang, COMPACT_BAR_BLUR_LEVEL_TITLE, "Compact bar transparency");
         }
         putOne("en", MORE_MENU_BLUR_TITLE, "Semi-transparent side menu");
@@ -1029,6 +1031,8 @@ public final class SBrowserXStrings {
         putOne("en", BACKUP_EXPORT_LOCAL, "Create backup file");
         putOne("en", BACKUP_EXPORT_LOCAL_SUM, "Save all SBrowserX & Samsung Internet settings (toolbar, More menu, address bar), bookmarks, and Start Page to a JSON file");
         putOne("en", HOME_LONG_PRESS_TITLE, "Long-press Home closes background tabs");
+        putOne("en", TABS_LONG_PRESS_TITLE, "Long-press Tabs closes background tabs");
+        putOne("en", TABS_LONG_PRESS_SUMMARY, "Hold Tabs (~500 ms) to close all background tabs and open a clean Start Page");
         putOne("en", HOME_LONG_PRESS_SUMMARY, "Holding the Home button (~500 ms) closes all background tabs and opens or reloads the Start Page, whether you are on a website or already on the Start Page");
         putOne("en", HOME_LONG_PRESS_TOAST_CLOSED, "Closed %d background tab(s)");
         putOne("en", HOME_LONG_PRESS_TOAST_RELOADED, "Start Page reloaded");
@@ -1146,6 +1150,44 @@ public final class SBrowserXStrings {
         putOne("ru", BACKUP_EXPORT_LOCAL, "Создать резервную копию");
         putOne("ru", BACKUP_EXPORT_LOCAL_SUM, "Сохранить абсолютно все настройки SBrowserX и Samsung Internet (панель инструментов, меню, адресную строку), закладки и стартовую страницу в JSON");
         putOne("ru", HOME_LONG_PRESS_TITLE, "Долгий тап по «Домой» - закрыть фоновые вкладки");
+        putOne("ru", TABS_LONG_PRESS_TITLE, "Долгий тап по «Вкладки» - закрыть фоновые вкладки");
+        putOne("ru", TABS_LONG_PRESS_SUMMARY, "Удерживайте «Вкладки» (~500 мс), чтобы закрыть фоновые вкладки и открыть чистую стартовую страницу");
+        putOne("uk", TABS_LONG_PRESS_TITLE, "Довгий тап по «Вкладки» - закрити фонові вкладки");
+        putOne("uk", TABS_LONG_PRESS_SUMMARY, "Утримуйте «Вкладки» (~500 мс), щоб закрити фонові вкладки та відкрити чисту стартову сторінку");
+        putOne("es", TABS_LONG_PRESS_TITLE, "Mantener Pestañas cierra pestañas en segundo plano");
+        putOne("es", TABS_LONG_PRESS_SUMMARY, "Mantén pulsado Pestañas (~500 ms) para cerrar todas las pestañas en segundo plano y abrir una página de inicio limpia");
+        putOne("pt", TABS_LONG_PRESS_TITLE, "Segurar Abas fecha abas em segundo plano");
+        putOne("pt", TABS_LONG_PRESS_SUMMARY, "Segure Abas (~500 ms) para fechar todas as abas em segundo plano e abrir uma página inicial limpa");
+        putOne("de", TABS_LONG_PRESS_TITLE, "Tabs gedrückt halten schließt Hintergrund-Tabs");
+        putOne("de", TABS_LONG_PRESS_SUMMARY, "Halte Tabs (~500 ms) gedrückt, um alle Hintergrund-Tabs zu schließen und eine saubere Startseite zu öffnen");
+        putOne("fr", TABS_LONG_PRESS_TITLE, "Appui long sur Onglets ferme les onglets en arrière-plan");
+        putOne("fr", TABS_LONG_PRESS_SUMMARY, "Maintenez Onglets (~500 ms) pour fermer tous les onglets en arrière-plan et ouvrir une page d'accueil vierge");
+        putOne("it", TABS_LONG_PRESS_TITLE, "Pressione lunga su Schede chiude le schede in background");
+        putOne("it", TABS_LONG_PRESS_SUMMARY, "Tieni premuto Schede (~500 ms) per chiudere tutte le schede in background e aprire una pagina iniziale pulita");
+        putOne("pl", TABS_LONG_PRESS_TITLE, "Przytrzymanie Karty zamyka karty w tle");
+        putOne("pl", TABS_LONG_PRESS_SUMMARY, "Przytrzymaj Karty (~500 ms), aby zamknąć wszystkie karty w tle i otworzyć czystą stronę startową");
+        putOne("tr", TABS_LONG_PRESS_TITLE, "Sekmelere uzun basma arka plan sekmelerini kapatır");
+        putOne("tr", TABS_LONG_PRESS_SUMMARY, "Tüm arka plan sekmelerini kapatıp temiz bir başlangıç sayfası açmak için Sekmeler'e (~500 ms) basılı tutun");
+        putOne("ar", TABS_LONG_PRESS_TITLE, "الضغط المطول على التبويبات يغلق تبويبات الخلفية");
+        putOne("ar", TABS_LONG_PRESS_SUMMARY, "اضغط مطولًا على التبويبات (~500 مللي ثانية) لإغلاق جميع تبويبات الخلفية وفتح صفحة بداية جديدة");
+        putOne("fa", TABS_LONG_PRESS_TITLE, "نگه‌داشتن زبانه‌ها برگه‌های پس‌زمینه را می‌بندد");
+        putOne("fa", TABS_LONG_PRESS_SUMMARY, "دکمه زبانه‌ها را (~500 میلی‌ثانیه) نگه دارید تا همه برگه‌های پس‌زمینه بسته شوند و صفحه شروع باز شود");
+        putOne("hi", TABS_LONG_PRESS_TITLE, "टैब दबाए रखने से बैकग्राउंड टैब बंद होते हैं");
+        putOne("hi", TABS_LONG_PRESS_SUMMARY, "सभी बैकग्राउंड टैब बंद करने और साफ़ स्टार्ट पेज खोलने के लिए टैब (~500 ms) दबाए रखें");
+        putOne("zh", TABS_LONG_PRESS_TITLE, "长按“标签页”关闭后台标签页");
+        putOne("zh", TABS_LONG_PRESS_SUMMARY, "长按“标签页”（约 500 毫秒）可关闭所有后台标签页并打开干净的主页");
+        putOne("ja", TABS_LONG_PRESS_TITLE, "「タブ」長押しで背景タブを閉じる");
+        putOne("ja", TABS_LONG_PRESS_SUMMARY, "「タブ」を長押し（約500ms）すると、背景のタブをすべて閉じて新しいスタートページを開きます");
+        putOne("ko", TABS_LONG_PRESS_TITLE, "탭 길게 눌러 배경 탭 닫기");
+        putOne("ko", TABS_LONG_PRESS_SUMMARY, "탭을 길게(~500ms) 누르면 모든 배경 탭을 닫고 깔끔한 시작 페이지를 엽니다");
+        putOne("id", TABS_LONG_PRESS_TITLE, "Tekan lama Tab untuk menutup tab latar belakang");
+        putOne("id", TABS_LONG_PRESS_SUMMARY, "Tahan Tab (~500 md) untuk menutup semua tab latar belakang dan membuka halaman awal yang bersih");
+        putOne("vi", TABS_LONG_PRESS_TITLE, "Nhấn giữ Thẻ để đóng các thẻ nền");
+        putOne("vi", TABS_LONG_PRESS_SUMMARY, "Nhấn giữ nút Thẻ (~500 ms) để đóng toàn bộ thẻ nền và mở trang bắt đầu mới");
+        putOne("nl", TABS_LONG_PRESS_TITLE, "Tabbladen lang indrukken sluit achtergrondtabbladen");
+        putOne("nl", TABS_LONG_PRESS_SUMMARY, "Houd Tabbladen (~500 ms) ingedrukt om alle achtergrondtabbladen te sluiten en een schone startpagina te openen");
+        putOne("sw", TABS_LONG_PRESS_TITLE, "Kubonyeza Vichupo kwa muda hufunga vichupo vya nyuma");
+        putOne("sw", TABS_LONG_PRESS_SUMMARY, "Shikilia Vichupo (~500 ms) ili kufunga vichupo vyote vya nyuma na kufungua ukurasa safi wa mwanzo");
         putOne("ru", HOME_LONG_PRESS_SUMMARY, "Удержание кнопки «Домой» (~500 мс) закрывает все фоновые вкладки и открывает или перезагружает стартовую страницу - независимо от того, открыт сейчас сайт или стартовая страница");
         putOne("ru", HOME_LONG_PRESS_TOAST_CLOSED, "Закрыто фоновых вкладок: %d");
         putOne("ru", HOME_LONG_PRESS_TOAST_RELOADED, "Стартовая страница обновлена");

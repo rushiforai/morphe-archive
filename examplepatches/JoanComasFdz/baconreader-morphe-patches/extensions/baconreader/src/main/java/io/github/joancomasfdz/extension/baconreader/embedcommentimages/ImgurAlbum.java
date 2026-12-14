@@ -308,6 +308,15 @@ final class ImgurAlbum {
             return images != null && images.size() > 1 && page != null;
         }
 
+        /**
+         * Tells the post's pager, which sees each move before the album does, that a sideways drag on the album is the
+         * album's, at its ends too: else a quick swipe, whose first move is past the pager's slop, turns the post instead.
+         */
+        @Override
+        public boolean canScrollHorizontally(int direction) {
+            return canSwipe();
+        }
+
         @Override
         public boolean onInterceptTouchEvent(MotionEvent event) {
             if (!canSwipe()) return false;

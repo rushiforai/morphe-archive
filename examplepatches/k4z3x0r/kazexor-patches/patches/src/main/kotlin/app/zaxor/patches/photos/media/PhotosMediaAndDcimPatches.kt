@@ -68,10 +68,12 @@ private val SQLITE_RAW_QUERY_OVERLOADS = setOf(
 // ---------------------------------------------------------------------------
 // 1a. Only DCIM/Camera counts as Camera roll
 // ---------------------------------------------------------------------------
+// 1. DCIM Camera roll & per-folder backup control
+// ---------------------------------------------------------------------------
 @Suppress("unused")
-val photosOnlyRealCameraDcimPatch = patch(
-    name = "Only DCIM/Camera counts as Camera roll",
-    description = "Keeps Screenshots and third-party DCIM subfolders out of mandatory Camera backup so you choose which folders upload.",
+val photosDcimBackupControlPatch = patch(
+    name = "DCIM Camera roll & per-folder backup control",
+    description = "Keeps Screenshots and third-party DCIM subfolders out of mandatory Camera backup, unlocks individual cloud backup toggles for every subfolder inside DCIM, and fixes LocalMedia inCameraFolder classification.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -81,25 +83,6 @@ val photosOnlyRealCameraDcimPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.ONLY_REAL_CAMERA_DCIM)
-        ensurePhotosDcimHooked()
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 1b. Per-folder DCIM backup switches & classification
-// ---------------------------------------------------------------------------
-@Suppress("unused")
-val photosDcimBackupControlPatch = patch(
-    name = "Per-folder DCIM backup switches & classification",
-    description = "Unlocks individual cloud backup toggles for every subfolder inside DCIM and fixes LocalMedia inCameraFolder classification.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_PHOTOS)
-    category(CATEGORY_MEDIA_DCIM)
-    dependsOn(photosSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
         markPhotosFeatureApplied(PhotosFeatureId.ENABLE_DCIM_BACKUP_CONTROL)
         markPhotosFeatureApplied(PhotosFeatureId.FIX_DCIM_CLASSIFICATION)
 
@@ -142,8 +125,8 @@ val photosDcimBackupControlPatch = patch(
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosIndependentMediaScannerPatch = patch(
-    name = "Independent local media scanner",
-    description = "[1 Feature] • Relaxes ContentResolverWrapper local read permission bottlenecks so Google Photos reliably indexes local folders without root (live toggleable)",
+    name = "Local, SD card & USB OTG media scanner",
+    description = "[2 Features] • Relaxes ContentResolverWrapper local read bottlenecks • Unlocks removable SD card & USB OTG StorageVolume checks + zero-root 2-phase SAF scanner",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -153,6 +136,8 @@ val photosIndependentMediaScannerPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.INDEPENDENT_MEDIA_SCANNER)
+        markPhotosFeatureApplied(PhotosFeatureId.EXTERNAL_USB_OTG_BRIDGE)
+        app.zaxor.patches.photos.feed.applyPhotosExternalUsbOtgHooks()
 
         val guardMethods = mutableListOf<Pair<String, String>>()
         classDefForEach { cls ->
@@ -264,8 +249,8 @@ val photosLift200MbCapPatch = patch(
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosVideoUploadCapAndFilterPatch = patch(
-    name = "4K video upload cap & smart backup filter",
-    description = "Live Smart Video Backup Cap (Unlimited, <50 MB, <200 MB, <500 MB, or Photos-Only) scoped strictly to backup upload queues.",
+    name = "Smart 4K upload cap, grace window & power guard",
+    description = "Live Smart Video Backup Cap (Unlimited, <50/200/500 MB, Photos-Only), Backup Grace Window (15m/1h/6h/24h hold for culling new shots), plus Charging-Only, Battery & Anti-Roaming backup guard.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -276,6 +261,8 @@ val photosVideoUploadCapAndFilterPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.SMART_VIDEO_BACKUP_CAP)
+        markPhotosFeatureApplied(PhotosFeatureId.SMART_POWER_NETWORK_BACKUP)
+        markPhotosFeatureApplied(PhotosFeatureId.SMART_BACKUP_GRACE_WINDOW)
         val chosenCap = photosVideoBackupCapOption.value ?: "-1"
         if (chosenCap != "-1") {
             applyPhotosDefault("photos_video_backup_cap_mb", chosenCap)
@@ -285,32 +272,12 @@ val photosVideoUploadCapAndFilterPatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 3c. Charging-Only, Battery & Anti-Roaming Backup Guard
-// ---------------------------------------------------------------------------
-@Suppress("unused")
-val photosSmartPowerNetworkBackupPatch = patch(
-    name = "Charging-only, battery & anti-roaming backup guard",
-    description = "Defers heavy cloud backup uploads unless charging (or above chosen battery %) and blocks metered/roaming cellular backups.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_PHOTOS)
-    category(CATEGORY_MEDIA_DCIM)
-    dependsOn(photosSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        markPhotosFeatureApplied(PhotosFeatureId.SMART_POWER_NETWORK_BACKUP)
-        ensurePhotosBackupQueueHooked()
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 4. Timeline folder filter v2 (Blocklist + Allowlist SQLite lexical rewriter + live MediaStore discovery)
+// 4. Timeline folder filter v2 & filename EXIF date restorer
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosTimelineFolderFilterPatch = patch(
-    name = "Custom Photos timeline folder filter",
-    description = "[3 Features] • Live Device MediaStore Folder Auto-Discovery • Both Blocklist (NOT IN) & Allowlist (IN) Timeline Modes • Clean-Room Finite-State SQLite Lexical Tokenizer Rewriter",
+    name = "Timeline folder filter & filename EXIF date restorer",
+    description = "[4 Features] • Live MediaStore Folder Auto-Discovery • Blocklist & Allowlist SQLite Tokenizer Rewriter • Restores EXIF dates from Zalo/Messenger/FB/Pixel/Screenshot filenames",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -320,6 +287,7 @@ val photosTimelineFolderFilterPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.TIMELINE_FOLDER_FILTER)
+        markPhotosFeatureApplied(PhotosFeatureId.FILENAME_EXIF_DATE_GPS_RESTORER)
 
         val index = photosMethodsUsing(setOf("bucket_display_name"))
         val folderPredicates = index["bucket_display_name"].orEmpty()

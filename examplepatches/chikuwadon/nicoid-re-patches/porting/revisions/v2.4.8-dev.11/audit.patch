@@ -1,0 +1,55 @@
+--- a/LegacyOkHttpPrune262.java
++++ b/LegacyOkHttpPrune262.java
+@@ -69,16 +69,33 @@
+   "Le/e/a/internal/standard150/BikeRun$$ExternalSyntheticLambda0;",
+   "Le/e/a/internal/standard150/BikeRun$$ExternalSyntheticLambda1;",
+   "Le/e/a/internal/standard150/BikeRun$0;")));
++ // The development settings overlay supplies this exact, independently audited set.
++ private static final List<String> SETTINGS246=Arrays.asList(
++  "Le/e/a/UploaderMenu277;",
++  "Le/e/a/UploaderMenu277$Deliver;",
++  "Le/e/a/WebViewSecurityPolicy;",
++  "Le/e/a/SettingsValueStyle246;",
++  "Le/e/a/SettingsValueStyle246$Api28;",
++  "Le/e/a/SettingsValueStyle246$Choice;",
++  "Le/e/a/SettingsValueStyle246$Row;",
++  "Le/e/a/SettingsValueStyle246$Slider;",
++  "Le/e/a/SettingsValueStyle246$TextStyle;");
++ private static int settingsCount(Collection<String> names){
++  if(Collections.disjoint(names,SETTINGS246))return 0;
++  if(!names.containsAll(SETTINGS246))throw new IllegalStateException("Incomplete settings display helpers");
++  return SETTINGS246.size();
++ }
+  private static Set<String> baseNames(Collection<String> names){
+   Set<String> base=new TreeSet<>(names);
+   if(!base.containsAll(ADDED221))throw new IllegalStateException("missing mandatory dev.9 extension class");
+   if(!Collections.disjoint(base,RETIRED223))throw new IllegalStateException("retired extension class reintroduced");
++  if(settingsCount(base)!=0)base.removeAll(SETTINGS246);
+   base.removeAll(ADDED221);base.addAll(RETIRED223);return base;
+  }
+  private static int baseCount(Collection<String> names){
+   if(!names.containsAll(ADDED221))throw new IllegalStateException("missing mandatory dev.9 extension class");
+   if(!Collections.disjoint(names,RETIRED223))throw new IllegalStateException("retired extension class reintroduced");
+-  return names.size()-ADDED221.size()+RETIRED223.size();
++  return names.size()-ADDED221.size()+RETIRED223.size()-settingsCount(names);
+  }
+  private static String baseHash(Collection<String> names)throws Exception{MessageDigest m=MessageDigest.getInstance("SHA-256");for(String n:baseNames(names)){m.update(n.getBytes(StandardCharsets.UTF_8));m.update((byte)10);}return hex(m.digest());}
+  private static final String APK="17fc6b46228af184437ade7e6f5573915bc655b86996307ff3270fdf35279cce";
+@@ -282,7 +299,7 @@
+  public static void runAudited(Object context)throws Exception{
+   run(context);
+   Map<?,?> map=(Map<?,?>)call(call(context,"getPatchClasses$morphe_patcher"),"getClassMap$morphe_patcher");
+-  if(map.size()==16925){
++  if(baseCount((Collection<String>)map.keySet())==16914){
+    log("Retrying with only the required Cast migration cleanup");
+    run(context,true);
+   }
+@@ -907,7 +924,7 @@
+ "Lcom/sauzask/nicoid/NicoidVideoFragment;->L()V\t7ad1dc93607775354dfa251d734bc6e0a6412d3850926ec656a01d3bc7d988b0",
+ "Lcom/sauzask/nicoid/NicoidVideoFragment;->P()V\t626a48031bcaa802ed422831a612c5c96c4cc1c6f585774c4e46c30148b8d6a1",
+ "Lcom/sauzask/nicoid/NicoidVideoFragment;->Q()V\t620c4e87b82f792bb31c85bedcbb1f788916b39b4db6e25c1ba065986e79d1af",
+-"Lcom/sauzask/nicoid/NicoidVideoFragment;->a(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;\t2d38109d28fb9642ffb84bbece6ac8d32a6154d0a9e34c8c1bf45738b4ac3629",
++"Lcom/sauzask/nicoid/NicoidVideoFragment;->a(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;\t2d38109d28fb9642ffb84bbece6ac8d32a6154d0a9e34c8c1bf45738b4ac3629 378aee149550ce63928d1d228e096de27b64c7a7e23a59577bb154a229951409",
+ "Lcom/sauzask/nicoid/NicoidVideoFragment;->g(Z)V\t808850d96984c9058a7a8038abbd1faba3f1356d15c61674e549a34aa3ab95a2",
+ "Lcom/sauzask/nicoid/NicoidVideoFragment;->h(Z)V\td3a0097c93a4464d46201e95aaae941d9a3cdc46309e205651f97f374c056f10",
+ "Lcom/sauzask/nicoid/NicoidVideoInfoActivity;->onCreate(Landroid/os/Bundle;)V\tba4de9edd126231b00c1ba39c43f91df00b60434358b310282ef8dad3aa5a7fe",

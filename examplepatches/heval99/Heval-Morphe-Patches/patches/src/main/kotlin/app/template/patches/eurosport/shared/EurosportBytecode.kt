@@ -98,7 +98,8 @@ internal fun constZero(register: Int) =
 
 /*
  * The remote per-SDK kill switch. The app config lists SdkConfig(sdk, enabled,
- * notAllowedCountries) entries (8.34.1: kgj), matched by enum name() against the server's
+ * notAllowedCountries) entries (8.34.1: kgj; 8.36.0: SdkConfigModel(sdk, enabled), uak, built from the
+ * server's SdkConfig(name, isEnabled) in one place), matched by enum name() against the server's
  * names (8.34.1: jgj; STORYTELLER, TEADS, GOOGLE_AD, ADOBE, APPSFLYER, CHARTBEAT, PERMUTIVE, MUX,
  * MEDIAMELON). They become a Map<Sdk, Boolean> whose lookup answers false for a missing or
  * disabled SDK, and every SDK starts only when it answers true: the ad view factory returns a
@@ -115,15 +116,19 @@ internal val OPTIONAL_SDKS = setOf("MUX")
 
 /**
  * Appends a block before the SdkConfig constructor's return-void that stores enabled = false
- * when the SDK's name() is one of [names]. Each block re-reads the sdk field and ends with an
- * unconditional store, so "Disable ads" and "Disable telemetry" can both add one.
+ * when the SDK's name() is one of [names]. Each block re-reads the sdk field, stores false on each
+ * match and ends with a nop, so "Disable ads" and "Disable telemetry" can both add one.
  */
 internal fun BytecodePatchContext.disableSdkConfigs(names: Set<String>) {
-    val config = single(toStringFingerprint("SdkConfig(sdk="), "SdkConfig toString").classDef
+    // 8.36.0 renamed it SdkConfigModel(sdk, enabled) and dropped notAllowedCountries; the server DTO
+    // "SdkConfig(name=, isEnabled=)" is mapped onto it in one place, and the Map<Sdk, Boolean> reads it.
+    val config = single(toStringFingerprint("SdkConfigModel(sdk="), "SdkConfig toString").classDef
     val constructor = config.methods.singleOrNull { method ->
         method.name == "<init>" && method.implementation != null &&
-            method.parameterTypes.map(CharSequence::toString).let { it.size == 3 && it[1] == "Z" && it[2] == "Ljava/util/List;" }
-    } ?: throw PatchException("${config.type} has no <init>(Sdk, Z, List)V")
+            method.parameterTypes.map(CharSequence::toString).let {
+                it.size in 2..3 && it[1] == "Z" && (it.size == 2 || it[2] == "Ljava/util/List;")
+            }
+    } ?: throw PatchException("${config.type} has no <init>(Sdk, Z[, List])V")
     val sdk = constructor.parameterTypes[0].toString()
 
     // The Sdk enum must still carry every name the block compares against.
@@ -143,10 +148,10 @@ internal fun BytecodePatchContext.disableSdkConfigs(names: Set<String>) {
     val returnIndex = returns.singleOrNull()?.index
         ?: throw PatchException("${config.type}-><init> has ${returns.size} return-void, expected one")
 
-    // p1..p3 are free after the stores: p3 carries the result, p1 the name, p2 each compare.
+    // p1 and p2 (the sdk and enabled arguments) are free after the stores; 8.36.0's constructor has no p3.
+    // p1 carries the name, p2 each compare and the false that is stored on a match.
     val enabledRef = "${config.type}->${enabled.name}:Z"
     val smali = buildList {
-        add("iget-boolean p3, p0, $enabledRef")
         add("iget-object p1, p0, ${config.type}->${sdkField.name}:$sdk")
         add("invoke-virtual {p1}, Ljava/lang/Enum;->name()Ljava/lang/String;")
         add("move-result-object p1")
@@ -155,10 +160,13 @@ internal fun BytecodePatchContext.disableSdkConfigs(names: Set<String>) {
             add("invoke-virtual {p2, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
             add("move-result p2")
             add("if-eqz p2, :keep_$i")
-            add("const/4 p3, 0x0")
+            add("const/4 p2, 0x0")
+            add("iput-boolean p2, p0, $enabledRef")
             add(":keep_$i")
         }
-        add("iput-boolean p3, p0, $enabledRef")
+        // The last label needs an instruction of its own: otherwise it targets the return-void, where the
+        // other patch's block is inserted next.
+        add("nop")
     }.joinToString("\n")
     constructor.insertBefore(returnIndex, smali)
 }

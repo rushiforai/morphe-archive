@@ -1,3 +1,29 @@
+## [1.6.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.1...v1.6.2) (2026-12-14)
+
+### Bug Fixes
+
+* cover AdManager interstitial load in Solitaire ads patch ([925027d](https://github.com/dieroboter/morphe-patches/commit/925027d241c89595b2fd39c3d84f01c0c21b68fd))
+* strip Amazon Privacy Pass permission in WiFi FTP Server ([b9a2262](https://github.com/dieroboter/morphe-patches/commit/b9a2262b9a1d5d4e3534496e186d45344f74fd08))
+
+### Updated App Support
+
+* support Solitaire 6.0 ([4c4770f](https://github.com/dieroboter/morphe-patches/commit/4c4770f5a9ed7939d8c30e0425cebe3fad44366f))
+* support WiFi FTP Server 2.4.3 ([79f305b](https://github.com/dieroboter/morphe-patches/commit/79f305b9eaaf43c552b6397f6ba1d9389176a992))
+
+## [1.6.2-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.2-dev.1...v1.6.2-dev.2) (2026-12-14)
+
+### Bug Fixes
+
+* cover AdManager interstitial load in Solitaire ads patch ([925027d](https://github.com/dieroboter/morphe-patches/commit/925027d241c89595b2fd39c3d84f01c0c21b68fd))
+* strip Amazon Privacy Pass permission in WiFi FTP Server ([b9a2262](https://github.com/dieroboter/morphe-patches/commit/b9a2262b9a1d5d4e3534496e186d45344f74fd08))
+
+## [1.6.2-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.1...v1.6.2-dev.1) (2026-12-14)
+
+### Updated App Support
+
+* support Solitaire 6.0 ([4c4770f](https://github.com/dieroboter/morphe-patches/commit/4c4770f5a9ed7939d8c30e0425cebe3fad44366f))
+* support WiFi FTP Server 2.4.3 ([79f305b](https://github.com/dieroboter/morphe-patches/commit/79f305b9eaaf43c552b6397f6ba1d9389176a992))
+
 ## [1.6.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.0...v1.6.1) (2026-12-07)
 
 ### Updated App Support

@@ -790,6 +790,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by the Saved on your profile patch once it has written the Likes screen's open (#1030). */
+    public static boolean likesShortcut() {
+        return false;
+    }
+
     public static boolean stopHeartbeat() {
         return false;
     }
@@ -871,6 +876,10 @@ public final class SettingsStatus {
     }
 
     public static boolean savedReelsSwipe() {
+        return false;
+    }
+
+    public static boolean likedReelsSwipe() {
         return false;
     }
 
@@ -1115,7 +1124,4 @@ public final class SettingsStatus {
 
     /** Rewritten by the Open developer options patch. */
     public static boolean developerOptions() { return false; }
-
-    /** Rewritten by the Continue through liked Reels patch. */
-    public static boolean likedReelsScroll() { return false; }
 }

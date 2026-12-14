@@ -96,7 +96,7 @@
       "fieldType": null,
       "anchorStrings": [],
       "methodSignatures": [],
-      "expectedMatches": 22,
+      "expectedMatches": 26,
       "integers": {
         "45835592": 2
       },
@@ -108,8 +108,11 @@
         "45770026": "Lxsv;->cx()Lbtyu;",
         "45773888": "Lxtr;->mo()Z",
         "45795017": "Lxtq;->dr()Z",
+        "45800160": "Lxth;->ja()Z",
+        "45806255": "Licfw;->u()Z",
         "45806994": "Lxth;->fx()Z",
         "45807599": "Lxth;->hJ()Z",
+        "45808993": "Lxww;->l()Lcbsp;",
         "45819415": "Lxtr;->lB()Z",
         "45828457": "Licfq;->af(Lxrh;)Z",
         "45832874": "Lxtq;->dQ()Z",
@@ -118,6 +121,7 @@
         "45848502": "Licfq;->bZ(Lxrh;)Z",
         "45849928": "Lxtr;->hQ()Z",
         "45851158": "Lxtr;->ns()Z",
+        "45851975": "Lxth;->hC()Z",
         "45857032": "Lxtr;->lC()Z",
         "45877583": "Lxoh;->es()Lbgaw;",
         "45877723": "Lxoh;->es()Lbgaw;",
@@ -203,21 +207,62 @@
       "enabled": true,
       "description": "Merge Task conversations through the signed-in account’s native list request."
     },
-    "GEMINI_TASK_SWITCH": {
-      "className": "Lbhup;",
-      "methodName": "aw",
-      "methodDescriptor": "()V",
-      "fieldName": "i",
-      "fieldType": "Z",
-      "anchorStrings": [],
+    "GEMINI_ACCOUNT_AVATAR": {
+      "className": "Lbbns;",
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "ACCOUNT_AVATAR_FRAGMENT"
+      ],
+      "methodSignatures": [
+        "Lbbns;->c(Landroid/support/v4/app/Fragment;Lcom/google/apps/tiktok/account/AccountId;)Lbbnt;",
+        "Lbbns;->d(Landroid/support/v4/app/Fragment;Lcom/google/apps/tiktok/account/AccountId;)Lbbnt;"
+      ],
+      "expectedMatches": 2,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "Scope account menu and toolbar avatar fragments to the active local account."
+    },
+    "GEMINI_PRIMARY_LOCALE": {
+      "className": "Laqio;",
+      "methodName": "d",
+      "methodDescriptor": "(Ljava/util/Locale;Lifmt;)Ljava/lang/Object;",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Setting primary locale to Assistant supported.",
+        "Setting primary locale to Gemini only."
+      ],
       "methodSignatures": [],
-      "expectedMatches": null,
+      "expectedMatches": 1,
       "integers": {},
       "values": {
-        "controller": "Lbhzq;"
+        "assistant": "e",
+        "local": "f"
       },
       "enabled": true,
-      "description": "Select the native Chat / Task switch renderer without changing account availability."
+      "description": "Save the primary language using Gemini's own locale store in the clone."
+    },
+    "GEMINI_TASK_SWITCH": {
+      "className": "Licey;",
+      "methodName": "bv",
+      "methodDescriptor": "()Z",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "45815656"
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {
+        "namespace": 4
+      },
+      "values": {},
+      "enabled": true,
+      "description": "Use the same native Task feature reader for the switch and its consumers."
     },
     "CONVERSATION_UPDATE_WARNING": {
       "className": "Lavrm;",

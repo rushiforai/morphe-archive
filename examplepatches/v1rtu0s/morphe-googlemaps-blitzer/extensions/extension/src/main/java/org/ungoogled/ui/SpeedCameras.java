@@ -557,14 +557,10 @@ public final class SpeedCameras {
         List<Camera> cams = new ArrayList<>(near(layer, l.getLatitude(), l.getLongitude(), RING));
         final double lat = l.getLatitude(), lng = l.getLongitude();
         Collections.sort(cams, (a, b) -> Double.compare(sq(a, lat, lng), sq(b, lat, lng)));
-        boolean filterByNavRoute = navigating && MobileSpeedCameras.isNavRouteFilterActive();
         int style = Shapes.mobileSpeedCamerasPatched() ? MobileSpeedCameras.ICON_STYLE : MobileSpeedCameras.ICON_STYLE_BOLD;
         int added = 0;
         for (Camera cam : cams) {
             if (added >= max) break;
-            if (filterByNavRoute && !MobileSpeedCameras.isPointOnActiveNavRoute(cam.lat, cam.lng, 8_000.0, true)) {
-                continue;
-            }
             Object list = lists.get(cam.kind);
             if (list == null && !lists.containsKey(cam.kind)) {
                 list = SavedOnMap.cachedListInfo("ungoogled:cameras:" + style + ":" + cam.kind, "CUSTOM", listName(cam.kind), emoji(cam.kind));

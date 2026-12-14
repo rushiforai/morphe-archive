@@ -19,11 +19,16 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const FEATURES = '{noDelete:true,hideUpsells:true,hideAnything:true,customThemes:true,quickDelete:true}';
+const FEATURES = '{noDelete:true,hideUpsells:true,hideAnything:true,customThemes:true,quickDelete:true,bypassGates:true,forceKrisp:true,voicePlayback:true,hideIcymi:true,messageRequests:true,pollTools:true,codecControl:true,modView:true}';
 const runtime = fs.readFileSync(process.env.FIFIX_BOOTSTRAP || path.join(root, 'patches/src/main/resources/fifix/bootstrap.js'), 'utf8')
   .replace('/*__FEATURES__*/{}', FEATURES);
 const SETTINGS = JSON.stringify({ noDelete: true, noDeleteSave: false, noDeleteLimit: 0, hideUpsells: true,
-  hideAnything: true, customThemes: true, quickDelete: true });
+  hideAnything: true, customThemes: true, quickDelete: true, bypassGates: true, bypassGatesSpoilers: true,
+  forceKrisp: true, forceKrispSkipSystem: true, voicePlayback: true, voicePlaybackBg: true, voicePlaybackSpeed: '1.5',
+  hideIcymi: true, hideIcymiClearFeeds: true, messageRequests: true, messageRequestsHideSpam: true,
+  pollTools: true, pollToolsMenu: true, pollToolsCopyVotes: true,
+  codecControl: true, codecControlMode: 'av1_hevc', codecControlForceVad: true, codecControlHighBitrate: true,
+  modView: true, modViewProfileMenu: true, modViewMessageMenu: true, modViewShowActions: true, modViewShowMessages: true, modViewFetchSupplemental: false });
 
 const problems = [];
 
@@ -121,9 +126,13 @@ function fakeDiscord() {
 
   // ---- 2. hide upsells -------------------------------------------------------------------------------
   define(11280, { default: props => ({ storefront: true }) });
+  define(18345, { OrbWalletEntryRow: props => ({ orbRow: true }) });
   const upsell = g.__r(11280);
   const upsellOut = upsell.default({});
   if (upsellOut && upsellOut.storefront) problems.push('2 hide upsells: the storefront still renders');
+  const orbRow = g.__r(18345);
+  const orbRowOut = orbRow.OrbWalletEntryRow({});
+  if (orbRowOut && orbRowOut.orbRow) problems.push('2 hide upsells: OrbWalletEntryRow (18345) still renders');
 
   // ---- 3. hide quests: QuestDock (17786) wrapper is what callers get ---------------------------------
   const origDock = props => ({ questDock: true });
@@ -145,6 +154,73 @@ function fakeDiscord() {
   if (!alerts || typeof alerts.default.show !== 'function') problems.push('5 quick delete: AlertActionCreators.show is not callable');
   else if (alerts.default.show === origShow) problems.push('5 quick delete: AlertActionCreators (6259) .show was never wrapped');
 
+  // ---- 7. bypassGates (#6849) & hideUpsells (#9301 / #15661) & forceKrisp (#13034/#13035/#2133) ----
+  define(6849, { default: { didAgree: () => false } });
+  if (g.__r(6849).default.didAgree('ch') !== true) problems.push('7 bypassGates: #6849.didAgree did not return true');
+  define(9301, { isPremiumOfferReminderExperimentEnabled: () => true });
+  if (g.__r(9301).isPremiumOfferReminderExperimentEnabled() !== false) problems.push('7 hideUpsells: #9301 still returned true');
+  define(15661, { default: () => ({ upsellBar: true }) });
+  if (g.__r(15661).default({}) !== null) problems.push('7 hideUpsells: #15661 upsell bar still renders');
+  define(13034, { KRISP: 'KRISP', getSelectedNoiseSuppressionOption: () => 'NONE', useSelectedNoiseSuppressionOption: () => 'NONE' });
+  define(13035, { getNoiseCancellationDeferredToSystem: () => true, useNoiseCancellationDeferredToSystem: () => true });
+  define(2133, { default: { isNoiseCancellationSupported: () => false } });
+  if (g.__r(13034).getSelectedNoiseSuppressionOption() !== 'KRISP') problems.push('7 forceKrisp: #13034 did not select KRISP');
+  if (g.__r(13035).getNoiseCancellationDeferredToSystem() !== false) problems.push('7 forceKrisp: #13035 did not return false');
+  if (g.__r(2133).default.isNoiseCancellationSupported() !== true) problems.push('7 forceKrisp: #2133 did not force supported=true');
+
+  // ---- 8. voicePlayback background play (#17027) & hideIcymi (#10220 / #10205) ---------------------
+  let bgPaused = 0;
+  define(17027, { default: { appState: 'active', handleAppStateChanged() { bgPaused++; } }, pauseCurrentAudioPlayer: () => { bgPaused++; } });
+  const vpm = g.__r(17027);
+  vpm.default.handleAppStateChanged({ state: 'background' });
+  vpm.pauseCurrentAudioPlayer(true);
+  if (bgPaused !== 0 || vpm.default.appState !== 'background') problems.push('8 voicePlayback: background pause was not suppressed');
+  let hookCalled = 0;
+  define(10220, { getICYMIEnabled: () => true, useICYMIEnabled: () => { hookCalled++; return true; }, icymiEnabled: () => true });
+  define(10205, { default: { hasNewContent: () => true, getHydratedItems: () => [1], getDehydratedItems: () => [2], getUnreadDisplayItems: () => [3], getNewUnreadItems: () => [4] } });
+  if (g.__r(10220).useICYMIEnabled() !== false || hookCalled !== 1) problems.push('8 hideIcymi: #10220 failed to return false while calling hook');
+  if (g.__r(10205).default.hasNewContent() !== false || g.__r(10205).default.getHydratedItems().length !== 0) problems.push('8 hideIcymi: #10205 still returns items');
+
+  // ---- 9. messageRequests (#7031) & codecControl (#16849 / #6147 / #6100) ----------------------------
+  define(7031, { default: { getSpamChannelsCount: () => 5, getSpamChannelIds: () => ['s1'] } });
+  if (g.__r(7031).default.getSpamChannelsCount() !== 0 || g.__r(7031).default.getSpamChannelIds().length !== 0) problems.push('9 messageRequests: #7031 spam not zeroed');
+  define(16849, { default: { canUseVoiceActivity: () => false } });
+  define(6147, { getExperimentCodecs: () => [], filterVideoCodecs: c => c, filterParsedVideoCodecs: c => c });
+  class VQM { setGoliveQuality(q) { this.q = q; } }
+  define(6100, { VideoQualityManager: VQM });
+  if (g.__r(16849).default.canUseVoiceActivity() !== true) problems.push('9 codecControl: #16849 VAD not unlocked');
+  const expCodecs = g.__r(6147).getExperimentCodecs();
+  if (!expCodecs.some(x => x.name === 'AV1') || !expCodecs.some(x => x.name === 'H265')) problems.push('9 codecControl: #6147 did not unlock AV1/H265');
+  const vqm = new (g.__r(6100).VideoQualityManager)();
+  vqm.setGoliveQuality({ bitrateMax: 1000000, bitrateTarget: 500000 });
+  if (vqm.q.bitrateMax < 6000000 || vqm.q.bitrateTarget < 3500000) problems.push('9 codecControl: #6100 bitrate floor not applied');
+
+  // ---- 10. modView (#15675 / #15771 / #12633) --------------------------------------------------------
+  const ce = (type, props, ...children) => ({ $$typeof: Symbol.for('react.element'), type, key: props && props.key != null ? String(props.key) : null, props: Object.assign({}, props || {}, { children: children.length <= 1 ? children[0] : children }) });
+  const m19 = g.__r(19);
+  if (m19) {
+    m19.createElement = ce;
+    m19.cloneElement = (node, props) => ({ $$typeof: Symbol.for('react.element'), type: node.type, key: props && props.key != null ? String(props.key) : node.key, props: Object.assign({}, node.props, props || {}) });
+    m19.isValidElement = node => !!(node && typeof node === 'object' && node.$$typeof === Symbol.for('react.element'));
+  }
+  const TRG = 'TableRowGroup', TR = 'TableRow';
+  define(7746, { TableRowGroup: TRG, ActionSheet: 'ActionSheet' });
+  define(7443, { TableRow: TR });
+  define(9148, { ContextMenu: 'ContextMenu' });
+  g.__r(7746); g.__r(7443); g.__r(9148);
+  define(15675, { default: () => ce('ContextMenu', { items: [[{ label: 'Copy User ID', action() {} }]] }) });
+  define(15771, { default: () => ce(TRG, null, ce(TR, { key: 'ban', label: 'Ban' })) });
+  define(12633, { default: () => ce('ActionSheet', null, ce(TRG, null, ce(TR, { key: 'a', label: 'Reply', onPress: () => {} }), ce(TR, { key: 'b', label: 'Forward', onPress: () => {} }))) });
+  const m12633 = g.__r(12633);
+  const msgMenuGuild = m12633.default({ message: { id: 'm1', channel_id: 'ch-mv', author: { id: 'u1', username: 'user' } }, channel: { id: 'ch-mv', guild_id: 'g1' } });
+  const msgMenuDm = m12633.default({ message: { id: 'm2', channel_id: 'dm-mv', author: { id: 'u1', username: 'user' } }, channel: { id: 'dm-mv' } });
+  const profMenu = g.__r(15675).default({ user: { id: 'u1', username: 'user' }, guildId: 'g1' });
+  const modCard = g.__r(15771).default({ user: { id: 'u1', username: 'user' }, guildId: 'g1' });
+  if (!JSON.stringify(profMenu).includes('Mod View')) problems.push('10 modView: profile menu missing Mod View');
+  if (!JSON.stringify(modCard).includes('fifix-mod-view')) problems.push('10 modView: Moderator Actions card missing Mod View');
+  if (!JSON.stringify(msgMenuGuild).includes('fifix-mod-view-msg')) problems.push('10 modView: server message hold menu missing Mod View');
+  if (JSON.stringify(msgMenuDm).includes('fifix-mod-view-msg')) problems.push('10 modView: DM message hold menu should not inject Mod View');
+
   const api = g.__fifixPatches || {};
   if (!api.status || api.status.storage !== 'ready') problems.push(`storage is "${api.status && api.status.storage}"`);
   if (kept) problems.push('');   // keep the message text in the summary below
@@ -156,6 +232,6 @@ function fakeDiscord() {
     process.exit(1);
   }
   console.log('features behaviour OK: keep deleted serves the message, upsell storefront hidden, quest dock still draws, '
-    + 'theme tables (577/578/579) hooked, AlertActionCreators (6259) wrapped, Flux 572 wrapped, storage "ready"');
+    + 'theme tables (577/578/579) hooked, AlertActionCreators (6259) wrapped, Flux 572 wrapped, 355.10 ports & new features verified, storage "ready"');
   process.exit(0);
 })();

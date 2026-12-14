@@ -3280,10 +3280,46 @@
     "row": "Daily follow limit"
    },
    {
+    "key": "hourly_like_limit",
+    "default": "0",
+    "type": "string",
+    "row": "Hourly like limit"
+   },
+   {
+    "key": "hourly_follow_limit",
+    "default": "0",
+    "type": "string",
+    "row": "Hourly follow limit"
+   },
+   {
     "key": "like_follow_wait",
     "default": "0",
     "type": "string",
     "row": "Wait between likes and follows"
+   },
+   {
+    "key": "count_comments",
+    "default": false,
+    "type": "bool",
+    "row": "Count my comments"
+   },
+   {
+    "key": "daily_comment_limit",
+    "default": "0",
+    "type": "string",
+    "row": "Daily comment limit"
+   },
+   {
+    "key": "hourly_comment_limit",
+    "default": "0",
+    "type": "string",
+    "row": "Hourly comment limit"
+   },
+   {
+    "key": "count_reset",
+    "default": "rolling",
+    "type": "string",
+    "row": "Counts start over"
    }
   ],
   "surface": "feed",
@@ -5537,6 +5573,12 @@
     "default": 0,
     "type": "int",
     "row": "Maximum post age"
+   },
+   {
+    "key": "min_account_age_days",
+    "default": 0,
+    "type": "int",
+    "row": "Minimum account age"
    },
    {
     "key": "min_max_views",
@@ -8429,6 +8471,18 @@
     "row": "Hide sticker suggestions"
    },
    {
+    "key": "hide_chat_tips",
+    "default": false,
+    "type": "bool",
+    "row": "Hide chat tips"
+   },
+   {
+    "key": "hide_chat_action_bar",
+    "default": false,
+    "type": "bool",
+    "row": "Hide the shortcuts above the message box"
+   },
+   {
     "key": "inbox_loaded_search",
     "default": false,
     "type": "bool",
@@ -9015,7 +9069,8 @@
     "key": "hide_search_suggestions",
     "default": false,
     "type": "bool",
-    "row": "Hide suggestions on the search page"
+    "row": "Hide suggestions on the search page",
+    "restart": true
    },
    {
     "key": "hide_search_rewards",
@@ -13068,7 +13123,8 @@
     "key": "play_sdr",
     "default": false,
     "type": "bool",
-    "row": "Play SDR instead of HDR"
+    "row": "Play SDR instead of HDR",
+    "restart": true
    }
   ],
   "surface": "feed",

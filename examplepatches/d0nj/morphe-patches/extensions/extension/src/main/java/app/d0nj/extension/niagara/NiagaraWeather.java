@@ -3,14 +3,10 @@ package app.d0nj.extension.niagara;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.lang.reflect.Field;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 
 /**
  * Encoding and fetch helpers shared by the weather provider adapters. The output
@@ -26,88 +22,6 @@ final class NiagaraWeather {
 
     static double round(double value) {
         return Math.round(value * 10.0) / 10.0;
-    }
-
-    /**
-     * Reads latitude and longitude from a Niagara coordinates object. Field
-     * names are matched first because {@code getDeclaredFields()} order is
-     * unspecified and varies between runs; the data class {@code toString()}
-     * is used next, and the +/-90 bound is the last resort for obfuscated
-     * fields where both values can fall inside it.
-     */
-    static float[] latLonOf(Object coordinates) throws Exception {
-        Field[] floats = floatFields(coordinates.getClass());
-        if (floats.length < 2) {
-            return null;
-        }
-        Field latitude = null;
-        Field longitude = null;
-        for (Field field : floats) {
-            String name = field.getName().toLowerCase(Locale.ROOT);
-            if (latitude == null && name.startsWith("lat")) {
-                latitude = field;
-            } else if (longitude == null && name.startsWith("lon")) {
-                longitude = field;
-            }
-        }
-        if (latitude != null && longitude != null) {
-            return new float[] { latitude.getFloat(coordinates), longitude.getFloat(coordinates) };
-        }
-        float[] parsed = coordinatesFromText(coordinates);
-        if (parsed != null) {
-            return parsed;
-        }
-        float first = floats[0].getFloat(coordinates);
-        float second = floats[1].getFloat(coordinates);
-        return Math.abs(first) > 90f
-            ? new float[] { second, first }
-            : new float[] { first, second };
-    }
-
-    private static float[] coordinatesFromText(Object coordinates) {
-        String text;
-        try {
-            text = String.valueOf(coordinates);
-        } catch (Throwable t) {
-            return null;
-        }
-        int latitude = text.indexOf("latitude=");
-        int longitude = text.indexOf("longitude=");
-        if (latitude < 0 || longitude < 0) {
-            return null;
-        }
-        try {
-            return new float[] {
-                Float.parseFloat(numberAt(text, latitude + "latitude=".length())),
-                Float.parseFloat(numberAt(text, longitude + "longitude=".length())),
-            };
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    private static String numberAt(String text, int start) {
-        int end = start;
-        while (end < text.length()) {
-            char c = text.charAt(end);
-            if ((c < '0' || c > '9') && c != '-' && c != '+' && c != '.' && c != 'E' && c != 'e') {
-                break;
-            }
-            end++;
-        }
-        return text.substring(start, end);
-    }
-
-    static Field[] floatFields(Class<?> type) {
-        List<Field> floats = new ArrayList<>();
-        for (Field field : type.getDeclaredFields()) {
-            if (field.getType() != float.class) {
-                continue;
-            }
-            field.setAccessible(true);
-            floats.add(field);
-        }
-        return floats.toArray(new Field[0]);
     }
 
     static JSONArray conditions(int owmId, String description, boolean day) throws Exception {

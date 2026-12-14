@@ -1,3 +1,14 @@
+## [5.0.0](https://github.com/Sylonin/xposed-newx-patches/compare/v4.5.4...v5.0.0) (2026-12-13)
+
+### ⚠ BREAKING CHANGES
+
+* X 12.40.1 to 12.49.x are no longer supported. Patch the
+12.50.0-prod.01 APKM or newer.
+
+### ✨ New Features
+
+* support X 12.50.0-prod.01 and newer only ([b0ce097](https://github.com/Sylonin/xposed-newx-patches/commit/b0ce09711b0cccfbb2f4aff2006de1cfd0b64a5e))
+
 ## [4.5.4](https://github.com/Sylonin/xposed-newx-patches/compare/v4.5.3...v4.5.4) (2026-12-06)
 
 ### 🐛 Bug Fixes

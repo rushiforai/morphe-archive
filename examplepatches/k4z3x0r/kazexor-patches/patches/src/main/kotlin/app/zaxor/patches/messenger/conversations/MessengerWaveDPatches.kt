@@ -38,7 +38,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
 val x0rSendAnyFilePatch = bytecodePatch(
-    name = "X0R Send any file attachment",
+    name = "Send any file attachment",
     description = "Unlocks Android's system document picker to attach and send arbitrary file formats (.zip, .pdf, .apk, .mp3, .docx) into Messenger chats. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -54,7 +54,7 @@ val x0rSendAnyFilePatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rQuickMacrosPatch = bytecodePatch(
-    name = "X0R Quick macros & slash commands",
+    name = "Quick macros & slash commands",
     description = "Expands custom slash triggers (/stk, /dc, /calc 250000*4) inline in the chat composer and adds a Liquid Glass quick-reply snippet sheet. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -86,7 +86,7 @@ val x0rQuickMacrosPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rVoiceSpeedStudioPatch = bytecodePatch(
-    name = "X0R Free voice playback speed (0.75x-3.0x)",
+    name = "Free voice playback speed (0.75x-3.0x)",
     description = "Unlocks custom voice note playback speeds from 0.75x up to 3.0x via Android MediaPlayer PlaybackParams with a Liquid Glass speed picker. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -141,7 +141,7 @@ val x0rVoiceSpeedStudioPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rPrivacyBlurModePatch = bytecodePatch(
-    name = "X0R Privacy anti-peep blur mode",
+    name = "Privacy anti-peep blur mode",
     description = "Applies a 1-tap Liquid Glass privacy blur shield over Messenger in public places or screen recordings with a 5-second tap-to-peek toggle. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -164,7 +164,7 @@ val x0rPrivacyBlurModePatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rCustomWallpaperPatch = bytecodePatch(
-    name = "X0R Per-chat custom wallpaper",
+    name = "Per-chat custom wallpaper",
     description = "Applies a custom local gallery image as a per-conversation chat wallpaper with an automatic dark readability scrim. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -180,7 +180,7 @@ val x0rCustomWallpaperPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rAvatarHdViewerPatch = bytecodePatch(
-    name = "X0R Avatar HD zoom & saver",
+    name = "Avatar HD zoom & saver",
     description = "Lets you view and download full-resolution profile avatars through the Liquid Glass quality downloader with real file-size probing. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -196,7 +196,7 @@ val x0rAvatarHdViewerPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rDoubleTapActionPatch = bytecodePatch(
-    name = "X0R Custom double-tap gesture",
+    name = "Custom double-tap gesture",
     description = "Prevents accidental double-tap heart reactions while scrolling chat history or switches double-tap priority to copy/translate. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -247,7 +247,7 @@ val x0rDoubleTapActionPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rSmartCacheCleanerPatch = bytecodePatch(
-    name = "X0R 1-tap smart cache cleaner",
+    name = "One-tap smart cache cleaner",
     description = "Measures Messenger's bloated image/video cache directories and reclaims storage in one tap via a Liquid Glass sheet while 100% preserving login and X0R Recalled Vault. [Toggle in Settings: Live]",
     default = true,
 ) {

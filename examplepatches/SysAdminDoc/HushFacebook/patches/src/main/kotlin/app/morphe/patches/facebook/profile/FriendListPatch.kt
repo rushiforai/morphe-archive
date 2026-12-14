@@ -8,7 +8,7 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.layout.theme.branchTargets
@@ -18,6 +18,7 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
@@ -43,6 +44,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * leads to "filtered_friends_list" instead), then asks the load for the PaginableList of everyone
  * loaded so far. The event method reads one more boolean of the section, which is true while the
  * list's search box is empty (A08).
+ *
+ * 590.1.0.55.111 (2026-12-12) asks the load for the class PaginableList extends (LX/03E5 there), which
+ * holds the same list, hasNextPage and load fields the extension reads, so the read may answer either.
  *
  * Two hooks: right after that cast the section goes to the extension, and right after the list is
  * read the list does. The extension keeps the list only when the section says it's your own with an
@@ -89,6 +93,15 @@ internal class FriendListSites(
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
+/**
+ * What the list's read may answer: [PAGINABLE_LIST], or the class it extends when it extends one
+ * (590 asks for that), which holds the fields the extension reads.
+ */
+internal fun BytecodePatchContext.listTypes(): Set<String> = setOfNotNull(
+    PAGINABLE_LIST,
+    classDefByOrNull(PAGINABLE_LIST)?.superclass?.takeIf { it != "Ljava/lang/Object;" },
+)
+
 private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
 private fun Instruction.booleanFieldOf(type: String): FieldReference? {
@@ -128,11 +141,12 @@ internal fun BytecodePatchContext.findFriendListSites(): FriendListSites {
         code[it].opcode == Opcode.CHECK_CAST && ((code[it] as ReferenceInstruction).reference as TypeReference).type == type
     } ?: refuse("$where never casts the section before \"$ALL_FRIENDS_LIST\"")
     val sectionRegister = (code[cast] as OneRegisterInstruction).registerA
+    val lists = listTypes()
     val read = (name + 1 until code.size).firstOrNull {
         val call = (code[it] as? ReferenceInstruction)?.reference as? MethodReference
         (code[it].opcode == Opcode.INVOKE_INTERFACE || code[it].opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
-            call?.returnType == PAGINABLE_LIST
-    } ?: refuse("$where never asks for the list's $PAGINABLE_LIST after \"$ALL_FRIENDS_LIST\"")
+            call?.returnType in lists
+    } ?: refuse("$where never asks for the list's ${lists.joinToString(" or ")} after \"$ALL_FRIENDS_LIST\"")
     val result = code.getOrNull(read + 1)
     if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("$where drops the list it asked for")
     val page = (result as OneRegisterInstruction).registerA
@@ -171,7 +185,7 @@ internal fun BytecodePatchContext.fillFriendListFields(sites: FriendListSites) {
 }
 
 @Suppress("unused")
-val friendListPatch = bytecodePatch(
+val friendListPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Friends no longer on your list",
     description = "Keeps a copy of your friends list on your phone each time you scroll Profile > Friends > All " +
@@ -183,7 +197,7 @@ val friendListPatch = bytecodePatch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    execute {
+    executeBytecode {
         val sites = findFriendListSites()
         requireStatusMethod("friendList")
         fillFriendListFields(sites)

@@ -804,9 +804,8 @@ Veuillez télécharger %2$s à partir du site web"</string>
 Ce patch présente des limitations structurelles, car les activités telles que la recherche et les paramètres dans YouTube Music ne sont pas publiques
 
 Problèmes connus :
-• Lorsqu'une activité remplacée, telle que la recherche et les paramètres est fermée, la page d'accueil s'ouvre
-
-Cliquez pour ouvrir les paramètres 'Modifier la page de démarrage'"</string>
+• Lorsque vous fermez la recherche ou les paramètres ouverts depuis un bouton de remplacement,
+la page de démarrage s'ouvre."</string>
     <string name="revanced_replace_navigation_button_about_title">À propos du bouton de remplacement</string>
     <string name="revanced_replace_navigation_samples_button_summary">Remplace le bouton \'Samples\' par le bouton \'Rechercher\'</string>
     <string name="revanced_replace_navigation_samples_button_title">Remplacer le bouton \'Samples\'</string>

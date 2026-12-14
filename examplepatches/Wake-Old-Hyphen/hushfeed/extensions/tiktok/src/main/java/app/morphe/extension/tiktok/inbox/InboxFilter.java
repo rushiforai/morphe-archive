@@ -32,6 +32,8 @@ import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.navigation.FrontWindow;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -73,20 +75,20 @@ import java.util.WeakHashMap;
  * </pre>
  */
 public final class InboxFilter {
-    private static final String[] LIST_IDS = {"48.1.3:l9s"};
-    private static final String[] SYSTEM_ROW_IDS = {"48.1.3:v4y"};
-    private static final String[] CHAT_ROW_IDS = {"48.1.3:w__"};
+    private static final String[] LIST_IDS = {"48.2.1:mmp"};
+    private static final String[] SYSTEM_ROW_IDS = {"48.2.1:wfy"};
+    private static final String[] CHAT_ROW_IDS = {"48.2.1:xkm"};
     private static final String[] MESSAGE_REQUESTS_IDS = {"tv_request_unread_count"};
-    private static final String[] SAY_HI_ROW_IDS = {"48.1.3:orh"};
-    private static final String[] SYSTEM_ROW_TITLE_IDS = {"48.1.3:c1d"};
+    private static final String[] SAY_HI_ROW_IDS = {"48.2.1:q36"};
+    private static final String[] SYSTEM_ROW_TITLE_IDS = {"48.2.1:dcz"};
     private static final String[] USER_ROW_TITLE_IDS = {"user_name"};
-    private static final String[] STORIES_TITLE_IDS = {"48.1.3:x0b"};
-    private static final String[] SUGGESTED_HEADER_IDS = {"48.1.3:q8r"};
-    private static final String[] SUGGESTED_TITLE_IDS = {"48.1.3:u96"};
-    private static final String[] SUGGESTED_REMOVE_IDS = {"48.1.3:g6u"};
-    private static final String[] HEADER_ADD_PEOPLE_IDS = {"48.1.3:foz"};
-    private static final String[] HEADER_SEARCH_IDS = {"48.1.3:kve"};
-    private static final String[] HEADER_ACTIVITY_STATUS_IDS = {"48.1.3:l9u"};
+    private static final String[] STORIES_TITLE_IDS = {"48.2.1:yaf"};
+    private static final String[] SUGGESTED_HEADER_IDS = {"48.2.1:rjq"};
+    private static final String[] SUGGESTED_TITLE_IDS = {"48.2.1:vk4"};
+    private static final String[] SUGGESTED_REMOVE_IDS = {"48.2.1:hiz"};
+    private static final String[] HEADER_ADD_PEOPLE_IDS = {"48.2.1:h0v"};
+    private static final String[] HEADER_SEARCH_IDS = {"48.2.1:m7l"};
+    private static final String[] HEADER_ACTIVITY_STATUS_IDS = {"48.2.1:mky"};
 
     /** One dismissal at a time, so bulk clearing does not hammer TikTok's API. */
     private static final long DISMISS_INTERVAL_MS = 300L;
@@ -431,6 +433,90 @@ public final class InboxFilter {
         }
     }
 
+    /** Set while the story viewer's page read under way on this thread is one a tray's viewer makes. */
+    private static final ThreadLocal<Boolean> VIEWER_FROM_TRAY = new ThreadLocal<>();
+    /** Each story viewer class's getters whose answer lists the items it opened with, found once. */
+    private static final Map<Class<?>, Method[]> VIEWER_MODEL_GETTERS = new HashMap<>();
+
+    /**
+     * Called at the top of the full-screen story viewer's own page list, with the viewer (#449).
+     * On 48.2.1 it builds its pages from its model's items itself for most of the ways it opens,
+     * past {@link #dropStoryPage} and {@link #onStoryListRead}, so a story whose circle the tray
+     * hid was still a page to swipe to. Every tray item the model holds is asked here, the ones
+     * never bound on screen too. A viewer opened from a profile or a video holds no tray items,
+     * and its pages are left as they are: that story was asked for.
+     */
+    public static void onStoryViewerRead(Object viewer) {
+        boolean fromTray = false;
+        try {
+            if (viewer != null && Settings.HIDE_INBOX_SUGGESTED_STORIES.get()) {
+                for (Method getter : viewerModelGetters(viewer.getClass())) {
+                    Object items = app.morphe.extension.tiktok.blockauthor.Reflect.invoke(getter.invoke(viewer), "listGetAll");
+                    if (!(items instanceof Iterable)) continue;
+                    for (Object item : (Iterable<?>) items) {
+                        // Only a tray's items say whether the viewer follows their account.
+                        if (!(app.morphe.extension.tiktok.blockauthor.Reflect.invoke(item, "isUnfollow") instanceof Boolean)) {
+                            continue;
+                        }
+                        fromTray = true;
+                        noteStoryAccount(item, isSuggestedStory(item));
+                    }
+                }
+            }
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Story viewer read failed", ex);
+        }
+        if (fromTray) VIEWER_FROM_TRAY.set(Boolean.TRUE);
+        else VIEWER_FROM_TRAY.remove();
+    }
+
+    /**
+     * Called with each list the story viewer's own page read hands back. Only the viewer a tray
+     * opened loses pages, the stories of accounts the viewer doesn't follow, and only while the
+     * switch is on. The same list comes back when nothing goes.
+     */
+    public static List<?> storyViewerPages(List<?> pages) {
+        boolean fromTray = VIEWER_FROM_TRAY.get() != null;
+        VIEWER_FROM_TRAY.remove();
+        if (!fromTray) return pages;
+        HookStatus.bound("suggested stories", "viewer list read");
+        return storyPages(pages);
+    }
+
+    /**
+     * The no-argument getters on {@code viewer} and its parents whose answer has TikTok's
+     * {@code listGetAll()}: the viewer's model, under whatever name this build gives its getter.
+     */
+    private static Method[] viewerModelGetters(Class<?> viewer) {
+        synchronized (VIEWER_MODEL_GETTERS) {
+            Method[] known = VIEWER_MODEL_GETTERS.get(viewer);
+            if (known != null) return known;
+        }
+        List<Method> found = new ArrayList<>();
+        Set<String> names = new HashSet<>();
+        for (Class<?> type = viewer; type != null && type != Object.class; type = type.getSuperclass()) {
+            for (Method method : type.getDeclaredMethods()) {
+                if (method.getParameterTypes().length != 0 || Modifier.isStatic(method.getModifiers())) continue;
+                try {
+                    Class<?> answer = method.getReturnType();
+                    if (answer.isPrimitive() || answer.isArray() || answer.getName().startsWith("java.")) continue;
+                    answer.getMethod("listGetAll");
+                } catch (NoSuchMethodException | LinkageError other) {
+                    continue;
+                }
+                if (!names.add(method.getName())) continue;
+                method.setAccessible(true);
+                found.add(method);
+            }
+        }
+        Method[] getters = found.toArray(new Method[0]);
+        if (getters.length == 0) Logger.printInfo(() -> "Story viewer " + viewer.getName() + " has no model getter");
+        synchronized (VIEWER_MODEL_GETTERS) {
+            VIEWER_MODEL_GETTERS.put(viewer, getters);
+        }
+        return getters;
+    }
+
     private static String authorUid(Object story) {
         Object author = app.morphe.extension.tiktok.blockauthor.Reflect.property(story, "getAuthor", "author");
         String uid = app.morphe.extension.tiktok.blockauthor.Reflect.string(author, "getUid", "uid");
@@ -440,6 +526,7 @@ public final class InboxFilter {
     /** Forgets the accounts noted for the story viewer, for the tests. */
     static void resetStoryAccountsForTests() {
         SUGGESTED_STORY_UIDS.clear();
+        VIEWER_FROM_TRAY.remove();
     }
 
     /** Called at the top of TikTok's bind of the Widget circle at the end of the stories tray. */

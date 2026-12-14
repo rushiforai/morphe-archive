@@ -1,1 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 226" role="img" aria-labelledby="title"><title id="title">vts:) patches — independent patches for Blinkit</title><rect x="1" y="1" width="898" height="224" rx="22" fill="#141c19" stroke="#33443b" stroke-width="2"/><rect x="38" y="38" width="150" height="150" rx="29" fill="#d9f36c"/><path d="M70 88l22 49 22-49m7 49h26m-13-49v49" stroke="#182219" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="228" y="91" font-family="system-ui,Arial,sans-serif" font-size="51" font-weight="700" fill="#f4f7ed">vts:) patches</text><text x="230" y="133" font-family="system-ui,Arial,sans-serif" font-size="25" fill="#b7c5bd">Independent patches for Blinkit</text><text x="230" y="173" font-family="system-ui,Arial,sans-serif" font-size="18" font-weight="600" fill="#d9f36c">APPEARANCE / USABILITY / PRIVACY</text><path d="M833 40v146" stroke="#405347" stroke-width="1"/><circle cx="850" cy="44" r="4" fill="#d9f36c"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="340" viewBox="0 0 960 340" role="img" aria-labelledby="title desc">
+<title id="title">vts:) patches — Blinkit, refined.</title><desc id="desc">Independent community patches for a more personal shopping experience. Abstract illustration of shopping insights and a cart.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#111b17"/><stop offset="1" stop-color="#1c3026"/></linearGradient>
+ <linearGradient id="accent" x2=".9" y2="1"><stop stop-color="#e9fa9a"/><stop offset="1" stop-color="#b9e552"/></linearGradient>
+ <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#b7e8ae" stroke-opacity=".07"/></pattern>
+ <clipPath id="clip"><rect x="1" y="1" width="958" height="338" rx="28"/></clipPath>
+</defs>
+<rect x="1" y="1" width="958" height="338" rx="28" fill="url(#bg)" stroke="#41584a" stroke-width="2"/>
+<g clip-path="url(#clip)">
+ <rect x="586" width="374" height="340" fill="url(#grid)"/>
+ <circle cx="854" cy="119" r="169" fill="#a2dd6b" opacity=".045"/>
+ <circle cx="854" cy="119" r="139" fill="none" stroke="#98c778" stroke-opacity=".14"/>
+ <circle cx="854" cy="119" r="184" fill="none" stroke="#98c778" stroke-opacity=".14"/>
+ <path d="M590 300 960 300M590 40H960" stroke="#badcba" stroke-opacity=".10" stroke-dasharray="4 7"/>
+ <rect x="46" y="39" width="48" height="48" rx="13" fill="url(#accent)"/>
+ <path d="m57 54 8 18 8-18m4 18h8m-4-18v18" stroke="#1a2b1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <text x="107" y="70" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="#e6eee4">vts:) patches</text>
+ <text x="47" y="142" font-family="Arial,sans-serif" font-weight="700" font-size="62" letter-spacing="-3" fill="#f3f7ed">Blinkit,</text>
+ <text x="47" y="207" font-family="Arial,sans-serif" font-weight="700" font-size="62" letter-spacing="-3" fill="#d8f67b">refined.</text>
+ <text x="50" y="249" font-family="Arial,sans-serif" font-size="22" fill="#bfcfc2">Make everyday shopping more yours.</text>
+ <rect x="49" y="277" width="238" height="29" rx="14.5" fill="#22372a" stroke="#4c6549"/>
+ <circle cx="66" cy="291.5" r="4" fill="#d8f67b"/>
+ <text x="79" y="296" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.05" fill="#d7edb8">COMMUNITY PATCHES</text>
+ <g transform="translate(635 55)">
+  <rect x="0" y="10" width="245" height="227" rx="21" fill="#0d1712" opacity=".6"/>
+  <rect width="245" height="227" rx="21" fill="#25392c" stroke="#52684d"/>
+  <text x="22" y="34" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.4" fill="#b8cdbb">SHOPPING INSIGHTS</text>
+  <text x="22" y="67" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#f5f8ed">A clearer view.</text>
+  <path d="M22 163H223M22 133H223M22 103H223" fill="none" stroke="#b8cdbb" stroke-opacity=".15"/>
+  <g fill="#76995b"><rect x="26" y="141" width="21" height="22" rx="5"/><rect x="57" y="119" width="21" height="44" rx="5"/><rect x="88" y="129" width="21" height="34" rx="5"/><rect x="119" y="105" width="21" height="58" rx="5"/><rect x="150" y="115" width="21" height="48" rx="5"/></g>
+  <rect x="181" y="88" width="21" height="75" rx="5" fill="#d8f67b"/>
+  <path d="m37 126 31-21 30 10 31-27 31 10 31-26" fill="none" stroke="#d8f67b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="191" cy="72" r="4" fill="#d8f67b"/>
+  <rect x="22" y="181" width="81" height="7" rx="3.5" fill="#8eaa91" opacity=".65"/><rect x="22" y="196" width="57" height="7" rx="3.5" fill="#8eaa91" opacity=".33"/>
+ </g>
+ <g transform="translate(597 236)">
+  <rect x="0" y="5" width="182" height="61" rx="18" fill="#0c160e" opacity=".7"/>
+  <rect width="182" height="61" rx="18" fill="url(#accent)"/>
+  <path d="M18 22h5l4 16h18l4-13H24M30 44h.1M43 44h.1" stroke="#203620" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="60" y="27" font-family="Arial,sans-serif" font-weight="700" font-size="15" fill="#203620">Live cart</text>
+  <text x="60" y="44" font-family="Arial,sans-serif" font-size="12" fill="#3c5734">At a glance</text>
+  <path d="m157 25 5 5-5 5" stroke="#203620" stroke-width="2" stroke-linecap="round" fill="none"/>
+ </g>
+ <g transform="translate(855 31)"><rect width="61" height="61" rx="17" fill="#354b37" stroke="#718962"/><path d="M16 19h29M16 31h29M16 43h29" stroke="#cce7bd" stroke-width="2" stroke-linecap="round"/><circle cx="25" cy="19" r="4" fill="#d8f67b"/><circle cx="36" cy="31" r="4" fill="#d8f67b"/><circle cx="23" cy="43" r="4" fill="#d8f67b"/></g>
+</g></svg>

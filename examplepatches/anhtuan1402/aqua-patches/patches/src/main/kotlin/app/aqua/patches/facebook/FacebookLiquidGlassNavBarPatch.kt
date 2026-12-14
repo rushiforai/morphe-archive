@@ -66,7 +66,7 @@ private fun findDeclaringClassInHierarchy(
 @Suppress("unused")
 val facebookLiquidGlassNavBarPatch = patch(
     name = "Liquid Glass navigation bar",
-    description = "Moves Facebook's navigation tab bar to the bottom and renders a real-time GPU Liquid Glass floating bar (AGSL refraction, color-adapting edge light, spring capsule, magnifying press droplet) with auto-hide on scroll and live Aqua Settings toggles.",
+    description = "Moves Facebook's navigation tab bar to the bottom as a compact iOS-style floating pill styled in crisp Facebook Light/Dark colors with native scroll-away auto-hide and live Aqua Settings toggles.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_FACEBOOK)
@@ -102,8 +102,12 @@ val facebookLiquidGlassNavBarPatch = patch(
             """.trimIndent(),
         )
 
-        // 2. Hook FbMainTabActivity.onCreate(Bundle) (resolved via superclass hierarchy)
-        // to attach the real-time GPU Liquid Glass floating bar cleanly on launch.
+        // 2. Hook Facebook's native ScrollAwayNavigationController so the bottom tab bar hides
+        // on scroll cleanly, snaps back at top, and skips cold-start composerScrollNudge.
+        applyFacebookScrollAwayHooks()
+
+        // 3. Hook FbMainTabActivity.onCreate(Bundle) (resolved via superclass hierarchy)
+        // to attach the compact iOS-style floating Liquid Glass bar cleanly on launch.
         val declaringType = findDeclaringClassInHierarchy(
             FB_MAIN_ACTIVITY,
             "onCreate",

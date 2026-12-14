@@ -6,6 +6,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.elements
 import com.akshaykadam.pixelboard.patches.gboard.shared.manifestAndroidAttribute
 import com.akshaykadam.pixelboard.patches.gboard.shared.removeManifestAndroidAttribute
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.PatchBuildInfo
 import com.akshaykadam.pixelboard.patches.shared.ResourcePatchContext
 import com.akshaykadam.pixelboard.patches.shared.resourcePatch
 import java.io.File
@@ -42,8 +43,15 @@ private fun applyPantaIcons() = with(context) {
     val cl = object {}.javaClass.classLoader
 
     // 1. Replace adaptive-icon XML files with resolution-independent vector adaptive icon.
-    val adaptiveBytes = cl.getResourceAsStream("panta/icons/drawable/panta_ic_adaptive.xml")
+    val rawAdaptiveBytes = cl.getResourceAsStream("panta/icons/drawable/panta_ic_adaptive.xml")
         ?.use { it.readBytes() }
+    val adaptiveBytes = if (rawAdaptiveBytes != null && PatchBuildInfo.DEBUG) {
+        String(rawAdaptiveBytes, Charsets.UTF_8)
+            .replace("#FF1C3177", "#FFC2203A", ignoreCase = true)
+            .toByteArray(Charsets.UTF_8)
+    } else {
+        rawAdaptiveBytes
+    }
     val monochromeBytes = cl.getResourceAsStream("panta/icons/drawable/panta_ic_monochrome.xml")
         ?.use { it.readBytes() }
 

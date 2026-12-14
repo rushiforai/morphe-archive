@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.10.0** (`main`) · **25 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.10.1** (`main`) · **25 patches** across **5 apps** · back to [README](README.md)
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## Doctolib (fr.doctolib.www)
 
-**Supported versions:** `5.19.0`
+**Supported versions:** `5.21.0`
 
 | Patch | Details |
 |---|---|

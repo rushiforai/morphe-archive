@@ -1,11 +1,11 @@
 package app.asana.patches.unlock
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.returnEarly
 import app.asana.patches.shared.Constants.COMPATIBILITY_ASANA_REBEL
 
 @Suppress("unused")
-val unlockProPatch = bytecodePatch(
+val unlockProPatch = patch(
     name = "Unlock Asana Rebel Pro",
     description = "Makes the app always behave as if an active subscription exists: " +
         "premium workouts, yoga stories, recipes, songs and downloads are unlocked.",

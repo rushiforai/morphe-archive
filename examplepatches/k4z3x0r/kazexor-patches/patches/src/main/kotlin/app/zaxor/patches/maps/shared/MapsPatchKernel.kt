@@ -55,6 +55,8 @@ internal class MapsRunState {
     var apiIdentityHooked = false
     var locationRouterHooked = false
     var locationManagerHooked = false
+    var ttsSpeechHooked = false
+    var telephonyRegionHooked = false
     var backPressedHooked = false
     var newIntentHooked = false
     var material3ThemeHooked = false
@@ -2414,6 +2416,86 @@ internal object MapsPatchKernel {
             ),
         )
         state.locationManagerHooked = true
+        return hooked
+    }
+
+    /**
+     * Clean-room Android SDK TextToSpeech.speak(...) bridge (zero hardcoded obfuscation):
+     * routes live Google Maps navigation voice prompts through ElevenLabs AI Voice (with local MP3
+     * cache) and applies BYD navigation voice volume scaling, delegating seamlessly to stock TTS
+     * when offline or unconfigured.
+     */
+    fun ensureMapsTtsSpeechBridged(): Int {
+        val state = currentMapsState()
+        if (state.ttsSpeechHooked) return 0
+        ensureMapsLifecycleHooked()
+        val voiceBridge = "Lapp/zaxor/extension/maps/MapsOnlineCameraFeedAndVoiceEngine;"
+        val hooked = redirectVirtualCalls(
+            listOf(
+                VirtualCallRedirect(
+                    ownerClass = "Landroid/speech/tts/TextToSpeech;",
+                    methodName = "speak",
+                    parameterTypes = listOf(
+                        "Ljava/lang/CharSequence;",
+                        "I",
+                        "Landroid/os/Bundle;",
+                        "Ljava/lang/String;",
+                    ),
+                    returnType = "I",
+                    staticBridge = "$voiceBridge->interceptTtsSpeak(Landroid/speech/tts/TextToSpeech;Ljava/lang/CharSequence;ILandroid/os/Bundle;Ljava/lang/String;)I",
+                ),
+                VirtualCallRedirect(
+                    ownerClass = "Landroid/speech/tts/TextToSpeech;",
+                    methodName = "speak",
+                    parameterTypes = listOf(
+                        "Ljava/lang/String;",
+                        "I",
+                        "Ljava/util/HashMap;",
+                    ),
+                    returnType = "I",
+                    staticBridge = "$voiceBridge->interceptTtsSpeakLegacy(Landroid/speech/tts/TextToSpeech;Ljava/lang/String;ILjava/util/HashMap;)I",
+                ),
+            ),
+        )
+        state.ttsSpeechHooked = true
+        return hooked
+    }
+
+    /**
+     * Clean-room Android SDK TelephonyManager SIM/network country spoof bridge
+     * (unlocks Timeline & Location History on region-restricted SIMs without root).
+     */
+    fun ensureMapsTelephonyRegionBridged(): Int {
+        val state = currentMapsState()
+        if (state.telephonyRegionHooked) return 0
+        ensureMapsLifecycleHooked()
+        val bridge = "Lapp/zaxor/extension/maps/MapsRegionAndChromeUltraEngine;"
+        val hooked = redirectVirtualCalls(
+            listOf(
+                VirtualCallRedirect(
+                    ownerClass = "Landroid/telephony/TelephonyManager;",
+                    methodName = "getSimCountryIso",
+                    parameterTypes = emptyList(),
+                    returnType = "Ljava/lang/String;",
+                    staticBridge = "$bridge->interceptSimCountryIso(Landroid/telephony/TelephonyManager;)Ljava/lang/String;",
+                ),
+                VirtualCallRedirect(
+                    ownerClass = "Landroid/telephony/TelephonyManager;",
+                    methodName = "getNetworkCountryIso",
+                    parameterTypes = emptyList(),
+                    returnType = "Ljava/lang/String;",
+                    staticBridge = "$bridge->interceptNetworkCountryIso(Landroid/telephony/TelephonyManager;)Ljava/lang/String;",
+                ),
+                VirtualCallRedirect(
+                    ownerClass = "Landroid/telephony/TelephonyManager;",
+                    methodName = "getSimOperator",
+                    parameterTypes = emptyList(),
+                    returnType = "Ljava/lang/String;",
+                    staticBridge = "$bridge->interceptSimOperator(Landroid/telephony/TelephonyManager;)Ljava/lang/String;",
+                ),
+            ),
+        )
+        state.telephonyRegionHooked = true
         return hooked
     }
 

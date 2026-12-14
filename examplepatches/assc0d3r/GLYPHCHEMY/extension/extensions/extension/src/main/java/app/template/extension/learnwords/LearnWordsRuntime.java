@@ -24,11 +24,12 @@ import java.util.Set;
  * (onStartInputView, onUpdateSelection, onWindowHidden). Never throws into Gboard.
  *
  * While typing: when a word is finished it is learned; when the word being typed matches learned
- * words, they are offered in Gboard's own suggestion strip. Tapping one replaces what was typed
- * with the word and a space.
+ * words, they are offered in Gboard's own suggestion strip, ahead of Gboard's own suggestions.
+ * Tapping one replaces what was typed with the word and a space.
  */
 public final class LearnWordsRuntime {
-    private static final int MIN_PREFIX_LETTERS = 2;
+    /** One letter is enough: WordStore then shows only words typed often enough to be a habit. */
+    private static final int MIN_PREFIX_LETTERS = 1;
 
     private static final WordStore STORE = new WordStore();
     private static final LearnSession SESSION = new LearnSession();
@@ -109,6 +110,15 @@ public final class LearnWordsRuntime {
         return STORE.size();
     }
 
+    /** Learned words with how many times each was typed, most used first: {String word, Integer count}. */
+    public static List<Object[]> learnedWordsWithCounts() {
+        List<Object[]> out = new ArrayList<>();
+        for (WordIndex.Entry entry : STORE.snapshot()) {
+            out.add(new Object[] {entry.display, entry.count});
+        }
+        return out;
+    }
+
     /** All learned words as a JSON backup. */
     public static String exportLearnedWords() throws org.json.JSONException {
         return WordBackup.toJson(STORE.snapshot());
@@ -138,7 +148,7 @@ public final class LearnWordsRuntime {
 
     // ---- Injection into Gboard's own suggestion strip (Gboard 18.8.1 class names). ----
 
-    /** Gboard's candidate class (Laegy;) and its builder (Laegv;), resolved once. */
+    /** Gboard's candidate class (Laegy; or Lozm;) and its builder, resolved once. */
     private static final int STRIP_SLOTS = 3;
     private static final int MAX_INJECTED = 2;
     private static Class<?> candidateClass;
@@ -155,9 +165,27 @@ public final class LearnWordsRuntime {
     private static final Set<String> injectedTexts = new HashSet<>();
     private static final Comparator<Object> BY_SLOT = (a, b) -> slotOf(a) - slotOf(b);
 
+    /** Slot values changed on Gboard's candidates by the last merge, put back before the next one. */
+    private static final List<Object> shiftedCandidates = new ArrayList<>();
+    private static final List<Integer> shiftedOriginalSlots = new ArrayList<>();
+    private static boolean canShiftSlots;
+
+    private static void restoreShiftedSlots() {
+        for (int i = 0; i < shiftedCandidates.size(); i++) {
+            try {
+                fSlot.setInt(shiftedCandidates.get(i), shiftedOriginalSlots.get(i));
+            } catch (Throwable ignored) {
+                // Nothing to restore.
+            }
+        }
+        shiftedCandidates.clear();
+        shiftedOriginalSlots.clear();
+    }
+
     /**
      * Called at the start of Gboard's suggestion-strip update with the list it is about to show.
-     * Returns the list to show instead: Gboard's own best suggestions plus learned words.
+     * Returns the list to show instead: the learned words you type most come first, then Gboard's
+     * own best suggestions fill the slots that are left.
      */
     public static List<Object> mergeCandidates(List<Object> original) {
         try {
@@ -183,12 +211,13 @@ public final class LearnWordsRuntime {
             if (!ensureReflection(original.get(0))) {
                 return original;
             }
-            List<String> words = STORE.suggest(prefix, MAX_INJECTED + original.size());
-            // Skip words Gboard already suggests (or that are exactly what was typed).
+            List<String> words = STORE.suggest(prefix, MAX_INJECTED + 2);
+            // Only skip what is exactly what was typed. A word Gboard also suggests still goes
+            // first; Gboard's copy of it is dropped further down.
             List<String> fresh = new ArrayList<>();
             for (String w : words) {
                 String shown = WordText.applyCase(prefix, w);
-                if (shown.equals(prefix) || containsText(original, shown)) {
+                if (shown.equals(prefix) || fresh.contains(shown)) {
                     continue;
                 }
                 fresh.add(shown);
@@ -199,23 +228,48 @@ public final class LearnWordsRuntime {
             if (fresh.isEmpty()) {
                 return original;
             }
-            // Keep Gboard's strongest candidates, free the tail slots for learned words.
             List<Object> sorted = new ArrayList<>(original);
             Collections.sort(sorted, BY_SLOT);
-            int keep = Math.max(1, Math.min(sorted.size(), STRIP_SLOTS - fresh.size()));
-            List<Object> result = new ArrayList<>(sorted.subList(0, keep));
-            int slot = keep;
-            for (String w : fresh) {
-                if (slot >= STRIP_SLOTS) {
-                    break;
+            int base = slotOf(sorted.get(0));
+
+            // Gboard's candidates, best first, without the words learned words already cover.
+            List<Object> rest = new ArrayList<>();
+            for (Object c : sorted) {
+                String t = textOf(c);
+                if (t != null && fresh.contains(t)) {
+                    continue;
                 }
-                Object c = newCandidate(w, slot++);
+                rest.add(c);
+            }
+            int room = Math.max(0, STRIP_SLOTS - fresh.size());
+
+            List<Object> result = new ArrayList<>();
+            // Learned words take the first slots.
+            for (int i = 0; i < fresh.size(); i++) {
+                Object c = newCandidate(fresh.get(i), base + i);
                 if (c == null) {
                     return original;
                 }
                 result.add(c);
                 injectedSet.add(c);
-                injectedTexts.add(w);
+                injectedTexts.add(fresh.get(i));
+            }
+            // Gboard's candidates move behind them (or, if slots cannot be moved, only the ones
+            // that do not collide with a learned word are kept).
+            int next = base + fresh.size();
+            for (Object c : rest) {
+                if (result.size() - fresh.size() >= room) {
+                    break;
+                }
+                if (canShiftSlots) {
+                    int old = slotOf(c);
+                    fSlot.setInt(c, next++);
+                    shiftedCandidates.add(c);
+                    shiftedOriginalSlots.add(old);
+                } else if (slotOf(c) < base + fresh.size()) {
+                    continue;
+                }
+                result.add(c);
             }
             return result;
         } catch (Throwable t) {
@@ -223,6 +277,7 @@ public final class LearnWordsRuntime {
             // disable learned suggestions for the rest of the process. Only ensureReflection()
             // marks reflection as unusable.
             clearInjected();
+            restoreShiftedSlots();
             return original;
         }
     }
@@ -262,13 +317,25 @@ public final class LearnWordsRuntime {
         try {
             candidateClass = sample.getClass();
             ClassLoader loader = candidateClass.getClassLoader();
-            // 18.8.1 candidate Laegy; is built by Laegv;. 18.5.4 called this builder owr, which
-            // does not exist in this build; resolving it once here keeps every later call cheap.
-            builderClass = Class.forName("Laegv;", true, loader);
+            // 18.8.3 builds its candidate with Lozj;, 18.8.1 with Laegv;. The builder is accepted
+            // only when its factory returns this candidate's own class, so a renamed class that
+            // happens to share a name cannot be picked up.
+            builderClass = findBuilder(loader);
+            if (builderClass == null) {
+                reflectFailed = true;
+                return false;
+            }
             fText = candidateClass.getDeclaredField("a");
             fText.setAccessible(true);
             fSlot = candidateClass.getDeclaredField("l");
             fSlot.setAccessible(true);
+            try {
+                // Candidates of this build may or may not allow their slot to be rewritten.
+                fSlot.setInt(sample, fSlot.getInt(sample));
+                canShiftSlots = true;
+            } catch (Throwable t) {
+                canShiftSlots = false;
+            }
             fSlotB = builderClass.getDeclaredField("l");
             fSlotB.setAccessible(true);
             Field builderText = builderClass.getDeclaredField("a");
@@ -281,6 +348,24 @@ public final class LearnWordsRuntime {
             reflectFailed = true;
             return false;
         }
+    }
+
+    /** Builder class names the 18.8 line has used for its candidate class, newest first. */
+    private static final String[] BUILDER_CANDIDATES = {"ozj", "aegv"};
+
+    private static Class<?> findBuilder(ClassLoader loader) {
+        for (String name : BUILDER_CANDIDATES) {
+            try {
+                Class<?> type = Class.forName(name, true, loader);
+                Method build = type.getDeclaredMethod("a");
+                if (build.getReturnType() == candidateClass) {
+                    return type;
+                }
+            } catch (Throwable ignored) {
+                // Not this build's builder; try the next name.
+            }
+        }
+        return null;
     }
 
     private static void clearInjected() {
@@ -312,16 +397,6 @@ public final class LearnWordsRuntime {
         } catch (Throwable t) {
             return null;
         }
-    }
-
-    private static boolean containsText(List<Object> list, String text) {
-        for (Object c : list) {
-            String t = textOf(c);
-            if (t != null && t.equals(text)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static void accept(String word) {

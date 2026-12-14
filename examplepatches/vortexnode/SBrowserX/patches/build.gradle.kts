@@ -21,3 +21,21 @@ kotlin {
 dependencies {
     implementation(libs.gson)
 }
+
+val generatedMetaDir = layout.buildDirectory.dir("generated/sbrowserxMeta")
+
+val generateSBrowserXBuildMeta = tasks.register("generateSBrowserXBuildMeta") {
+    val ver = project.version.toString()
+    val outDir = generatedMetaDir
+    inputs.property("version", ver)
+    outputs.dir(outDir)
+    doLast {
+        val dir = outDir.get().asFile
+        dir.mkdirs()
+        dir.resolve("sbrowserx_build_meta.properties").writeText("version=$ver\n", Charsets.UTF_8)
+    }
+}
+
+sourceSets.named("main") {
+    resources.srcDir(generateSBrowserXBuildMeta)
+}

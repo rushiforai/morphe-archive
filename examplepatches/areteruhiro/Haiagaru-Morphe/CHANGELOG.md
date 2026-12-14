@@ -1,3 +1,373 @@
+# Haiagaru 1.75.1 (2026-12-14)
+
+### 修正
+
+2,000件超のスレに付く日時なしの終了通知を取り込み、最終レスまで表示します。外部板のスレ長押しメニューにDAT落ち扱いの指定と解除を追加しました。たぬき板の l7i などのURLをレス範囲付きで開き、Androidのリンク起動先にたぬき板とオルグ板を追加しました。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.75.0 (2026-12-14)
+
+### 追加機能
+
+外部板のスレ長押しメニューにDAT落ち扱いの指定と解除を追加しました。既存のDAT落ちスレ非表示設定に反映し、保存ログを保持します。たぬき板の新しいレスHTMLを読み取れるようにし、末尾に l7i などが付くURLもレス範囲を保持して開きます。Androidのリンク起動対象にたぬき板とオルグ板を追加しました。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.74.1 (2026-12-14)
+
+### 修正
+
+あにまん・爆サイ・ふたばの公式投稿フォームと、あにまんのHTTP 200投稿結果確認を同梱します。エッヂの閲覧認証、たぬき板の一覧・投稿、設定検索も改善しました。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.74.0 (2026-12-14)
+
+### 追加機能
+
+エッヂの板メニューからアプリ内の閲覧認証を開き、「認証を反映して戻る」を押すと、認証時のCookieとUser-Agentを板一覧・スレ本文の取得で再利用します。
+
+たぬき板のスレ一覧に作成日時を反映し、総レス数と経過時間から勢い順を計算します。作成日時を得るためのスレごとの通信は発生しません。
+
+たぬき板の追加レスで、元サイトの文字コード宣言と実データが異なる場合の文字化けを修正しました。再起動時に登録済みのたぬき板が板一覧から消える問題も修正しました。
+
+ChMate 191／226／242の実機検証版で、板の復元、作成日時・勢い順、文字コード、認証画面と認証情報の再利用範囲を確認しました。閲覧認証の再利用はテスト用Cookieでの確認です。
+
+あにまん・爆サイ・ふたばの返信画面から公式投稿フォームを開き、投稿先を確認して下書きを引き継ぎます。あにまんのHTTP 200で結果が不明な場合はスレを再取得して自分の投稿と照合します。たぬき板の投稿エラーとエッヂの閲覧認証を改善し、設定検索に過去ログの操作ボタンを追加しました。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.74.0-dev.1 (2026-12-14)
+
+### 追加機能
+
+エッヂの板メニューからアプリ内の閲覧認証を開き、「認証を反映して戻る」を押すと、認証時のCookieとUser-Agentを板一覧・スレ本文の取得で再利用します。
+
+たぬき板のスレ一覧に作成日時を反映し、総レス数と経過時間から勢い順を計算します。作成日時を得るためのスレごとの通信は発生しません。
+
+たぬき板の追加レスで、元サイトの文字コード宣言と実データが異なる場合の文字化けを修正しました。再起動時に登録済みのたぬき板が板一覧から消える問題も修正しました。
+
+ChMate 191／226／242の実機検証版で、板の復元、作成日時・勢い順、文字コード、認証画面と認証情報の再利用範囲を確認しました。閲覧認証の再利用はテスト用Cookieでの確認です。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.73.0 (2026-12-14)
+
+### 追加機能
+
+設定の説明文も検索し、項目名・別名への一致を先に表示します。ChMate UIでは各カテゴリの末尾から標準の詳細設定画面を開けるようにしました。
+
+スレタイトル長押しから未読一覧だけに対する非表示・再表示を追加します。スレ保存データやお気に入り、履歴は変更しません。191／226／242の隔離実機でFrida確認しました。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.72.0 (2026-12-14)
+
+### 修正
+
+- 226の実際の板アクション生成関数に接続 [skip ci]
+
+- 226の板メニューを一覧生成位置に接続 [skip ci]
+
+
+### 追加機能
+
+- 「外部板」に、雑談たぬきとのはらのスレ一覧・本文をChMate形式で開く試験機能を追加しました。「使用する」は初期オフです。全板検索は外部板検索と対象板の両方が有効なときに検索します。
+
+- たぬき板の既存スレへのテキスト返信は試験対応です。サイトが送信成功を返した場合にのみ送信済みとし、結果不明時の自動再送を行いません。
+
+- エッヂの板メニューに「エッヂの閲覧認証」を追加しました。VPN接続中などにサイトの確認を求められたら、正規の確認ページをブラウザで開けます。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.71.0 (2026-12-14)
+
+### 修正
+
+- ChMate標準UIでは、設定検索に各オプションを直接表示し、検索結果のトグルから切り替えられます。長押しすると元の項目が青く点滅します。
+
+- Haiagaru UIを選択している場合は直接開き、戻る操作でChMate標準UIのHaiagaru設定が重なって表示される問題を修正しました。タブレットと通知の項目も両UIで整理しました。
+
+- 242の「自動リロードの新着時にスクロールしない」は、新着の結果通知より先に一覧が描画される場合も表示位置を保持します。設定の初期値はオフです。
+
+- Cloudflareの403エラー画面では、応答のHTMLの代わりに拒否やブラウザでの確認が必要なことを表示します。
+
+
+### 追加機能
+
+Haiagaru設定の「バックアップ・機種変更」に「Siki PC版とのMEGA同期（試験中）」を追加しました。定期同期は初期オフで、15〜1440分の間隔を選べます。「今すぐ同期」と手動の閲覧履歴ファイル交換にも対応します。
+
+したらばの閲覧履歴も同期できます。同時に作成された同期ファイルは統合します。既読レス数の減少やお気に入りの削除は他端末へ反映しません。
+
+PC側は https://github.com/areteruhiro/siki-haiagaru-sync のSikiプラグインを使い、ChMateと同じMEGAアカウントを設定してください。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.71.0-dev.1 (2026-12-13)
+
+### 追加機能
+
+Haiagaru設定の「バックアップ・機種変更」に「Siki PC版とのMEGA同期（試験中）」を追加しました。定期同期は初期オフで、15〜1440分の間隔を選べます。「今すぐ同期」と手動の閲覧履歴ファイル交換にも対応します。
+
+したらばの閲覧履歴も同期できます。同時に作成された同期ファイルは統合します。既読レス数の減少やお気に入りの削除は他端末へ反映しません。
+
+PC側は https://github.com/areteruhiro/siki-haiagaru-sync のSikiプラグインを使い、ChMateと同じMEGAアカウントを設定してください。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
 # Haiagaru 1.70.1 (2026-12-13)
 
 ### 修正

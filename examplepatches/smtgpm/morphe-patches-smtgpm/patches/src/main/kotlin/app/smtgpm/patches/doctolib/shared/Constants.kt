@@ -14,8 +14,8 @@ import app.morphe.patcher.patch.SupportedAbi
 
 internal object Constants {
     const val PACKAGE_NAME = "fr.doctolib.www"
-    const val VERSION = "5.19.0"
-    const val VERSION_CODE = 323696
+    const val VERSION = "5.21.0"
+    const val VERSION_CODE = 324585
 
     val COMPATIBILITY_DOCTOLIB = Compatibility(
         name = "Doctolib",

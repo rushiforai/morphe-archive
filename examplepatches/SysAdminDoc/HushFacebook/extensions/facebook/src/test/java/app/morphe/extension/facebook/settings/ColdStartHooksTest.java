@@ -44,6 +44,7 @@ import app.morphe.extension.facebook.ads.MarketplaceAdFilterForTests;
 import app.morphe.extension.facebook.ads.ProfileAdFilterForTests;
 import app.morphe.extension.facebook.ads.ReelsAdFilter;
 import app.morphe.extension.facebook.ads.SearchAdFilterForTests;
+import app.morphe.extension.facebook.chats.AppearOffline;
 import app.morphe.extension.facebook.chats.ChatListForTests;
 import app.morphe.extension.facebook.chats.MessengerCardForTests;
 import app.morphe.extension.facebook.chats.MessengerHandoffForTests;
@@ -70,6 +71,7 @@ import app.morphe.extension.facebook.feed.AskBeforeLike;
 import app.morphe.extension.facebook.feed.SeenPostsForTests;
 import app.morphe.extension.facebook.feed.FeedGuardForTests;
 import app.morphe.extension.facebook.feed.HomeBack;
+import app.morphe.extension.facebook.feed.PhotoUploadForTests;
 import app.morphe.extension.facebook.feed.ProfilePictures;
 import app.morphe.extension.facebook.feed.ProfileSuggestionsForTests;
 import app.morphe.extension.facebook.feed.RelatedPosts;
@@ -120,6 +122,7 @@ import app.morphe.extension.facebook.navigation.ReelsTabForTests;
 import app.morphe.extension.facebook.navigation.StartTabRouteForTests;
 import app.morphe.extension.facebook.notifications.NotificationKindsForTests;
 import app.morphe.extension.facebook.profile.FriendListForTests;
+import app.morphe.extension.facebook.profile.OwnPostsForTests;
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
 import app.morphe.extension.facebook.profile.ProfileNotesForTests;
 import app.morphe.extension.facebook.reels.DoubleTapLike;
@@ -409,7 +412,10 @@ public class ColdStartHooksTest {
         assertFalse("a story viewed before the context got the Mark as seen button", StorySeenForTests.pointsTheButton());
         assertEquals("a Story upload asked for high quality before the context said yes",
                 "standard", StoryUpload.quality("standard"));
+        assertFalse("a feed photo took the HD path before the context said yes",
+                PhotoUploadForTests.raisesAFeedPhoto());
         assertEquals("a photo's song picked before the context got the longer clip", 15000, StoryMusic.clipLength(15000));
+        assertTrue("your status reported before the context went out as away", AppearOffline.selfReport(true));
         assertFalse("a story that finished before the context played again", StoryAdvance.loop());
         assertFalse("a story tap before the context was kept from Facebook", StoryTapsForTests.holdsATap());
         assertFalse("a story's credit line drawn before the context lost its credits", StoryViewerCleanup.hideCredits());
@@ -450,6 +456,7 @@ public class ColdStartHooksTest {
         assertFalse("a screen resumed before the context read the clipboard", ClipboardLinkForTests.readsTheClipboard());
         assertFalse("a file download before the context went to Downloads", FileDownloadsForTests.movesAFile());
         assertFalse("a friends list read before the context was kept", FriendListForTests.keepsAList());
+        assertFalse("a post of yours drawn before the context was kept", OwnPostsForTests.keepsAPost());
         assertFalse("a start before the context asked Facebook for a tab", StartTabRouteForTests.routes());
         assertFalse("a tab bar built before the context lost Home", MarketplaceOnlyForTests.hidesHome());
         assertFalse("a feed warm-up before the context was skipped", MarketplaceOnlyForTests.skipsFeedPrefetch());

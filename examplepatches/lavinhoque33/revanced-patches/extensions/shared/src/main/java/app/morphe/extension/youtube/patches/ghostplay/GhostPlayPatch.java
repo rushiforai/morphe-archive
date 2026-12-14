@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/5197
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -21,6 +21,7 @@ import android.os.SystemClock;
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.patches.MediaHttpRequest;
+import app.morphe.extension.shared.runtime.GhostProtocol;
 import app.morphe.extension.shared.utils.IntentUtils;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
@@ -317,13 +318,7 @@ public final class GhostPlayPatch {
     }
 
     static boolean validVideoId(@Nullable String id) {
-        if (id == null || id.length() != 11) return false;
-        for (int i = 0; i < id.length(); i++) {
-            char c = id.charAt(i);
-            if (!(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9'
-                    || c == '_' || c == '-')) return false;
-        }
-        return true;
+        return GhostProtocol.validVideoId(id);
     }
 
     private static void beginRecording(String id) {

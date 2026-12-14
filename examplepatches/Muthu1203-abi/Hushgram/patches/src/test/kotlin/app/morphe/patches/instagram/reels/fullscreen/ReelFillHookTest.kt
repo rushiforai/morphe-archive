@@ -10,6 +10,8 @@ import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -98,6 +100,7 @@ class ReelFillHookTest {
     fun eachDeclaredBuildNarrowsAReelToItsShape() = eachDeclaredBundle(::narrowsTheReel)
 
     private fun narrowsTheReel(bundle: File, label: String) {
+        val POST_TYPE = FixtureDex.models(bundle).media
         val loading = FixtureDex.classesLoading(bundle, REEL_BIND_TRACE)
         val posts = FixtureDex.classes(bundle, setOf(POST_TYPE)).values
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, (loading + posts).distinctBy { it.type }))
@@ -118,10 +121,13 @@ class ReelFillHookTest {
         val copied = (store - 1 downTo 0).first { (before[it] as? OneRegisterInstruction)?.registerA == stored }
         assertEquals("$label: the video's width copied in", Opcode.MOVE_FROM16, before[copied].opcode)
         val width = (before[copied] as TwoRegisterInstruction).registerB
-        fun getter(size: String) = posts.single().methods.single {
+        // 458 keeps the sizes in Media's holder with no getter naming them, so the patch writes Media one for each.
+        fun getter(size: String): String = posts.single().methods.singleOrNull {
             !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Integer;" &&
                 it.code().firstOrNull()?.string() == size
-        }.toReference().toString()
+        }?.toReference()?.toString() ?: "$POST_TYPE->$HELD_GETTER_PREFIX$size()Ljava/lang/Integer;".also {
+            assertTrue("$label: Media names $size in a getter or holds it", heldFieldIn(posts.single(), size) != null)
+        }
         val postWidth = getter("original_width")
         val postHeight = getter("original_height")
         val self = bind.implementation!!.registerCount - 1 - bind.parameterTypes.size
@@ -204,6 +210,7 @@ class ReelFillHookTest {
     fun eachDeclaredBuildHandsTheReelCoverOver() = eachDeclaredBundle(::handsTheCoverOver)
 
     private fun handsTheCoverOver(bundle: File, label: String) {
+        val POST_TYPE = FixtureDex.models(bundle).media
         val loading = FixtureDex.classesLoading(bundle, REEL_BIND_TRACE)
         fun binderIn(context: app.morphe.patcher.patch.BytecodePatchContext) =
             loading.map { it.type }.toSet().flatMap { context.mutableClassDefBy(it).methods }.single { context.loadsString(it, REEL_BIND_TRACE) }
@@ -365,6 +372,18 @@ class ReelFillHookTest {
      * a shared reel's frame back to the whole room right after. Every other build of the declared
      * versions too.
      */
+    /** [types] and every app class they extend or implement, read from [bundle]. */
+    private fun ancestry(bundle: File, types: Set<String>): List<ClassDef> {
+        val found = mutableMapOf<String, ClassDef>()
+        var next = types
+        while (next.isNotEmpty()) {
+            val read = FixtureDex.classes(bundle, next)
+            found += read
+            next = read.values.flatMap { listOfNotNull(it.superclass) + it.interfaces }.filter { it.startsWith("LX/") && it !in found }.toSet()
+        }
+        return found.values.toList()
+    }
+
     @Test
     fun eachBuildLaysStoriesOutAsTheyBind() {
         eachDeclaredBundle(::laysStoriesOutAsTheyBind)
@@ -374,7 +393,12 @@ class ReelFillHookTest {
     private fun laysStoriesOutAsTheyBind(bundle: File, label: String) {
         val loading = FixtureDex.classesLoading(bundle, STORY_ASPECT_RATIO) + FixtureDex.classesLoading(bundle, STORY_BIND_MEDIA)
         val models = FixtureDex.classes(bundle, setOf(STORY_REEL_ITEM, REEL_PRODUCT_TYPE)).values
-        val context = PatchContexts.of(FixtureDex.withStringPools(bundle, (loading + models).distinctBy { it.type }))
+        // The finder checks the binder's holder is the layout's holder type (0Hj1 extends 0U64, which
+        // implements 0Rjk, on 458's 386421780), so the slice carries the binders' parameter ancestry.
+        val ancestry = ancestry(bundle, loading.flatMap { it.methods }
+            .filter { method -> method.parameterTypes.any { it.toString() == STORY_REEL_ITEM } }
+            .flatMap { method -> method.parameterTypes.map(Any::toString) }.filter { it.startsWith("LX/") }.toSet())
+        val context = PatchContexts.of(FixtureDex.withStringPools(bundle, (loading + models + ancestry).distinctBy { it.type }))
         val layout = context.findStoryLayout()
         val found = context.findStoryBinder(layout)
         val stickers = context.findSharedPostStickers()

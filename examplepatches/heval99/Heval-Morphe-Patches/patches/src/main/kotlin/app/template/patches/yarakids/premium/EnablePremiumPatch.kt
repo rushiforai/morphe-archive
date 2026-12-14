@@ -4,8 +4,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_YARAKIDS
-import app.template.patches.yarakids.ActivityIntReaderFingerprint
-import app.template.patches.yarakids.BannerCtorFingerprint
 import app.template.patches.yarakids.PremiumGetterFingerprint
 import app.template.patches.yarakids.SubscribedReadersFingerprint
 import app.template.patches.yarakids.forceSubscribedReadTrue
@@ -25,12 +23,15 @@ val enablePremiumPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_YARAKIDS)
 
     execute {
-        // Every reader of the flag must be one of the three handled below, so a new reader cannot slip by.
-        val readers = SubscribedReadersFingerprint.matchAllOrNull().orEmpty().size
-        if (readers != 3) throw PatchException("Yara Kids: $readers readers of key_is_subscribed, expected 3")
-
-        PremiumGetterFingerprint.method.returnEarly(true)
-        BannerCtorFingerprint.method.forceSubscribedReadTrue()
-        ActivityIntReaderFingerprint.method.forceSubscribedReadTrue()
+        // Force every reader of the flag true. 47 has six (the static getter, the banner constructor,
+        // the (Activity,int) reader and three more direct readers), so a fixed three-reader list would
+        // let the new ones bypass premium. The getter returns true at entry; the rest get their
+        // getBoolean result overwritten in place.
+        val getter = PremiumGetterFingerprint.method
+        getter.returnEarly(true)
+        val readers = SubscribedReadersFingerprint.matchAllOrNull().orEmpty()
+        if (readers.size < 6) throw PatchException("Yara Kids: ${readers.size} readers of key_is_subscribed, expected at least 6")
+        readers.filterNot { it.method.definingClass == getter.definingClass && it.method.name == getter.name }
+            .forEach { it.method.forceSubscribedReadTrue() }
     }
 }

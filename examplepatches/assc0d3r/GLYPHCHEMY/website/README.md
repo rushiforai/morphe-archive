@@ -61,7 +61,7 @@ Proposed, non-overlapping Gboard patch concepts grounded in existing GLYPHCHEMY 
 
 ### 6. Privacy, Architecture & Quality-of-Life
 - **Patch Conflict & Synergy Advisor** (`Planned` · Quick win) — In-settings diagnostics listing missing companion patches, overlapping gestures, and recommended pairings. *Builds on: Developer options, SwiftKey Mode, At-Mention & Email Strip Suggestions.*
-- **Safe-Mode Boot Trigger** (`Prototyping` · Quick win) — If Gboard crashes twice within 10 seconds, relaunch with experimental visual/shader overlays temporarily paused so PIN entry stays accessible. *Builds on: Expressive Keyboard (Beta), Key Press Visual Effects, Crash reporter (debug).*
+- **Safe-Mode Boot Trigger** (`Prototyping` · Quick win) — If Gboard crashes twice within 10 seconds, relaunch with experimental visual/shader overlays temporarily paused so PIN entry stays accessible. *Builds on: Expressive Keyboard, Key Press Visual Effects, Crash reporter (debug).*
 - **Scheduled & Focus-Mode Profiles** (`Idea Backlog` · Medium) — Tie per-app keyboard profiles to time-of-day or Do Not Disturb schedules. *Builds on: Per-app profiles, AMOLED dark keyboard, Custom Key Sounds.*
 - **Sanitized Shareable Recipe Export** (`Exploring` · Quick win) — Export non-sensitive preset bundles (theme, key shape, toolbar layout, sound pack ref, public snippets) without leaking learned words or clipboard data. *Builds on: Backup & Restore, Suggested Settings.*
 - **Force-Incognito by Field Hint & Host** (`Exploring` · Medium) — Automatically engage incognito mode on banking/medical browser hosts or fields whose hint mentions sensitive terms (`otp`, `cvv`, `seed`, `recovery`). *Builds on: Per-app profiles, Field adaptation.*

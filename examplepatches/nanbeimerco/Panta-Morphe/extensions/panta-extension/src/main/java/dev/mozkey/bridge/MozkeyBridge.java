@@ -70,7 +70,8 @@ public final class MozkeyBridge {
         File profile = new File(context.getFilesDir(), "mozkey_profile");
         if (!profile.isDirectory()) profile.mkdirs();
         linkGboardUserDictionary(context, profile);
-        if (TRACE) traceDir = context.getExternalFilesDir(null);
+        traceEnabled = "dev.mozkey.pixelboard".equals(context.getPackageName());
+        if (traceEnabled) traceDir = context.getExternalFilesDir(null);
         Class<?> target = Class.forName(MOZC_JNI, false, MozkeyBridge.class.getClassLoader());
         bound = nativeBind(target, data.getAbsolutePath(), profile.getAbsolutePath());
         Log.i(TAG, "bound Mozkey engine: " + bound);
@@ -328,16 +329,17 @@ public final class MozkeyBridge {
 
     private static native void nativeRequestFocus(int index);
 
-    private static final boolean TRACE = false;
+    private static final Object TRACE_LOCK = new Object();
+    private static volatile boolean traceEnabled;
     private static File traceDir;
 
     /** A test build writing its trace (glide records go next to it: GlideLog). */
     static boolean tracing() {
-        return TRACE && traceDir != null;
+        return traceEnabled && traceDir != null;
     }
 
     static boolean traceBuild() {
-        return TRACE;
+        return traceEnabled;
     }
 
     static File traceDir() {
@@ -346,12 +348,15 @@ public final class MozkeyBridge {
 
     /** A line in trace.log, beside the native bridge's (logcat drops lines on some devices). */
     static void trace(String line) {
-        if (!TRACE) return;
+        if (!traceEnabled) return;
         Log.i("MozkeyBridge", line);
-        if (traceDir == null) return;
-        try (FileOutputStream out = new FileOutputStream(new File(traceDir, "trace.log"), true)) {
-            out.write((line + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        } catch (java.io.IOException ignored) {
+        File dir = traceDir;
+        if (dir == null) return;
+        synchronized (TRACE_LOCK) {
+            try (FileOutputStream out = new FileOutputStream(new File(dir, "trace.log"), true)) {
+                out.write((line + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException ignored) {
+            }
         }
     }
 

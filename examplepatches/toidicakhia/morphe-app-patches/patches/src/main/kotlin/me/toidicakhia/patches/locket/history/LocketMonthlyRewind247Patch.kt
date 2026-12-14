@@ -11,7 +11,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
  * Keeps the Monthly Rewind recap window available throughout the month. Native
- * 2.2.3 reads `widget_rewind_monthly_schedule` through its `RewindSchedule`
+ * 2.4.1 reads `widget_rewind_monthly_schedule` through its `RewindSchedule`
  * codec. Server availability still applies. Applies after restart.
  *
  * Adapted from RyuuseiAkira/locket-patches.

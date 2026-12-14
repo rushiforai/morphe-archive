@@ -7,6 +7,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-10-10.
  * Modified by lavinhoque33, 2026-10-24.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.general.offline;
@@ -16,6 +17,7 @@ import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
+import android.os.Build;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
@@ -125,6 +127,9 @@ final class Mp4Merger {
             if (videoFormat.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
                 bufferSize = Math.max(bufferSize, videoFormat.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE));
             }
+            if (audioFormat.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                bufferSize = Math.max(bufferSize, audioFormat.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE));
+            }
             // One direct buffer for all samples; it only grows for a sample that does not fit.
             ByteBuffer buffer = ByteBuffer.allocateDirect(bufferSize);
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
@@ -142,7 +147,8 @@ final class Mp4Merger {
                 else useVideo = videoExtractor.getSampleTime() <= audioExtractor.getSampleTime();
 
                 MediaExtractor extractor = useVideo ? videoExtractor : audioExtractor;
-                final long sampleSize = extractor.getSampleSize();
+                // Android 8 exposes only the track's maximum input size, not the next sample size.
+                final long sampleSize = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? extractor.getSampleSize() : -1;
                 if (sampleSize > buffer.capacity()) {
                     buffer = ByteBuffer.allocateDirect((int) Math.min(Integer.MAX_VALUE, sampleSize + (sampleSize >> 2)));
                 }

@@ -6,8 +6,13 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_FIREFOX_FOCUS
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsChecked
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 
 private const val PATCH_NAME = "Add-on support"
 
@@ -15,7 +20,7 @@ private const val PATCH_NAME = "Add-on support"
 val addonSupportPatch = bytecodePatch(
     name = PATCH_NAME,
     description = "Adds an Extensions menu to install and manage uBlock Origin, Violentmonkey, " +
-        "Tampermonkey and Dark Reader, and shows their popups. Add-ons run in private mode, like every Focus tab; " +
+        "Tampermonkey, Dark Reader and Cookie-Editor, and shows their popups. Add-ons run in private mode, like every Focus tab; " +
         "their data survives Erase. Installed add-ons are checked for updates from addons.mozilla.org " +
         "at most once a day.",
 ) {
@@ -89,6 +94,14 @@ val addonSupportPatch = bytecodePatch(
             )
         }
 
+        // 3b. The renamed Android Components classes and members the menu entries read, resolved
+        // from menuGroupsFor and Kotlin toString labels (FocusSymbols.kt), handed to the extension
+        // as FocusSymbols.table(). Resolution fails the patch rather than ship a dead menu.
+        val symbols = resolveFocusSymbols(menuGroupsFor, WebExtensionStateToStringFingerprint.method)
+        mutableClassDefBy(SYMBOLS_CLASS_DESCRIPTOR).methods
+            .single { it.name == "table" && it.parameterTypes.isEmpty() }
+            .returnString(encodeSymbols(symbols))
+
         // 4. Menu taps: MenuMiddleware.invoke(store, next, action) hands the action (p3) to
         // onMenuAction first. Our entries are MenuItemTapped events with an item Focus does not
         // know, so Focus only dismisses the menu, and the extension runs the entry after that.
@@ -109,4 +122,17 @@ val addonSupportPatch = bytecodePatch(
             """,
         )
     }
+}
+
+/**
+ * `return "<value>"` at index 0 of a static String getter (as HevalControlsPatch does for its
+ * stubs): a built instruction, so the value needs no smali escaping.
+ */
+private fun MutableMethod.returnString(value: String) {
+    val implementation = implementation ?: throw PatchException("$PATCH_NAME: $definingClass->$name has no code")
+    if (returnType != "Ljava/lang/String;" || !AccessFlags.STATIC.isSet(accessFlags) || implementation.registerCount < 1) {
+        throw PatchException("$PATCH_NAME: $definingClass->$name is not a static String getter with a register")
+    }
+    implementation.addInstruction(0, BuilderInstruction31c(Opcode.CONST_STRING_JUMBO, 0, ImmutableStringReference(value)))
+    implementation.addInstruction(1, BuilderInstruction11x(Opcode.RETURN_OBJECT, 0))
 }

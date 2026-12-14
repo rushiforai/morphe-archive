@@ -21,7 +21,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rThreadTimeJumpPatch = patch(
-    name = "X0R Thread time-machine jump",
+    name = "Thread time-machine jump",
     description = "Adds a one-tap jump to the oldest loaded message in the active conversation without endless manual scrolling. [Toggle in Settings: Live]",
     default = true,
 ) {

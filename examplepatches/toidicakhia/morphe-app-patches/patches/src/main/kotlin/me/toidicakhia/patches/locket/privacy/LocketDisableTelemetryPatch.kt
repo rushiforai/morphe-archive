@@ -35,7 +35,7 @@ private val TELEMETRY_META_DATA = mapOf(
     "firebase_analytics_collection_deactivated" to "false",
     "firebase_crashlytics_collection_enabled" to "false",
     "firebase_performance_collection_enabled" to "false",
-    // Locket 2.2.3 gates its third-party SDKs behind these manifest flags.
+    // Locket 2.4.1 gates its third-party SDKs behind these manifest flags.
     "com.locket.sdk.amplitude" to "false",
     "com.locket.sdk.sentry" to "false",
     "com.locket.sdk.nimbus" to "false",

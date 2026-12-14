@@ -26,9 +26,10 @@ for required in \
     'PATCH-STATS:END' \
     'PATCH-COMPAT:START' \
     'PATCH-COMPAT:END' \
-    '18.8.1.1022711984-beta-arm64-v8a' \
+    '18.8.1.1022711984-arm64-v8a' \
     'ON by default does not mean already installed or active'; do
     grep -Eq "${required}" "${README}" || fail "README is missing required content: ${required}"
 done
 
 echo "ok: README structure is valid (${README})"
+

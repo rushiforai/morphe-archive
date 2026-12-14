@@ -8,6 +8,9 @@ package app.jellyfinsta.patches.instagram.entity.profileinfo
 
 import app.jellyfinsta.patches.instagram.utils.Constants.ENTITY_CLASS
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
@@ -33,6 +36,11 @@ object ProfileUserInfoViewBinderFingerprint : Fingerprint(
 
 internal object ProfileRelatedDetailsFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf(),
-    strings = listOf("is_self", "trigger", "content_source", "destination"),
+    parameters = listOf("Landroid/content/Context;", "L", "L", "Z"),
+    filters = listOf(
+        fieldAccess(definingClass = "this", opcode = Opcode.IGET_BOOLEAN),
+        methodCall(parameters = listOf("Ljava/lang/String;", "Z"), returnType = "V", location = MatchAfterImmediately()),
+        string("trigger", location = MatchAfterImmediately()),
+        string("destination"),
+    ),
 )

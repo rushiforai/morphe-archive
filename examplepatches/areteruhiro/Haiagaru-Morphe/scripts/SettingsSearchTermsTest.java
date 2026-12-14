@@ -36,6 +36,8 @@ public final class SettingsSearchTermsTest {
         String escaped="Cookie\\E文字";
         check(SettingsSearchTerms.reset(Pattern.compile(Pattern.quote(escaped)).matcher(""),escaped).find(),"embedded quote boundary");
         check(SettingsSearchTerms.matches("Cookieを削除","　ＣＯＯＫＩＥ　"),"NFKC and trim");
+        check(SettingsSearchTerms.matches("エッヂ:記者ID/スレ名から過去スレを検索 エッヂの記者IDから検索",
+                "エッジの記者IDから検索"), "natural reporter-search button query");
         System.out.println("Settings aliases: "+checks+" checks passed");
     }
 }

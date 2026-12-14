@@ -1,3 +1,7 @@
+// Modified by lavin33, 2026-12-04.
+
+import java.util.zip.ZipFile
+
 // Resolve local composite build projects (smali, patcher) to jars for compilation,
 // same as the runtime classpath. Otherwise, both the classes directory and the jar
 // are passed to D8 by buildAndroid, and it fails with "Classpath type already present".
@@ -35,10 +39,27 @@ tasks {
         exclude("app/morphe/generator")
         from(rootProject.file("NOTICE")) { into("META-INF") }
     }
+    // Desktop patching can succeed with JVM classes alone. Both Android Managers need the root DEX.
+    val bundle = jar.flatMap { it.archiveFile }
+    val verifyAndroidBundle = register("verifyAndroidBundle") {
+        dependsOn("buildAndroid")
+        inputs.file(bundle)
+        doLast {
+            ZipFile(bundle.get().asFile).use { zip ->
+                val dex = checkNotNull(zip.getEntry("classes.dex")) { "${zip.name} is missing classes.dex" }
+                zip.getInputStream(dex).use { input ->
+                    check(dex.size >= 112 && input.readNBytes(4).contentEquals("dex\n".toByteArray())) {
+                        "${zip.name} has an invalid classes.dex"
+                    }
+                }
+            }
+        }
+    }
+
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 
-        dependsOn(build)
+        dependsOn(build, verifyAndroidBundle)
 
         classpath = sourceSets["main"].runtimeClasspath
         mainClass.set("app.morphe.generator.MainKt")

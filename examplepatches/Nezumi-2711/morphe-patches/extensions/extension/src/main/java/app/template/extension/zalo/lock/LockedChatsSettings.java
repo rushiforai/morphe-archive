@@ -10,6 +10,7 @@ import java.util.Map;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.settings.SearchIndex;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /**
@@ -38,8 +39,9 @@ public final class LockedChatsSettings {
         ZaloUi.addGroup(list, context, vi ? "Khóa cuộc trò chuyện" : "Locked chats", dark);
 
         // Grace period.
-        String graceTitle = vi ? "Thời gian giữ mở khóa" : "Keep unlocked for";
-        View grace = ZaloUi.row(context, graceTitle, ZaloUi.icon(context, "clock", dark), true, dark, null);
+        SearchIndex.Entry graceEntry = SearchIndex.of("locked_grace");
+        String graceTitle = graceEntry.title(vi);
+        View grace = SearchIndex.row(context, graceEntry, ZaloUi.icon(context, "clock", dark), true, dark, null);
         TextView graceText = ZaloUi.rowTitle(grace);
         Runnable graceNote = () -> ZaloUi.setRowNote(graceText, graceTitle, graceLabel(ChatLock.graceMinutes(), vi),
             ZaloUi.secondaryText(dark));

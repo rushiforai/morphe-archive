@@ -22,7 +22,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rKeywordShieldPatch = patch(
-    name = "X0R Keyword message shield",
+    name = "Keyword message shield",
     description = "Masks live chat messages matching your custom diacritic-insensitive keyword list to block spoilers or unwanted spam. [Toggle in Settings: Live]",
     default = true,
 ) {

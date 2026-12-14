@@ -86,9 +86,6 @@
     <string name="gboard_patches_group_keyboard_empty_title">Нет доступных настроек клавиатуры</string>
     <string name="gboard_patches_group_keyboard_empty_summary">Эта сборка не содержит функций настройки клавиатуры.</string>
     <string name="gboard_patches_quick_insert_title">Быстрая вставка</string>
-    <string name="gboard_patches_quick_insert_error_title">Настройка быстрой вставки недоступна</string>
-    <string name="gboard_patches_quick_insert_error_summary">Не удалось загрузить экран настроек быстрой вставки. Закройте и снова откройте настройки Gboard, затем повторите попытку.</string>
-    <string name="gboard_patches_quick_insert_section_feature">Функция</string>
     <string name="gboard_patches_close_proactive_suggestions_title">Кнопка скрытия подсказок</string>
     <string name="gboard_patches_close_proactive_suggestions_error_title">Настройка кнопки скрытия подсказок недоступна</string>
     <string name="gboard_patches_close_proactive_suggestions_error_summary">Не удалось загрузить экран настроек кнопки скрытия подсказок. Закройте и снова откройте настройки Gboard, затем повторите попытку.</string>
@@ -149,7 +146,7 @@
     <string name="gboard_patches_top_row_export_title">Экспорт настроек</string>
     <string name="gboard_patches_top_row_export_summary">Сохранить глобальный JavaScript, ограничения выполнения и все 10 слотов в файл JSON.</string>
     <string name="gboard_patches_top_row_import_title">Импорт настроек</string>
-    <string name="gboard_patches_top_row_import_summary">Открыть файл JSON и заменить глобальный JavaScript, ограничения выполнения и все 10 слотов.</string>
+    <string name="gboard_patches_top_row_import_summary">Открыть JSON-файл и заменить группы, все действия, столбцы панели, глобальный JavaScript и лимиты выполнения.</string>
     <string name="gboard_patches_top_row_export_done">Настройки экспортированы</string>
     <string name="gboard_patches_top_row_import_done">Настройки импортированы</string>
     <string name="gboard_patches_top_row_import_failed_title">Ошибка импорта</string>
@@ -592,9 +589,6 @@
     <string name="gboard_patches_rounded_keyboard_reset_confirm_message">Восстановить верхний и нижний радиусы скругления до 32 dp?</string>
     <string name="gboard_patches_cursor_trackpad_preview_mode">Режим трекпада</string>
     <string name="gboard_patches_cursor_trackpad_preview_setting">Настройка долгого нажатия пробела для трекпада</string>
-    <string name="gboard_patches_access_points_preview_legacy">Классическое меню Access Points</string>
-    <string name="gboard_patches_access_points_preview_redesigned">Обновлённое меню Access Points</string>
-    <string name="gboard_patches_emoji_size_preview_setting">Настройка размера эмодзи</string>
     <string name="gboard_patches_accessibility_preview_keyboard">Раскладка со спецвозможностями</string>
     <string name="gboard_patches_accessibility_preview_setting">Настройка раскладки со спецвозможностями</string>
     <string name="gboard_patches_split_keyboard_preview_layout">Раздельная раскладка клавиатуры</string>
@@ -789,14 +783,8 @@
     <string name="gboard_flag_store_replacement_apply_confirm_title">Восстановить хранилище флагов Gboard?</string>
     <string name="gboard_flag_store_replacement_apply_confirm_message">Исходные значения будут перезаписаны.</string>
     <string name="gboard_flag_store_diff_summary">Текущих: %1$d · В замене: %2$d · Изменено: %3$d · Добавлено: %4$d · Удалено: %5$d</string>
-    <string name="gboard_flag_store_diff_changed">Изменённые значения</string>
-    <string name="gboard_flag_store_diff_added">Добавленные значения</string>
-    <string name="gboard_flag_store_diff_removed">Удалённые значения</string>
     <string name="gboard_flag_store_diff_no_changes">Семантических различий нет</string>
     <string name="gboard_flag_store_diff_identical">Файл замены содержит те же типизированные значения, что и текущий файл.</string>
-    <string name="gboard_flag_store_diff_value_changed">%1$s → %2$s</string>
-    <string name="gboard_flag_store_diff_value_added">Отсутствует → %1$s</string>
-    <string name="gboard_flag_store_diff_value_removed">%1$s → Отсутствует</string>
     <string name="gboard_flag_store_diff_decode_failed">Не удалось полностью декодировать это хранилище флагов, поэтому его нельзя использовать.</string>
     <string name="gboard_patches_calculator_title">Простой калькулятор</string>
     <string name="gboard_patches_calculator_summary">Введите арифметическое выражение в любом текстовом поле. Результат появится на панели подсказок Gboard и заменит выражение одним нажатием.</string>
@@ -954,7 +942,6 @@
     <string name="language_models_loaded">Нативная загрузка языковой модели выполнена</string>
     <string name="language_models_enrolled">Нативная регистрация схемы ввода выполнена</string>
     <string name="language_models_submitted">Передано в движок NWP; готовность пока не подтверждена</string>
-    <string name="language_models_search">Поиск языков</string>
     <string name="language_models_search_hint">Название языка или код, например English, German, Thai, en-US</string>
     <string name="language_models_refine_search">Подходящих записей нет. Попробуйте другое название языка или код.</string>
     <string name="language_models_unavailable">Просмотр версий словарей недоступен.</string>
@@ -1215,7 +1202,6 @@
     <string name="gboard_patches_diff_search_hint">Поиск по ключу или значению…</string>
     <string name="gboard_patches_diff_count">Показано записей: %1$d</string>
     <string name="gboard_patches_diff_current_label">Текущее</string>
-    <string name="gboard_patches_diff_backup_label">Резервная копия</string>
     <string name="gboard_patches_diff_replacement_label">Замена</string>
     <string name="gboard_patches_second_toolbar_title">Вторая панель инструментов</string>
     <string name="gboard_patches_second_toolbar_summary">Постоянная вторая строка кнопок панели Gboard, не исчезающая при вводе текста.</string>
@@ -1310,4 +1296,19 @@
     <string name="gboard_patches_whats_new_key_effects">Визуальные эффекты нажатия в стиле Samsung Keys Cafe: 8 эффектов подложки под сеткой клавиш и строкой подсказок + 6 эффектов цвета самой клавиши под чёткой буквой — с раздельными палитрами для фона и клавиш, визуальным HSV-пикером на 4 цвета и живой анимированной студией (Клавиши, макет и символы → Эффекты нажатия клавиш).</string>
     <string name="gboard_patches_whats_new_custom_sounds">Кастомные звуки клавиш в стиле Keys Cafe: импорт .zip-паков с раздельными звуками обычных клавиш, Backspace и функциональных клавиш, собственный ползунок громкости, автоотключение штатного звука Gboard и сохранение импортированных звуков в бэкап.</string>
     <string name="gboard_patches_whats_new_suggestion_ui">Студия анимаций подсказок и полировка UI: в «Плавной анимации подсказок» появилось 6 стилей в духе Keys Cafe (Мягкая волна, Прыжок, Сжатие, Увеличение, Покачивание, Сдвиг) с живым превью; подложка корзины в буфере синхронизирована с верхним тулбаром; добавлен отступ под слайдерами и сворачиваемая история версий в «Что нового».</string>
+    <string name="gboard_patches_top_row_panel_undo_cd">Отменить последний скрипт</string>
+    <string name="gboard_patches_top_row_toolbar_badge">Панель инструментов</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_label">Показывать прямо на панели инструментов</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_summary">Регистрирует это действие как кнопку на панели инструментов (также доступно на второй панели) для запуска в одно касание. Перезапустите Gboard после добавления или удаления кнопок.</string>
+    <string name="gboard_patches_top_row_editor_toolbar_icon_label">Значок на панели инструментов</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_label">Короткий текст значка (необязательно)</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_hint">Создаётся автоматически, если пусто. Нажмите Enter или введите %1$s для переноса строки (напр.: AI, Пр).</string>
+    <string name="gboard_patches_second_toolbar_visible_count_title">Значков в строке</string>
+    <string name="gboard_patches_second_toolbar_visible_count_summary">Задайте число значков в одной строке или сдвиньте ползунок до конца влево для синхронизации с основной панелью.</string>
+    <string name="gboard_patches_second_toolbar_visible_count_sync">Синхр.</string>
+    <string name="gboard_patches_second_toolbar_visible_count_default">По умолчанию (%1$d)</string>
+    <string name="gboard_edit_ap_autocorrect">Автокоррекция вкл./выкл.</string>
+    <string name="gboard_edit_ap_label_autocorrect">Автокоррекция</string>
+    <string name="gboard_edit_ap_autocorrect_on">Автокоррекция включена</string>
+    <string name="gboard_edit_ap_autocorrect_off">Автокоррекция выключена</string>
 </resources>

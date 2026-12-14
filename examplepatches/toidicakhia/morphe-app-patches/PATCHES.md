@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.0** (`main`) · **149 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.15.0** (`main`) · **155 patches** across **13 apps** · back to [README](README.md)
 
 ---
 
@@ -49,7 +49,7 @@
 
 ## <img src=".github/assets/apps/com.locket.Locket.png" alt="" height="24"> Locket Widget (com.locket.Locket)
 
-**Supported versions:** `2.2.3` (Requires Android 8.1+.)
+**Supported versions:** `2.4.1` (Requires Android 8.1+.)
 
 | Patch | Details |
 |---|---|
@@ -69,6 +69,7 @@
 | **Clamp camera zoom to hardware range** | Clamps every camera zoom request to the active lens's reported minimum and maximum so an out-of-range level cannot freeze the preview. |
 | **Custom font** | Replaces Locket's text with a system font chosen in Locket Extra. Applies after restart. |
 | **Custom quick reactions** | Replaces the quick-reaction row with your own emojis, chosen in Locket Extra. Applies after restart. |
+| **Custom zoom tap stops** | Lets the zoom button cycle through your own zoom ratios, chosen in Locket Extra. |
 | **Default quick reaction** | Chooses which emoji appears first in the quick-reaction row. Applies after restart. |
 | **Default to back camera** | Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead. |
 | **Disable all telemetry** | Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase telemetry back on; the third-party SDKs stay off while this patch is applied. |
@@ -82,6 +83,7 @@
 | **Faster camera shutter** | Adds a Locket Extra switch between fast preview-frame capture and a full photo. The switch overrides Remote Config camera flags; fast capture may miss focus/exposure and loses HDR or low-light quality. |
 | **Faster photo fallback** | Uses speed-first capture and a Locket Extra JPEG-quality setting when Locket's camera config omits the photo tuning, so its validation fallback does not run the slower balanced pipeline. |
 | **Fix reactions in History** | Adds the from_memory flag to reactions sent from History so they register for the recipient. |
+| **Flashlight toggle** | Keeps the LED torch on while the camera is open. Controlled by a Locket Extra switch (off by default). |
 | **Force-silent shutter** | Silences the camera shutter sound, including regions where Android forces the click (for example Japan and Korea). |
 | **Fresher friend & profile cache** | Refreshes friends and profiles in 1 hour instead of 1-7 days. Applies after restart. |
 | **Friends-of-friends suggestions** | Shows people your friends know in the friends list so you can add new friends. Applies after restart. |
@@ -102,11 +104,12 @@
 | **Keep screen awake** | Keeps the screen on while Locket is open. A Locket Extra switch can turn it off. |
 | **Keep unsent messages** | Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed. |
 | **Larger History cache & pages** | Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart. |
-| **Longer video recording** | Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.2.3 instead of capping recordings at 10 seconds. |
+| **Longer video recording** | Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.4.1 instead of capping recordings at 10 seconds. |
 | **Microphone toggle** | Adds a mic button to the top-right of Locket's camera preview in video mode. Tap it to record the next video with or without sound. |
 | **Mirror front camera** | Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart. |
 | **Monthly Rewind 24/7** | Keeps the Monthly Rewind recap window available throughout the month. Server availability still applies. Applies after restart. |
 | **Music caption** | Brings back the Now Playing caption card on Android. Applies after restart. |
+| **Notification privacy shield** | Silences push notifications (no sender or message previews) while on; widget updates pause too. Controlled by a Locket Extra switch (off by default). |
 | **Privacy Choices setting** | Shows the Privacy Choices row in Locket settings. Applies after restart. |
 | **QR code scanner** | Enables Locket's built-in QR scanner and profile QR share sheet. Scan a Locket invite QR from the camera to add that friend. Applies after restart. |
 | **Quick Settings tile** | Registers a Quick Settings 'Locket Snap' tile that opens the camera. |
@@ -117,7 +120,7 @@
 | **Screenshot privacy** | Lets you screenshot and screen-record Locket. Clears FLAG_SECURE and disables Sentry screenshot capture. Live switch. |
 | **Show email login** | Keeps the email sign-in and sign-up options visible even when Locket's Remote Config selects a phone-only login screen. Applies after restart. |
 | **Show usernames in friend lists** | Shows a person's username under their name in search results and friend suggestions, so the right account is easier to pick. |
-| **Skip redundant video crop** | Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and allows videos up to a maximum length. Video size and the maximum recording time can be changed in Locket Extra. |
+| **Skip redundant video crop** | Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and removes the video length limit when sending. Video size can be changed in Locket Extra; the maximum recording time only caps camera clips. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Streak & nudge silencer** | Silences daily streak reminder nudges. Off by default in Locket Extra. |
 | **Ultrawide camera** | Enables the standalone ultrawide lens mode where the device offers one. Applies after restart. |
@@ -132,6 +135,7 @@
 | **Upload size debug** | Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. Off by default; enable it in Locket Extra. |
 | **Upload videos from camera roll** | Lets Locket's gallery button pick videos and sends them through the recorded-video crop, preview and upload pipeline. |
 | **Username suggestions** | Shows username suggestions while claiming a username. Applies after restart. |
+| **Volume key zoom** | Volume up/down step through zoom stops while the camera is open. Controlled by a Locket Extra switch (off by default). |
 | **Widget refresh interval** | Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart. |
 | **Year of the Horse icon** | Enables the seasonal Year of the Horse app icon. Applies after restart. |
 
@@ -141,11 +145,13 @@
 
 ## <img src=".github/assets/apps/cz.mroczis.netmonster.png" alt="" height="24"> NetMonster (cz.mroczis.netmonster)
 
-**Supported versions:** `5.4.0`
+**Supported versions:** `5.5.0` (Requires Android 12L+.)
 
 | Patch | Details |
 |---|---|
-| **Unlock Premium** | Unlocks all premium features.<br><sub>Options: Google Maps API key</sub> |
+| **Bypass PairIP** | Bypasses the PairIP license check so the repacked app starts without its signature and installer checks. |
+| **Fix Google Maps** | Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.<br><sub>Options: Google Maps API key</sub> |
+| **Unlock Premium** | Unlocks all premium features. |
 
 ---
 

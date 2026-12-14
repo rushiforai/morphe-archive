@@ -26,6 +26,7 @@
 - **Creations Google renders on its servers** (memories, collages, animations) still use your quota.
 - **Sign in inside the patched app only.** Uploads made by the stock app are charged as usual.
 - **Background backup on Samsung:** set the patched Photos to *Unrestricted* battery use and keep it out of *Sleeping apps*, or backup may wait until you open the app.
+- **The camera's thumbnail opens only the original Photos.** Pixel Camera sends the last shot to the app named `com.google.android.apps.photos` and nothing else; if that app is disabled it shows *Photos disabled*. Keep the original Photos enabled (its backup off) so the thumbnail works, or open the patched Photos yourself - your photos are saved either way.
 
 ## Questions
 
@@ -34,6 +35,9 @@ Yes. Install MicroG-RE and sign in to the same Google account before opening the
 
 **Is the photo file changed?**
 No. The camera still writes your real phone model into each photo's EXIF data; only the upload handshake reports a Pixel XL.
+
+**Can the patched Photos replace the original, so the camera opens it?**
+Not without root. The preinstalled Photos is signed by Google and lives in the system partition; Android refuses a copy signed with another key over it, and a patch inside the app cannot change that. The camera's secure-mode review only trusts Google's own Photos too.
 
 ## Patches
 

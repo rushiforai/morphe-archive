@@ -110,9 +110,17 @@ final class HeaderBadges {
         return info.location != null ? "Account based in " + info.location : "Account details";
     }
 
+    private static volatile Runnable extraRefresh;
+
+    static void setRefreshCallback(Runnable callback) {
+        extraRefresh = callback;
+    }
+
     /** Re-binds every header, e.g. after the filters changed. */
     static void refreshAll() {
         onAccountUpdated(null);
+        Runnable cb = extraRefresh;
+        if (cb != null) cb.run();
     }
 
     /** Re-binds the headers showing handle, or all headers when handle is null. */

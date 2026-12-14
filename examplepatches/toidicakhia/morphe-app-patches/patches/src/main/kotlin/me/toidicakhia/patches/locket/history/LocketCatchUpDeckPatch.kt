@@ -10,7 +10,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
- * Shows the hidden Catch Up swipe deck in native 2.2.3 by publishing
+ * Shows the hidden Catch Up swipe deck in native 2.4.1 by publishing
  * `android_catch_up_enabled`. Applies after restart.
  *
  * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).

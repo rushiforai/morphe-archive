@@ -1,3 +1,17 @@
+## [0.33.1](https://github.com/stivencop-lab/PatchLab/compare/v0.33.0...v0.33.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **youtube:** prevent playback stalls with PatchLab menu options and 60s HTTP 403 ([d01c487](https://github.com/stivencop-lab/PatchLab/commit/d01c48717c2237bf5606619ca97d82e4896fa661))
+
+## [0.33.0](https://github.com/stivencop-lab/PatchLab/compare/v0.32.0...v0.33.0) (2026-12-13)
+
+### ✨ New Features
+
+* **music/aidj:** upgrade AI DJ to v3.1 (non-blocking audio, race-free mixer, 8 moods, presets & key sharing) ([38d3060](https://github.com/stivencop-lab/PatchLab/commit/38d306034ffe0cecde1f42ccdb607c1911fceee3))
+* **youtube,music,youtubetv:** harden telemetry/perf patches, add TV codec/HDR & DeArrow, mark TV experimental ([354c379](https://github.com/stivencop-lab/PatchLab/commit/354c379a3045e1158cc868a9faa77a1e14ea7ace))
+* **youtubetv,youtube,music:** add YouTube for Android TV 8.05.300 suite and update YT 21.49.128 / YTM 9.50.51 ([c8cc2c4](https://github.com/stivencop-lab/PatchLab/commit/c8cc2c4f2c994f5b013594a4a79e4094d0af79c9))
+
 ## [0.32.0](https://github.com/stivencop-lab/PatchLab/compare/v0.31.0...v0.32.0) (2026-12-11)
 
 ### ✨ New Features

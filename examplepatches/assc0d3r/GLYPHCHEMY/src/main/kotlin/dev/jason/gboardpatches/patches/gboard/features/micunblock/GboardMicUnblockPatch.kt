@@ -19,6 +19,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
 import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import org.w3c.dom.Element
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_1
 
 private const val SHIZUKU_PERMISSION = "moe.shizuku.manager.permission.API_V23"
 private const val SHIZUKU_PROVIDER = "rikka.shizuku.ShizukuProvider"
@@ -201,7 +202,7 @@ val gboardMicUnblockPatch = bytecodePatch(
         "Shizuku and Android 12+.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8Release())
+    compatibleWith(gboardCompatibility18_8_1())
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardMicUnblockManifestPatch,

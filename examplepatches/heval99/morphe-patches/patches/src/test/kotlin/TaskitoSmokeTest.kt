@@ -5,6 +5,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -33,22 +34,23 @@ class TaskitoSmokeTest {
                 method.strings().let { "premium" in it && "sku_" in it }
         }
 
-    /** The bottom-bar builder, found like Hide Premium tab: bar return type plus both strings. */
+    /** The bottom-bar builder: bar return type plus the stable "base_activity" listener key. */
     private fun bottomBarBuilders(classes: List<ClassDef>) = classes
         .flatMap { it.methods }
         .filter { method ->
             method.returnType == BOTTOM_BAR && method.parameterTypes.isEmpty() && method.implementation != null &&
-                method.strings().let { "premium" in it && "base_activity" in it }
+                "base_activity" in method.strings()
         }
 
-    /** The if-eqz guarding the "premium" tab: the last one before its const-string. */
-    private fun premiumTabGuard(instructions: List<Instruction>): Int {
-        val premiumTab = instructions.indexOfFirst { instruction ->
-            instruction.opcode == Opcode.CONST_STRING &&
-                ((instruction as ReferenceInstruction).reference as StringReference).string == "premium"
+    /** The Boolean feature guard whose result is passed into the tab factory. */
+    private fun featureGuard(instructions: List<Instruction>): Int {
+        val index = instructions.indexOfFirst { instruction ->
+            val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            instruction.opcode == Opcode.INVOKE_STATIC && call?.returnType == "Z" &&
+                call.parameterTypes.isNotEmpty()
         }
-        assertTrue(premiumTab > 0, "no \"premium\" tab in the bottom-bar builder")
-        return (premiumTab - 1 downTo 0).first { instructions[it].opcode == Opcode.IF_EQZ }
+        assertTrue(index >= 0, "no Boolean feature guard in the bottom-bar builder")
+        return index
     }
 
     @Test
@@ -69,17 +71,17 @@ class TaskitoSmokeTest {
         assertEquals(1, stockBuilders.size, "bottom-bar builders: ${stockBuilders.map { "${it.definingClass}->${it.name}" }}")
         val stockBuilder = stockBuilders.single()
         val stockBuilderCode = stockBuilder.instructions()
-        val stockGuard = premiumTabGuard(stockBuilderCode)
+        val stockGuard = featureGuard(stockBuilderCode)
         assertEquals(
-            Opcode.MOVE_RESULT, stockBuilderCode[stockGuard - 1].opcode,
-            "stock: the \"premium\" tab guard should test a call result",
+            Opcode.MOVE_RESULT, stockBuilderCode[stockGuard + 1].opcode,
+            "stock: the feature guard should end in move-result",
         )
 
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.11.2",
+            version = "26.12.2",
             patchNames = setOf("Enable Premium", "Hide Premium tab"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -89,24 +91,20 @@ class TaskitoSmokeTest {
             .single { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == "Z" }
         assertForcedBoolean(patched, expected = true, label = "${getter.definingClass}->${patched.name}()Z")
 
-        // Hide Premium tab: the experiment result is zeroed right before the if-eqz that skips
-        // the tab, so the branch always jumps past it. The rest of the builder is unchanged.
+        // Hide Premium tab: the feature-guard result is zeroed before the tab factory, so the
+        // Premium tab is omitted. The rest of the builder is unchanged.
         val builder = classes.filter { it.type == stockBuilder.definingClass }.flatMap { it.methods }
             .single { it.name == stockBuilder.name && it.parameterTypes.isEmpty() && it.returnType == BOTTOM_BAR }
         val code = builder.instructions()
-        val guard = premiumTabGuard(code)
-        val register = (code[guard] as OneRegisterInstruction).registerA
-        val forced = code[guard - 1]
+        val guard = featureGuard(code)
+        val register = (code[guard + 1] as OneRegisterInstruction).registerA
+        val forced = code[guard + 2]
         val label = "${builder.definingClass}->${builder.name}()"
         assertTrue(
             forced.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) &&
                 (forced as OneRegisterInstruction).registerA == register &&
                 (forced as NarrowLiteralInstruction).narrowLiteral == 0,
-            "$label: expected const v$register, 0x0 before the \"premium\" tab guard, found ${forced.opcode}",
-        )
-        assertEquals(
-            Opcode.MOVE_RESULT, code[guard - 2].opcode,
-            "$label: the zeroed register should be the experiment check's result",
+            "$label: expected const v$register, 0x0 after the feature guard, found ${forced.opcode}",
         )
         assertEquals(stockBuilderCode.size + 1, code.size, "$label: the patch should add exactly one instruction")
     }

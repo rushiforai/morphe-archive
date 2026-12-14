@@ -1,6 +1,6 @@
 {
     "schemaVersion":  1,
-    "source":  "https://github.com/GboardThemes/PackRepoBeta",
+    "source":  "https://github.com/GboardThemes/PackRepo",
     "commit":  "4a8187dbe6b530c012e5996089c6a6246f42c65b",
     "sourceCommitTime":  "2024-12-27T14:01:21+01:00",
     "packs":  [
@@ -8,7 +8,7 @@
                       "name":  "3D Theme Pack",
                       "author":  "Fakefams",
                       "fileName":  "3D_ThemePack.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/3D_ThemePack.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/3D_ThemePack.zip",
                       "sha256":  "f513a3738d69c00e80f1249c008c5d514799c6b591f870bbb95e6732f905beda",
                       "bytes":  1474964,
                       "themes":  [
@@ -78,7 +78,7 @@
                       "name":  "Amogus",
                       "author":  "DerTyp7214",
                       "fileName":  "Amogus.pack",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Amogus.pack",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Amogus.pack",
                       "sha256":  "a4a510baade5faf8340adab5ca48d01cd8f6bd9a8174f11ce05a6510da9ac9a7",
                       "bytes":  1098401,
                       "themes":  [
@@ -208,7 +208,7 @@
                       "name":  "Android Pack",
                       "author":  "Leese",
                       "fileName":  "Android_pack.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Android_pack.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Android_pack.zip",
                       "sha256":  "0d13a0600bf0f5d99d39431e3400b9407c360f4b70f61c99810e067c4cd368e2",
                       "bytes":  968540,
                       "themes":  [
@@ -302,7 +302,7 @@
                       "name":  "Animal Black",
                       "author":  "Leese",
                       "fileName":  "Animal Black.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Animal%20Black.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Animal%20Black.zip",
                       "sha256":  "ecabeaa990d7197bc0270a6e42ff0e7c414e41cabae4ee87d992d31f0b9feb38",
                       "bytes":  592894,
                       "themes":  [
@@ -372,7 +372,7 @@
                       "name":  "Animal Gray",
                       "author":  "Leese",
                       "fileName":  "Animal Gray.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Animal%20Gray.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Animal%20Gray.zip",
                       "sha256":  "56a957ed2c175c889cf4b00bb72569610a6e7e3795e7ab80c57b6b22e81ae957",
                       "bytes":  508180,
                       "themes":  [
@@ -442,7 +442,7 @@
                       "name":  "Animal White",
                       "author":  "Leese",
                       "fileName":  "Animal White.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Animal%20White.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Animal%20White.zip",
                       "sha256":  "d1278531d814427792942f6d3f6097128732aa271d6a1f3be1e30e39ca3e719c",
                       "bytes":  644347,
                       "themes":  [
@@ -512,7 +512,7 @@
                       "name":  "Another Theme Pack",
                       "author":  "Fakefams",
                       "fileName":  "Another_ThemePack.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Another_ThemePack.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Another_ThemePack.zip",
                       "sha256":  "6510c34d0b9d005f50f9be3ca07513ff869842f72a6fa04908d37164036c8f80",
                       "bytes":  1365540,
                       "themes":  [
@@ -582,7 +582,7 @@
                       "name":  "Carbonapck Swiftkey",
                       "author":  "RKBDI",
                       "fileName":  "Carbonpack.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Carbonpack.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Carbonpack.zip",
                       "sha256":  "29820708f0fed5e4f331faeef339e9453becd41d3e9cb39ab34d4af4404e1a3f",
                       "bytes":  233417,
                       "themes":  [
@@ -622,7 +622,7 @@
                       "name":  "Chrome",
                       "author":  "RKBDI",
                       "fileName":  "Chrome.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Chrome.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Chrome.zip",
                       "sha256":  "15d820ea5b0ad4e3cc61b27bbfe7c239a8a2d27cc93ad10deda1378a93700000",
                       "bytes":  603099,
                       "themes":  [
@@ -716,7 +716,7 @@
                       "name":  "Cool Themes",
                       "author":  "Mahmoudk1000",
                       "fileName":  "Cool Themes.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Cool%20Themes.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Cool%20Themes.zip",
                       "sha256":  "5c414ea6b50757636c330199cb8c902bf45b444e07c1662c424119292398a8d2",
                       "bytes":  270965,
                       "themes":  [
@@ -762,7 +762,7 @@
                       "name":  "Cyberpunk",
                       "author":  "Nitanmarcel",
                       "fileName":  "Cyberpunk.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Cyberpunk.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Cyberpunk.zip",
                       "sha256":  "19070de6374d19c6b9008f4c9f10cf4fc6f7d731b850d801459d5c725a3c3fd3",
                       "bytes":  2378039,
                       "themes":  [
@@ -832,7 +832,7 @@
                       "name":  "Cyberpunk 2",
                       "author":  "MLZ",
                       "fileName":  "Cyberpunk_2.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Cyberpunk_2.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Cyberpunk_2.zip",
                       "sha256":  "07c7bc52939fb943350ec616e278470e0b9ded5c68558427833ca358bdd36f9d",
                       "bytes":  414737,
                       "themes":  [
@@ -872,7 +872,7 @@
                       "name":  "Dark Shadow gBoard Themes",
                       "author":  "Vladi69",
                       "fileName":  "Dark_Shadow_gBoard_Themes.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Dark_Shadow_gBoard_Themes.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Dark_Shadow_gBoard_Themes.zip",
                       "sha256":  "610f45c110928392f06faca764900210e1a35395e43881e13141d45ac253cbc2",
                       "bytes":  8007906,
                       "themes":  [
@@ -1152,7 +1152,7 @@
                       "name":  "ElegantPack",
                       "author":  "Eren Metesar",
                       "fileName":  "ErenMetesar Theme Pack.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/ErenMetesar%20Theme%20Pack.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/ErenMetesar%20Theme%20Pack.zip",
                       "sha256":  "079f32c295f01627882ea2876b58b2e29f49cf05a8970f2006c12bcede0c9503",
                       "bytes":  1790620,
                       "themes":  [
@@ -1252,7 +1252,7 @@
                       "name":  "Fleksy",
                       "author":  "RKBDI",
                       "fileName":  "Flex.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Flex.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Flex.zip",
                       "sha256":  "06c147dbdb563baa22e2186314526af50107cf12f05b8c3b2cb38f2a02e34bcb",
                       "bytes":  271087,
                       "themes":  [
@@ -1304,7 +1304,7 @@
                       "name":  "Fluid Theme",
                       "author":  "Andro",
                       "fileName":  "Fluid Pack by Andro.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Fluid%20Pack%20by%20Andro.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Fluid%20Pack%20by%20Andro.zip",
                       "sha256":  "8a43b07812e90393254a808cc9fc38ea2c70b4047ab902ca7da9923b412a328b",
                       "bytes":  257209,
                       "themes":  [
@@ -1350,7 +1350,7 @@
                       "name":  "Gabrielpack",
                       "author":  "Gabriel Howard",
                       "fileName":  "GabrielPack.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/GabrielPack.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/GabrielPack.zip",
                       "sha256":  "98cfe79143d848e9387e23585fb6e0ff57cd7742650a1dd60d96a1e70257b58e",
                       "bytes":  1150115,
                       "themes":  [
@@ -1450,7 +1450,7 @@
                       "name":  "Gem Black",
                       "author":  "Leese",
                       "fileName":  "Gem_Black.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Gem_Black.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Gem_Black.zip",
                       "sha256":  "f677066ed28be2896011c2dab862a281947718807ca20ce1534b30f3c81e07b1",
                       "bytes":  1713553,
                       "themes":  [
@@ -1520,7 +1520,7 @@
                       "name":  "Generated Colors Themes",
                       "author":  "DerTyp7214",
                       "fileName":  "Generated_Colors.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Generated_Colors.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Generated_Colors.zip",
                       "sha256":  "7512fe6df0b3af169dc56486cde7219c9b3834b9c111cff039f3d466e82ad570",
                       "bytes":  194826,
                       "themes":  [
@@ -1548,7 +1548,7 @@
                       "name":  "Hidden",
                       "author":  "RKBDI Google",
                       "fileName":  "Hidden.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Hidden.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Hidden.zip",
                       "sha256":  "3dae5323858b07a48c40b7e8e68d3bd42c9f77c2abccfbcb9ae55049d4958193",
                       "bytes":  494236,
                       "themes":  [
@@ -1612,7 +1612,7 @@
                       "name":  "IOS",
                       "author":  "RKBDI",
                       "fileName":  "IOSPACK.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/IOSPACK.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/IOSPACK.zip",
                       "sha256":  "761cf916ae63ea9ad8f7f43162c455ddd9989176c37b2491def47982a1b8b5d2",
                       "bytes":  441264,
                       "themes":  [
@@ -1658,7 +1658,7 @@
                       "name":  "IOS Theme Pack",
                       "author":  "Fakefams",
                       "fileName":  "Ios_ThemePack.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Ios_ThemePack.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Ios_ThemePack.zip",
                       "sha256":  "8362f1bea92c6b17b717777e1e546256e97515db9f89b35512b8bf41761e4f9d",
                       "bytes":  712298,
                       "themes":  [
@@ -1704,7 +1704,7 @@
                       "name":  "md2 colors",
                       "author":  "Vortex",
                       "fileName":  "MD2-Colors.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/MD2-Colors.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/MD2-Colors.zip",
                       "sha256":  "fd550c54e8fc74119df84aa4dea6167b2172f10ff93ccbf550929a6bce817072",
                       "bytes":  2258068,
                       "themes":  [
@@ -1822,7 +1822,7 @@
                       "name":  "MLZ Themes",
                       "author":  "MLZ",
                       "fileName":  "MLZ_themes.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/MLZ_themes.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/MLZ_themes.zip",
                       "sha256":  "9b21929a76ce133c58a1847c9269f28ce4015a3f7f06949770c9c1e3c575e0e5",
                       "bytes":  871542,
                       "themes":  [
@@ -1892,7 +1892,7 @@
                       "name":  "Minimal Bright Swift",
                       "author":  "RKBDI",
                       "fileName":  "MinimalBright.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/MinimalBright.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/MinimalBright.zip",
                       "sha256":  "ab88f5a7c95a0b4d6d99198d8cc9916f1e66ed3b9799191241d50e20c4bfcea4",
                       "bytes":  175333,
                       "themes":  [
@@ -1926,7 +1926,7 @@
                       "name":  "Nice Evening",
                       "author":  "MLZ",
                       "fileName":  "Nice_Evening.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Nice_Evening.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Nice_Evening.zip",
                       "sha256":  "73dc413b508de85bd6be777708b61692304c40a4f2d633d38047e145e414f843",
                       "bytes":  762918,
                       "themes":  [
@@ -1984,7 +1984,7 @@
                       "name":  "Nord V2 Dark",
                       "author":  "Andro",
                       "fileName":  "Nord Dark v2.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Nord%20Dark%20v2.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Nord%20Dark%20v2.zip",
                       "sha256":  "1ed703a1089dd982140a10dccfdaa6c959676ff648b36694332dc067c332f352",
                       "bytes":  827664,
                       "themes":  [
@@ -2066,7 +2066,7 @@
                       "name":  "Omar Fit themes",
                       "author":  "Omarfit",
                       "fileName":  "Omar Fit Themes.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Omar%20Fit%20Themes.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Omar%20Fit%20Themes.zip",
                       "sha256":  "3823a1363ab1668b554ad91cc6e405480b738da2af12332886fb7d6f3a716e27",
                       "bytes":  1994597,
                       "themes":  [
@@ -2124,7 +2124,7 @@
                       "name":  "Outline Theme Pack",
                       "author":  "Fakefams",
                       "fileName":  "Outline_ThemePack.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Outline_ThemePack.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Outline_ThemePack.zip",
                       "sha256":  "a794964bc46eb0f56301b44c76e524b4b726507fdc767eb398e008cb64e53706",
                       "bytes":  384740,
                       "themes":  [
@@ -2170,7 +2170,7 @@
                       "name":  "Pacman Themes",
                       "author":  "CrazyTrucker",
                       "fileName":  "Pacman_Themes.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Pacman_Themes.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Pacman_Themes.zip",
                       "sha256":  "d895d166fcb2b5c1ec5c7c41bce4252ebfcae23afb8d822933ca88c54eeb1dfe",
                       "bytes":  958366,
                       "themes":  [
@@ -2228,7 +2228,7 @@
                       "name":  "Razr",
                       "author":  "RKBDI",
                       "fileName":  "Razr.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Razr.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Razr.zip",
                       "sha256":  "b83775c4700dfb103c6240732d5620072dc6d56967b8843fe01a61af2d9653b0",
                       "bytes":  467601,
                       "themes":  [
@@ -2280,7 +2280,7 @@
                       "name":  "Rthemes",
                       "author":  "RKBDI",
                       "fileName":  "Rthemes.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Rthemes.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Rthemes.zip",
                       "sha256":  "18fdb255d30748919d6fbba3cce2db2d2a79a0369c4e40bddc47fead7092fe6f",
                       "bytes":  3346263,
                       "themes":  [
@@ -2512,7 +2512,7 @@
                       "name":  "Swiftkey IOS",
                       "author":  "RKBDI",
                       "fileName":  "SwiftIOS.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/SwiftIOS.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/SwiftIOS.zip",
                       "sha256":  "de171b374b8ff7639f8ac5aecab941b8cc76cf34d1ddb753e69f3cc540ab1ba9",
                       "bytes":  782119,
                       "themes":  [
@@ -2546,7 +2546,7 @@
                       "name":  "Swiftkey",
                       "author":  "RKBDI",
                       "fileName":  "Swiftkey.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Swiftkey.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Swiftkey.zip",
                       "sha256":  "67d42de8e410fe574c9f395495ea93e87ef16a047900e50d556c3a7009cf1569",
                       "bytes":  1190746,
                       "themes":  [
@@ -2634,7 +2634,7 @@
                       "name":  "Vivid Swift",
                       "author":  "RKBDI",
                       "fileName":  "Vivid.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Vivid.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Vivid.zip",
                       "sha256":  "cc16b1e89e7e94d74d4f1643a645299e6d69752982be6c9ab8fc3b8539d630a6",
                       "bytes":  219729,
                       "themes":  [
@@ -2674,7 +2674,7 @@
                       "name":  "Xperia Themes",
                       "author":  "RKBDI",
                       "fileName":  "Xperia_Themes.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Xperia_Themes.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/Xperia_Themes.zip",
                       "sha256":  "e17f704045eb639148eeca7a323f3ef950bec7ed5a62bf5d19918bc77f849074",
                       "bytes":  145366,
                       "themes":  [
@@ -2702,7 +2702,7 @@
                       "name":  "Allo",
                       "author":  "RKBDI",
                       "fileName":  "allo.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/allo.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/allo.zip",
                       "sha256":  "25c3342a6803f606751ccfd6cae71122b47c06f6552b836d4234ba6ef484a9b9",
                       "bytes":  384195,
                       "themes":  [
@@ -2730,7 +2730,7 @@
                       "name":  "Gradients",
                       "author":  "RKBDI",
                       "fileName":  "gboard_gradients.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/gboard_gradients.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/gboard_gradients.zip",
                       "sha256":  "4b2f5ff29464a50cafc2e497a9ed7de4168ba3d770fe89ae724a76b75398a813",
                       "bytes":  4269728,
                       "themes":  [
@@ -3058,7 +3058,7 @@
                       "name":  "Gemstone Swift",
                       "author":  "RKBDI",
                       "fileName":  "gemstone.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/gemstone.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/gemstone.zip",
                       "sha256":  "99539a593f9d236e1914ce9698edf29da0f4240ecf6ba1d64fb20faf22af940e",
                       "bytes":  78039,
                       "themes":  [
@@ -3080,7 +3080,7 @@
                       "name":  "Landscapes",
                       "author":  "Google",
                       "fileName":  "landscapes.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/landscapes.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/landscapes.zip",
                       "sha256":  "8a7b108119b8f2d7b25b3e047111ff053c8b54a3a6825ded533b7ea82458ab6f",
                       "bytes":  3206466,
                       "themes":  [
@@ -3162,7 +3162,7 @@
                       "name":  "Oppo",
                       "author":  "Oppo Theme",
                       "fileName":  "oppo.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/oppo.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/oppo.zip",
                       "sha256":  "c31fae719db2fea4e12d7a132d5621e5828b649910355af80447f09ceadcfd17",
                       "bytes":  50520,
                       "themes":  [
@@ -3178,7 +3178,7 @@
                       "name":  "Premzvenom Pack",
                       "author":  "Premzvenom",
                       "fileName":  "premzvenompack.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/premzvenompack.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/premzvenompack.zip",
                       "sha256":  "6611b92c699bbfe713055537cd6e5bbf82a4b1ad969b2c866c1815c2408de45d",
                       "bytes":  450696,
                       "themes":  [
@@ -3224,7 +3224,7 @@
                       "name":  "Rboard 2",
                       "author":  "RKBDI",
                       "fileName":  "rboard2.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/rboard2.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/rboard2.zip",
                       "sha256":  "954b6bf5319a5a9f4f2154bff597fb55640f91d5a6894384d0f565729140c342",
                       "bytes":  878923,
                       "themes":  [
@@ -3276,7 +3276,7 @@
                       "name":  "Stock themes from Gboard",
                       "author":  "Google",
                       "fileName":  "stock_port.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/stock_port.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/stock_port.zip",
                       "sha256":  "9156dc1f4edc3869ca9ae3a7092850c7a0b806cdc64fbb1db55d9e83efc32269",
                       "bytes":  769448,
                       "themes":  [
@@ -3358,7 +3358,7 @@
                       "name":  "Poco",
                       "author":  "RKBDI Xiaomi",
                       "fileName":  "xiaomi.zip",
-                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepoBeta/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/xiaomi.zip",
+                      "url":  "https://raw.githubusercontent.com/GboardThemes/PackRepo/4a8187dbe6b530c012e5996089c6a6246f42c65b/packs/xiaomi.zip",
                       "sha256":  "4b8846656476ffdc2c42fe4e424020e7b419648cad61ddf94d509a5355050fef",
                       "bytes":  244354,
                       "themes":  [

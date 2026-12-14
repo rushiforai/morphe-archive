@@ -1,4 +1,6 @@
-# Messenger X0R — Reverse Engineering & Ecosystem Research (`com.facebook.orca` 589.0.0.118.98)
+# Messenger X0R — Reverse Engineering & Ecosystem Research (`com.facebook.orca` `589.x` → `590.0.0.61.199` · `151` Modular Patches)
+
+> **Current Production Target:** `com.facebook.orca` **`590.0.0.61.199`** (`151` clean-room modular patches, Aurora X0R v5.1 Spatial Glass Hub). Section 1 below preserves the initial `589.0.0.118.98` baseline anatomy verified during first-principles reverse engineering.
 
 ## 1. Target APK Anatomy (Verified Statically)
 

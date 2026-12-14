@@ -33,7 +33,7 @@ class LibreraSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "10.2.23",
+            version = "10.2.39",
             patchNames = setOf("Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -42,7 +42,10 @@ class LibreraSmokeTest {
         // AppsConfig.isShowAdsInApp(Context) is R8-renamed since 10.0; found like the fingerprint
         // by its "no-ads old device" log line and the Pro app package check.
         val adGates = methods.filter { (_, m) ->
-            m.returnType == "Z" && m.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;") &&
+            // 10.2.39 takes a ContextWrapper instead of a Context.
+            m.returnType == "Z" && m.parameterTypes.map(CharSequence::toString).let {
+                it == listOf("Landroid/content/Context;") || it == listOf("Landroid/content/ContextWrapper;")
+            } &&
                 m.strings().any { it.startsWith("no-ads old device") } &&
                 "com.foobnix.pro.pdf.reader" in m.strings()
         }

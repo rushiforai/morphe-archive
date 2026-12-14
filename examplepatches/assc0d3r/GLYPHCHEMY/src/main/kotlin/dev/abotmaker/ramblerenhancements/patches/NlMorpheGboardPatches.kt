@@ -87,7 +87,7 @@ val ramblerToolbarExtrasPatch = bytecodePatch(
 @Suppress("unused")
 val gboardHiddenFlagsOverridePatch = bytecodePatch(
     name = "Hidden Flags Override",
-    description = "Applies curated Gboard 18.5.4 hidden/beta flags (direct quick-paste chip, " +
+    description = "Applies curated Gboard 18.5.4 hidden flags (direct quick-paste chip, " +
         "Rambler toolbar overflow, preserve rewritten on revert, auto parallel retry, toolbar " +
         "entry, UI persistence, emoji skin-tone replacement, email provider completion) through " +
         "Gboard's own OVERRIDE flag store with live toggles inside Settings. Ported from " +

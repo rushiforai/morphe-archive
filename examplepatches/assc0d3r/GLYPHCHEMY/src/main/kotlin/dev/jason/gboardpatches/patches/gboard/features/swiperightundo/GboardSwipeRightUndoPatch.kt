@@ -10,6 +10,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_1
 
 /**
  * Swipe right, after a scrub-delete gesture, to restore what that gesture removed.
@@ -36,7 +37,7 @@ val gboardSwipeRightUndoPatch = bytecodePatch(
         "Swipe right after deleting to put the words back, using Gboard's own undo.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8Release())
+    compatibleWith(gboardCompatibility18_8_1())
 
     execute {
         val sink = resolveSink()

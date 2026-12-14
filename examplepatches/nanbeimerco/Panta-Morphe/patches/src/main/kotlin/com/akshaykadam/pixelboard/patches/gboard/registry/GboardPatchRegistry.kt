@@ -35,6 +35,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.gboardPatchesSettingsPat
 import com.akshaykadam.pixelboard.patches.gboard.shared.generated.GboardTargetAdmission
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD_SIGNATURE_BYPASS
+import com.akshaykadam.pixelboard.patches.shared.PatchBuildInfo
 import dev.mozkey.panta.patches.pantaPublishedPatches
 
 private fun gboardPublicResourcePatch(
@@ -115,15 +116,18 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
 
     val appDisplayName = stringOption(
         key = "app_display_name",
-        default = "Panta",
-        values = linkedMapOf(
-            "Panta" to "Panta",
-            "PixelBoard" to "PixelBoard",
-            "Gboard" to "Gboard",
-            "Gboard Dev" to "Gboard Dev",
-            "Gboard Patches" to "Gboard Patches",
-            "Gboard Mod" to "Gboard Mod",
-        ),
+        default = if (PatchBuildInfo.DEBUG) "Panta Debug" else "Panta",
+        values = linkedMapOf<String, String>().apply {
+            if (PatchBuildInfo.DEBUG) {
+                put("Panta Debug", "Panta Debug")
+            }
+            put("Panta", "Panta")
+            put("PixelBoard", "PixelBoard")
+            put("Gboard", "Gboard")
+            put("Gboard Dev", "Gboard Dev")
+            put("Gboard Patches", "Gboard Patches")
+            put("Gboard Mod", "Gboard Mod")
+        },
         title = "App Name",
         description = "",
         required = true,

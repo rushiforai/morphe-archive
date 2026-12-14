@@ -2,8 +2,8 @@
 
 ## 対象
 
-- LINE 26.16.0
-- versionCode 261600106
+- LINE 26.19.2（versionCode 261920183）で撮影経路と適用範囲を確認
+- 配色・下部タブの初期解析は LINE 26.16.0（versionCode 261600106）
 - package `jp.naver.line.android`
 - arm64-v8a
 
@@ -58,10 +58,16 @@ LINE のダークモードは、既定の着せかえでは Android の夜間リ
 
 LINE のカメラ機能（トークのカメラボタン等）はエフェクトエンジン Elsa（`libElsaEngine.so` / `libElsaFile.so` / `libElsaDispatcher.so`）を JVM 未アタッチのネイティブスレッドで動かして `AAssetManager_open` を呼ぶため、Java の `AssetsProvider` を渡した状態ではカメラ起動時に必ず強制終了する。`ResourcesProvider.loadFromApk(descriptor)`（`assetsProvider = null`）を使えば、純粋な C++ の `ZipAssetsProvider` だけが生成され、ネイティブスレッドからの `AAssetManager_open` でも JNI を呼ばず安全にフォールバックする。
 
+### トーク内カメラへの適用を除外する理由（Issue #37）
+
+Linimal 0.17.0 でも AMOLED を OFF にするとトーク内カメラが動作したとの報告がある。旧版と同じクラッシュかは未確認。LINE 26.19.2 の実機の Activity 起動履歴では `ChatHistoryActivity` → `com.linecorp.line.media.picker.MediaPickerActivity` → `com.linecorp.line.camera.LineMixCamera` → `MediaPickerActivity` と遷移した。撮影の前後を含め、後者 2 クラス（26.19.2 では両方とも `final`）を完全一致で除外する。撮影以外で同じ MediaPickerActivity を使う場合も除外対象になる。
+
+Android の `ContextImpl.createActivityContext` は Application の loader を Activity の生成時に引き継ぐため、カメラの callback だけをスキップしても分離できない。Application には loader を登録しない。標準の Activity は個別の Resources を持つが、独自の委譲で Application と同一の Resources を返す場合も念のため除外する。通常画面でも Application 経由で解決する色は公式のままになる可能性がある。トーク画面の loader を一時的に外したり、他の loader を消したりはしない。
+
 ## 実装
 
-- runtime: `features/theme/AmoledThemeHooks`（loader の生成と各 Activity への追加）、`AmoledThemeColors`（対象一覧と表の組み立て、画像の塗り替え、無圧縮ミニ APK の生成）、`NightResourceTable`（Android に依存しない arsc encoder）
-- Application の Resources と、`onActivityPreCreated` で各 Activity の Resources に同じ loader を足す。`Resources.addLoaders` は既存の Theme を新しい実装へ rebase する。`createConfigurationContext` で作られる Context は元の Resources の loader を引き継ぐ
+- runtime: `features/theme/AmoledThemeHooks`（loader の生成と対象 Activity への追加）、`AmoledThemeColors`（対象一覧と表の組み立て、画像の塗り替え、無圧縮ミニ APK の生成）、`NightResourceTable`（Android に依存しない arsc encoder）
+- `onActivityPreCreated` で対象 Activity の Resources にだけ同じ loader を足す。`Resources.addLoaders` は既存の Theme を新しい実装へ rebase する。`createConfigurationContext` で作られる Context は元の Resources の loader を引き継ぐ
 - `resources.arsc` と PNG は 1 つの無圧縮 ZIP（`.apk`）にまとめ、process ごとの一時ファイルに書いて開いた直後に削除する。`ResourcesProvider.loadFromApk(descriptor)` は descriptor を複製して読むので、ファイル名を process 間で共有せず、Java の `AssetsProvider` も持たない
 - resource ID は build 時に固定せず、実行時に `getIdentifier` で名前から解決する。type 名の表は `getResourceTypeName` で埋める
 - patch: `AmoledThemeResourcePatch` は APK を変更しない確認用の resource patch。対象の色のダークモードでの値が上表のとおりであること、`navi_bottom_bg_dark` の画像が `drawable*` にあることを確かめ、patch status `linimal.patch.amoled-theme-colors` を記録する。名前が欠けたら PARTIAL / TARGET_NOT_FOUND、値が違えば ERROR になり、runtime はこの機能を無効にする

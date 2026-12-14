@@ -37,6 +37,19 @@ internal fun BytecodePatchContext.patchInlineSettingsEntry(version: String) {
             const/16 v2, $build
             invoke-static {v0, v1, v2}, $ENTRY->legacy(Landroid/content/Context;Ljava/lang/Object;I)V
         """.trimIndent())
+        if (build == 191) {
+            // The older header dispatches to its fragment before the preference listener.
+            val click = header.methods.single { it.name == "d" &&
+                it.parameterTypes == listOf("Landroidx/preference/Preference;") && it.returnType == "Z" }
+            val original = click.implementation!!.instructions.first()
+            check(click.implementation!!.registerCount == 5)
+            click.addInstructionsWithLabels(0, """
+                invoke-static {p0, p1}, $ENTRY->selectHaiagaruHeader191(Ljava/lang/Object;Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :stock_header_click
+                return v0
+            """.trimIndent(), ExternalLabel("stock_header_click", original))
+        }
 
         val activity = mutableClassDefBy("Ljp/syoboi/a2chMate/activity/SettingActivity;")
         val onCreate = activity.methods.single { it.name == "onCreate" && it.parameterTypes == listOf("Landroid/os/Bundle;") }
@@ -62,6 +75,22 @@ internal fun BytecodePatchContext.patchInlineSettingsEntry(version: String) {
             invoke-static {v0}, $ENTRY->catalog242(Ljava/util/List;)Ljava/util/List;
             move-result-object v0
         """.trimIndent())
+        // Take the direct route before the stock click opens a preference page.
+        for (name in listOf("Lo/zzaku;", "Lo/zzalx;", "Lo/zzamr;", "Lo/zzand;")) {
+            val click = mutableClassDefBy(name).methods.single {
+                it.name == "c" && it.parameterTypes == List(4) { "Ljava/lang/Object;" } &&
+                    it.returnType == "Ljava/lang/Object;"
+            }
+            val original = click.implementation!!.instructions.first()
+            check(click.implementation!!.registerCount == if (name == "Lo/zzamr;" || name == "Lo/zzand;") 9 else 11)
+            click.addInstructionsWithLabels(0, """
+                invoke-static {p1}, $ENTRY->selectHaiagaruRow242(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :stock_settings_click
+                sget-object v0, Lo/zzbwq;->INSTANCE:Lo/zzbwq;
+                return-object v0
+            """.trimIndent(), ExternalLabel("stock_settings_click", original))
+        }
         patchNativeCategoryRenderer242()
     }
 

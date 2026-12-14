@@ -103,7 +103,7 @@ fun main(args: Array<String>) {
     val methods = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes.flatMap { it.methods } }
     // Assemble the shared loader in isolation and verify that it cannot select a file/OTA loader.
     val loaderMethod = methods.single { it.definingClass == LOADER_TASK && it.name == "a" &&
-        it.parameterTypes.map { p -> p.toString() } == listOf("Lvm/g;") && it.returnType == "Ljava/lang/Object;" }
+        it.parameterTypes.map { p -> p.toString() } == listOf("Llp/g;") && it.returnType == "Ljava/lang/Object;" }
     val loaderBefore = loaderMethod.implementation!!.instructions.toList()
     val loader = MutableMethod(loaderMethod)
     pinPackagedDiscordBundle(loader)
@@ -119,7 +119,9 @@ fun main(args: Array<String>) {
     // Launch OTA checks return no Future; a check with a callback runs Discord's own code unchanged.
     // Found by shape (Future + ExecutorService.submit), the same way BundleUpdateDispatch does at patch time.
     val otaMethod = methods.single { m ->
-        m.returnType == "Ljava/util/concurrent/Future;" && m.implementation != null &&
+        m.returnType == "Ljava/util/concurrent/Future;" &&
+            m.parameterTypes.firstOrNull() == m.definingClass &&
+            m.implementation != null &&
             m.implementation!!.instructions.any { ins ->
                 ins.opcode == Opcode.INVOKE_INTERFACE &&
                     ((ins as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
@@ -275,7 +277,7 @@ fun main(args: Array<String>) {
         r.definingClass == SECURITY_KEY_MODULE && r.name == "reject" && r.parameterTypes.size == 3 } == true } == true }.map { it.definingClass + "->" + it.name }.toSet()
     check(rejectCallers == setOf("$SECURITY_KEY_MODULE->reject", "$SECURITY_KEY_MODULE->reject\$default", "$SECURITY_KEY_MODULE->access\$reject")) { "Security key reject callers changed: $rejectCallers" }
     // Force system emojis: the one native emoji picture lookup, its reopen bridge and the launch-time setting read.
-    val emojiMethod = methods.single { it.definingClass == SURROGATES && it.name == "X" &&
+    val emojiMethod = methods.single { it.definingClass == SURROGATES && it.name == "S" &&
         it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;") && it.returnType == "Ljava/lang/String;" }
     check(emojiMethod.accessFlags and 8 != 0) { "toAssetUrl-impl is no longer static" }
     val emojiOriginal = emojiMethod.implementation!!.instructions.map { it.opcode }
@@ -292,7 +294,7 @@ fun main(args: Array<String>) {
     check(((emojiGuard[2] as ReferenceInstruction).reference as MethodReference).let { it.definingClass == SYSTEM_EMOJI && it.name == "url" })
     checkBranches(emoji, "Emoji guard")
     val emojiCallers = methods.filter { m -> m.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { r ->
-        r.definingClass == SURROGATES && r.name == "X" } == true } == true }.map { it.definingClass + "->" + it.name }.sorted()
+        r.definingClass == SURROGATES && r.name == "S" } == true } == true }.map { it.definingClass + "->" + it.name }.sorted()
     check(emojiCallers.isNotEmpty()) { "Emoji lookup callers missing" }
     val videoOriginal = methods.single { it.definingClass == FILE_MODULE && it.name == "getVideoDimensions" }
     check(videoOriginal.implementation!!.instructions.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "getVideoDimensions is only supported on iOS" }) { "getVideoDimensions now does real work on Android" }
@@ -427,7 +429,7 @@ fun main(args: Array<String>) {
         // The only callers are Discord's getColorCompat variants, so the swap covers the theme colors.
         val callers = methods.filter { m -> m.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { r ->
             r.definingClass == COLOR_UTILS && r.name == "a" } == true } == true }.map { it.name }.toSet()
-        check(callers == setOf("c", "e")) { "applySaturationFactor callers changed: $callers" }
+        check(callers == setOf("c", "d")) { "applySaturationFactor callers changed: $callers" }
         // Direct brand color reads: each gets the swap right after its result, on the same register, nothing else moved.
         for ((owner, name, parameters) in MATERIAL_YOU_DIRECT_READS) {
             val source = methods.single { it.definingClass == owner && it.name == name && it.parameterTypes.map { p -> p.toString() } == parameters }
@@ -483,7 +485,7 @@ fun main(args: Array<String>) {
             checkBranches(method, "${site.owner}->${site.name}")
         }
         // Every hands-free call Discord's audio code makes is covered, so none still reaches Android directly.
-        val all = methods.filter { it.definingClass.startsWith("Lh6/") || it.definingClass.startsWith("Lap/") }.flatMap { m -> (m.implementation?.instructions ?: emptyList()).mapNotNull {
+        val all = methods.filter { it.definingClass.startsWith("Lz8/") || it.definingClass.startsWith("La6/") || it.definingClass.startsWith("Lor/") }.flatMap { m -> (m.implementation?.instructions ?: emptyList()).mapNotNull {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { r -> r.definingClass == AUDIO_MANAGER && r.name in handsfreeNames }?.let { m } } }
         check(all.size == HANDSFREE_SITES.sumOf { it.calls }) { "Discord makes ${all.size} hands-free calls; Fifix covers ${HANDSFREE_SITES.sumOf { it.calls }}" }
         val created = MutableMethod(appCreate)

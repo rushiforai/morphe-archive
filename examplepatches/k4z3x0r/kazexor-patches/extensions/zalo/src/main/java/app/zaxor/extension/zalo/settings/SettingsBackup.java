@@ -135,6 +135,7 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.LIQUID_GLASS_DROP,
             ZaxorPrefs.LIQUID_GLASS_DRAG,
             ZaxorPrefs.LIQUID_GLASS_PRESS,
+            ZaxorPrefs.LIQUID_GLASS_HIDE_TAB_LABELS,
             ZaxorPrefs.CALL_RECORDING,
             ZaxorPrefs.CALL_RECORDING_AUTO,
             ZaxorPrefs.CALL_RECORDING_AUTO_VOICE,

@@ -12,6 +12,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -105,6 +106,19 @@ public final class FollowLists {
     /** Hears the running count after each page. */
     public interface Progress {
         void read(int count);
+
+        /**
+         * As {@link #read}, with TikTok's own count of the whole list when a reply has given one
+         * (#663), or -1 until then.
+         */
+        default void readOf(int count, int total) {
+            read(count);
+        }
+    }
+
+    /** Hears the newly seen accounts from each page as it arrives. */
+    public interface PageListener {
+        void onPage(List<Account> pageAccounts);
     }
 
     static volatile Source sourceForTests;
@@ -130,6 +144,26 @@ public final class FollowLists {
             this.followerStatus = followerStatus;
         }
 
+        public String uid() {
+            return uid;
+        }
+
+        public String handle() {
+            return handle;
+        }
+
+        public String nickname() {
+            return nickname;
+        }
+
+        public String secUid() {
+            return secUid;
+        }
+
+        public boolean isMutual() {
+            return followStatus == FollowStatus.MUTUAL || (youFollow() && followsYou());
+        }
+
         boolean youFollow() {
             return followStatus == FollowStatus.FOLLOWING || followStatus == FollowStatus.MUTUAL;
         }
@@ -145,12 +179,19 @@ public final class FollowLists {
         final boolean more;
         final long minTime;
         @Nullable final String pageToken;
+        /** TikTok's own count of the whole list ({@code total}), or -1 when the reply gave none. */
+        final int total;
 
         Page(List<Account> accounts, boolean more, long minTime, @Nullable String pageToken) {
+            this(accounts, more, minTime, pageToken, -1);
+        }
+
+        Page(List<Account> accounts, boolean more, long minTime, @Nullable String pageToken, int total) {
             this.accounts = accounts;
             this.more = more;
             this.minTime = minTime;
             this.pageToken = pageToken;
+            this.total = total;
         }
     }
 
@@ -158,10 +199,21 @@ public final class FollowLists {
     public static final class Result {
         public final List<Account> accounts;
         public final End end;
+        /**
+         * TikTok's own count of the whole list, from the last reply that gave one, or -1 when none
+         * did (#663). It can be more than {@link #accounts} holds: TikTok counts accounts that are
+         * banned, deactivated or hidden from you and leaves them out of the pages.
+         */
+        public final int total;
 
         Result(List<Account> accounts, End end) {
+            this(accounts, end, -1);
+        }
+
+        Result(List<Account> accounts, End end, int total) {
             this.accounts = accounts;
             this.end = end;
+            this.total = total;
         }
     }
 
@@ -207,8 +259,9 @@ public final class FollowLists {
             }
         }
         String token = root.optString("next_page_token", "");
+        int total = root.optInt("total", -1);
         return new Page(accounts, flag(root.opt("has_more")), root.optLong("min_time", 0),
-                token.isEmpty() ? null : token);
+                token.isEmpty() ? null : token, total > 0 ? total : -1);
     }
 
     private static boolean flag(Object value) {
@@ -219,32 +272,45 @@ public final class FollowLists {
 
     /** The signed-in account's list, read through TikTok's client. */
     public static Result read(Kind kind, AtomicBoolean stopped, Progress progress) {
+        return read(kind, stopped, progress, null);
+    }
+
+    /** The signed-in account's list, also delivering each page's new accounts as they arrive. */
+    public static Result read(Kind kind, AtomicBoolean stopped, @Nullable Progress progress,
+            @Nullable PageListener onPage) {
         String uid = SignedInUser.id();
         String secUid = SignedInUser.secId();
         if (uid == null) return new Result(Collections.emptyList(), End.SIGNED_OUT);
         Source forTests = sourceForTests;
         long gap = gapForTests >= 0 ? gapForTests : PAGE_GAP_MS;
-        return read(kind, uid, secUid, forTests != null ? forTests : AccountCountry::fetch, gap, stopped, progress);
+        return read(kind, uid, secUid, forTests != null ? forTests : AccountCountry::fetch, gap, stopped,
+                progress, onPage);
     }
 
     static Result read(Kind kind, String uid, @Nullable String secUid, Source source, long gap,
             AtomicBoolean stopped, @Nullable Progress progress) {
+        return read(kind, uid, secUid, source, gap, stopped, progress, null);
+    }
+
+    static Result read(Kind kind, String uid, @Nullable String secUid, Source source, long gap,
+            AtomicBoolean stopped, @Nullable Progress progress, @Nullable PageListener onPage) {
         List<Account> accounts = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         long maxTime = System.currentTimeMillis() / 1000L;
         String token = null;
         boolean first = true;
         int idle = 0;
+        int total = -1;
         while (true) {
-            if (stopped.get() || !uid.equals(SignedInUser.id())) return new Result(accounts, End.STOPPED);
+            if (stopped.get() || !uid.equals(SignedInUser.id())) return new Result(accounts, End.STOPPED, total);
             if (!first && gap > 0) {
                 try {
                     Thread.sleep(gap);
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
-                    return new Result(accounts, End.STOPPED);
+                    return new Result(accounts, End.STOPPED, total);
                 }
-                if (stopped.get()) return new Result(accounts, End.STOPPED);
+                if (stopped.get()) return new Result(accounts, End.STOPPED, total);
             }
             Map<String, String> query = new LinkedHashMap<>();
             query.put("user_id", uid);
@@ -264,23 +330,30 @@ public final class FollowLists {
             } catch (Exception failure) {
                 int read = accounts.size();
                 Logger.printException(() -> "Follow list " + kind + " stopped after " + read, failure);
-                return new Result(accounts, End.FAILED);
+                return new Result(accounts, End.FAILED, total);
             }
             first = false;
+            if (page.total > 0) total = page.total;
             int before = accounts.size();
+            List<Account> fresh = onPage != null ? new ArrayList<>(page.accounts.size()) : null;
             for (Account account : page.accounts) {
                 if (!seen.add(account.uid)) continue;
-                if (accounts.size() >= MAX_ROWS) return new Result(accounts, End.CAPPED);
+                if (accounts.size() >= MAX_ROWS) {
+                    if (fresh != null && !fresh.isEmpty()) onPage.onPage(fresh);
+                    return new Result(accounts, End.CAPPED, total);
+                }
                 accounts.add(account);
+                if (fresh != null) fresh.add(account);
             }
-            if (progress != null) progress.read(accounts.size());
-            if (!page.more) return new Result(accounts, End.DONE);
+            if (fresh != null && !fresh.isEmpty()) onPage.onPage(fresh);
+            if (progress != null) progress.readOf(accounts.size(), total);
+            if (!page.more) return new Result(accounts, End.DONE, total);
             long nextTime = page.minTime > 0 ? page.minTime : maxTime;
             boolean moved = nextTime != maxTime || !java.util.Objects.equals(page.pageToken, token);
             // A page of nobody new ends the run when it points back at itself, or the third
             // time in a row: TikTok leaves out accounts it hides, so one empty page can be real.
             idle = accounts.size() == before ? idle + 1 : 0;
-            if (idle > 0 && (!moved || idle >= 3)) return new Result(accounts, End.DONE);
+            if (idle > 0 && (!moved || idle >= 3)) return new Result(accounts, End.DONE, total);
             maxTime = nextTime;
             token = page.pageToken;
         }
@@ -292,10 +365,43 @@ public final class FollowLists {
         public final Map<String, String> accounts;
         /** DONE when both lists were read far enough to trust, otherwise why the check stopped. */
         public final End end;
+        /** Each account's handle by id, for the unfollow run's log; empty when the list gave none. */
+        public final Map<String, String> handles;
+        /**
+         * How many accounts TikTok counts you as following: the list's own total, or the number on
+         * your profile when the list gave none. -1 when neither is known (#663).
+         */
+        public final int counted;
+        /** How many accounts the following list actually gave, or -1 when it wasn't read through. */
+        public final int listed;
+        /** The following list ran past {@link #MAX_ROWS}, so only its first accounts were checked. */
+        public final boolean capped;
 
         public NotFollowingBack(Map<String, String> accounts, End end) {
+            this(accounts, end, Collections.emptyMap());
+        }
+
+        public NotFollowingBack(Map<String, String> accounts, End end, Map<String, String> handles) {
+            this(accounts, end, handles, -1, -1, false);
+        }
+
+        public NotFollowingBack(Map<String, String> accounts, End end, Map<String, String> handles,
+                int counted, int listed, boolean capped) {
             this.accounts = Collections.unmodifiableMap(accounts);
             this.end = end;
+            this.handles = Collections.unmodifiableMap(handles);
+            this.counted = counted;
+            this.listed = listed;
+            this.capped = capped;
+        }
+
+        /**
+         * How many accounts TikTok counts that its list never gave, so the check never saw them:
+         * banned, deactivated or hidden ones. 0 when the numbers aren't known, when the list was
+         * cut at the cap (the rest were simply not read), or when the list gave as many or more.
+         */
+        public int unlisted() {
+            return capped || counted <= 0 || listed < 0 || counted <= listed ? 0 : counted - listed;
         }
     }
 
@@ -304,6 +410,14 @@ public final class FollowLists {
         void following(int count);
 
         void followers(int count);
+
+        /**
+         * As {@link #following}, with TikTok's own count of the accounts you follow once a reply
+         * has given it (#663), or -1 until then.
+         */
+        default void followingOf(int count, int total) {
+            following(count);
+        }
     }
 
     /**
@@ -311,14 +425,40 @@ public final class FollowLists {
      * back. The followers list is only read when the following list has someone to check.
      */
     public static NotFollowingBack notFollowingBack(AtomicBoolean stopped, CheckProgress progress) {
-        Result following = read(Kind.FOLLOWING, stopped, progress::following);
+        Result following = read(Kind.FOLLOWING, stopped, new Progress() {
+            @Override
+            public void read(int count) {
+                progress.following(count);
+            }
+
+            @Override
+            public void readOf(int count, int total) {
+                progress.followingOf(count, total);
+            }
+        });
         if (!complete(following.end)) return new NotFollowingBack(new LinkedHashMap<>(), following.end);
+        // TikTok's own count, to set against what its list gave (#663): the list's total, or the
+        // number the profile shows when the list named none.
+        int counted = following.total > 0 ? following.total : SignedInUser.followingCount();
+        int listed = following.accounts.size();
+        boolean capped = following.end == End.CAPPED;
+        Logger.printInfo(() -> "Follow back check: TikTok counts " + counted + ", the list gave " + listed
+                + (capped ? " (capped)" : ""));
         Map<String, String> candidates = notFollowingBack(following.accounts, Collections.emptyList());
-        if (candidates.isEmpty()) return new NotFollowingBack(candidates, End.DONE);
+        if (candidates.isEmpty()) {
+            return new NotFollowingBack(candidates, End.DONE, Collections.emptyMap(), counted, listed, capped);
+        }
         progress.followers(0);
         Result followers = read(Kind.FOLLOWERS, stopped, progress::followers);
         if (!complete(followers.end)) return new NotFollowingBack(new LinkedHashMap<>(), followers.end);
-        return new NotFollowingBack(notFollowingBack(following.accounts, followers.accounts), End.DONE);
+        Map<String, String> found = notFollowingBack(following.accounts, followers.accounts);
+        Map<String, String> handles = new HashMap<>();
+        for (Account account : following.accounts) {
+            if (found.containsKey(account.uid) && account.handle != null && !account.handle.isEmpty()) {
+                handles.put(account.uid, account.handle);
+            }
+        }
+        return new NotFollowingBack(found, End.DONE, handles, counted, listed, capped);
     }
 
     /** A list read to its end, or to the cap: what was read can be trusted either way. */

@@ -247,4 +247,66 @@ public final class NetflixWaveZTest {
         assertTrue(NetflixSettings.isPauseOnScreenOff());
         assertTrue(NetflixSettings.isPreventTapSeek());
     }
+
+    // ---- 9. Clean-Room CLCS & UMA Household/Travel Prompt Guard ----
+
+    @Test
+    public void householdPromptGuard_suppressesOnlyHouseholdTravelAndMisdetectionScreens() {
+        NetflixRuntime.markApplied("household_prompt_guard");
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.HOUSEHOLD_PROMPT_GUARD, true);
+
+        assertTrue(NetflixRuntime.shouldSuppressClcsScreen(
+                "Screen(serverState=UpdatePrimaryHome.Screen, loggingViewName=Multihousehold.General.Modal)"));
+        assertTrue(NetflixRuntime.shouldSuppressClcsScreen(
+                "Screen(navigationMarker=VerifyTravel.Screen, componentTree=mhuVerifyTravel)"));
+        assertTrue(NetflixRuntime.shouldSuppressClcsScreen(
+                "Screen(serverState=MisdetectionResolutionScreen.Screen)"));
+        assertFalse(NetflixRuntime.shouldSuppressClcsScreen(
+                "Screen(serverState=PlanSelection, loggingViewName=CLCSOpenWebView)"));
+        assertTrue(NetflixRuntime.shouldSuppressMultihouseholdNudge(new Object()));
+        assertFalse(NetflixRuntime.shouldAllowUmaAlert(true, "UmaAlert(title=UpdatePrimaryHome, blocking=true)"));
+        assertTrue(NetflixRuntime.shouldAllowUmaAlert(true, "UmaAlert(title=BillingAlert, blocking=true)"));
+
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.HOUSEHOLD_PROMPT_GUARD, false);
+        assertFalse(NetflixRuntime.shouldSuppressClcsScreen(
+                "Screen(serverState=UpdatePrimaryHome.Screen)"));
+        assertFalse(NetflixRuntime.shouldSuppressMultihouseholdNudge(new Object()));
+    }
+
+    // ---- 10. Consolidated 50-Patch Wave Features (Aspect Zoom, Study Pause, Trakt) ----
+
+    @Test
+    public void wave50Features_aspectScaleAndStudyPauseWorkCleanly() {
+        assertEquals(1.0f, NetflixAiSubTranslator.resolveAspectScale("Fit"), 0.001f);
+        assertEquals(1.18f, NetflixAiSubTranslator.resolveAspectScale("21:9"), 0.001f);
+        assertEquals(1.35f, NetflixAiSubTranslator.resolveAspectScale("135%"), 0.001f);
+        assertEquals("Trakt.tv: Token not set", NetflixTraktScrobbler.buildStatusSummary());
+        assertFalse(NetflixTraktScrobbler.isVerified());
+
+        // Real-duration progress math (120-min movie at 30 min = 25.0%, NOT hardcoded 60-min 50.0%)
+        assertEquals(25.0, NetflixPlayerToolbox.computeScrobbleProgressPercent(30 * 60_000L, 120 * 60_000L), 0.01);
+        assertEquals(-1.0, NetflixPlayerToolbox.computeScrobbleProgressPercent(30 * 60_000L, 0L), 0.01);
+
+        // Unverified token must NOT report Connected
+        NetflixSettings.putString("nf_trakt_client_id", "cid_test");
+        NetflixSettings.putString("nf_trakt_access_token", "tok_test");
+        assertTrue(NetflixTraktScrobbler.isConfigured());
+        assertFalse(NetflixTraktScrobbler.isVerified());
+        assertTrue(NetflixTraktScrobbler.buildStatusSummary().contains("unverified"));
+
+        // AI Sub Translator bounded retry backoff (does not permanently poison cache on first transient failure)
+        NetflixAiSubTranslator.resetCachesForTest();
+        assertTrue(NetflixAiSubTranslator.shouldAllowRetryForTest("vi:Hello", 1_000L));
+        NetflixAiSubTranslator.recordFailureForTest("vi:Hello", 1_000L);
+        assertFalse(NetflixAiSubTranslator.shouldAllowRetryForTest("vi:Hello", 5_000L));
+        assertTrue(NetflixAiSubTranslator.shouldAllowRetryForTest("vi:Hello", 15_000L));
+        NetflixAiSubTranslator.recordFailureForTest("vi:Hello", 15_000L);
+        // After max retries (2), stops hammering endpoint for this cue
+        assertFalse(NetflixAiSubTranslator.shouldAllowRetryForTest("vi:Hello", 999_999L));
+
+        NetflixAiSubTranslator.recordActiveCue("Hello world");
+        assertEquals("Hello world", NetflixAiSubTranslator.getLastActiveCue());
+        NetflixAiSubTranslator.recordActiveCue("");
+        assertEquals("", NetflixAiSubTranslator.getLastActiveCue());
+    }
 }

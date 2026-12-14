@@ -277,6 +277,7 @@
   "Required": "Zorunlu",
   "Submit new issue": "Yeni issue gönder",
   "Could not create the issue": "Issue oluşturulamadı",
+  "Could not open the editor": "Düzenleyici açılamadı",
   "Show repository age": "Depo yaşını göster",
   "Repositories": "Depolar",
   "Overview": "Genel bakış",

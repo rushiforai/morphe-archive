@@ -383,9 +383,28 @@ public final class MessengerPrivacyAndContactsHelpers {
         }
     }
 
-    /** Shared title-bar button list seam passthrough (kept safe for MarkReadButtonPatch). */
+    /** Shared title-bar button list seam: filters compose/new-message button when X0R Hide New Message Button is active. */
     public static Object filterTitleBarButtons(Object listObj) {
-        return listObj;
+        if (!(listObj instanceof List<?>)) return listObj;
+        if (!MessengerSettings.isActive(MessengerPatchFeature.X0R_HIDE_NEW_MESSAGE_BUTTON)) {
+            return listObj;
+        }
+        try {
+            List<?> orig = (List<?>) listObj;
+            List<Object> kept = new ArrayList<>(orig.size());
+            boolean removed = false;
+            for (Object item : orig) {
+                if (hasTagDeep(item, "compose", 0) || hasTagDeep(item, "new_message", 0)
+                        || (item != null && item.toString().toLowerCase(Locale.US).contains("compose"))) {
+                    removed = true;
+                    continue;
+                }
+                kept.add(item);
+            }
+            return removed ? MessengerPrivacySafetyHelpers.copyPreservingImmutableList(listObj, kept) : listObj;
+        } catch (Throwable ignored) {
+            return listObj;
+        }
     }
 
     public static void blankAddFriendSlots(List<?> list) {}

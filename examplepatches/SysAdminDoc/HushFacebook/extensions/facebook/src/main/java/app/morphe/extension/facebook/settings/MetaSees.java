@@ -53,6 +53,10 @@ final class MetaSees {
             Settings.HIDE_CHAT_TYPING,
             Settings.HIDE_COMMENT_TYPING,
             Settings.HIDE_READ_RECEIPTS,
+            // Your active status never reported, which Facebook can tell apart from an app that's closed.
+            Settings.APPEAR_OFFLINE,
+            // Your own posts deleted one after another, a run Meta's servers see as it happens.
+            Settings.DELETE_OWN_POSTS,
             // Uploads and reports held back: analytics, camera roll processing, motion, screenshots,
             // link history and saved searches.
             Settings.HOLD_ANALYTICS_UPLOADS,
@@ -67,6 +71,7 @@ final class MetaSees {
             Settings.ANSWER_REWARDED_GAME_ADS,
             // Uploads sent larger than Facebook asks for.
             Settings.UPLOAD_STORIES_IN_HD,
+            Settings.UPLOAD_PHOTOS_IN_HD,
             Settings.ORIGINAL_CHAT_MEDIA,
             // A value in a query changed: told to skip a part, a flag answered for this account.
             Settings.HIDE_STORY_PROMPTS,

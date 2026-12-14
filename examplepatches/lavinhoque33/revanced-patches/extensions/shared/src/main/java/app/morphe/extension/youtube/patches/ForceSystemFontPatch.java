@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Ported to RVX by lavinhoque33, 2026-10-15.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -11,6 +12,7 @@ package app.morphe.extension.youtube.patches;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Typeface;
+import android.graphics.fonts.FontVariationAxis;
 
 import androidx.annotation.Nullable;
 
@@ -29,8 +31,7 @@ public final class ForceSystemFontPatch {
      * Brand fonts bundled in the app. Roboto and the Material font families are already the
      * system font family, and monospace, icon and emoji fonts must keep their look.
      */
-    private static boolean isYouTubeSansName(String name) {
-        name = name.toLowerCase(Locale.ENGLISH);
+    private static boolean isBundledBrandFont(String name) {
         return name.startsWith("youtube_sans")
                 || name.startsWith("ytsans")
                 || name.startsWith("youtubemarquee")
@@ -40,7 +41,6 @@ public final class ForceSystemFontPatch {
     }
 
     private static int weightFromName(String name) {
-        name = name.toLowerCase(Locale.ENGLISH);
         if (name.contains("extrabold")) return 800;
         if (name.contains("semibold")) return 600;
         if (name.contains("black") || name.contains("heavy")) return 900;
@@ -51,16 +51,7 @@ public final class ForceSystemFontPatch {
         return DEFAULT_WEIGHT;
     }
 
-    private static Typeface create(int weight, int style, boolean italic) {
-        // A negative style means the caller did not ask for one, which must not read as bold italic.
-        if (style < 0) {
-            style = Typeface.NORMAL;
-        }
-        if ((style & Typeface.BOLD) != 0) {
-            weight = Math.max(weight, 700);
-        }
-        italic |= (style & Typeface.ITALIC) != 0;
-
+    private static Typeface create(int weight, boolean italic) {
         if (Utils.isSDKAbove(28)) {
             return Typeface.create(Typeface.DEFAULT, weight, italic);
         }
@@ -85,36 +76,81 @@ public final class ForceSystemFontPatch {
         return Typeface.create(family, legacyStyle);
     }
 
-    private static Typeface createFromName(String name, int style) {
-        return create(weightFromName(name), style, name.toLowerCase(Locale.ENGLISH).contains("italic"));
+    private static boolean hasStyle(int style, int flag) {
+        // A negative style means unspecified, not bold italic.
+        return style >= 0 && (style & flag) != 0;
+    }
+
+    @Nullable
+    private static Typeface getBundledTypeface(String name, int style) {
+        name = name.toLowerCase(Locale.ENGLISH);
+        if (!isBundledBrandFont(name)) {
+            return null;
+        }
+
+        int weight = weightFromName(name);
+        if (hasStyle(style, Typeface.BOLD)) {
+            weight = Math.max(weight, 700);
+        }
+        return create(weight, name.contains("italic") || hasStyle(style, Typeface.ITALIC));
     }
 
     /**
-     * Injection point.
-     *
-     * @param original Typeface from the font provider.
-     * @return The system typeface, or the original typeface if it should not be replaced.
+     * Injection point: the system font is ready even when YouTube's bundled provider is still warming up.
+     */
+    public static boolean isRegistryTypefaceAvailable(@Nullable String family) {
+        return ("youtube-marquee".equals(family) || "youtube_sans".equals(family))
+                && Settings.FORCE_SYSTEM_FONT.get();
+    }
+
+    /**
+     * Injection point: resolve brand fonts before the registry can return a fallback or enqueue a font load.
+     * The family identifies the provider; variation settings may contain only axes, not a family name.
      */
     @Nullable
-    public static Typeface getSystemTypeface(@Nullable Typeface original, int weight, int style,
-                                             @Nullable String fontSettings) {
+    public static Typeface getRegistryTypeface(@Nullable String family, int weight, int style,
+                                               @Nullable String fontSettings) {
+        if (!isRegistryTypefaceAvailable(family)) {
+            return null;
+        }
+
+        // The weighted resolver sets the BOLD bit even for semibold. Use it only if no weight was supplied.
+        if (weight < 1 || weight > 1000) {
+            weight = hasStyle(style, Typeface.BOLD) ? 700 : DEFAULT_WEIGHT;
+        }
+
+        boolean italic = hasStyle(style, Typeface.ITALIC);
+        FontVariationAxis[] axes = getVariationAxes(fontSettings);
+        if (axes != null) {
+            for (FontVariationAxis axis : axes) {
+                float value = axis.getStyleValue();
+                switch (axis.getTag()) {
+                    case "wght":
+                        if (value >= 1 && value <= 1000) {
+                            weight = Math.round(value);
+                        }
+                        break;
+                    case "ital":
+                    case "slnt":
+                        italic |= value != 0;
+                        break;
+                }
+            }
+        }
+
+        return create(weight, italic);
+    }
+
+    @Nullable
+    private static FontVariationAxis[] getVariationAxes(@Nullable String settings) {
+        if (settings == null || !(settings.contains("wght") || settings.contains("ital") || settings.contains("slnt"))) {
+            return null;
+        }
         try {
-            if (!Settings.FORCE_SYSTEM_FONT.get()) {
-                return original;
-            }
-
-            // Other fonts are chosen by the user, such as the Shorts text styles.
-            if (fontSettings != null && !fontSettings.isEmpty() && !fontSettings.contains("YouTube Sans")) {
-                return original;
-            }
-
-            if (weight < 1 || weight > 1000) {
-                weight = DEFAULT_WEIGHT;
-            }
-            return create(weight, style, false);
-        } catch (Exception ex) {
-            Logger.printException(() -> "getSystemTypeface failure", ex);
-            return original;
+            return FontVariationAxis.fromFontVariationSettings(settings);
+        } catch (IllegalArgumentException ignored) {
+            // An invalid variation string should not discard the requested weight and style.
+            return null;
         }
     }
 
@@ -128,13 +164,7 @@ public final class ForceSystemFontPatch {
                 return null;
             }
 
-            String name = context.getResources().getResourceEntryName(fontResourceId);
-
-            // Other bundled fonts, such as icon or monospace fonts, are left unchanged.
-            if (!isYouTubeSansName(name)) {
-                return null;
-            }
-            return createFromName(name, style);
+            return getBundledTypeface(context.getResources().getResourceEntryName(fontResourceId), style);
         } catch (Resources.NotFoundException ex) {
             Logger.printDebug(() -> "Font resource not found: 0x" + Integer.toHexString(fontResourceId));
             return null;
@@ -155,11 +185,7 @@ public final class ForceSystemFontPatch {
                 return null;
             }
 
-            String name = font.name();
-            if (!isYouTubeSansName(name)) {
-                return null;
-            }
-            return createFromName(name, style);
+            return getBundledTypeface(font.name(), style);
         } catch (Exception ex) {
             Logger.printException(() -> "getSystemTypeface failure", ex);
             return null;

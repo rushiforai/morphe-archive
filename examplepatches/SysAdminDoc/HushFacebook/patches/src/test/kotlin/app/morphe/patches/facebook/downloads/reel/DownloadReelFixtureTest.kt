@@ -72,10 +72,14 @@ class DownloadReelFixtureTest {
         "589.0.0.103.55 armeabi-v7a" to "before=40 scratch=2 sources=[102, 8, 33, 12, 23, 21] layout=228 v6",
         // 589's Android 9 build (707827135, read 2026-12-05) gives the block its six scratch registers from v31.
         "589.0.0.103.55 arm64-v8a-minapi28-storeless" to "before=37 scratch=31 sources=[99, 5, 30, 12, 23, 21] layout=229 v7",
+        // 590's render (read 2026-12-13, both ABIs alike): the run to the assembly call is 36 instructions,
+        // the player comes from its field copy at 70 and the layout flag meets at 226 in v9.
+        "590.1.0.55.111 arm64-v8a" to "before=36 scratch=2 sources=[70, 8, 32, 12, 23, 21] layout=226 v9",
+        "590.1.0.55.111 armeabi-v7a" to "before=36 scratch=2 sources=[70, 8, 32, 12, 23, 21] layout=226 v9",
     )
 
     /** How many values the More sheet's builder hands its row helper first thing: 589's lookup takes the user session too. */
-    private val rowValues = mapOf("589.0.0.103.55" to 7)
+    private val rowValues = mapOf("589.0.0.103.55" to 7, "590.1.0.55.111" to 7)
 
     /** A render of the same Litho method as [render]: its name, its one scoped parameter and its return type. */
     private fun rendersLike(method: Method, render: Method) = method.name == render.name &&
@@ -124,16 +128,17 @@ class DownloadReelFixtureTest {
                 FixtureDex.classes(bundle, namedBy(builder)).forEach { (type, classDef) -> classes[type] = classDef }
                 classes[builderClass.type] = builderClass
                 val statics = calledStatics(builder, builderClass.methods)
-                assertTrue("${bundle.name}: the render hands its buttons to a static of its class", statics.isNotEmpty())
                 FixtureDex.classes(bundle, statics.flatMap { namedBy(it) }.toSet()).forEach { (type, classDef) -> classes.putIfAbsent(type, classDef) }
                 val makers = reachedFactoryCallers(builder, builderClass.methods) { call ->
                     classes[call.definingClass]?.let { resolveMethod(it, call) }
                 }
                 // 585 makes each button in a small class of its own, so several methods call the factory.
-                // Its Android 9 build calls it from the static the builder hands each kind to (LX/09f2;->A01).
-                val ownStatic = makers.size == 1 && makers.single().definingClass == builderClass.type &&
-                    AccessFlags.STATIC.isSet(makers.single().accessFlags)
-                assertTrue("${bundle.name}: the buttons are made by ${makers.size} methods", makers.size >= 2 || ownStatic)
+                // Its Android 9 build calls it from the static the builder hands each kind to (LX/09f2;->A01),
+                // and 590 from a static of another class the builder calls (arm64 LX/09Sh;->A00).
+                val oneStatic = makers.size == 1 && AccessFlags.STATIC.isSet(makers.single().accessFlags)
+                assertTrue("${bundle.name}: the buttons are made by ${makers.size} methods", makers.size >= 2 || oneStatic)
+                assertTrue("${bundle.name}: the render hands its buttons to a static of its class, or the maker is another class's",
+                    statics.isNotEmpty() || makers.none { it.definingClass == builderClass.type })
                 assertTrue(
                     "${bundle.name}: the render itself doesn't call the factory, it's two calls away",
                     builder.body().none { instruction -> instruction.called()?.let(::isFactory) == true },

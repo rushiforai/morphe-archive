@@ -831,9 +831,7 @@ Por favor, baixe %2$s do site"</string>
 Existem limitações estruturais do patch, pois atividades como Pesquisa e Configurações no YouTube Music não são públicas
 
 Problemas conhecidos:
-• Quando uma atividade substituída, como Pesquisa e Configurações é fechada, a página inicial se abre
-
-Clique para abrir as configurações de 'Alterar página inicial'"</string>
+• Ao fechar a Pesquisa ou as Configurações abertas pelo botão substituto, você volta à página inicial."</string>
     <string name="revanced_replace_navigation_button_about_title">Sobre a substituição de botão</string>
     <string name="revanced_replace_navigation_samples_button_summary">Substitui o botão Descobertas pelo botão de Pesquisa</string>
     <string name="revanced_replace_navigation_samples_button_title">Substituir botão Descobertas</string>

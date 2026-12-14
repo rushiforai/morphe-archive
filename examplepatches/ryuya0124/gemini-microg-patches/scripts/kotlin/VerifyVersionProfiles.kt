@@ -17,8 +17,17 @@ fun main(args: Array<String>) {
                 launcher.methodDescriptor == "(Landroid/os/Bundle;)V") { "Missing launcher MPP check for ${profile.versionName}" }
         }
         if (profile.packageName == "com.google.android.googlequicksearchbox") {
-            val required = listOf(HookId.GEMINI_DRIVE_SELECTION, HookId.GEMINI_TASK_SWITCH, HookId.GEMINI_TASK_HISTORY,
-                HookId.GEMINI_LOCATION_FALLBACK, HookId.GEMINI_NATIVE_UI, HookId.GEMINI_MANAGED_PROFILE_GATE)
+            val required = listOf(
+                HookId.GEMINI_DRIVE_SELECTION, HookId.GEMINI_TASK_SWITCH, HookId.GEMINI_PRIMARY_LOCALE,
+                HookId.GEMINI_ACCOUNT_AVATAR, HookId.GEMINI_TASK_HISTORY, HookId.GEMINI_LOCATION_FALLBACK,
+                HookId.GEMINI_NATIVE_UI, HookId.GEMINI_MANAGED_PROFILE_GATE
+            )
+            val ui = profile.hooks.getValue(HookId.GEMINI_NATIVE_UI)
+            check(ui.expectedMatches == ui.values.size &&
+                ui.values.keys.containsAll(listOf("45800160", "45806255", "45808993", "45851975")) &&
+                "45815656" !in ui.values) { "Check settings, model offers and independent Task option for ${profile.versionName}" }
+            check(profile.hooks.getValue(HookId.GEMINI_TASK_SWITCH).anchorStrings == listOf("45815656"))
+            check(profile.hooks.getValue(HookId.GEMINI_ACCOUNT_AVATAR).methodSignatures.distinct().size == 2)
             check(profile.hooks[HookId.GEMINI_MODEL_POLICY]?.enabled == true)
             val overlay = profile.hooks[HookId.GEMINI_ASSISTANT_ACTIVATION]
             check(overlay?.enabled == true && !overlay.className.isNullOrBlank() && overlay.className != overlay.value("checkerClass")) {

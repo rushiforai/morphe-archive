@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.32.0",
+  "version": "0.33.1",
   "patches": [
     {
       "name": "AI DJ - Signature Experience",
-      "description": "Integrates PatchLab AI DJ (Gemini TTS with Deepgram fallback, on-device voice, configurable AI providers with temperature controls, BYOK encrypted in Android Keystore, asynchronous prefetch, LRU cache, smooth cosine music ducking without pausing playback, native player quick button, direct mix presets and persistent playback controls). Independent and optional; disabled at runtime until configured by the user.",
+      "description": "Integrates PatchLab AI DJ (Gemini, ElevenLabs, Deepgram Aura-2, OpenAI TTS & Android Neural voice, 1-tap LLM presets with fallback & shared key option, BYOK encrypted in Android Keystore, zero-latency prefetch, broadcast vocal DSP with silence trimming, race-free dual-bus dB ducking & AudioFocus fallback without pausing playback, 8-mood console with custom DJ requests and instant stop-voice control). Independent and optional; disabled at runtime until configured by the user.",
       "default": true,
       "category": "Interaction",
       "compatiblePackages": [
@@ -20,6 +20,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "9.47.53",
               "versionCodes": {
@@ -55,6 +67,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "9.47.53",
               "versionCodes": {
@@ -447,6 +471,40 @@
       "options": []
     },
     {
+      "name": "Allow install on phones and tablets",
+      "description": "[Experimental] Marks android.software.leanback as optional (required=\"false\") in AndroidManifest.xml so YouTube for Android TV can also be installed on Android phones, tablets, DeX setups, and non-TV emulators.",
+      "default": true,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Allow screenshots and screen recording",
       "description": "Routes SurfaceView.setSecure(true) through PatchLab Music settings so screenshots and screen recordings work on non-DRM surfaces. Hardware Widevine L1 restrictions remain enforced by Android.",
       "default": true,
@@ -464,6 +522,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "9.47.53",
               "versionCodes": {
@@ -534,6 +604,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "21.49.124",
               "versionCodes": {
                 "ARM64_V8A": 1561319576,
@@ -568,6 +650,40 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Allow screenshots and screen recording",
+      "description": "[Experimental] Forces VideoSurfaceView secure mode off when enabled in PatchLab TV Settings so screenshots and screen recordings work on non-DRM streams.",
+      "default": true,
+      "category": "Interaction",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
             }
           ]
         }
@@ -643,6 +759,40 @@
       "options": []
     },
     {
+      "name": "Background playback",
+      "description": "[Experimental] Prevents Chrobalt from freezing WebContents and dispatching background blur/hidden events when switching apps or turning off the screen, keeping audio playback alive (toggleable in PatchLab TV Settings).",
+      "default": true,
+      "category": "Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Background playback and PiP",
       "description": "Enables background audio playback when the screen is turned off or switching apps, enables floating Picture-in-Picture (PiP) mini-window playback over other apps by default, and unlocks YouTube's built-in Background play settings.",
       "default": true,
@@ -660,6 +810,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -1077,7 +1239,7 @@
     },
     {
       "name": "CPU and battery optimization",
-      "description": "Adjusts Cronet network thread priority based on the active PatchLab performance profile (Battery Saver / Balanced / Performance) to reduce background CPU wakeups while keeping playback responsive.",
+      "description": "Adjusts Cronet network thread priority based on the active PatchLab performance profile (Battery Saver / Balanced / Performance), skips Cronet per-request telemetry listeners, and skips spawning the high-priority Primes native-crash sidecar thread at startup to reduce CPU wakeups.",
       "default": true,
       "category": "Performance",
       "compatiblePackages": [
@@ -1093,6 +1255,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -1153,6 +1327,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "9.47.53",
               "versionCodes": {
                 "ARM64_V8A": 94753240,
@@ -1199,6 +1385,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -1248,6 +1446,52 @@
           "default": "app.patchlab.android.youtube",
           "values": {
             "PatchLab": "app.patchlab.android.youtube"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Change package name",
+      "description": "[Experimental] Installs patched YouTube for Android TV side-by-side under a distinct package name alongside the preinstalled system YouTube TV app, updating permissions, taskAffinity, and dedicated process names.",
+      "default": true,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "The package name of the patched YouTube for Android TV app. Must differ from com.google.android.youtube.tv.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.patchlab.android.youtube.tv",
+          "values": {
+            "PatchLab": "app.patchlab.android.youtube.tv"
           }
         }
       ]
@@ -1338,6 +1582,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -1500,6 +1756,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "21.49.124",
               "versionCodes": {
                 "ARM64_V8A": 1561319576,
@@ -1559,6 +1827,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "9.47.53",
               "versionCodes": {
                 "ARM64_V8A": 94753240,
@@ -1594,6 +1874,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "9.47.53",
               "versionCodes": {
                 "ARM64_V8A": 94753240,
@@ -1612,7 +1904,7 @@
     },
     {
       "name": "Disable analytics and telemetry",
-      "description": "Stops YouTube from enabling Firebase Analytics collection, disables server-configured native log sampling, strips Advertising ID permissions from `AndroidManifest.xml`, removes tracking parameters (`si`, `pp`, `feature`, `utm_*`) from shared links, and bypasses `youtube.com/redirect` warnings.",
+      "description": "Stops YouTube from enabling Firebase Analytics collection, disables server-configured native log sampling and coordinated telemetry triggers, disables AppMeasurement/Primes/Phenotype background receivers and HTTP telemetry metadata, strips Advertising ID permissions from `AndroidManifest.xml`, removes tracking parameters (`si`, `pp`, `feature`, `utm_*`) from shared links, and bypasses `youtube.com/redirect` warnings.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -1628,6 +1920,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -1670,6 +1974,40 @@
       "options": []
     },
     {
+      "name": "Disable analytics and telemetry",
+      "description": "[Experimental] Blocks Cobalt AdvertisingId collection, suppresses first-party crash annotations, strips the AD_ID permission, disables Cronet/HTTP telemetry metadata, and disables Primes Lifeboat and Phenotype background broadcast receivers.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable audio ducking pause",
       "description": "Prevents transient notification audio focus events from pausing YouTube Music playback by overriding the willPauseWhenDucked flag on both Media3 and AudioAttributesCompat AudioFocusRequest builders.",
       "default": false,
@@ -1687,6 +2025,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "9.47.53",
               "versionCodes": {
@@ -1757,6 +2107,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "21.49.124",
               "versionCodes": {
                 "ARM64_V8A": 1561319576,
@@ -1815,6 +2177,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "9.47.53",
               "versionCodes": {
@@ -2191,6 +2565,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "9.47.53",
               "versionCodes": {
                 "ARM64_V8A": 94753240,
@@ -2225,6 +2611,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -2353,6 +2751,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "21.49.124",
               "versionCodes": {
                 "ARM64_V8A": 1561319576,
@@ -2394,6 +2804,40 @@
       "options": []
     },
     {
+      "name": "Hide Shorts and promos",
+      "description": "[Experimental] Hides YouTube Premium upsell banners, mealbar promos, and survey dialogs, and adds a PatchLab TV settings toggle to hide Shorts shelves and the Shorts navigation entry.",
+      "default": true,
+      "category": "Layout",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Shorts components",
       "description": "Hides the Subscribe button overlay inside Shorts and removes Shorts shelves and cards from feeds.",
       "default": false,
@@ -2411,6 +2855,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -2471,6 +2927,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "9.47.53",
               "versionCodes": {
                 "ARM64_V8A": 94753240,
@@ -2505,6 +2973,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -2598,6 +3078,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -2725,6 +3217,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -3023,6 +3527,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "21.49.124",
               "versionCodes": {
                 "ARM64_V8A": 1561319576,
@@ -3115,6 +3631,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -3311,6 +3839,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "9.47.53",
               "versionCodes": {
                 "ARM64_V8A": 94753240,
@@ -3329,7 +3869,7 @@
     },
     {
       "name": "Optimize network and QUIC",
-      "description": "Removes ad and telemetry domains (googleadservices.com, doubleclick.net, csi.gstatic.com) from Cronet QUIC preconnect hints, disables background NetworkQualityEstimator RTT polling, and adds a PatchLab toggle to disable QUIC on congested or UDP-throttled networks without affecting HTTP/2.",
+      "description": "Removes ad and telemetry domains (googleadservices.com, doubleclick.net, csi.gstatic.com, googlesyndication.com) from Cronet QUIC preconnect hints, disables background NetworkQualityEstimator RTT polling, skips per-request Cronet RequestFinishedInfo telemetry listeners, and adds a PatchLab toggle to disable QUIC on congested or UDP-throttled networks without affecting HTTP/2.",
       "default": true,
       "category": "Network",
       "compatiblePackages": [
@@ -3346,6 +3886,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "9.47.53",
               "versionCodes": {
                 "ARM64_V8A": 94753240,
@@ -3356,6 +3908,40 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Optimize performance and memory",
+      "description": "[Experimental] Tunes YouTube for Android TV's Chrobalt runtime switches to enable QUIC, mmap font cache, 64 MB HTTP cache, faster resource loading, and aggressive memory eviction under memory pressure.",
+      "default": true,
+      "category": "Performance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
             }
           ]
         }
@@ -3380,6 +3966,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "9.47.53",
               "versionCodes": {
@@ -3415,6 +4013,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -3475,6 +4085,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "21.49.124",
               "versionCodes": {
                 "ARM64_V8A": 1561319576,
@@ -3533,6 +4155,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "9.47.53",
               "versionCodes": {
@@ -3603,6 +4237,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "21.49.124",
               "versionCodes": {
                 "ARM64_V8A": 1561319576,
@@ -3644,6 +4290,40 @@
       "options": []
     },
     {
+      "name": "PatchLab TV core & settings",
+      "description": "[Experimental] Core runtime, native Android TV D-Pad settings menu (press MENU, SETTINGS, INFO, Blue key, or long-press BACK), Chrobalt WebContents JavaScript bridge (window.PatchLabTV), and navigation lifecycle hooks required by PatchLab YouTube for Android TV patches.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "PatchLab Theme and Personalization",
       "description": "Adds AMOLED true-black (#000000) theme support, accent color personalization, miniplayer modes, preference profiles, and JSON backup export/import (excluding credentials and API keys by default).",
       "default": true,
@@ -3661,6 +4341,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -3755,6 +4447,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "21.49.124",
               "versionCodes": {
                 "ARM64_V8A": 1561319576,
@@ -3847,6 +4551,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -3941,6 +4657,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "21.49.124",
               "versionCodes": {
                 "ARM64_V8A": 1561319576,
@@ -4034,6 +4762,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "21.49.124",
               "versionCodes": {
                 "ARM64_V8A": 1561319576,
@@ -4068,6 +4808,40 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "[Experimental] Blocks YouTube for Android TV video preroll/midroll/postroll ads, sponsored mastheads, and in-feed ad cards across JSON.parse, fetch/Response, XHR, and initial SSR data, plus an active video ad-skip failsafe while preserving full D-Pad player controls.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
             }
           ]
         }
@@ -4127,6 +4901,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "9.47.53",
               "versionCodes": {
                 "ARM64_V8A": 94753240,
@@ -4137,6 +4923,40 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Return YouTube Dislike",
+      "description": "[Experimental] Displays estimated dislike counts directly on YouTube for Android TV's Dislike button via Return YouTube Dislike (https://returnyoutubedislikeapi.com) with local caching and zero account telemetry.",
+      "default": true,
+      "category": "Interaction",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
             }
           ]
         }
@@ -4161,6 +4981,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -4339,6 +5171,40 @@
       "options": []
     },
     {
+      "name": "Skip startup splash screen",
+      "description": "[Experimental] Skips Cobalt's startup splash screen WebContents and sets cobalt.ENABLE_SPLASH_SCREEN=false for faster YouTube for Android TV launch.",
+      "default": true,
+      "category": "Performance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip startup splash video",
       "description": "Skips the animated splash intro video at app launch so ViX opens directly into the main UI.",
       "default": true,
@@ -4390,6 +5256,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -4518,6 +5396,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "21.49.124",
               "versionCodes": {
                 "ARM64_V8A": 1561319576,
@@ -4559,6 +5449,40 @@
       "options": []
     },
     {
+      "name": "SponsorBlock",
+      "description": "[Experimental] Automatically skips sponsored segments, self-promotions, intros, outros, interaction reminders, previews, and off-topic music segments on YouTube for Android TV (plus optional DeArrow clean titles) via PatchLab's native CORS-free bridge with TV HUD notifications.",
+      "default": true,
+      "category": "SponsorBlock",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Spoof video streams",
       "description": "Spoofs player streaming requests via ANDROID_VR / IOS / VISIONOS clients and disables SABR/Onesie enforcement so non-root playback works reliably without Play Integrity tokens.",
       "default": true,
@@ -4576,6 +5500,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -4636,6 +5572,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.50.51",
+              "versionCodes": {
+                "ARM64_V8A": 95051240,
+                "ARMEABI_V7A": 95051240,
+                "X86_64": 95051240,
+                "X86": 95051240
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "9.47.53",
               "versionCodes": {
                 "ARM64_V8A": 94753240,
@@ -4670,6 +5618,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.49.128",
+              "versionCodes": {
+                "ARM64_V8A": 1561319616,
+                "ARMEABI_V7A": 1561319616,
+                "X86_64": 1561319616,
+                "X86": 1561319616
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "21.49.124",
               "versionCodes": {
@@ -4875,6 +5835,40 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Video codec & HDR override",
+      "description": "[Experimental] Hooks Chrobalt's HTMLMediaElementExtension.canPlayType to let you prefer VP9 (disable software AV1), prefer H.264/AVC, or disable HDR (SDR-only) directly from PatchLab TV Settings.",
+      "default": true,
+      "category": "Video",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "8.05.300",
+              "versionCodes": {
+                "ARM64_V8A": 805300320,
+                "ARMEABI_V7A": 805300320,
+                "X86_64": 805300320,
+                "X86": 805300320
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended."
             }
           ]
         }

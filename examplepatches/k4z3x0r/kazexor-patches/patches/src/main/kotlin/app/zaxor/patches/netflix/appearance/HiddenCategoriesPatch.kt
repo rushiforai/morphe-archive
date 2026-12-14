@@ -73,6 +73,7 @@ val hiddenCategoriesPatch = patch(
 
     execute {
         markNetflixFeatureApplied(NetflixFeatureId.HIDDEN_CATEGORIES)
+        markNetflixFeatureApplied(NetflixFeatureId.RANDOM_EPISODE_PICKER)
 
         val catalogStream = GenreCatalogAnchor::class.java.getResourceAsStream(RESOURCE_CATALOG_PATH)
             ?: throw PatchException("Missing bundled resource $RESOURCE_CATALOG_PATH")

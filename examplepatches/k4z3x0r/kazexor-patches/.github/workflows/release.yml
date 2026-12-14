@@ -3,14 +3,69 @@ name: Release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
+      - dev
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
+  pre-release-gates:
+    name: Pre-Release Quality & Security Gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Run static, provenance, security and worker gates
+        run: |
+          python3 scripts/portfolio_quality_gate.py --root . --strict-warnings
+          python3 scripts/support_center_gate.py --root . --strict
+          python3 scripts/feature_gap_gate.py --root . --strict
+          python3 scripts/verify_return_hooks_audit.py --root . --strict
+          python3 scripts/provenance_attribution_gate.py --root . --strict
+          node feedback-worker/worker.test.mjs
+
+      - name: Verify patch unit tests for release SHA
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:test --no-daemon
+
   release:
     name: Release
+    needs: [pre-release-gates]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
     permissions:
       contents: write
       packages: write

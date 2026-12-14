@@ -10,6 +10,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.view.Gravity;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -474,6 +475,93 @@ public class PageUnderBarTest {
             assertEquals("a band runs across the grid under the pill", 0, window.strip());
             assertEquals("TikTok's own page was moved", 0, grid.getPaddingBottom());
             assertEquals(0, ((ViewGroup.MarginLayoutParams) grid.getLayoutParams()).bottomMargin);
+        }
+    }
+
+    /**
+     * The same profile with the bar see-through: its grid showed under the tabs and around the
+     * pill as though Pages under the bar were on, with the switch off (#582). Off, the bar is
+     * filled the color around it, pill or clear bar, so the grid stops at the bar the way other
+     * pages do. On, the grid runs on under the tabs.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aPageThatRunsUnderTheBarByItselfStaysBehindTheBarWithTheSwitchOff() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            Activity activity = controller.get();
+            Utils.setContext(activity);
+            Window window = new Window(activity);
+            FrameLayout page = window.page(activity, 0);
+            ScrollView grid = list(activity, new View[1]);
+            grid.getChildAt(0).setBackgroundColor(Color.RED);
+            page.addView(grid, new FrameLayout.LayoutParams(MATCH, MATCH));
+            window.show(activity);
+
+            window.settle(activity);
+            int rise = window.rise();
+            assertTrue(rise > 0);
+            int barTop = window.bar.getTop();
+            int middle = barTop + BAR / 2;
+            assertEquals("the grid shows beside the pill with Pages under the bar off", Color.BLACK,
+                    pixel(window, 4, middle));
+            assertEquals("the grid shows in the strip the pill stands in", Color.BLACK,
+                    pixel(window, 4, barTop - rise / 2));
+            assertEquals("the grid above the pill is covered", Color.RED, pixel(window, 4, barTop - rise - 4));
+
+            Settings.PAGES_UNDER_BOTTOM_BAR.save(true);
+            window.settle(activity);
+            assertEquals("the grid doesn't run on under the tabs with the switch on", Color.RED,
+                    pixel(window, 4, middle));
+            assertEquals(Color.RED, pixel(window, 4, barTop - rise / 2));
+
+            // The clear bar with no pill does the same.
+            Settings.FLOATING_BOTTOM_BAR.save(false);
+            window.settle(activity);
+            assertEquals(Color.RED, pixel(window, 4, middle));
+            Settings.PAGES_UNDER_BOTTOM_BAR.save(false);
+            window.settle(activity);
+            assertEquals("the grid shows through the clear bar with Pages under the bar off", Color.BLACK,
+                    pixel(window, 4, middle));
+        }
+    }
+
+    /**
+     * A video playing on under the bar off the feed, a LIVE on Home's LIVE tab, isn't a page that
+     * stops at the bar. With Pages under the bar off, the bar was filled and the pill's strip
+     * painted over the bottom of the picture (#656). The bar stays clear over it, as over the feed.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aVideoUnderTheBarOffTheFeedIsntCoveredWithPagesUnderTheBarOff() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            Activity activity = controller.get();
+            Utils.setContext(activity);
+            Window window = new Window(activity);
+            FrameLayout page = window.page(activity, 0);
+            // A pager of LIVE rooms, each a page tall with its picture filling it.
+            ScrollView rooms = new ScrollView(activity);
+            LinearLayout rows = new LinearLayout(activity);
+            rows.setOrientation(LinearLayout.VERTICAL);
+            FrameLayout room = new FrameLayout(activity);
+            room.setBackgroundColor(Color.RED);
+            room.addView(new TextureView(activity), new FrameLayout.LayoutParams(MATCH, MATCH));
+            rows.addView(room, new LinearLayout.LayoutParams(MATCH, 2181));
+            rooms.addView(rows, new FrameLayout.LayoutParams(MATCH, WRAP));
+            page.addView(rooms, new FrameLayout.LayoutParams(MATCH, MATCH));
+            window.show(activity);
+
+            window.settle(activity);
+            int rise = window.rise();
+            assertTrue(rise > 0);
+            int barTop = window.bar.getTop();
+            int middle = barTop + BAR / 2;
+            assertEquals("the bar is filled over the video", Color.RED, pixel(window, 4, middle));
+            assertEquals("the strip the pill stands in covers the video", Color.RED,
+                    pixel(window, 4, barTop - rise / 2));
+
+            Settings.FLOATING_BOTTOM_BAR.save(false);
+            window.settle(activity);
+            assertEquals("the clear bar is filled over the video", Color.RED, pixel(window, 4, middle));
         }
     }
 

@@ -12,16 +12,20 @@ import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.printingStart
 import app.fakh.patches.shared.register
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.instanceOf
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.patch
@@ -42,6 +46,81 @@ private fun MethodReference.opensAddress() =
 /** The type an instruction names, for the ones that name a type. */
 private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.typeName() =
     ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
+
+/**
+ * Lets a text area of an issue form open the app's own comment sheet (toolbar, preview, attachments) on its text. The
+ * sheet is given a comment subject that is not a real id, and the app's send of a comment hands the text back to the
+ * form instead of posting it.
+ */
+private val issueFormSheetPatch = bytecodePatch {
+    dependsOn(githubSettingsPatch)
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        val sheet = "Lcom/github/android/comment/ComposeCommentBottomSheetDialog;"
+        val configuration = printingStart("CommentComposerConfiguration(title=").singleOrNull()
+            ?: throw PatchException("Issue forms: the comment sheet's configuration class not found")
+        val subject = printingStart("NewIssueOrPullRequestComment(").singleOrNull()
+            ?: throw PatchException("Issue forms: the new comment subject class not found")
+        // The subject is a subclass of a subclass: the send takes the root of the family.
+        var subjectBase = subject
+        while (true) {
+            val parent = mutableClassDefBy(subjectBase).superclass
+            if (parent == null || parent == "Ljava/lang/Object;") break
+            subjectBase = parent
+        }
+
+        // The sheet is made by a static method of its companion, which takes the configuration. Only signatures are
+        // read, and nothing but the signature identifies the factory.
+        var factory: Method? = null
+        classDefForEach { classDef ->
+            classDef.methods.filter {
+                AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == sheet &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf(configuration)
+            }.forEach { factory = it }
+        }
+        val make = factory ?: throw PatchException("Issue forms: the comment sheet's factory not found")
+
+        // The send of a comment: the classes that handle this subject and take (subject base, text).
+        val sends = methodsWith(instanceOf(subject)) { method, _ ->
+            method.returnType == "V" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf(subjectBase, "Ljava/lang/String;")
+        }
+        if (sends.isEmpty()) throw PatchException("Issue forms: the app's send of a comment not found")
+        sends.forEach { (classDef, method) ->
+            val send = mutableClassDefBy(classDef.type).methods.first {
+                it.name == method.name && it.parameterTypes == method.parameterTypes
+            }
+            // Registers: this, the subject and the text; the hook needs one more.
+            if ((send.implementation?.registerCount ?: 0) < 4) throw PatchException("Issue forms: no free register")
+            send.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { p1, p2 }, $ISSUE_FORM->sent(Ljava/lang/Object;Ljava/lang/String;)Z
+                    move-result v0
+                    if-eqz v0, :fakh_post
+                    return-void
+                    :fakh_post
+                    nop
+                """,
+            )
+        }
+
+        val form = mutableClassDefBy(ISSUE_FORM)
+        fun stub(name: String) = form.methods.first { it.name == name }
+        stub("sheetConfiguration").addInstructions(0, "const-class v0, $configuration\nreturn-object v0")
+        stub("sheetSubject").addInstructions(0, "const-class v0, $subject\nreturn-object v0")
+        stub("sheetFor").addInstructions(
+            0,
+            """
+                check-cast p0, $configuration
+                invoke-static { p0 }, ${make.definingClass}->${make.name}($configuration)$sheet
+                move-result-object v0
+                return-object v0
+            """,
+        )
+    }
+}
 
 /**
  * The template row draws an icon that says it opens the browser, except for a standard or blank template. The row is
@@ -105,6 +184,7 @@ val issueFormsPatch = patch(
     dependsOn(
         githubSettingsPatch,
         issueFormIconPatch,
+        issueFormSheetPatch,
         bytecodePatch {
             extendWith("extensions/extension.mpe")
 

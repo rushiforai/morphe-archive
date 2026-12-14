@@ -83,9 +83,6 @@
     <string name="gboard_patches_group_keyboard_empty_title">사용 가능한 키보드 설정 없음</string>
     <string name="gboard_patches_group_keyboard_empty_summary">이 빌드에는 키보드 설정 기능이 포함되어 있지 않습니다.</string>
     <string name="gboard_patches_quick_insert_title">빠른 삽입</string>
-    <string name="gboard_patches_quick_insert_error_title">빠른 삽입 설정을 사용할 수 없음</string>
-    <string name="gboard_patches_quick_insert_error_summary">빠른 삽입 설정 화면을 불러오지 못했습니다. Gboard 설정을 다시 열고 시도하세요.</string>
-    <string name="gboard_patches_quick_insert_section_feature">기능</string>
     <string name="gboard_patches_close_proactive_suggestions_title">추천 닫기 버튼</string>
     <string name="gboard_patches_close_proactive_suggestions_error_title">추천 닫기 버튼을 사용할 수 없음</string>
     <string name="gboard_patches_close_proactive_suggestions_error_summary">추천 닫기 버튼 설정 화면을 불러오지 못했습니다. Gboard 설정을 다시 열고 시도하세요.</string>
@@ -146,7 +143,7 @@
     <string name="gboard_patches_top_row_export_title">설정 내보내기</string>
     <string name="gboard_patches_top_row_export_summary">전역 JavaScript, 실행 제한 및 10개 슬롯 매핑을 JSON 파일로 저장합니다.</string>
     <string name="gboard_patches_top_row_import_title">설정 가져오기</string>
-    <string name="gboard_patches_top_row_import_summary">JSON 파일을 열어 전역 JavaScript, 실행 제한 및 10개 슬롯을 대체합니다.</string>
+    <string name="gboard_patches_top_row_import_summary">JSON 파일을 열어 그룹, 모든 동작, 패널 열 수, 전역 JavaScript 및 실행 제한을 교체합니다.</string>
     <string name="gboard_patches_top_row_export_done">설정을 내보냈습니다</string>
     <string name="gboard_patches_top_row_import_done">설정을 가져왔습니다</string>
     <string name="gboard_patches_top_row_import_failed_title">가져오기 실패</string>
@@ -586,9 +583,6 @@
     <string name="gboard_patches_rounded_keyboard_reset_confirm_message">상단 및 하단 모서리 반경을 32 dp로 복원할까요?</string>
     <string name="gboard_patches_cursor_trackpad_preview_mode">트랙패드 모드</string>
     <string name="gboard_patches_cursor_trackpad_preview_setting">스페이스바 길게 눌러 트랙패드 열기 설정</string>
-    <string name="gboard_patches_access_points_preview_legacy">기존 Access Points 메뉴</string>
-    <string name="gboard_patches_access_points_preview_redesigned">새로 디자인된 Access Points 메뉴</string>
-    <string name="gboard_patches_emoji_size_preview_setting">이모티콘 크기 설정</string>
     <string name="gboard_patches_accessibility_preview_keyboard">접근성 키보드 레이아웃</string>
     <string name="gboard_patches_accessibility_preview_setting">접근성 레이아웃 표시 설정</string>
     <string name="gboard_patches_split_keyboard_preview_layout">분할 키보드 레이아웃</string>
@@ -783,14 +777,8 @@
     <string name="gboard_flag_store_replacement_apply_confirm_title">Gboard 플래그 저장소를 복원할까요?</string>
     <string name="gboard_flag_store_replacement_apply_confirm_message">기존 값이 덮어쓰기됩니다.</string>
     <string name="gboard_flag_store_diff_summary">현재 값: %1$d · 대체 값: %2$d · 변경됨: %3$d · 추가됨: %4$d · 제거됨: %5$d</string>
-    <string name="gboard_flag_store_diff_changed">변경된 값</string>
-    <string name="gboard_flag_store_diff_added">추가된 값</string>
-    <string name="gboard_flag_store_diff_removed">제거된 값</string>
     <string name="gboard_flag_store_diff_no_changes">의미상 변경사항 없음</string>
     <string name="gboard_flag_store_diff_identical">대체 파일에 현재 파일과 동일한 형식의 값이 포함되어 있습니다.</string>
-    <string name="gboard_flag_store_diff_value_changed">%1$s → %2$s</string>
-    <string name="gboard_flag_store_diff_value_added">없음 → %1$s</string>
-    <string name="gboard_flag_store_diff_value_removed">%1$s → 없음</string>
     <string name="gboard_flag_store_diff_decode_failed">이 플래그 저장소를 완전히 디코딩할 수 없어 사용할 수 없습니다.</string>
     <string name="gboard_patches_calculator_title">간편 계산기</string>
     <string name="gboard_patches_calculator_summary">아무 텍스트 입력란에 산술식을 입력하면 Gboard 추천 행에 결과가 표시되며, 한 번 탭해 수식을 결과로 바꿀 수 있습니다.</string>
@@ -945,7 +933,6 @@
     <string name="language_models_loaded">네이티브 언어 모델 로드 성공</string>
     <string name="language_models_enrolled">네이티브 입력 방식 등록 성공</string>
     <string name="language_models_submitted">NWP 엔진에 제출됨; 준비 완료 여부 아직 확인되지 않음</string>
-    <string name="language_models_search">언어 검색</string>
     <string name="language_models_search_hint">언어 이름 또는 로캘 (예: 영어, 독일어, 태국어, en-US)</string>
     <string name="language_models_refine_search">일치하는 항목이 없습니다. 다른 언어 이름이나 로캘을 입력해 보세요.</string>
     <string name="language_models_unavailable">사전 버전 조회를 사용할 수 없습니다.</string>
@@ -1206,7 +1193,6 @@
     <string name="gboard_patches_diff_search_hint">키 이름 또는 값 검색…</string>
     <string name="gboard_patches_diff_count">항목 %1$d개 표시 중</string>
     <string name="gboard_patches_diff_current_label">현재</string>
-    <string name="gboard_patches_diff_backup_label">백업</string>
     <string name="gboard_patches_diff_replacement_label">교체 파일</string>
     <string name="gboard_patches_second_toolbar_title">두 번째 도구 모음 줄</string>
     <string name="gboard_patches_second_toolbar_summary">입력 중에도 사라지지 않는 고정된 두 번째 Gboard 도구 모음 줄을 표시합니다.</string>
@@ -1301,4 +1287,19 @@
     <string name="gboard_patches_whats_new_key_effects">Samsung Keys Cafe 스타일 시각 효과: 키 그리드와 추천 바 아래에 펼쳐지는 8가지 배경 효과 + 6가지 키 색상 효과, 독립 색상 팔레트, 4색 HSV 선택기 및 실시간 애니메이션 미리보기.</string>
     <string name="gboard_patches_whats_new_custom_sounds">Keys Cafe 스타일 사용자 지정 키 사운드: 일반/백스페이스/기능 키별 .zip 팩 가져오기, 전용 볼륨 슬라이더, 기본 키 소리 자동 음소거 및 백업/복원 완전 지원.</string>
     <string name="gboard_patches_whats_new_suggestion_ui">추천 단어 애니메이션 스튜디오 및 UI 다듬기: 실시간 미리보기가 포함된 6가지 Keys Cafe 스타일 애니메이션, 상단 툴바와 동기화된 휴지통 칩, 슬라이더 하단 여백 확대 및 접이식 버전 기록.</string>
+    <string name="gboard_patches_top_row_panel_undo_cd">마지막 스크립트 실행 취소</string>
+    <string name="gboard_patches_top_row_toolbar_badge">툴바</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_label">툴바에 직접 표시</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_summary">이 작업을 툴바 버튼으로 등록해(보조 툴바에서도 사용 가능) 한 번의 탭으로 실행합니다. 버튼을 추가하거나 제거한 후 Gboard를 다시 시작하세요.</string>
+    <string name="gboard_patches_top_row_editor_toolbar_icon_label">툴바 아이콘</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_label">배지 짧은 텍스트(선택 사항)</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_hint">비워 두면 자동 생성됩니다. Enter 또는 %1$s로 줄바꿈할 수 있습니다(예: AI, 번, 번역%1$s영어).</string>
+    <string name="gboard_patches_second_toolbar_visible_count_title">한 줄당 아이콘 수</string>
+    <string name="gboard_patches_second_toolbar_visible_count_summary">한 줄에 표시할 아이콘 수를 설정하거나 맨 왼쪽으로 밀어 기본 툴바와 동기화합니다.</string>
+    <string name="gboard_patches_second_toolbar_visible_count_sync">동기화</string>
+    <string name="gboard_patches_second_toolbar_visible_count_default">기본값 (%1$d)</string>
+    <string name="gboard_edit_ap_autocorrect">자동 수정 켜기/끄기</string>
+    <string name="gboard_edit_ap_label_autocorrect">자동 수정</string>
+    <string name="gboard_edit_ap_autocorrect_on">자동 수정 켜짐</string>
+    <string name="gboard_edit_ap_autocorrect_off">자동 수정 꺼짐</string>
 </resources>

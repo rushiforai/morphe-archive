@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-27.
@@ -33,6 +34,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.shared.utils.Logger;
@@ -48,7 +51,7 @@ import app.morphe.extension.shared.utils.Utils;
 @SuppressWarnings("unused")
 public final class DownloadedMarkers {
     private static final String TRACKS_PREFERENCES = "rvx_native_playlist_tracks";
-    /** The lists whose download started and did not end, by list id. */
+    /** A pending list is true, or names a qualifying individual copy if its active worker still owns completion. */
     private static final String PENDING_PREFERENCES = "rvx_playlist_downloads_pending";
     private static final long REVALIDATE_INTERVAL_MILLIS = 5_000;
 
@@ -61,6 +64,7 @@ public final class DownloadedMarkers {
             DownloadedMarkers::refreshViews);
     private static final AtomicBoolean revalidating = new AtomicBoolean();
     private static volatile boolean loaded;
+    private static boolean recoveredPending; // Under PlaylistSync.MUTATION.
     private static volatile long lastRevalidation;
     private static final DownloadedRowLog rowLog = new DownloadedRowLog();
 
@@ -291,10 +295,124 @@ public final class DownloadedMarkers {
         else refresh.request();
     }
 
-    /** Called when a music video id was recorded as the same song as a song with a stream copy. */
+    /** Called under MUTATION when a single download commits a music-video alias for its song. */
     static void onAlias(String alias, String songId) {
         registry.addAlias(alias, songId);
+        onIndividualStreamCopyKept(songId, alias);
         refreshLater();
+    }
+
+    /** Called under MUTATION after a single's media and response (or its alias) are committed. */
+    static void onIndividualStreamCopyKept(String copyId, @Nullable String alias) {
+        var pending = pendingPreferences();
+        Set<String> sources = pending.getAll().keySet();
+        if (sources.isEmpty()) return;
+
+        OfflineCopyStore.loadSources();
+        var canonical = PlaylistDownloads.streamCopyIds();
+        if (alias != null && !copyId.equals(canonical.apply(alias))) return;
+
+        for (String id : sources) {
+            if (!PlaylistDownloads.acceptsIndividualCompletion(id)) continue;
+
+            OfflineSourceStore.Source source = pendingStreamSource(id);
+            if (source == null || alias != null && !source.videoIds().contains(alias)) continue;
+
+            Set<String> complete = completedCopies(source, canonical, copyId::equals);
+            if (complete.isEmpty()) continue;
+
+            if (PlaylistDownloads.isRunning(id)) {
+                // The worker still owns the list (and may still be saving videos). Retain the evidence across
+                // process death, but let the worker resolve it only after releasing its run.
+                if (!pending.edit().putString(id, copyId).commit()) {
+                    Logger.printWarn(() -> "Could not defer completion of " + id);
+                }
+            } else {
+                finishIndividuallyCompletedSource(source, complete);
+            }
+        }
+    }
+
+    /** The owner is gone. A cancelled/deleted list or a paused video pass must not call this. Under MUTATION. */
+    static void finishDeferredPlaylist(String id) {
+        var pending = pendingPreferences();
+        if (!pending.contains(id) || !(pending.getAll().get(id) instanceof String copyId)) return;
+
+        OfflineSourceStore.Source source = pendingStreamSource(id);
+        if (source == null) return;
+
+        Set<String> complete = completedCopies(source, PlaylistDownloads.streamCopyIds(), copyId::equals);
+        if (!complete.isEmpty()) finishIndividuallyCompletedSource(source, complete);
+    }
+
+    /** Reconciles on local storage before cold auto-resume selection, including pending records from older builds. */
+    static void recoverIndividuallyCompletedSources() {
+        synchronized (PlaylistSync.MUTATION) {
+            if (recoveredPending) return;
+
+            var pending = pendingPreferences().getAll();
+            if (!pending.isEmpty()) {
+                OfflineCopyStore.loadSources();
+                var canonical = PlaylistDownloads.streamCopyIds();
+                Set<String> individuals = RawAudioStore.individualIds();
+                for (var entry : pending.entrySet()) {
+                    String id = entry.getKey();
+                    if (PlaylistDownloads.isRunning(id)) continue;
+
+                    OfflineSourceStore.Source source = pendingStreamSource(id);
+                    if (source == null) continue;
+
+                    String deferred = entry.getValue() instanceof String copyId ? copyId : null;
+                    Set<String> complete = PlaylistTransfer.recoverIndividualCompletion(source.videoIds(),
+                            canonical, PlaylistPause.isPaused(id), deferred,
+                            track -> individuallySavedAfter(track, individuals, source.updatedAt()),
+                            PlaylistDownloads::offlineReady);
+                    if (!complete.isEmpty()) finishIndividuallyCompletedSource(source, complete);
+                }
+            }
+            recoveredPending = true;
+        }
+    }
+
+    @Nullable
+    private static OfflineSourceStore.Source pendingStreamSource(String id) {
+        OfflineSourceStore.Source source = OfflineCopyStore.source(id);
+        return source != null && source.explicitStream() ? source : null;
+    }
+
+    private static boolean individuallySavedAfter(String id, Set<String> individuals, long startedAt) {
+        if (!individuals.contains(id)) return false;
+
+        RawAudioFiles.Entry copy = RawAudioStore.find(id);
+        return copy != null && copy.fileModified() > startedAt;
+    }
+
+    private static Set<String> completedCopies(OfflineSourceStore.Source source, UnaryOperator<String> canonical,
+                                                Predicate<String> individual) {
+        return PlaylistTransfer.completedByIndividual(source.videoIds(), canonical, individual,
+                PlaylistDownloads::offlineReady);
+    }
+
+    private static void finishIndividuallyCompletedSource(OfflineSourceStore.Source source, Set<String> copies) {
+        String id = source.id();
+        var tracks = trackPreferences();
+        String encoded = DownloadedRegistry.encode(source.videoIds());
+        // The source index is authoritative even if the original worker was stopped before writing its marker list.
+        if (!encoded.equals(tracks.getString(id, null)) && !tracks.edit().putString(id, encoded).commit()) {
+            Logger.printWarn(() -> "Could not remember the completed tracks of " + id);
+            return;
+        }
+
+        registry.putSource(id, source.videoIds());
+        registry.addAll(copies);
+        try {
+            onPlaylistCompleted(id);
+            Logger.printInfo(() -> "PlaylistDownloads: completed from individual download " + id);
+            PlaylistSync.individualTransferCompleted(id);
+            OfflineReplay.refreshSavedSource(id);
+        } catch (IOException ex) {
+            Logger.printWarn(() -> "Could not complete the pending download of " + id, ex);
+        }
     }
 
     /** Called when a track's stream copy was deleted. */
@@ -311,12 +429,13 @@ public final class DownloadedMarkers {
     /**
      * Called when the download of a whole playlist or album with stream copies starts: the list is remembered at once,
      * with its tracks, as not finished. The songs it holds are then not loose whatever happens to the download, and
-     * it is not saved (no check, no Remove) until {@link #onPlaylistCompleted}; a download that is cut off leaves it
-     * pending across restarts. The offline store also keeps the header
+     * it has no check until {@link #onPlaylistCompleted}; a download that is cut off leaves it pending across
+     * restarts. The offline store also keeps the header
      * ({@code title}, subtitle, cover url) the download resolved, for the offline lists.
      */
     static void onPlaylistStarted(String sourceId, List<String> videoIds, SourceHeader header) throws Exception {
-        if (!pendingPreferences().edit().putBoolean(sourceId, true).commit()) {
+        var pending = pendingPreferences();
+        if (!pending.contains(sourceId) && !pending.edit().putBoolean(sourceId, true).commit()) {
             throw new IOException("Could not remember that a playlist download started");
         }
         OfflineCopyStore.rememberSource(sourceId, header, videoIds, true);
@@ -329,8 +448,13 @@ public final class DownloadedMarkers {
 
     /** Clears pending only after every required track is offline-ready. The caller holds the source mutation lock. */
     static void onPlaylistCompleted(String sourceId) throws IOException {
-        if (!pendingPreferences().edit().remove(sourceId).commit()) {
-            pendingPreferences().edit().putBoolean(sourceId, true).apply();
+        var pending = pendingPreferences();
+        Object evidence = pending.contains(sourceId) ? pending.getAll().get(sourceId) : null;
+        if (evidence != null && !pending.edit().remove(sourceId).commit()) {
+            var restore = pending.edit();
+            if (evidence instanceof String copyId) restore.putString(sourceId, copyId);
+            else restore.putBoolean(sourceId, true);
+            restore.apply();
             throw new IOException("Could not remember that a playlist download ended");
         }
         registry.finish(sourceId);
@@ -426,9 +550,10 @@ public final class DownloadedMarkers {
 
         Utils.submitOnBackgroundThread(() -> {
             try {
+                recoverIndividuallyCompletedSources();
                 registry.addAll(OfflineCopyStore.readyIds());
-                registry.setAliases(RawAudioStore.aliases());
                 synchronized (PlaylistSync.MUTATION) {
+                    registry.setAliases(RawAudioStore.aliases());
                     Map<String, List<String>> saved = savedTrackLists();
                     Set<String> pending = pendingPlaylistIds();
                     OfflineCopyStore.overlaySourceTrackLists(saved, pending);
@@ -510,8 +635,10 @@ public final class DownloadedMarkers {
         Set<String> knownBefore = registry.snapshot();
         Set<String> present = OfflineCopyStore.readyIds();
 
-        registry.prune(knownBefore, present);
-        registry.setAliases(RawAudioStore.aliases());
+        synchronized (PlaylistSync.MUTATION) {
+            registry.prune(knownBefore, present);
+            registry.setAliases(RawAudioStore.aliases());
+        }
         refreshLater();
     }
 

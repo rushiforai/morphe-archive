@@ -105,6 +105,7 @@ public final class PostingIpWarning {
         }catch(Exception e){return -1;}
     }
     public static boolean intercept(Object owner){
+        if (ExternalPostingDialog.intercept(owner)) return true;
         if(FutabaPostingPopup.intercept(owner))return true;
         Context context=Haiagaru.applicationContextForExtension();
         if(context==null||context.getSharedPreferences(WacchoiSearchOptions.PREFS,0).getInt(KEY,0)==0)return false;

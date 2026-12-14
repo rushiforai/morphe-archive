@@ -9,6 +9,7 @@ import android.widget.TextView;
 
 /** A pre-existing clearance cookie alone must not close an unfinished or failed challenge. */
 final class ReadingChallengeClient extends WebViewClient {
+    static final String CHECK_PAGE = "JSON.stringify([document.title,!!document.querySelector('[id^=\"cf-chl\"],iframe[src*=\"challenges.cloudflare.com\"],form#challenge-form'),!!document.body&&document.body.innerText.trim().length>0])";
     private final WebViewClient nativeClient;
     private TextView status;
     private boolean failed;
@@ -47,14 +48,21 @@ final class ReadingChallengeClient extends WebViewClient {
     @Override public void onPageFinished(WebView web,String url){
         if(!ReadingAuthRules.isPage(url)||failed||!ReadingAuth.hasClearance(url))return;
         long generation=navigation;
-        web.evaluateJavascript("JSON.stringify([document.title,!!document.querySelector('[id^=\"cf-chl\"],iframe[src*=\"challenges.cloudflare.com\"],form#challenge-form'),!!document.body&&document.body.innerText.trim().length>0])",value->{
+        web.evaluateJavascript(CHECK_PAGE,value->{
             if(failed||generation!=navigation||!url.equals(web.getUrl())||!web.isAttachedToWindow())return;
-            try{
-                Object decoded=new org.json.JSONTokener(value).nextValue();
-                org.json.JSONArray page=new org.json.JSONArray(String.valueOf(decoded));
-                if(ReadingAuthRules.challengeTitle(page.optString(0))||page.optBoolean(1,true)||!page.optBoolean(2,false))return;
-                nativeClient.onPageFinished(web,url);
-            }catch(org.json.JSONException invalid){ /* Keep incomplete verification visible. */ }
+            if (verified(value)) nativeClient.onPageFinished(web,url);
         });
+    }
+
+    static boolean verified(String value) {
+        if (value == null) return false;
+        try {
+            Object decoded = new org.json.JSONTokener(value).nextValue();
+            org.json.JSONArray page = new org.json.JSONArray(String.valueOf(decoded));
+            return !ReadingAuthRules.challengeTitle(page.optString(0)) && !page.optBoolean(1, true)
+                    && page.optBoolean(2, false);
+        } catch (org.json.JSONException invalid) {
+            return false;
+        }
     }
 }

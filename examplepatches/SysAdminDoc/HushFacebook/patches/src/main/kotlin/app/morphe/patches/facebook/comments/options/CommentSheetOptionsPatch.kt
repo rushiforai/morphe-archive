@@ -418,7 +418,8 @@ internal const val GRAPHQL_COMMENT = "Lcom/facebook/graphql/model/GraphQLComment
  *
  * Hide who is typing in comments (#170), Hide the new comments pop-up (#185) and Show every reaction
  * on comments (#241) are nameless patches this one carries, [incomingCommentTypingPatch],
- * [newCommentsPillPatch] and [commentReactionRowPatch].
+ * [newCommentsPillPatch] and [commentReactionRowPatch]. Block in a post's menu (#714) is another,
+ * [postBlockPatch].
  *
  * In the default selection with every switch off, so nothing changes until one is turned on.
  */
@@ -429,11 +430,11 @@ val commentSheetOptionsPatch = patch(
     description = "Small fixes for comments. Stop a long press on Like from opening reactions, or only a hold whose " +
         "finger stopped the scrolling feed, hide the GIF and " +
         "sticker buttons, have the sticker button open plain emoji, keep stickers out of the comment box, show every reply without tapping View replies, load a whole reply thread as you " +
-        "scroll, load the comments Facebook hides behind View hidden comments, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists, hide Like on comments, hide Reply on comments, make comments read only with Like, Reply and the comment box gone in one switch, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in " +
+        "scroll, load the comments Facebook hides behind View hidden comments, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists and in a post's menu, hide Like on comments, hide Reply on comments, make comments read only with Like, Reply and the comment box gone in one switch, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in " +
         "Hushfacebook settings > Comments and writing.",
 ) {
     category("Comments")
-    dependsOn(settingsPatch, facebookExtensionPatch, incomingCommentTypingPatch, newCommentsPillPatch, commentBlockPatch, reactorBlockPatch, commentReactionRowPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, incomingCommentTypingPatch, newCommentsPillPatch, commentBlockPatch, reactorBlockPatch, postBlockPatch, commentReactionRowPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {
@@ -2448,15 +2449,37 @@ internal fun viewerButtons(holders: List<ClassDef>, gifAction: String? = null, c
     )
     val where = render.descriptor()
     val code = render.implementation!!.instructions.toList()
+    val flow = ControlFlow.of(render)
 
-    /** The index of the move-result that keeps the button built by [call] from what [load] loads, [what]. */
-    fun kept(load: Int, call: Int, what: String): Int {
+    /**
+     * The index of the move-result that keeps the button built by [call] from what [load] loads,
+     * [what], with [passed] the instructions run between them (straight down unless a goto led there).
+     */
+    fun kept(load: Int, call: Int, what: String, passed: List<Int> = (load + 1 until call).toList()): Int {
         val named = (code[load] as OneRegisterInstruction).registerA
-        if ((load + 1 until call).any { code[it].writes(named) } || named !in code[call].namedRegisters()) {
+        if (passed.any { code[it].writes(named) } || named !in code[call].namedRegisters()) {
             refuse("$where doesn't hand $what to the call after it")
         }
         if (code.getOrNull(call + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("$where doesn't keep what it builds from $what")
         return call + 1
+    }
+
+    /**
+     * The first call run after [load] and the instructions passed on the way there, going straight
+     * down and following each goto: 590's bar (`LX/06mG;->render`) loads the sticker's name at its
+     * end, as the fallback for a label a server switch turns off, and jumps back to the builder the
+     * label goes to. Null when it ends first or comes back around.
+     */
+    fun runTo(load: Int): Pair<Int, List<Int>>? {
+        val passed = mutableListOf<Int>()
+        var at = load + 1
+        while (at < code.size && at !in passed) {
+            if (code[at].call() != null) return at to passed
+            passed += at
+            val jumps = code[at].opcode == Opcode.GOTO || code[at].opcode == Opcode.GOTO_16 || code[at].opcode == Opcode.GOTO_32
+            at = if (jumps) flow.normal[at].singleOrNull() ?: return null else at + 1
+        }
+        return null
     }
 
     /**
@@ -2469,9 +2492,8 @@ internal fun viewerButtons(holders: List<ClassDef>, gifAction: String? = null, c
                 name == VIEWER_STICKER && at > 0 && code[at].opcode == Opcode.MOVE_RESULT_OBJECT && asksLabel(code[at - 1])
         }
         val load = loads.singleOrNull() ?: refuse("$where loads \"$name\" ${loads.size} times, not once")
-        val call = (load + 1 until code.size).firstOrNull { code[it].call() != null }
-            ?: refuse("$where makes nothing of \"$name\"")
-        return kept(load, call, "\"$name\"")
+        val (call, passed) = runTo(load) ?: refuse("$where makes nothing of \"$name\"")
+        return kept(load, call, "\"$name\"", passed)
     }
     val stickerKept = built(VIEWER_STICKER)
     // 585 lost the GIF button's name; the enum constant the bar hands its builder stands in for it.
@@ -2495,7 +2517,6 @@ internal fun viewerButtons(holders: List<ClassDef>, gifAction: String? = null, c
         refuse("$where writes over a button before the hook")
     }
 
-    val flow = ControlFlow.of(render)
     for (index in code.indices) {
         for (next in flow.normal[index] + flow.exceptional[index]) {
             if (next == at && index != at - 1) refuse("$where has a jump to instruction $at, where the hook goes")

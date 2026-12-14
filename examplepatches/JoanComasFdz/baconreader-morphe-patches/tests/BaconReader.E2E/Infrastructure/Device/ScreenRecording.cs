@@ -18,7 +18,8 @@ namespace BaconReader.E2E.Infrastructure.Device;
 /// before the tap until <see cref="RingAfterTap"/> after it was sent, and an arrow pointing left, at the screen's right
 /// side, at each Back <see cref="NoteBack"/> was told of, until <see cref="ArrowAfterBack"/> after it was sent. A swipe
 /// or a scroll <see cref="NoteSwipe"/> was told of has its ring follow the finger, from where it lands to where it lifts. The video's time comes from the device's: each part notes the device's uptime when
-/// its encoder starts (<c>screenrecord --verbose</c> says "Content area is…" right before), and
+/// its encoder starts (<c>screenrecord --verbose</c> says "Content area is…" right before, and again each time the
+/// screen turns, which leaves the start as it was), and
 /// <see cref="StartAsync"/> measures how far the device's uptime is from this machine's clock (to within half an adb
 /// round trip, ~0.1 s).
 /// </para>
@@ -91,7 +92,7 @@ public sealed class ScreenRecording
         // device's uptime when its encoder started in 0.start, 1.start…
         await Commands.ShellAsync(
             $"nohup sh -c 'i=0; while [ ! -f {StopFile} ]; do screenrecord --verbose --size {VideoSize(width, height)} --bit-rate 1000000 --time-limit 180 {Folder}/$i.mp4 2>&1"
-            + $" | while IFS= read -r line; do case \"$line\" in \"Content area\"*) cut -d\" \" -f1 /proc/uptime > {Folder}/$i.start;; esac; done;"
+            + $" | while IFS= read -r line; do case \"$line\" in \"Content area\"*) [ -f {Folder}/$i.start ] || cut -d\" \" -f1 /proc/uptime > {Folder}/$i.start;; esac; done;"
             + " i=$((i+1)); done' > /dev/null 2>&1 &");
         await WaitUntilRecordingAsync();
         return new ScreenRecording(await MeasureDeviceAheadAsync(), width, height);

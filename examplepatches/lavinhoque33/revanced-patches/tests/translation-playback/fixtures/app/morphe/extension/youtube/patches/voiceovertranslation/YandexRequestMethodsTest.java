@@ -18,6 +18,7 @@ public class YandexRequestMethodsTest {
         YandexRequestMethods.VotApiClient.requests = YandexRequestMethods.VotApiClient.polls = YandexRequestMethods.VotApiClient.pollAction = 0;
         YandexRequestMethods.VotApiClient.beforeReturn = () -> {};
         YandexRequestMethods.VotApiClient.response = null;
+        YandexRequestMethods.VotApiClient.translationCache.clear();
         YandexRequestMethods.isTranslating.set(true);
         Utils.drain();
     }
@@ -191,6 +192,51 @@ public class YandexRequestMethodsTest {
             assertEquals(replacement, YandexRequestMethods.isTranslating.get());
             assertEquals(replacement ? 0 : 1, YandexRequestMethods.clears);
         }
+    }
+
+    @Test public void playbackErrorFallsBackThenRetriesOnceWithoutPausingNativeVideo() {
+        TranslationPlaybackController.failed(YANDEX, "a");
+        VideoInformation.playing = true;
+        Settings.VOT_USE_LIVE_VOICES.value = false;
+        var cache = YandexRequestMethods.VotApiClient.translationCache;
+        String failedKey = "https://youtu.be/a|auto|ru|false";
+        String otherKey = "https://youtu.be/b|auto|ru|false";
+        response(1, "audio");
+        cache.put(failedKey, YandexRequestMethods.VotApiClient.response);
+        cache.put(otherKey, YandexRequestMethods.VotApiClient.response);
+
+        YandexRequestMethods.handleAudioPlaybackError(1, "a", "direct-audio");
+        assertEquals("direct-audio", YandexRequestMethods.startedUrl);
+        assertTrue(cache.containsKey(failedKey));
+        assertTrue(Utils.background.isEmpty());
+
+        YandexRequestMethods.handleAudioPlaybackError(1, "a", null);
+        YandexRequestMethods.finishTranslationRequest(1);
+        assertFalse(cache.containsKey(failedKey));
+        assertTrue(cache.containsKey(otherKey));
+        assertTrue(YandexRequestMethods.isTranslationRequestInProgress());
+        assertFalse(held());
+        assertTrue(VideoInformation.playing);
+        assertNull(YandexRequestMethods.toast);
+
+        Utils.background.remove().run();
+        assertEquals(1, YandexRequestMethods.requests);
+        YandexRequestMethods.handleAudioPlaybackError(YandexRequestMethods.requestGeneration, "a", null);
+        assertTrue(Utils.background.isEmpty());
+        assertTrue(VideoInformation.playing);
+        assertEquals("localized:revanced_vot_playback_error", YandexRequestMethods.toast);
+    }
+
+    @Test public void obsoletePlaybackErrorCannotFallbackOrStartAnotherRequest() {
+        YandexRequestMethods.translationRequestGeneration.incrementAndGet();
+        YandexRequestMethods.handleAudioPlaybackError(1, "a", "direct-audio");
+        YandexRequestMethods.handleAudioPlaybackError(1, "a", null);
+
+        assertEquals(0, YandexRequestMethods.audioStarts);
+        assertTrue(Utils.background.isEmpty());
+        assertTrue(held());
+        assertTrue(YandexRequestMethods.isTranslationRequestInProgress());
+        assertNull(YandexRequestMethods.toast);
     }
 
     @Test public void disabledLiveVoicesDoNotRetryLivelyServiceErrors() {

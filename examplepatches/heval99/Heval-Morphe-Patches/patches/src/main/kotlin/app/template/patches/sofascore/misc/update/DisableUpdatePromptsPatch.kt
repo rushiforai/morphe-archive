@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val COMPONENT_ACTIVITY = "Landroidx/activity/ComponentActivity;"
 private const val CONTEXT = "Landroid/content/Context;"
-private const val TASK = "Lcom/google/android/gms/tasks/Task;"
+private const val ON_SUCCESS_LISTENER = "Lcom/google/android/gms/tasks/OnSuccessListener;"
 private const val PENDING_INTENT = "Landroid/app/PendingIntent;"
 
 private fun Method.calls(definingClass: String, name: String) = implementation?.instructions?.any {
@@ -22,22 +22,32 @@ private fun Method.calls(definingClass: String, name: String) = implementation?.
     } == true
 } == true
 
+// 26.11.30 fetches the update info through Play Core's Task wrapper (R8 `ugt`) and registers the
+// success listener with e(OnSuccessListener) instead of Task.addOnSuccessListener, so the listener
+// parameter type is the stable part across both shapes.
+private fun Method.takesOnSuccessListener() = implementation?.instructions?.any { insn ->
+    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.parameterTypes?.any {
+        it.toString() == ON_SUCCESS_LISTENER
+    } == true
+} == true
+
 // The update check: (Context, <activity result launcher>)V asking Play Core for the update info.
 private fun Method.isUpdateCheck() = returnType == "V" && implementation != null &&
     parameterTypes.size == 2 && parameterTypes[0].toString() == CONTEXT &&
-    calls(TASK, "addOnSuccessListener")
+    takesOnSuccessListener()
 
 // The update flow: (<AppUpdateInfo>, <launcher>)V launching Play's update screen through the
 // info's PendingIntent.
 private fun Method.isUpdateFlow() = returnType == "V" && implementation != null &&
     parameterTypes.size == 2 && calls(PENDING_INTENT, "getIntentSender")
 
-// Sofascore's in-app update helper (R8-renamed, o7o in 26.10.26), built per activity with
-// (ComponentActivity) (up to 26.11.16 also a coordinator layout id; 26.11.23 dropped it, n2p). The check's success listener decides between an
-// immediate update (Remote Config "force_update_to_version" above the installed build, or an
-// update older than 60 days) and a flexible one at most once a day; MainActivity.onStart resumes an
-// update in progress through the same flow method. A patched build is re-signed, so Play cannot
-// install its update. With both methods returning at once there is no check and no update screen.
+// Sofascore's in-app update helper (R8-renamed, o7o in 26.10.26, n2p in 26.11.23, n1p in
+// 26.11.30), built per activity with (ComponentActivity) (up to 26.11.16 also a coordinator layout
+// id; 26.11.23 dropped it). The check's success listener decides between an immediate update
+// (Remote Config "force_update_to_version" above the installed build, or an update older than 60
+// days) and a flexible one at most once a day; MainActivity.onStart resumes an update in progress
+// through the same flow method. A patched build is re-signed, so Play cannot install its update.
+// With both methods returning at once there is no check and no update screen.
 private fun ClassDef.isUpdateHelper() =
     methods.any { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == COMPONENT_ACTIVITY } &&
         methods.any { it.isUpdateCheck() } &&
@@ -65,18 +75,18 @@ val disableUpdatePromptsPatch = bytecodePatch(
         val helpers = mutableListOf<String>()
         classDefForEach { if (it.isUpdateHelper()) helpers += it.type }
         val helper = helpers.singleOrNull()
-            ?: throw PatchException("Expected one in-app update helper, found $helpers")
-
-        val methods = mutableClassDefBy(helper).methods
-        val check = methods.singleOrNull { it.isUpdateCheck() }
-            ?: throw PatchException("$helper: expected one update check")
-        val flow = methods.singleOrNull { it.isUpdateFlow() }
-            ?: throw PatchException("$helper: expected one update flow")
-        val feedCard = FeedUpdateCardFingerprint.method
-        check.returnEarly()
-        flow.returnEarly()
-        // The Feed's update card never shows (const/4 v0, 0x0; return v0). The skipped part only
-        // resets PREF_FEED_UPDATE_COUNTER after an app update, a counter for this card.
-        feedCard.returnEarly(false)
+        if (helper == null) {
+            if (helpers.isNotEmpty()) throw PatchException("Expected at most one in-app update helper, found $helpers")
+        } else {
+            val methods = mutableClassDefBy(helper).methods
+            val check = methods.singleOrNull { it.isUpdateCheck() }
+                ?: throw PatchException("$helper: expected one update check")
+            val flow = methods.singleOrNull { it.isUpdateFlow() }
+                ?: throw PatchException("$helper: expected one update flow")
+            check.returnEarly()
+            flow.returnEarly()
+        }
+        // The Feed's update card never shows (when the build still ships it).
+        FeedUpdateCardFingerprint.matchAllOrNull().orEmpty().forEach { it.method.returnEarly(false) }
     }
 }

@@ -9,6 +9,7 @@ import app.template.patches.shared.addInstructionsChecked
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // What Focus 158.0 sends, and what is left alone:
@@ -22,6 +23,11 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 //  - Crash reports (Sentry, Socorro) are only sent when the user taps Send in the crash prompt,
 //    and caught exceptions are never sent. The prompt and its consent are not changed.
 private val USAGE_PING_METHODS = setOf("submitPing", "requestDataDeletion")
+
+// The Android Components Nimbus subclass Focus constructs. 162.0's R8 renamed its
+// application-services superclass (org.mozilla.experiments.nimbus.Nimbus in 161.0) to si5, so the
+// kept subclass and its superclass are the stable way to find the fetch.
+private const val AC_NIMBUS = "Lmozilla/components/service/nimbus/Nimbus;"
 
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
@@ -65,8 +71,10 @@ val disableTelemetryPatch = bytecodePatch(
         fun MethodReference.isInit(owner: String? = null) = name == "<init>" && (owner == null || definingClass == owner)
         fun callAt(index: Int) = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
         val store = SettingsInitFingerprint.instructionMatches.first().index
-        val preferenceInit = (store - 1 downTo 0).firstOrNull { callAt(it)?.isInit(BOOLEAN_PREFERENCE) == true }
-            ?: throw PatchException("No BooleanPreference <init> before the $DAILY_USAGE_PING_DELEGATE store")
+        val delegateType = ((instructions[store] as? ReferenceInstruction)?.reference as? FieldReference)?.type
+            ?: throw PatchException("The $DAILY_USAGE_PING_DELEGATE store is not a field write")
+        val preferenceInit = (store - 1 downTo 0).firstOrNull { callAt(it)?.isInit(delegateType) == true }
+            ?: throw PatchException("No $delegateType <init> before the $DAILY_USAGE_PING_DELEGATE store")
         val defaultLambda = (instructions[preferenceInit] as FiveRegisterInstruction).registerE
         val lambdaInit = (preferenceInit - 1 downTo 0).firstOrNull {
             instructions[it].opcode == Opcode.INVOKE_DIRECT && callAt(it)?.isInit() == true &&
@@ -82,7 +90,16 @@ val disableTelemetryPatch = bytecodePatch(
         settingsInit.addInstructionsChecked(lambdaInit, "const/4 v$defaultRegister, 0x0")
 
         // 4. Nimbus never fetches experiments. It still starts from the bundled (empty) recipes,
-        // so every feature reads its default value.
-        NimbusFetchExperimentsFingerprint.method.returnEarly()
+        // so every feature reads its default value. The AC subclass does not override
+        // fetchExperiments, and 162.0 renamed the application-services implementation, so patch
+        // the concrete fetch found through the AC superclass; fail closed if that shape changes.
+        val acNimbus = mutableClassDefBy(AC_NIMBUS)
+        val appServicesNimbus = acNimbus.superclass
+            ?: throw PatchException("$AC_NIMBUS has no superclass")
+        val nimbusFetch = mutableClassDefBy(appServicesNimbus).methods.singleOrNull {
+            it.name == "fetchExperiments" && it.returnType == "V" &&
+                it.parameterTypes.isEmpty() && it.implementation != null
+        } ?: throw PatchException("$appServicesNimbus has no concrete fetchExperiments()V")
+        nimbusFetch.returnEarly()
     }
 }

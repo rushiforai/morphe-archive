@@ -21,8 +21,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import util.requirePatchesVersion
@@ -604,3 +606,57 @@ fun assertOptionIconsWired(byType: Map<String, ClassDef>, init: Method, provider
     }
 }
 
+/**
+ * Asserts the Root Mount host hook: the manifest-declared AppComponentFactory received the
+ * `instantiateActivity` override, and `MountHost.hostActivity` returns the chosen host.
+ */
+fun assertMountHost(
+    classes: List<ClassDef>,
+    host: String,
+    factoryType: String = "Landroidx/core/app/CoreComponentFactory;",
+) {
+    val factory = classes.firstOrNull { it.type == factoryType }
+        ?: error("$factoryType not found in emitted dexes")
+    val parameters = listOf("Ljava/lang/ClassLoader;", "Ljava/lang/String;", "Landroid/content/Intent;")
+    val method = factory.methods.firstOrNull {
+        it.name == "instantiateActivity" &&
+            it.returnType == "Landroid/app/Activity;" &&
+            it.parameterTypes.map(CharSequence::toString) == parameters
+    } ?: error("$factoryType has no instantiateActivity override")
+    assertTrue(AccessFlags.PUBLIC.isSet(method.accessFlags), "instantiateActivity is not public")
+    assertTrue(!AccessFlags.STATIC.isSet(method.accessFlags), "instantiateActivity is static")
+    assertTrue(!AccessFlags.FINAL.isSet(method.accessFlags), "instantiateActivity is final")
+    assertTrue(!AccessFlags.ABSTRACT.isSet(method.accessFlags), "instantiateActivity is abstract")
+
+    val instructions = method.instructions()
+    fun call(index: Int) = ((instructions.getOrNull(index) as? ReferenceInstruction)?.reference as? MethodReference)
+    assertEquals(Opcode.INVOKE_STATIC, instructions.getOrNull(0)?.opcode)
+    assertEquals("Lapp/template/extension/hevalcontrols/ui/MountHost;", call(0)?.definingClass)
+    assertEquals("className", call(0)?.name)
+    assertEquals(Opcode.MOVE_RESULT_OBJECT, instructions.getOrNull(1)?.opcode)
+    assertEquals(Opcode.INVOKE_SUPER, instructions.getOrNull(2)?.opcode)
+    assertEquals("Landroid/app/AppComponentFactory;", call(2)?.definingClass)
+    assertEquals("instantiateActivity", call(2)?.name)
+    assertEquals(Opcode.MOVE_RESULT_OBJECT, instructions.getOrNull(3)?.opcode)
+    // An added override returns directly. An existing androidx.core.app.CoreComponentFactory
+    // instantiateActivity keeps its own a(Object) compatibility check after the super call.
+    if (instructions.getOrNull(4)?.opcode != Opcode.RETURN_OBJECT) {
+        assertEquals(Opcode.INVOKE_STATIC, instructions.getOrNull(4)?.opcode)
+        assertEquals("Landroidx/core/app/CoreComponentFactory;", call(4)?.definingClass)
+        assertEquals("a", call(4)?.name)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, instructions.getOrNull(5)?.opcode)
+        assertEquals(Opcode.CHECK_CAST, instructions.getOrNull(6)?.opcode)
+        assertEquals(Opcode.RETURN_OBJECT, instructions.getOrNull(7)?.opcode)
+    }
+
+    val mountHost = classes.firstOrNull { it.type == "Lapp/template/extension/hevalcontrols/ui/MountHost;" }
+        ?: error("MountHost not found in emitted dexes")
+    val getter = mountHost.methods.firstOrNull { it.name == "hostActivity" && it.parameterTypes.isEmpty() }
+        ?: error("MountHost.hostActivity not found")
+    val first = getter.instructions().firstOrNull() as? ReferenceInstruction
+    assertTrue(
+        first?.opcode == Opcode.CONST_STRING || first?.opcode == Opcode.CONST_STRING_JUMBO,
+        "MountHost.hostActivity does not return a string",
+    )
+    assertEquals(host, (first?.reference as? StringReference)?.string)
+}

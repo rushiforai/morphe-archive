@@ -81,7 +81,7 @@
     if (features.quietReplies) selectModules([1388, 6362, 12643]);
     if (features.viewRaw) selectModules([12633, 10895, 18839, 11148, 19068, 15675, 7940, 7948]);
     if (features.compressUploads) selectModules([8873, 8889, 9025]);
-    if (features.originalQuality) selectModules([8873, 8889, 8892]);
+    if (features.originalQuality) selectModules([6200, 8873, 8889, 8892]);
     if (features.timeoutDuration) selectModules([5209, 5218, 9159, 14561]);
     if (features.dndBanners) selectModules([7316, 11018, 11031]);
     if (features.landscapeFull) targetModules[5485] = 1;
@@ -93,13 +93,13 @@
     if (features.hideAnything) selectModules([7940, 7983, 8558, 9531, 10509, 11252, 11642, 12530, 12633, 12670, 13264, 13265, 13511, 14646, 14650, 14654, 14662, 14663, 14696, 14901, 15469, 15480, 15635, 15774, 15853, 15872, 15879, 16350, 16417, 16423, 16431, 16479, 17038, 17218, 17219, 17695, 17786, 18343, 18750, 18751, 18855, 18857, 19565, 19577, 19664]);
     if (features.voiceOptions) { targetModules[572] = 1; targetModules[11033] = 1; targetModules[6925] = 1; }
     if (features.cleanLinks) selectModules([5998, 5999, 7946, 8660]);
-    if (features.hideUpsells) selectModules([10708, 14114, 6881, 11177, 9035, 9571, 11278, 11280, 11281, 11293, 15883, 17072, 17116, 17176, 17164, 17187, 17188, 17250, 18492, 19541, 19649]);
+    if (features.hideUpsells) selectModules([9301, 10708, 14114, 6881, 11177, 9035, 9571, 11278, 11280, 11281, 11293, 15661, 15883, 17072, 17116, 17176, 17164, 17187, 17188, 17250, 18492, 19541, 19649, 10044, 14601, 17528, 17541, 18343, 18344, 18345, 18888, 18889, 18891, 19230, 19639, 19653, 19654, 19829, 19834, 20541]);
     if (features.localBookmarks) selectModules([5155, 5177, 12633, 1099]);
     if (features.partialCopy) selectModules([8725, 9004, 12633]);
     if (features.callConfirm) selectModules([6890, 15638]);
     if (features.silentMessages) selectModules([8660]);
     if (features.messageTimestamps) selectModules([6362, 9159, 14561]);
-    if (features.bypassGates) selectModules([6362, 6847, 6848, 10809, 8634, 9159, 8632, 12422, 14561]);
+    if (features.bypassGates) selectModules([6362, 6847, 6848, 6849, 10809, 8634, 9159, 8632, 12422, 14561]);
     if (features.textTransforms) selectModules([8660, 8725, 9004, 12633]);
     if (features.hideCosmetics) selectModules([2106, 6340, 6362, 7027, 9159, 8409, 8576, 8589, 8624, 9189, 9191, 10654, 14561]);
     if (features.saveMediaAssets) selectModules([1388, 1414, 5177, 15675, 19068]);
@@ -108,7 +108,7 @@
     if (features.externalBrowser) selectModules([5998, 5999, 6034]);
     if (features.unlockStreamQuality) selectModules([1388, 1401, 10081, 10082, 6242, 12983, 12985, 12986, 12988, 15636]);
     if (features.unlockSpotifyFree) selectModules([7311, 15751]);
-    if (features.noVoiceCancel) selectModules([14572, 14664]);
+    if (features.noVoiceCancel) selectModules([14572, 14573, 14664]);
     if (features.unlockSoundboard) selectModules([1388, 1401, 10081, 10082, 13023, 19226]);
     if (features.whoReacted) selectModules([1388, 8863, 12633]);
     if (features.bypassSlowmode) selectModules([8660, 8792, 8793]);
@@ -132,6 +132,7 @@
     if (features.friendConfirm) selectModules([12123]);
     if (features.showMeYourName) selectModules([9159, 14561]);
     if (features.permissionsViewer) selectModules([1083, 1388, 5155, 5177, 5218, 5238, 10895, 15675, 19068]);
+    if (features.modView) selectModules([1083, 1388, 5155, 5177, 5212, 5218, 5224, 5225, 5236, 5238, 5243, 5971, 6362, 6838, 8697, 8704, 8705, 11418, 12633, 14137, 14138, 14142, 14159, 14161, 14163, 15675, 15771]);
     if (features.reverseImageSearch) selectModules([1414, 12633, 15675, 19068]);
     if (features.callTimer) selectModules([572, 16106]);
     if (features.memberCount) selectModules([5177, 19068]);
@@ -142,7 +143,7 @@
     if (features.textMacros) selectModules([8660]);
     if (features.autoVoiceMute) selectModules([572, 1388, 2133, 5155, 5209, 6215]);
     if (features.voiceLogger) selectModules([572, 1388, 5155, 5209, 5971]);
-    if (features.forceKrisp) selectModules([16569]);
+    if (features.forceKrisp) selectModules([2133, 6215, 13034, 13035, 16569]);
     if (features.inAppBranding) selectModules([12408, 13808]);
     if (features.statusPresets) selectModules([5131, 9537, 9540]);
     if (features.keepScreenAwake) selectModules([572, 2120, 5209, 12897]);
@@ -194,7 +195,14 @@
     if (features.hideReactions) selectModules([5155, 9159, 9184]);
     if (features.unreadDigest) selectModules([572, 1099, 5155, 5177, 5236, 6948, 6949, 7015, 7058, 7240, 7825, 7874, 16258]);
     if (features.linkSafety) selectModules([5998, 5999, 6034, 7653, 9159, 14561]);
-    const revision = "0.1.20";
+    if (features.collapseCategories) selectModules([572, 5155, 5177, 5209, 5236, 7880, 7881, 10895, 19068]);
+    if (features.quickPins) selectModules([5155, 5209, 10895, 12589, 12649, 15640, 18839]);
+    if (features.voicePlayback) selectModules([14573, 17027, 17028]);
+    if (features.hideIcymi) selectModules([10205, 10220]);
+    if (features.messageRequests) selectModules([1388, 5155, 7030, 7031, 10987]);
+    if (features.pollTools) selectModules([5155, 5209, 8861, 10895, 12633, 13539]);
+    if (features.codecControl) selectModules([6100, 6147, 16849]);
+    const revision = "0.1.22";
     // The Discord build these patches are pinned to (DiscordPatches.kt compatibleWith); shown on the About page.
     const DISCORD_VERSION = "355.10";
     // The exact Discord build these patches were compiled for (DiscordPatches.kt versionCode). Diagnostics compare it
@@ -221,7 +229,7 @@
         accountSwitcher:false, accountSwitcherYouBar:true, accountSwitcherShare:false, accountSwitcherNotify:true, appIcons:false, nitroThemes:false, customThemes:false, customThemesBackground:true, materialYou:false, materialYouColor:"wallpaper", materialYouTint:"balanced",
         iconPacks:false, iconPacksTheme:true,
         messageHighlight:false, messageHighlightThickness:2, messageHighlightBrightness:50, messageHighlightPingColor:"default", serverInfo:false, serverInfoFriends:true, serverEdit:false,
-        fixEmbeds:false, fixEmbedsSites:"", fixEmbedsOptions:"", fixEmbedsSkipSpoilers:false, fixEmbedsCustomHosts:"", tenorGifs:false, tenorGifsSource:"both", hideBlocked:false, hideBlockedBlocked:true, hideBlockedIgnored:true, hideBlockedReplies:false, hideBlockedCloseDms:false, bulkDelete:false, bulkDeleteConfirm:true, bulkDeleteIncludeCached:true, experiments:false, noHandsfree:false, voiceOptions:false, voiceOptionsVolume:false, voiceOptionsVolumeLevel:50, voiceOptionsOutput:"default", voiceOptionsJoinSound:true, voiceOptionsLeaveSound:true, voiceOptionsSoundVolume:100, voiceOptionsExit:false, voiceOptionsExitSound:"", cleanChannels:false, cleanChannelsEmoji:true, cleanChannelsSymbols:true, cleanChannelsFonts:true, cleanChannelsSpaces:false, anonFiles:false, staffTag:false, staffTagOwner:true, staffTagAdmin:true, staffTagManager:true, staffTagMod:true, staffTagCrown:true, removedAlerts:false, removedAlertsFriends:true, removedAlertsServers:true, removedAlertsClosed:true, removedAlertsPush:false, fullImages:false, fullImagesChat:true, fullImagesViewer:true, fullImagesGifs:false, fullImagesAvatars:true, alwaysTrust:false, alwaysTrustLinks:true, alwaysTrustFiles:true, noConfirmPin:false, clickableMentions:false, expandBar:false, expandBarSending:true, expandBarChats:true, expandBarHeight:"full", expandBarAuto:false, silentLeave:false, silentEdit:false, silentEditNotice:true, silentDelete:false, localEdit:false, localEditMark:true, guildLurk:false, guildLurkIds:"", quietReplies:false, viewRaw:false, viewRawMessages:true, viewRawChannels:true, viewRawServers:true, viewRawPeople:true, viewRawRoles:true, viewRawHideContact:true, viewRawWrap:true, timeoutDuration:false, dndBanners:false, voiceDownload:false, cloneExpressions:false, listenAlong:false, listenAlongOffset:0, backgroundMedia:false, backgroundMediaAudio:true, backgroundMediaVideo:true, backgroundMediaSkip:10, landscapeFull:false, quietRepliesGuilds:true, quietRepliesGroups:true, quietRepliesMentioned:false, compressUploads:false, compressUploadsPhotos:true, compressUploadsVideos:true, compressUploadsAudio:true, hideAnything:false, hideAnythingSpots:"", fakeDeafen:false, fakeDeafenMuteMic:true, language:"auto", hiddenFeatures:"",
+        fixEmbeds:false, fixEmbedsSites:"", fixEmbedsOptions:"", fixEmbedsSkipSpoilers:false, fixEmbedsCustomHosts:"", tenorGifs:false, tenorGifsSource:"both", hideBlocked:false, hideBlockedBlocked:true, hideBlockedIgnored:true, hideBlockedReplies:false, hideBlockedCloseDms:false, bulkDelete:false, bulkDeleteConfirm:true, bulkDeleteIncludeCached:true, experiments:false, noHandsfree:false, voiceOptions:false, voiceOptionsVolume:false, voiceOptionsVolumeLevel:50, voiceOptionsOutput:"default", voiceOptionsJoinSound:true, voiceOptionsLeaveSound:true, voiceOptionsSoundVolume:100, voiceOptionsExit:false, voiceOptionsExitSound:"", cleanChannels:false, cleanChannelsEmoji:true, cleanChannelsSymbols:true, cleanChannelsFonts:true, cleanChannelsSpaces:false, anonFiles:false, staffTag:false, staffTagOwner:true, staffTagAdmin:true, staffTagManager:true, staffTagMod:true, staffTagCrown:true, removedAlerts:false, removedAlertsFriends:true, removedAlertsServers:true, removedAlertsClosed:true, removedAlertsPush:false, fullImages:false, fullImagesChat:true, fullImagesViewer:true, fullImagesGifs:false, fullImagesAvatars:true, fullImagesWifiOnly:false, alwaysTrust:false, alwaysTrustLinks:true, alwaysTrustFiles:true, noConfirmPin:false, clickableMentions:false, expandBar:false, expandBarSending:true, expandBarChats:true, expandBarHeight:"full", expandBarAuto:false, silentLeave:false, silentEdit:false, silentEditNotice:true, silentDelete:false, localEdit:false, localEditMark:true, guildLurk:false, guildLurkIds:"", quietReplies:false, viewRaw:false, viewRawMessages:true, viewRawChannels:true, viewRawServers:true, viewRawPeople:true, viewRawRoles:true, viewRawHideContact:true, viewRawWrap:true, timeoutDuration:false, dndBanners:false, voiceDownload:false, cloneExpressions:false, listenAlong:false, listenAlongOffset:0, backgroundMedia:false, backgroundMediaAudio:true, backgroundMediaVideo:true, backgroundMediaSkip:10, landscapeFull:false, quietRepliesGuilds:true, quietRepliesGroups:true, quietRepliesMentioned:false, compressUploads:false, compressUploadsPhotos:true, compressUploadsVideos:true, compressUploadsAudio:true, hideAnything:false, hideAnythingSpots:"", fakeDeafen:false, fakeDeafenMuteMic:true, language:"auto", hiddenFeatures:"",
         hypeSquad:false, customIdle:false, customIdleMinutes:10, pauseInvites:false, fastDeleteChannels:false, fastDeleteChannelsConfirm:true, fastDeleteChannelsMenu:true, mutualGroupDMs:false, platformSpoof:false, platformSpoofDevice:"desktop",
         silentDeleteDms:false, cleanLinks:false, cleanLinksSend:true, cleanLinksCopy:true, cleanLinksOpen:true, hideUpsells:false, localBookmarks:false, partialCopy:false,
         callConfirm:false, callConfirmMode:"ask", silentMessages:false, messageTimestamps:false, messageTimestampsEdit:true, messageTimestamps24h:true,
@@ -230,9 +238,9 @@
         saveMediaAssets:false, roleMembers:false,
         reduceAnimations:false, reduceAnimationsBurst:true, reduceAnimationsTyping:true, reduceAnimationsStickers:true, reduceAnimationsGifs:true, reduceAnimationsEffects:true, externalBrowser:false,
         pinnedFeatures:"",
-        unlockStreamQuality:false, unlockStreamQualityPreset:"1080p60", unlockSpotifyFree:false, noVoiceCancel:false, unlockSoundboard:false,
+        unlockStreamQuality:false, unlockStreamQualityPreset:"1080p60", unlockSpotifyFree:false, noVoiceCancel:false, noVoiceCancelGuardLock:true, noVoiceCancelAppSwitch:true, noVoiceCancelToast:false, unlockSoundboard:false,
         whoReacted:false, bypassSlowmode:false, bypassSlowmodeQueue:true, typingNames:false, typingAvatars:false, typingAvatarsMax:3, typingIndicatorUnlock:false, typingIndicatorUnlockPreview:true,
-        hideSystemMessages:false, hideSystemMessagesJoin:true, hideSystemMessagesBoost:true, hideSystemMessagesPin:true, hideSystemMessagesThread:false, hideSystemMessagesPoll:false,
+        hideSystemMessages:false, hideSystemMessagesJoin:true, hideSystemMessagesBoost:true, hideSystemMessagesPin:true, hideSystemMessagesThread:false, hideSystemMessagesPoll:false, hideSystemMessagesPrompts:true, hideSystemMessagesCalls:false, hideSystemMessagesCosmetic:false,
         quickBlockIgnore:false, skipOnboarding:false, alwaysDeveloperMode:false, disableStickerAutopreview:false,
         performanceBoost:false, perfStopTrackers:true, perfFreezeMedia:false, perfAutoTrimBg:true,
         pinDMs:false, pinDMsList:"", creationDate:false, creationDateFriendSince:true, creationDateRelative:true, copyEmbeds:false, revealMaskedLinks:false,
@@ -252,7 +260,7 @@
         textMacros:false, textMacrosBuiltin:true, textMacrosTimestamps:true, textMacrosCustom:"",
         autoVoiceMute:false, autoVoiceMuteMic:true, autoVoiceMuteDeaf:false, autoVoiceMuteServersOnly:false,
         voiceLogger:false, voiceLoggerToast:true,
-        forceKrisp:false,
+        forceKrisp:false, forceKrispSkipSystem:true,
         inAppBranding:false, inAppBrandingName:"Fifix", inAppBrandingSub:"", inAppBrandingComposer:"",
         statusPresets:false, statusPresetsList:"",
         keepScreenAwake:false, keepScreenAwakeVoice:true, keepScreenAwakeVideo:true,
@@ -293,14 +301,22 @@
         wordMute:false, wordMuteList:"", wordMuteMode:"collapse", wordMuteMaxChars:0, wordMuteMaxLines:0, wordMuteOwn:true, wordMuteDms:true,
         lastSeen:false, lastSeenMessages:true, lastSeenTyping:true, lastSeenVoice:true, lastSeenPresence:true,
         noMosaic:false, noMosaicAttachments:true, noMosaicEmbeds:true,
-        shareMediaAsFile:false, originalQuality:false,
+        shareMediaAsFile:false, originalQuality:false, originalQualityWifiOnly:false,
         silentRead:false, silentReadScope:"all", silentReadAckOnSend:true,
         channelNotes:false,
         readingAnchor:false,
         swipeGuards:false, swipeGuardsReply:true, swipeGuardsMembers:true,
         hideReactions:false, hideReactionsMode:"all", hideReactionsDms:false,
         unreadDigest:false, unreadDigestIncludeMuted:false, unreadDigestFilter:"all",
-        linkSafety:false, linkSafetyAsk:true, linkSafetyBadges:true, linkSafetyPlainHttp:false, linkSafetyDomains:""};
+        linkSafety:false, linkSafetyAsk:true, linkSafetyBadges:true, linkSafetyPlainHttp:false, linkSafetyDomains:"",
+        collapseCategories:false, collapseCategoriesAccordion:false, collapseCategoriesMenus:true,
+        quickPins:false, quickPinsChannelMenu:true, quickPinsHeader:true, quickPinsCount:true,
+        voicePlayback:false, voicePlaybackSpeed:"1.5", voicePlaybackBg:true,
+        hideIcymi:false, hideIcymiClearFeeds:true,
+        messageRequests:false, messageRequestsHideSpam:false, messageRequestsConfirm:true,
+        pollTools:false, pollToolsMenu:true, pollToolsCopyVotes:true,
+        codecControl:false, codecControlMode:"default", codecControlForceVad:true, codecControlHighBitrate:false,
+        modView:false, modViewProfileMenu:true, modViewMessageMenu:true, modViewShowActions:true, modViewFetchSupplemental:false, modViewShowMessages:true};
     // Snapshot initial defaults directly from `settings` so backup diffing and Reset to defaults can never drift.
     const DEFAULT_SETTINGS = Object.freeze(Object.assign({}, settings));
     function defaultSettings() { return DEFAULT_SETTINGS; }
@@ -681,6 +697,8 @@
     }
     // A saved or imported value for one setting, cleaned up, or undefined when it can't be used. Shared by the settings
     // file and by restoring a backup, so a hand-edited backup can never put a setting in a state the pages can't show.
+    const VOICE_PLAYBACK_SPEEDS = ["1", "1.25", "1.5", "1.75", "2"];
+    const CODEC_MODES = ["default", "av1_hevc", "h264_compat"];
     function acceptedSetting(key, value) {
         if (!owns(settings, key) || typeof value !== typeof settings[key]) return undefined;
         if (key === "readAllMode" && !READ_ALL_MODES.includes(value) || key === "gestureOwn" && !GESTURE_OWN_MODES.includes(value) ||
@@ -757,6 +775,8 @@
         if (key === "hideReactionsMode") return value === "all" || value === "burst" ? value : undefined;
         if (key === "unreadDigestFilter") return value === "all" || value === "mentions" || value === "dms" ? value : undefined;
         if (key === "linkSafetyDomains") return typeof value === "string" ? cleanDomainList(value, 100) : undefined;
+        if (key === "voicePlaybackSpeed") return VOICE_PLAYBACK_SPEEDS.includes(value) ? value : undefined;
+        if (key === "codecControlMode") return CODEC_MODES.includes(value) ? value : undefined;
         return typeof value === "number" && !Number.isFinite(value) ? undefined : value;
     }
     function setSetting(key, value) {
@@ -957,7 +977,8 @@
             key === "localNicknamesStyle" || key === "localNicknamesData" ||
             key === "wordMuteList" || key === "wordMuteMode" || key === "wordMuteMaxChars" || key === "wordMuteMaxLines" ||
             key === "noTypingScope" || key === "noTypingAllowlist" || key === "expandBarHeight" || key === "silentReadScope" ||
-            key === "typingAvatarsMax" || key === "hideReactionsMode" || key === "unreadDigestFilter" || key === "linkSafetyDomains") {
+            key === "typingAvatarsMax" || key === "hideReactionsMode" || key === "unreadDigestFilter" || key === "linkSafetyDomains" ||
+            key === "voicePlaybackSpeed" || key === "codecControlMode") {
             const clean = acceptedSetting(key, value);
             if (clean === undefined) return false;
             if (settings[key] === clean && status.storage !== "loading" && status.storage !== "waiting") return true;
@@ -1555,7 +1576,7 @@
     const featureFor = key => {
         const cached = featureTable[key];
         if (cached !== undefined) return cached;
-        return featureTable[key] = key === "reviewWarning" ? "reviewDB" : /^typingIndicatorUnlock[A-Z]/.test(key) ? "typingIndicatorUnlock" : /^autoLeaveEmpty[A-Z]/.test(key) ? "autoLeaveEmpty" : /^callReminder[A-Z]/.test(key) ? "callReminder" : /^leaveWhenDeafened[A-Z]/.test(key) ? "leaveWhenDeafened" : key === "emojis" || key === "stickers" || key === "hyperlinks" ? "freeNitro" : /^noDelete[A-Z]/.test(key) ? "noDelete" : /^pi[A-Z]/.test(key) ? "platformIndicators" : key === "pastelAll" || key === "pastelContent" ? "pastelize" : key === "readAllMode" ? "readAll" : /^compressUploads[A-Z]/.test(key) ? "compressUploads" : /^quests[A-Z]/.test(key) ? "quests" : /^badges[A-Z]/.test(key) ? "badges" : /^gesture[A-Z]/.test(key) ? "gestures" : /^translateOutgoing(?:[A-Z]|$)/.test(key) ? "translateOutgoing" : /^translate[A-Z]/.test(key) ? "translate" : /^removedAlerts[A-Z]/.test(key) ? "removedAlerts" : /^userNotif[A-Z]/.test(key) ? "userNotif" : /^accountSwitcher[A-Z]/.test(key) ? "accountSwitcher" : /^hiddenChannels[A-Z]/.test(key) ? "hiddenChannels" : /^customThemes[A-Z]/.test(key) ? "customThemes" : /^materialYou[A-Z]/.test(key) ? "materialYou" : /^iconPacks[A-Z]/.test(key) ? "iconPacks" : /^messageHighlight[A-Z]/.test(key) ? "messageHighlight" : /^serverInfo[A-Z]/.test(key) ? "serverInfo" : /^fixEmbeds[A-Z]/.test(key) ? "fixEmbeds" : /^tenorGifs[A-Z]/.test(key) ? "tenorGifs" : /^hideBlocked[A-Z]/.test(key) ? "hideBlocked" : /^bulkDelete[A-Z]/.test(key) ? "bulkDelete" : /^expandBar[A-Z]/.test(key) ? "expandBar" : key === "systemFontSource" ? "systemFont" : /^screenshotRedactor[A-Z]/.test(key) ? "screenshotRedactor" : /^hideMessage[A-Z]/.test(key) ? "hideMessage" : /^sendGuardRail[A-Z]/.test(key) ? "sendGuardRail" : /^saveAttachments[A-Z]/.test(key) ? "saveAttachments" : /^pronounTags[A-Z]/.test(key) ? "pronounTags" : /^typingAvatars[A-Z]/.test(key) ? "typingAvatars" : key === "systemEmojiSource" ? "systemEmoji" : /^cleanChannels[A-Z]/.test(key) ? "cleanChannels" : /^voiceOptions[A-Z]/.test(key) ? "voiceOptions" : /^anonFiles[A-Z]/.test(key) ? "anonFiles" : /^staffTag[A-Z]/.test(key) ? "staffTag" : /^fullImages[A-Z]/.test(key) ? "fullImages" : /^alwaysTrust[A-Z]/.test(key) ? "alwaysTrust" : /^quietReplies[A-Z]/.test(key) ? "quietReplies" : /^viewRaw[A-Z]/.test(key) ? "viewRaw" : /^hideAnything[A-Z]/.test(key) ? "hideAnything" : /^guildLurk[A-Z]/.test(key) ? "guildLurk" : /^customIdle[A-Z]/.test(key) ? "customIdle" : /^fastDeleteChannels[A-Z]/.test(key) ? "fastDeleteChannels" : /^platformSpoof[A-Z]/.test(key) ? "platformSpoof" : /^silentEdit[A-Z]/.test(key) ? "silentEdit" : /^silentDelete[A-Z]/.test(key) ? "silentDelete" : /^localEdit[A-Z]/.test(key) ? "localEdit" : /^localBookmarks[A-Z]/.test(key) ? "localBookmarks" : /^cleanLinks[A-Z]/.test(key) ? "cleanLinks" : /^callConfirm[A-Z]/.test(key) ? "callConfirm" : /^messageTimestamps[A-Z0-9]/.test(key) ? "messageTimestamps" : /^bypassGates[A-Z]/.test(key) ? "bypassGates" : /^textTransforms[A-Z]/.test(key) ? "textTransforms" : /^hideCosmetics[A-Z]/.test(key) ? "hideCosmetics" : /^reduceAnimations[A-Z]/.test(key) ? "reduceAnimations" : /^hideSystemMessages[A-Z]/.test(key) ? "hideSystemMessages" : /^listenAlong[A-Z]/.test(key) ? "listenAlong" : /^backgroundMedia[A-Z]/.test(key) ? "backgroundMedia" : /^fakeDeafen[A-Z]/.test(key) ? "fakeDeafen" : /^unlockStreamQuality[A-Z]/.test(key) ? "unlockStreamQuality" : /^bypassSlowmode[A-Z]/.test(key) ? "bypassSlowmode" : /^perf[A-Z]/.test(key) ? "performanceBoost" : /^pinDMs[A-Z]/.test(key) ? "pinDMs" : /^creationDate[A-Z]/.test(key) ? "creationDate" : /^confirmReactions[A-Z]/.test(key) ? "confirmReactions" : /^keywordAlerts[A-Z]/.test(key) ? "keywordAlerts" : /^cleanComposer[A-Z]/.test(key) ? "cleanComposer" : /^friendConfirm[A-Z]/.test(key) ? "friendConfirm" : /^showMeYourName[A-Z]/.test(key) ? "showMeYourName" : /^reverseImage[A-Z]/.test(key) ? "reverseImageSearch" : /^customRPC[A-Z]/.test(key) ? "customRPC" : /^textMacros[A-Z]/.test(key) ? "textMacros" : /^autoVoiceMute[A-Z]/.test(key) ? "autoVoiceMute" : /^voiceLogger[A-Z]/.test(key) ? "voiceLogger" : /^inAppBranding[A-Z]/.test(key) ? "inAppBranding" : /^statusPresets[A-Z]/.test(key) ? "statusPresets" : /^keepScreenAwake[A-Z]/.test(key) ? "keepScreenAwake" : /^autoMuteNewGuilds[A-Z]/.test(key) ? "autoMuteNewGuilds" : /^autoSpoilerUploads[A-Z]/.test(key) ? "autoSpoilerUploads" : /^noteIndicators[A-Z]/.test(key) ? "noteIndicators" : /^recentChannels[A-Z]/.test(key) ? "recentChannels" : /^callVibration[A-Z]/.test(key) ? "callVibration" : /^charCounter[A-Z]/.test(key) ? "charCounter" : /^persistentDrafts[A-Z]/.test(key) ? "persistentDrafts" : /^privacyQuickPanel[A-Z]/.test(key) ? "privacyQuickPanel" : /^amoledPreset[A-Z]/.test(key) ? "amoledPreset" : /^quietHours[A-Z]/.test(key) ? "quietHours" : /^shareAsQuote[A-Z]/.test(key) ? "shareAsQuote" : /^voiceVolumeBoost[A-Z]/.test(key) ? "voiceVolumeBoost" : /^voiceSleepTimer[A-Z]/.test(key) ? "voiceSleepTimer" : /^favoriteChannels[A-Z]/.test(key) ? "favoriteChannels" : /^localNicknames[A-Z]/.test(key) ? "localNicknames" : /^betterFolders[A-Z]/.test(key) ? "betterFolders" : /^wordMute[A-Z]/.test(key) ? "wordMute" : /^lastSeen[A-Z]/.test(key) ? "lastSeen" : /^noTyping[A-Z]/.test(key) ? "noTyping" : /^noMosaic[A-Z]/.test(key) ? "noMosaic" : /^silentRead[A-Z]/.test(key) ? "silentRead" : /^channelNotes[A-Z]/.test(key) ? "channelNotes" : /^readingAnchor[A-Z]/.test(key) ? "readingAnchor" : /^swipeGuards[A-Z]/.test(key) ? "swipeGuards" : /^hideReactions[A-Z]/.test(key) ? "hideReactions" : /^unreadDigest[A-Z]/.test(key) ? "unreadDigest" : /^linkSafety[A-Z]/.test(key) ? "linkSafety" : key;
+        return featureTable[key] = key === "reviewWarning" ? "reviewDB" : /^typingIndicatorUnlock[A-Z]/.test(key) ? "typingIndicatorUnlock" : /^autoLeaveEmpty[A-Z]/.test(key) ? "autoLeaveEmpty" : /^callReminder[A-Z]/.test(key) ? "callReminder" : /^leaveWhenDeafened[A-Z]/.test(key) ? "leaveWhenDeafened" : key === "emojis" || key === "stickers" || key === "hyperlinks" ? "freeNitro" : /^noDelete[A-Z]/.test(key) ? "noDelete" : /^pi[A-Z]/.test(key) ? "platformIndicators" : key === "pastelAll" || key === "pastelContent" ? "pastelize" : key === "readAllMode" ? "readAll" : /^compressUploads[A-Z]/.test(key) ? "compressUploads" : /^quests[A-Z]/.test(key) ? "quests" : /^badges[A-Z]/.test(key) ? "badges" : /^gesture[A-Z]/.test(key) ? "gestures" : /^translateOutgoing(?:[A-Z]|$)/.test(key) ? "translateOutgoing" : /^translate[A-Z]/.test(key) ? "translate" : /^removedAlerts[A-Z]/.test(key) ? "removedAlerts" : /^userNotif[A-Z]/.test(key) ? "userNotif" : /^accountSwitcher[A-Z]/.test(key) ? "accountSwitcher" : /^hiddenChannels[A-Z]/.test(key) ? "hiddenChannels" : /^customThemes[A-Z]/.test(key) ? "customThemes" : /^materialYou[A-Z]/.test(key) ? "materialYou" : /^iconPacks[A-Z]/.test(key) ? "iconPacks" : /^messageHighlight[A-Z]/.test(key) ? "messageHighlight" : /^serverInfo[A-Z]/.test(key) ? "serverInfo" : /^fixEmbeds[A-Z]/.test(key) ? "fixEmbeds" : /^tenorGifs[A-Z]/.test(key) ? "tenorGifs" : /^hideBlocked[A-Z]/.test(key) ? "hideBlocked" : /^bulkDelete[A-Z]/.test(key) ? "bulkDelete" : /^expandBar[A-Z]/.test(key) ? "expandBar" : key === "systemFontSource" ? "systemFont" : /^screenshotRedactor[A-Z]/.test(key) ? "screenshotRedactor" : /^hideMessage[A-Z]/.test(key) ? "hideMessage" : /^sendGuardRail[A-Z]/.test(key) ? "sendGuardRail" : /^saveAttachments[A-Z]/.test(key) ? "saveAttachments" : /^pronounTags[A-Z]/.test(key) ? "pronounTags" : /^typingAvatars[A-Z]/.test(key) ? "typingAvatars" : key === "systemEmojiSource" ? "systemEmoji" : /^cleanChannels[A-Z]/.test(key) ? "cleanChannels" : /^voiceOptions[A-Z]/.test(key) ? "voiceOptions" : /^anonFiles[A-Z]/.test(key) ? "anonFiles" : /^staffTag[A-Z]/.test(key) ? "staffTag" : /^fullImages[A-Z]/.test(key) ? "fullImages" : /^alwaysTrust[A-Z]/.test(key) ? "alwaysTrust" : /^quietReplies[A-Z]/.test(key) ? "quietReplies" : /^viewRaw[A-Z]/.test(key) ? "viewRaw" : /^hideAnything[A-Z]/.test(key) ? "hideAnything" : /^guildLurk[A-Z]/.test(key) ? "guildLurk" : /^customIdle[A-Z]/.test(key) ? "customIdle" : /^fastDeleteChannels[A-Z]/.test(key) ? "fastDeleteChannels" : /^platformSpoof[A-Z]/.test(key) ? "platformSpoof" : /^silentEdit[A-Z]/.test(key) ? "silentEdit" : /^silentDelete[A-Z]/.test(key) ? "silentDelete" : /^localEdit[A-Z]/.test(key) ? "localEdit" : /^localBookmarks[A-Z]/.test(key) ? "localBookmarks" : /^cleanLinks[A-Z]/.test(key) ? "cleanLinks" : /^callConfirm[A-Z]/.test(key) ? "callConfirm" : /^messageTimestamps[A-Z0-9]/.test(key) ? "messageTimestamps" : /^bypassGates[A-Z]/.test(key) ? "bypassGates" : /^textTransforms[A-Z]/.test(key) ? "textTransforms" : /^hideCosmetics[A-Z]/.test(key) ? "hideCosmetics" : /^reduceAnimations[A-Z]/.test(key) ? "reduceAnimations" : /^hideSystemMessages[A-Z]/.test(key) ? "hideSystemMessages" : /^listenAlong[A-Z]/.test(key) ? "listenAlong" : /^backgroundMedia[A-Z]/.test(key) ? "backgroundMedia" : /^fakeDeafen[A-Z]/.test(key) ? "fakeDeafen" : /^unlockStreamQuality[A-Z]/.test(key) ? "unlockStreamQuality" : /^bypassSlowmode[A-Z]/.test(key) ? "bypassSlowmode" : /^perf[A-Z]/.test(key) ? "performanceBoost" : /^pinDMs[A-Z]/.test(key) ? "pinDMs" : /^creationDate[A-Z]/.test(key) ? "creationDate" : /^confirmReactions[A-Z]/.test(key) ? "confirmReactions" : /^keywordAlerts[A-Z]/.test(key) ? "keywordAlerts" : /^cleanComposer[A-Z]/.test(key) ? "cleanComposer" : /^friendConfirm[A-Z]/.test(key) ? "friendConfirm" : /^showMeYourName[A-Z]/.test(key) ? "showMeYourName" : /^reverseImage[A-Z]/.test(key) ? "reverseImageSearch" : /^customRPC[A-Z]/.test(key) ? "customRPC" : /^textMacros[A-Z]/.test(key) ? "textMacros" : /^autoVoiceMute[A-Z]/.test(key) ? "autoVoiceMute" : /^voiceLogger[A-Z]/.test(key) ? "voiceLogger" : /^inAppBranding[A-Z]/.test(key) ? "inAppBranding" : /^statusPresets[A-Z]/.test(key) ? "statusPresets" : /^keepScreenAwake[A-Z]/.test(key) ? "keepScreenAwake" : /^autoMuteNewGuilds[A-Z]/.test(key) ? "autoMuteNewGuilds" : /^autoSpoilerUploads[A-Z]/.test(key) ? "autoSpoilerUploads" : /^noteIndicators[A-Z]/.test(key) ? "noteIndicators" : /^recentChannels[A-Z]/.test(key) ? "recentChannels" : /^callVibration[A-Z]/.test(key) ? "callVibration" : /^charCounter[A-Z]/.test(key) ? "charCounter" : /^persistentDrafts[A-Z]/.test(key) ? "persistentDrafts" : /^privacyQuickPanel[A-Z]/.test(key) ? "privacyQuickPanel" : /^amoledPreset[A-Z]/.test(key) ? "amoledPreset" : /^quietHours[A-Z]/.test(key) ? "quietHours" : /^shareAsQuote[A-Z]/.test(key) ? "shareAsQuote" : /^voiceVolumeBoost[A-Z]/.test(key) ? "voiceVolumeBoost" : /^voiceSleepTimer[A-Z]/.test(key) ? "voiceSleepTimer" : /^favoriteChannels[A-Z]/.test(key) ? "favoriteChannels" : /^localNicknames[A-Z]/.test(key) ? "localNicknames" : /^betterFolders[A-Z]/.test(key) ? "betterFolders" : /^wordMute[A-Z]/.test(key) ? "wordMute" : /^lastSeen[A-Z]/.test(key) ? "lastSeen" : /^noTyping[A-Z]/.test(key) ? "noTyping" : /^noMosaic[A-Z]/.test(key) ? "noMosaic" : /^silentRead[A-Z]/.test(key) ? "silentRead" : /^channelNotes[A-Z]/.test(key) ? "channelNotes" : /^readingAnchor[A-Z]/.test(key) ? "readingAnchor" : /^swipeGuards[A-Z]/.test(key) ? "swipeGuards" : /^hideReactions[A-Z]/.test(key) ? "hideReactions" : /^unreadDigest[A-Z]/.test(key) ? "unreadDigest" : /^linkSafety[A-Z]/.test(key) ? "linkSafety" : /^originalQuality[A-Z]/.test(key) ? "originalQuality" : /^collapseCategories[A-Z]/.test(key) ? "collapseCategories" : /^quickPins[A-Z]/.test(key) ? "quickPins" : /^noVoiceCancel[A-Z]/.test(key) ? "noVoiceCancel" : /^forceKrisp[A-Z]/.test(key) ? "forceKrisp" : /^voicePlayback[A-Z]/.test(key) ? "voicePlayback" : /^hideIcymi[A-Z]/.test(key) ? "hideIcymi" : /^messageRequests[A-Z]/.test(key) ? "messageRequests" : /^pollTools[A-Z]/.test(key) ? "pollTools" : /^codecControl[A-Z]/.test(key) ? "codecControl" : /^modView[A-Z]/.test(key) ? "modView" : key;
     };
     // Section titles are read whenever Discord draws the list, so they follow the language too. "Fifix" is a name.
     function section(label, keys) {
@@ -1626,7 +1647,11 @@
         localNicknames:[9521, "TagIcon"], betterFolders:[8072, "FolderIcon"], wordMute:[13803, "FiltersHorizontalIcon"], lastSeen:[6032, "ClockIcon"],
         noMosaic:[10735, "ImagesIcon"], silentRead:[7633, "EyeSlashIcon"], channelNotes:[9125, "PaperIcon"], readingAnchor:[10539, "PinIcon"],
         swipeGuards:[8069, "ChatIcon"], hideReactions:[10409, "ReactionIcon"], unreadDigest:[10996, "BellIcon"], linkSafety:[11224, "ShieldIcon"],
-        shareMediaAsFile:[12289, "ShareIcon"], originalQuality:[10733, "UploadIcon"]};
+        shareMediaAsFile:[12289, "ShareIcon"], originalQuality:[10733, "UploadIcon"],
+        collapseCategories:[10560, "ChevronSmallDownIcon"], quickPins:[10539, "PinIcon"],
+        voicePlayback:[11071, "WaveformIcon"], hideIcymi:[7633, "EyeSlashIcon"],
+        messageRequests:[8069, "ChatIcon"], pollTools:[12100, "ArrowsUpDownIcon"],
+        codecControl:[10467, "ScreenIcon"], modView:[11224, "ShieldIcon"]};
     const bcIcons = new Map();
     function bcIcon(id, name, fallback) {
         const slot = id + ":" + name;
@@ -1706,7 +1731,7 @@
         bulkDelete:["Select Messages", "Select all", "Delete", "Clear kept deleted messages", "Include kept deleted messages", "Ask before deleting"],
         badges:["Game time", "Unique games", "Switch games every", "Games at once", "Add hours now", "Advanced", "Hours Played", "Unique Games Played", "Years Active", "Personalization"],
         cleanLinks:["Tracking", "Clean links", "utm_source", "fbclid", "gclid", "si", "igsh", "Privacy", "Clipboard", "URL"],
-        hideUpsells:["Nitro", "Upsell", "Shop", "Super reaction", "Server cap", "Ad", "Promo", "Banner"],
+        hideUpsells:["Nitro", "Orbs", "Upsell", "Shop", "Coachmark", "Super reaction", "Server cap", "Ad", "Promo", "Banner"],
         localBookmarks:["Bookmark", "Bookmarks", "Saved messages", "Save message", "For later", "Jump to message"],
         partialCopy:["Copy part", "Quote", "Selective copy", "Partial copy", "Markdown quote", "Draft"],
         callConfirm:["Call", "Confirm call", "Voice call", "Video call", "Accidental call"],
@@ -1728,7 +1753,7 @@
         typingNames:["Typing", "Several people", "Typing indicator", "Usernames"],
         typingAvatars:["Typing", "Avatars", "Pictures", "Typing bar", "Indicator", "People"],
         typingIndicatorUnlock:["Typing indicator", "Custom typing", "Nitro", "Emoji", "Animation", "Three dots"],
-        hideSystemMessages:["System messages", "Welcome", "Boost", "Pin", "Thread", "Poll"],
+        hideSystemMessages:["System messages", "Welcome", "Boost", "Pin", "Thread", "Poll", "Prompt", "Promo", "Call", "Wallpaper"],
         quickBlockIgnore:["Block", "Ignore", "Skip confirmation", "Instant block"],
         skipOnboarding:["Onboarding", "Quiz", "Community", "Channels and roles"],
         alwaysDeveloperMode:["Developer Mode", "Copy ID", "Mention", "Message link"],
@@ -1812,14 +1837,22 @@
         lastSeen:["Last seen", "Last active", "Online log", "Activity tracker", "Offline"],
         noMosaic:["Mosaic", "Media grid", "Photo collage", "Gallery", "Attachments", "Stack photos"],
         shareMediaAsFile:["Share", "Share file", "Send file", "Share picture", "Share video", "Share sheet"],
-        originalQuality:["Original quality", "Full quality", "No compression", "Uncompressed", "HD", "Upload quality", "Photo quality", "Video quality"],
+        originalQuality:["Original quality", "Full quality", "No compression", "Uncompressed", "HD", "Upload quality", "Photo quality", "Video quality", "Wi-Fi", "Mobile data"],
         silentRead:["Ghost read", "Silent read", "Unread", "Read receipt", "No ack", "Lurk"],
         channelNotes:["Channel note", "Memo", "DM note", "Scratchpad", "Reminder", "Notepad"],
         readingAnchor:["Reading anchor", "Last read", "Resume reading", "Scroll back", "Position", "Bookmark"],
         swipeGuards:["Swipe", "Swipe to reply", "Member list", "Gesture", "Disable swipe", "Accidental swipe"],
         hideReactions:["Reactions", "Super reactions", "Burst reactions", "Hide reactions", "Declutter", "Emoji reactions"],
         unreadDigest:["Unread", "Inbox", "Mentions", "Pings", "Digest", "Jump", "Catch up", "Direct messages"],
-        linkSafety:["Phishing", "Punycode", "Lookalike", "Suspicious link", "IP grabber", "Link guard", "Safety", "Homograph"]};
+        linkSafety:["Phishing", "Punycode", "Lookalike", "Suspicious link", "IP grabber", "Link guard", "Safety", "Homograph"],
+        collapseCategories:["Categories", "Collapse categories", "Expand categories", "Accordion", "Channel list", "Server sidebar"],
+        quickPins:["Pins", "Pinned messages", "Channel pins", "Pin button", "Header pins", "Quick pins"],
+        voicePlayback:["Voice note speed", "Playback speed", "1.5x", "2x", "Background voice", "Voice message", "Speed"],
+        hideIcymi:["ICYMI", "In case you missed it", "Hide feed", "Discover feed", "Home tab"],
+        messageRequests:["Message requests", "Spam", "DM requests", "Batch reject", "Accept request", "Triage"],
+        pollTools:["Poll", "Copy poll", "Poll results", "Create poll", "Vote count", "Export poll"],
+        codecControl:["Codec", "AV1", "HEVC", "H265", "H264", "VAD", "Voice activity", "Bitrate", "Stream quality"],
+        modView:["Mod View", "Moderator", "Member safety", "Invite source", "Joined via", "Permissions", "Timeout", "Kick", "Ban", "Roles", "Audit"]};
     function searchFold(text) {
         let out = String(text || "").toLowerCase();
         // Hermes has normalize only with Intl; without it, accents simply have to match.
@@ -2629,7 +2662,7 @@
         withOptions("sending", "noTyping", "FIFIX_NOTYPING", "Hide typing indicator", "Others won't see when you're typing. Supports scope and allowlist.", "Typing indicator", NoTypingSettings);
         toggle("sending", "picker", "Show file sizes when attaching", "Photos and videos in the picker show their size.");
         toggle("sending", "anonFiles", "Anonymous file names", "Files you send get a random name instead of the one on your phone.");
-        toggle("sending", "originalQuality", "Send original quality", "Photos and videos you send upload as they are, not as a smaller, compressed copy.");
+        withOptions("sending", "originalQuality", "FIFIX_ORIGINALQUALITY", "Send original quality", "Photos and videos you send upload as they are, not as a smaller, compressed copy.", "Original quality", OriginalQualitySettings);
         withOptions("sending", "compressUploads", "FIFIX_COMPRESSUPLOADS", "Compress big files", "Photos, videos and audio over Discord's file size limit are made smaller to fit as you send them, instead of being refused.", "Compress big files", CompressUploadsSettings);
         withOptions("sending", "quietReplies", "FIFIX_QUIETREPLIES", "Reply without pinging", "Replies start with the ping off, so nobody gets pinged unless you turn it on.", "Reply without pinging", QuietRepliesSettings);
         toggle("messages", "shareMediaAsFile", "Share media as file", "Share in the full-screen viewer sends the picture or video itself, not its link.");
@@ -2663,7 +2696,7 @@
         if (features.localBookmarks) { route("FIFIX_BOOKMARKS_LIST", "Saved bookmarks", [], "FIFIX_LOCALBOOKMARKS", bcIcon(11917, "BookmarkIcon")); next.FIFIX_BOOKMARKS_LIST.screen.getComponent = () => BookmarksListPage; logScreens.bookmarks = next.FIFIX_BOOKMARKS_LIST.screen; }
         toggle("messages", "partialCopy", "Selective copy and quote", "Select and copy any part of a message, or copy and insert a Markdown quote.");
         withOptions("sending", "cleanLinks", "FIFIX_CLEANLINKS", "Clean tracking links", "Strips tracking parameters like utm_*, fbclid, igsh and si= from links you send, copy or open.", "Clean tracking links", CleanLinksSettings);
-        toggle("appearance", "hideUpsells", "Hide Nitro and Shop upsells", "Hides Nitro upsell popups, emoji search prompts, Super Reaction sheets and Shop banners.");
+        toggle("appearance", "hideUpsells", "Hide Nitro and Shop upsells", "Hides Nitro and Orbs upsell popups, coachmarks, emoji search prompts, Super Reaction sheets and Shop banners.");
         withOptions("messages", "callConfirm", "FIFIX_CALLCONFIRM", "Confirm before calling", "Asks before starting voice or video calls, or skips Discord's call prompt.", "Call confirmation", CallConfirmSettings);
         toggle("people", "patPat", "Pat pat", "Adds a pat pat action to profiles: send a petting GIF of their avatar to the chat or copy its link. Uses a public GIF service.");
         toggle("people", "socialActions", "Friendly actions on profiles", "Adds hug, boop, high five, wave and cheer actions to profiles that post a short message to the chat.");
@@ -2695,14 +2728,15 @@
         toggle("advanced", "externalBrowser", "Always open links externally", "Opens all web links directly in your default browser instead of Discord's in-app browser.");
         withOptions("advanced", "unlockStreamQuality", "FIFIX_STREAMQUALITY", "Unlock 1080p/60fps streaming", "Unlocks Nitro-gated High Quality mobile screen sharing (1080p, 1440p or Source at 60 FPS).", "Screen share quality", StreamQualitySettings);
         toggle("people", "unlockSpotifyFree", "Unlock Spotify free features", "Bypasses Spotify Premium checks inside Discord and launches tracks in Spotify on fallback.");
-        toggle("sending", "noVoiceCancel", "Prevent voice note cancel", "Stops accidental gesture slips or app switches from cancelling voice recordings.");
+        withOptions("sending", "noVoiceCancel", "FIFIX_NOVOICECANCEL", "Prevent voice note cancel", "Stops accidental gesture slips or app switches from cancelling voice recordings.", "Prevent cancel", NoVoiceCancelSettings);
+        withOptions("sending", "voicePlayback", "FIFIX_VOICEPLAYBACK", "Voice note speed & background play", "Play voice messages at 1.0x-2.0x speed and keep listening when switching apps.", "Voice playback", VoicePlaybackSettings);
         toggle("advanced", "unlockSoundboard", "Unlock soundboard sounds", "Unlocks cross-server soundboard buttons & previews with local audio fallback.");
         toggle("messages", "whoReacted", "Detailed message reactors", "Auto-loads every reaction and reactor with one-tap ID copying from a message's hold menu.");
         withOptions("sending", "bypassSlowmode", "FIFIX_BYPASSSLOWMODE", "Bypass client slowmode lock", "Unlocks the composer during slowmode and auto-queues early messages to send when slowmode ends.", "Slowmode bypass", BypassSlowmodeSettings);
         toggle("messages", "typingNames", "Full typing usernames", "Shows full usernames instead of \"Several people are typing...\" in the typing bar.");
         withOptions("messages", "typingAvatars", "FIFIX_TYPINGAVATARS", "Avatars in the typing bar", "Shows the avatar of everyone typing instead of plain dots, with a +N badge when more people are typing than fit.", "Typing avatars", TypingAvatarsSettings);
         withOptions("messages", "typingIndicatorUnlock", "FIFIX_TYPINGINDICATORUNLOCK", "Custom typing indicator", "The emoji, animation and suggestion that Nitro pays for, chosen from Discord's own editor and shown to you; other people only see it if Discord lets a server set it.", "Typing indicator", TypingIndicatorUnlockSettings);
-        withOptions("messages", "hideSystemMessages", "FIFIX_HIDESYSTEMMESSAGES", "Hide system messages", "Filters noisy join, boost, pin, thread creation and poll result notices from chat.", "System messages", HideSystemMessagesSettings);
+        withOptions("messages", "hideSystemMessages", "FIFIX_HIDESYSTEMMESSAGES", "Hide system messages", "Filters noisy join, boost, pin, thread, poll, promo prompt, call, and chat cosmetic notices from chat.", "System messages", HideSystemMessagesSettings);
         toggle("people", "quickBlockIgnore", "Skip block/ignore confirmation", "Skips Discord's multi-step confirmation sheets for instant one-tap blocking and ignoring.");
         toggle("servers", "skipOnboarding", "Skip server onboarding", "Automatically dismisses mandatory multi-page server onboarding quizzes.");
         toggle("advanced", "alwaysDeveloperMode", "Enhanced Developer Mode", "Keeps Developer Mode enabled everywhere and adds quick Copy Mention and Copy Link + ID actions.");
@@ -2721,6 +2755,7 @@
         withOptions("people", "friendConfirm", "FIFIX_FRIENDCONFIRM", "Unfriend & request guard", "Configure extra confirmation before removing friends or enable one-tap cleanup.", "Friend guard", FriendConfirmSettings);
         withOptions("messages", "showMeYourName", "FIFIX_SHOWMEYOURNAME", "Show me your name", "Displays @username next to display names and server nicknames in chat.", "Show me your name", ShowMeYourNameSettings);
         toggle("servers", "permissionsViewer", "Permissions viewer", "Hold any server, channel, or user profile to inspect all resolved Discord permissions.");
+        withOptions("servers", "modView", "FIFIX_MODVIEW", "Mod View", "Inspect member details, join info, roles, permissions, cached messages, and quick moderation actions from any profile or message menu.", "Mod View", ModViewSettings);
         withOptions("messages", "reverseImageSearch", "FIFIX_REVERSEIMAGE", "Reverse image search", "Hold any image, sticker, or avatar to search it in Google Lens, SauceNAO, TinEye, IQDB, or Yandex.", "Reverse image search", ReverseImageSearchSettings);
         toggle("advanced", "callTimer", "Live voice call timer", "Shows an always-visible live elapsed call duration timer in voice calls and headers.");
         toggle("servers", "memberCount", "Server member & online count", "Shows live online and total member counts in server hold menus using GuildMemberCountStore.");
@@ -2738,7 +2773,7 @@
         withOptions("servers", "callVibration", "FIFIX_CALLVIBRATION", "Call connect & join vibration", "Haptic feedback when a call connects, disconnects, or someone joins your empty VC.", "Call vibration", CallVibrationSettings);
         withOptions("servers", "autoMuteNewGuilds", "FIFIX_AUTOMUTEGUILDS", "Auto-mute new servers", "Automatically mutes and suppresses @everyone/role pings on newly joined servers.", "Auto-mute servers", AutoMuteNewGuildsSettings);
         withOptions("servers", "recentChannels", "FIFIX_RECENTCHANNELS", "Recent channels & DMs switcher", "Search and jump back to your last 20 visited channels, threads, and DMs.", "Recent chats", RecentChannelsSettings);
-        toggle("servers", "forceKrisp", "Force Krisp fullband noise cancellation", "Unlocks Discord's highest-quality Krisp fullband voice noise cancellation on all Android phones.");
+        withOptions("servers", "forceKrisp", "FIFIX_FORCEKRISP", "Force Krisp fullband noise cancellation", "Unlocks Discord's highest-quality Krisp fullband voice noise cancellation and stops OS fallback.", "Force Krisp", ForceKrispSettings);
         toggle("servers", "saveExpressions", "Save emojis & stickers", "Download custom emojis and stickers to your phone or copy their full-res CDN links.");
         toggle("people", "spotifyShare", "Copy Spotify track & cover art", "Copy song/artist, track URL, or download 640px album cover art from any profile listening to Spotify.");
         toggle("people", "expandBios", "Always expand profile bios", "Shows full user profile bios immediately without tapping View Full Bio.");
@@ -2783,6 +2818,12 @@
         withOptions("messages", "hideReactions", "FIFIX_HIDEREACTIONS", "Hide message reactions", "Hides all reactions or Super Reactions in chat on this phone.", "Hide reactions", HideReactionsSettings);
         withOptions("servers", "unreadDigest", "FIFIX_UNREDDIGEST", "Unread & mentions inbox", "Lists all unread channels, mentions, and DMs in one searchable list with 1-tap jump and mark-read.", "Unread inbox", UnreadDigestSettings);
         withOptions("messages", "linkSafety", "FIFIX_LINKSAFETY", "Suspicious link shield", "Warns before opening punycode, direct-IP, lookalike, @-trick, or blocked-domain links and flags them in chat.", "Link safety", LinkSafetySettings);
+        withOptions("servers", "collapseCategories", "FIFIX_COLLAPSECATEGORIES", "Collapse server categories", "Adds Collapse/Expand all categories to server and channel menus, with accordion mode and quick server controls.", "Collapse categories", CollapseCategoriesSettings);
+        withOptions("messages", "quickPins", "FIFIX_QUICKPINS", "Quick pinned messages", "One-tap Pinned messages shortcut in channel headers and channel or thread hold menus.", "Quick pins", QuickPinsSettings);
+        withOptions("appearance", "hideIcymi", "FIFIX_HIDEICYMI", "Hide ICYMI tab & feeds", "Disables Discord's In Case You Missed It experiment and clears cached ICYMI feeds cleanly.", "Hide ICYMI", HideIcymiSettings);
+        withOptions("people", "messageRequests", "FIFIX_MESSAGEREQUESTS", "Message request tools", "View, accept, or batch-dismiss DM message requests and filtered spam from one place.", "Message requests", MessageRequestsSettings);
+        withOptions("messages", "pollTools", "FIFIX_POLLTOOLS", "Poll power tools", "Copy formatted poll results from message hold menus and open the poll builder from channel menus.", "Poll tools", PollToolsSettings);
+        withOptions("advanced", "codecControl", "FIFIX_CODECCONTROL", "Codec & voice quality control", "Unlocks Voice Activity everywhere and lets you prefer AV1/HEVC hardware codecs, H.264 compatibility, or higher Go Live bitrates.", "Codec & voice control", CodecControlSettings);
         withOptions("appearance", "inAppBranding", "FIFIX_INAPPBRANDING", "Custom in-app branding", "Customize Fifix's Settings title, Hub wordmark, and optional chat input placeholder.", "In-app branding", InAppBrandingSettings);
         withOptions("people", "reviewDB", "FIFIX_REVIEWDB", "User and server reviews", "Read and write ReviewDB reviews on profiles and servers.", "Reviews", ReviewSettings);
         withOptions("people", "userNotif", "FIFIX_USERNOTIF", "User activity notifications", "Get notified when chosen people change status, type or message.", "Activity notifications", UserNotifSettings);
@@ -4512,6 +4553,7 @@
         try { if (features.voiceSleepTimer) voiceSleepInit(d); } catch (_) { void _; }
         try { if (features.autoLeaveEmpty) autoLeaveInit(d); } catch (_) { void _; }
         try { if (features.betterFolders) betterFoldersInit(d); } catch (_) { void _; }
+        try { if (features.collapseCategories) collapseCategoriesInit(d); } catch (_) { void _; }
         try { if (features.lastSeen) lastSeenInit(d); } catch (_) { void _; }
         try { if (features.silentRead) silentReadInit(d); } catch (_) { void _; }
         try { if (features.unreadDigest) unreadDigestInit(d); } catch (_) { void _; }
@@ -20996,11 +21038,11 @@
         if (!params || typeof params !== "object") return orig.call(self, params);
         if (params.messages) { try { const rows = chatRowPass(params); if (rows) params = Object.assign({}, params, {messages:rows}); } catch (_) { void _; } }
         const blockedActive = features.hideBlocked && enabled("hideBlocked") && (settings.hideBlockedBlocked || settings.hideBlockedIgnored || settings.hideBlockedReplies);
-        const sysActive = features.hideSystemMessages && enabled("hideSystemMessages") && (settings.hideSystemMessagesJoin || settings.hideSystemMessagesBoost || settings.hideSystemMessagesPin || settings.hideSystemMessagesThread || settings.hideSystemMessagesPoll);
+        const sysActive = features.hideSystemMessages && enabled("hideSystemMessages") && (settings.hideSystemMessagesJoin || settings.hideSystemMessagesBoost || settings.hideSystemMessagesPin || settings.hideSystemMessagesThread || settings.hideSystemMessagesPoll || settings.hideSystemMessagesPrompts || settings.hideSystemMessagesCalls || settings.hideSystemMessagesCosmetic);
         const hideMsgActive = features.hideMessage && enabled("hideMessage") && hiddenMessages.size > 0;
         const muteHideActive = features.wordMute && enabled("wordMute") && settings.wordMuteMode === "hide" && (!!settings.wordMuteList || Number(settings.wordMuteMaxChars) > 0 || Number(settings.wordMuteMaxLines) > 0);
         const ver = (blockedActive ? "b" + hideBlocked.version + ":" + (settings.hideBlockedBlocked ? 1 : 0) + (settings.hideBlockedIgnored ? 1 : 0) + (settings.hideBlockedReplies ? 1 : 0) : "") +
-            "|s" + (sysActive ? (settings.hideSystemMessagesJoin ? 1 : 0) + "" + (settings.hideSystemMessagesBoost ? 1 : 0) + (settings.hideSystemMessagesPin ? 1 : 0) + (settings.hideSystemMessagesThread ? 1 : 0) + (settings.hideSystemMessagesPoll ? 1 : 0) : "") +
+            "|s" + (sysActive ? (settings.hideSystemMessagesJoin ? 1 : 0) + "" + (settings.hideSystemMessagesBoost ? 1 : 0) + (settings.hideSystemMessagesPin ? 1 : 0) + (settings.hideSystemMessagesThread ? 1 : 0) + (settings.hideSystemMessagesPoll ? 1 : 0) + (settings.hideSystemMessagesPrompts ? 1 : 0) + (settings.hideSystemMessagesCalls ? 1 : 0) + (settings.hideSystemMessagesCosmetic ? 1 : 0) : "") +
             "|h" + (hideMsgActive ? hiddenMessages.size : 0) +
             "|w" + (muteHideActive ? wordMuteRevealed.size + ":" + (settings.wordMuteOwn ? 1 : 0) + (settings.wordMuteDms ? 1 : 0) + ":" + (Number(settings.wordMuteMaxChars) || 0) + ":" + (Number(settings.wordMuteMaxLines) || 0) : "") +
             "|c" + chatStreamVersion;
@@ -21601,8 +21643,19 @@
     }
     // Asked for every picture drawn in chat: the usual three-argument call skips the arguments object and apply
     // (Hermes HBC98: 38.1 -> 17.6 us per 100 calls, 2.17x).
+    // NetworkStore (#6200) exposes getType() returning NetworkConnectionTypes (e.g. "wifi", "cellular", "unknown").
+    // Falls back to true when the store is absent so existing callers behave unchanged if #6200 isn't loaded yet.
+    function isOnWifiNetwork() {
+        try {
+            const ns = inspectedExport(6200, "default");
+            if (!ns || typeof ns.getType !== "function") return true;
+            const kind = ns.getType();
+            if (!kind) return true;
+            return String(kind).toLowerCase() === "wifi";
+        } catch (_) { return true; }
+    }
     function fullImagesUrl(src, width, height) {
-        if (enabled("fullImages") && (fullImages.viewer > 0 ? settings.fullImagesViewer : settings.fullImagesChat)) {
+        if (enabled("fullImages") && (fullImages.viewer > 0 ? settings.fullImagesViewer : settings.fullImagesChat) && (!settings.fullImagesWifiOnly || isOnWifiNetwork())) {
             try { return fullImageUrl(src, width, height, settings.fullImagesGifs); } catch (_) { void _; }
         }
         return null;
@@ -21634,7 +21687,7 @@
     // arguments object and apply (Hermes HBC98: 29.8 -> 10.7 us per 100 calls, 2.8x).
     function fullAvatarHook(banner) {
         const finish = out => {
-            if (!settings.fullImagesAvatars || !enabled("fullImages")) return out;
+            if (!settings.fullImagesAvatars || !enabled("fullImages") || (settings.fullImagesWifiOnly && !isOnWifiNetwork())) return out;
             try {
                 if (typeof out === "string") return fullAvatarUrl(out, banner);
                 if (out && typeof out === "object" && !Array.isArray(out) && typeof out.uri === "string") {
@@ -21873,7 +21926,7 @@
             typeof limit === "number" && size > limit)
             videoSeen.set(meta, {limit, plan:null});
         const skip = orig.apply(self, args);
-        if (skip || !enabled("originalQuality") || typeof size !== "number" || typeof limit !== "number" || !(size <= limit)) return skip;
+        if (skip || !enabled("originalQuality") || (settings.originalQualityWifiOnly && !isOnWifiNetwork()) || typeof size !== "number" || typeof limit !== "number" || !(size <= limit)) return skip;
         patchHit("originalQuality");
         return true;
     }
@@ -22037,7 +22090,7 @@
         if (typeof orig !== "function") return;
         originalInstrumented.add(prototype);
         prototype.reactNativeCompressAndExtractData = function () {
-            if (!enabled("originalQuality") || this.allowOptimization === false) return orig.apply(this, arguments);
+            if (!enabled("originalQuality") || (settings.originalQualityWifiOnly && !isOnWifiNetwork()) || this.allowOptimization === false) return orig.apply(this, arguments);
             const self = this, args = arguments, uri = compressUri(self);
             if (enabled("compressUploads") && enabled("compressUploadsPhotos") ||
                 typeof uri !== "string" || !files || typeof files.getSize !== "function") {
@@ -22053,7 +22106,22 @@
         };
     }
     function originalQualityHeic(orig, self, args) {
-        return enabled("originalQuality") ? 0.95 : orig.apply(self, args);
+        if (!enabled("originalQuality") || (settings.originalQualityWifiOnly && !isOnWifiNetwork())) return orig.apply(self, args);
+        patchHit("originalQuality");
+        return 0.95;
+    }
+    function OriginalQualitySettings() {
+        useSettings("originalQuality");
+        useLanguage();
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("originalQuality"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(10733, "UploadIcon"), "originalQuality"),
+            el(Group, {key:"data", title:tr("Mobile data")},
+                switchRow(Switch, "originalQualityWifiOnly", "Only on Wi-Fi", "Sends Discord's compressed photos and videos on mobile data and uploads original quality on Wi-Fi.", rowIcon(19179, "ConnectionFineIcon"))),
+            footnote("note", "Photos (JPEG, PNG, GIF, WebP) upload unchanged; HEIC becomes JPEG at 95% quality. Videos under your upload limit skip re-encoding.")
+        ].filter(Boolean));
     }
     // The preview: a 25 MB video in the message box, over the limit, shrinks to just under it and is sent.
     const COMPRESS_PREVIEW = {big:25 * 1048576, fit:19.2 * 1048576, limit:20 * 1048576};
@@ -23132,12 +23200,13 @@
         let hidden;
         if (typeof React.forwardRef === "function") {
             hidden = React.forwardRef((props, ref) => {
-                if (enabled("hideUpsells")) return null;
+                if (enabled("hideUpsells")) { patchHit("hideUpsells"); return null; }
                 return React.createElement(component, ref == null ? props : Object.assign({}, props, {ref}));
             });
         } else {
             hidden = function HideUpsell(props) {
-                return enabled("hideUpsells") ? null : React.createElement(component, props);
+                if (enabled("hideUpsells")) { patchHit("hideUpsells"); return null; }
+                return React.createElement(component, props);
             };
         }
         hidden.displayName = "HideUpsell(" + (component.displayName || component.name || key) + ")";
@@ -23145,7 +23214,14 @@
     }
     function hideUpsellsFalseHook(orig, self, args) {
         const res = orig.apply(self, args);
-        return enabled("hideUpsells") ? false : res;
+        if (enabled("hideUpsells")) { patchHit("hideUpsells"); return false; }
+        return res;
+    }
+    function hideUpsellsScheduledDraftHook(orig, self, args) {
+        const res = orig.apply(self, args);
+        if (!enabled("hideUpsells") || !res || typeof res !== "object") return res;
+        patchHit("hideUpsells");
+        return res.isCoachmarkVisible ? Object.assign({}, res, {isCoachmarkVisible:false}) : res;
     }
     function hideUpsellsNoop(orig, self, args) {
         return enabled("hideUpsells") ? undefined : orig.apply(self, args);
@@ -23490,6 +23566,11 @@
         if (enabled("bypassGates") && settings.bypassGatesSpoilers) { patchHit("bypassGates"); return false; }
         return res;
     }
+    function bypassSpoilerTrue(orig, self, args) {
+        const res = orig.apply(self, args);
+        if (enabled("bypassGates") && settings.bypassGatesSpoilers) { patchHit("bypassGates"); return true; }
+        return res;
+    }
     function bypassGatesMessageRow(message) {
         if (!message) return message;
         if (!message.shouldObscureSpoiler && !message.hasSpoilerEmbeds && message.forceRevealSpoilers === true) return message;
@@ -23505,7 +23586,8 @@
         return settingsBody(ui, [
             on ? null : offCard("status", bcIcon(7633, "EyeSlashIcon"), "screenshotRedactor"),
             el(Group, {key:"opts", title:tr("What to hide")},
-                switchRow(Switch, "screenshotRedactorNames", "Names and avatars", "Shows every author as User 1, User 2 and so on, in the order they appear on your phone.", rowIcon(8087, "AtIcon")),
+                switchRow(Switch, "screenshotRedactorNames", "Anonymize names", "Shows every author as User 1, User 2 and so on, in the order they appear on your phone.", rowIcon(8087, "AtIcon")),
+                switchRow(Switch, "screenshotRedactorAvatars", "Hide profile avatars", "Replaces user avatars in chat with blank placeholders.", rowIcon(10898, "UserCircleIcon")),
                 switchRow(Switch, "screenshotRedactorSecrets", "Secrets in the text", "Blanks tokens, card numbers, e-mails, phone numbers and IP addresses.", rowIcon(11224, "ShieldIcon"))),
             footnote("note", "Only what this phone draws changes. Nothing is edited on Discord's side, and long-pressing a message still shows the real text.")
         ].filter(Boolean));
@@ -24258,10 +24340,10 @@
         }, 0);
     }
 
-    // 13. Prevent voice note cancel (noVoiceCancel): blocks accidental CANCELLING animation slips (#13092) and immediate slip-cancel calls (#13182).
+    // 13. Prevent voice note cancel (noVoiceCancel): blocks accidental CANCELLING slips (#14572/#14573) and post-slip cancel calls (#14664).
     let noVoiceCancelBlockedAt = 0;
     function noVoiceCancelState(orig, self, args) {
-        if (enabled("noVoiceCancel")) {
+        if (enabled("noVoiceCancel") && settings.noVoiceCancelGuardLock) {
             const c = inspectedExport(14573, "VoiceMessageAnimationState");
             const store = inspectedExport(14572, "useVoiceMessagesUIStore");
             const st = store && typeof store.getState === "function" ? store.getState() : null;
@@ -24270,22 +24352,38 @@
             if (isCancelling && st && st.recordingStatus === "STARTED") {
                 noVoiceCancelBlockedAt = Date.now();
                 patchHit("noVoiceCancel");
+                if (settings.noVoiceCancelToast) reviewToast(reviewUI(), "Blocked accidental voice cancel", bcIcon(13050, "MicrophoneIcon"));
                 return;
             }
         }
         return orig.apply(self, args);
     }
     function noVoiceCancelEndHook(orig, self, args) {
-        if (enabled("noVoiceCancel") && noVoiceCancelBlockedAt && (Date.now() - noVoiceCancelBlockedAt) < 1200) {
+        if (enabled("noVoiceCancel") && settings.noVoiceCancelAppSwitch && noVoiceCancelBlockedAt && (Date.now() - noVoiceCancelBlockedAt) < 1200) {
             const store = inspectedExport(14572, "useVoiceMessagesUIStore");
             const st = store && typeof store.getState === "function" ? store.getState() : null;
             if (st && st.recordingStatus === "STARTED") {
                 patchHit("noVoiceCancel");
+                if (settings.noVoiceCancelToast) reviewToast(reviewUI(), "Blocked accidental voice cancel", bcIcon(13050, "MicrophoneIcon"));
                 return Promise.resolve();
             }
         }
         noVoiceCancelBlockedAt = 0;
         return orig.apply(self, args);
+    }
+    function NoVoiceCancelSettings() {
+        useSettings("noVoiceCancel");
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("noVoiceCancel"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(13050, "MicrophoneIcon"), "noVoiceCancel"),
+            el(Group, {key:"opts", title:tr("Protection")},
+                switchRow(Switch, "noVoiceCancelGuardLock", "Guard slide-to-cancel gesture", "Blocks accidental CANCELLING transitions while a voice message is recording.", rowIcon(13050, "MicrophoneIcon")),
+                switchRow(Switch, "noVoiceCancelAppSwitch", "Survive focus loss & gesture slips", "Ignores end-recording cancellations triggered right after an interrupted gesture.", rowIcon(11224, "ShieldIcon")),
+                switchRow(Switch, "noVoiceCancelToast", "Show blocked cancel notice", "Displays a brief toast whenever an accidental cancel is blocked.", rowIcon(10996, "BellIcon"))),
+            footnote("note", "Use the trash button after locking or finish recording normally to discard a recording.")
+        ].filter(Boolean));
     }
 
     // 14. Unlock soundboard sounds (unlockSoundboard): unlocks 18561 (useSoundboardSoundLock), 7484 (canUseSoundboardSound),
@@ -24809,7 +24907,7 @@
         return names.join(", ") + extra + " " + tr("are typing\u2026");
     }
 
-    // 18. Hide noisy system messages (hideSystemMessages): filters cleanly inside createChannelStream (#13081) using MessageTypes (#1087).
+    // 18. Hide noisy system messages (hideSystemMessages): filters cleanly inside createChannelStream (#14561) using MessageTypes (#1072 / #1088).
     function hideSystemMessageShouldDropMsg(msg) {
         if (!enabled("hideSystemMessages") || !msg) return false;
         const mt = inspectedExport(1072, "MessageTypes") || {};
@@ -24823,10 +24921,34 @@
         if (t === pinT && settings.hideSystemMessagesPin) { patchHit("hideSystemMessages"); return true; }
         if (t === threadT && settings.hideSystemMessagesThread) { patchHit("hideSystemMessages"); return true; }
         if (t === pollT && settings.hideSystemMessagesPoll) { patchHit("hideSystemMessages"); return true; }
+        if (settings.hideSystemMessagesPrompts && (
+            t === (mt.GUILD_INVITE_REMINDER != null ? mt.GUILD_INVITE_REMINDER : 22) ||
+            t === (mt.INTERACTION_PREMIUM_UPSELL != null ? mt.INTERACTION_PREMIUM_UPSELL : 26) ||
+            t === (mt.PREMIUM_REFERRAL != null ? mt.PREMIUM_REFERRAL : 35) ||
+            t === (mt.GUILD_DEADCHAT_REVIVE_PROMPT != null ? mt.GUILD_DEADCHAT_REVIVE_PROMPT : 40) ||
+            t === (mt.GUILD_GAMING_STATS_PROMPT != null ? mt.GUILD_GAMING_STATS_PROMPT : 42) ||
+            t === (mt.VOICE_HANGOUT_INVITE != null ? mt.VOICE_HANGOUT_INVITE : 45) ||
+            t === (mt.CHANGELOG != null ? mt.CHANGELOG : 47) ||
+            t === (mt.NITRO_NOTIFICATION != null ? mt.NITRO_NOTIFICATION : 48) ||
+            t === (mt.GIFTING_PROMPT != null ? mt.GIFTING_PROMPT : 50) ||
+            t === (mt.IN_GAME_MESSAGE_NUX != null ? mt.IN_GAME_MESSAGE_NUX : 51) ||
+            t === (mt.HD_STREAMING_UPGRADED != null ? mt.HD_STREAMING_UPGRADED : 55) ||
+            t === (mt.PREMIUM_GROUP_INVITE != null ? mt.PREMIUM_GROUP_INVITE : 64)
+        )) { patchHit("hideSystemMessages"); return true; }
+        if (settings.hideSystemMessagesCalls && (
+            t === (mt.CALL != null ? mt.CALL : 3) ||
+            t === (mt.VOICE_SESSION != null ? mt.VOICE_SESSION : 65)
+        )) { patchHit("hideSystemMessages"); return true; }
+        if (settings.hideSystemMessagesCosmetic && (
+            t === (mt.CHAT_WALLPAPER_SET != null ? mt.CHAT_WALLPAPER_SET : 56) ||
+            t === (mt.CHAT_WALLPAPER_REMOVED != null ? mt.CHAT_WALLPAPER_REMOVED : 57) ||
+            t === (mt.EMOJI_ADDED != null ? mt.EMOJI_ADDED : 63)
+        )) { patchHit("hideSystemMessages"); return true; }
         return false;
     }
     function HideSystemMessagesSettings() {
         useSettings("hideSystemMessages");
+        useLanguage();
         const ui = reviewUI();
         if (!React || !RN) return null;
         const on = enabled("hideSystemMessages"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
@@ -24837,7 +24959,10 @@
                 switchRow(Switch, "hideSystemMessagesBoost", "Server boost messages", "Hides \"X just boosted the server\" notices.", rowIcon(9981, "BoostGemIcon")),
                 switchRow(Switch, "hideSystemMessagesPin", "Pin notifications", "Hides \"X pinned a message to this channel\" notices.", rowIcon(10539, "PinIcon")),
                 switchRow(Switch, "hideSystemMessagesThread", "Thread creation notices", "Hides \"X started a thread\" system rows.", rowIcon(8071, "ThreadIcon")),
-                switchRow(Switch, "hideSystemMessagesPoll", "Poll result notices", "Hides poll closed summary system rows.", rowIcon(11638, "PollsIcon"))),
+                switchRow(Switch, "hideSystemMessagesPoll", "Poll result notices", "Hides poll closed summary system rows.", rowIcon(11638, "PollsIcon")),
+                switchRow(Switch, "hideSystemMessagesPrompts", "Prompts & promos", "Hides dead-chat revive, gaming stats, gifting, hangout, and Nitro promo notices.", rowIcon(13355, "SparklesIcon")),
+                switchRow(Switch, "hideSystemMessagesCalls", "Call & voice notices", "Hides missed/ended call and voice session summary notices.", rowIcon(9102, "PhoneCallIcon")),
+                switchRow(Switch, "hideSystemMessagesCosmetic", "Chat cosmetic notices", "Hides wallpaper set/removed and server emoji added notices.", rowIcon(17885, "PaintPaletteIcon"))),
             footnote("note", "Filters system notices cleanly before rows render. Open chats update immediately.")
         ].filter(Boolean));
     }
@@ -25855,6 +25980,506 @@
         if (!enabled("permissionsViewer") || !React || !tree || !user || !props.guildId) return tree;
         return profileMenuAddItem(tree, "bcPermsUser", tr("View member permissions"),
             () => openPermissionsViewer(user.globalName || user.username || tr("Member permissions"), {user, guildId:props.guildId, channelId:props.channelId}));
+    }
+
+    // 37b. Mod View (#18): desktop-style member inspection & quick moderation sheet from profiles and message hold menus.
+    const MOD_VIEW_SHEET = "FifixModView";
+    function modViewResolveGuildId(props) {
+        if (!props || typeof props !== "object") return "";
+        if (props.guildId) return String(props.guildId);
+        if (props.displayProfile && props.displayProfile.guildId) return String(props.displayProfile.guildId);
+        if (props.channel && props.channel.guild_id) return String(props.channel.guild_id);
+        const ch = props.channelId ? receivedChannel(props.channelId) : null;
+        return ch && ch.guild_id ? String(ch.guild_id) : "";
+    }
+    function modViewFormatDate(raw) {
+        if (!raw) return "";
+        const d = raw instanceof Date ? raw : new Date(raw);
+        if (isNaN(d.getTime())) return "";
+        const rel = preciseAgo(d.getTime());
+        return rel ? d.toLocaleDateString() + " (" + rel + ")" : d.toLocaleDateString();
+    }
+    function modViewFormatRemaining(raw) {
+        if (!raw) return "";
+        const ms = (raw instanceof Date ? raw : new Date(raw)).getTime() - Date.now();
+        if (!Number.isFinite(ms) || ms <= 0) return "";
+        const mins = Math.ceil(ms / 60000);
+        if (mins < 60) return pl(mins, "{n} minute left", "{n} minutes left");
+        const hrs = Math.floor(mins / 60), remM = mins % 60;
+        if (hrs < 24) return remM ? hrs + "h " + remM + "m" : hrs + "h";
+        const days = Math.floor(hrs / 24), remH = hrs % 24;
+        return remH ? days + "d " + remH + "h" : days + "d";
+    }
+    function modViewJoinLabel(joinSourceType, integrationType) {
+        try {
+            const labelFn = inspectedExport(8705, "getJoinSourceTypeLabel");
+            if (typeof labelFn === "function") {
+                const res = labelFn(joinSourceType, integrationType);
+                if (typeof res === "string" && res.trim()) return res.trim();
+            }
+        } catch (_) { void _; }
+        if (joinSourceType === 5) return tr("Invite");
+        if (joinSourceType === 6) return tr("Vanity URL");
+        if (joinSourceType === 1 || joinSourceType === 2 || joinSourceType === 3 || joinSourceType === 4) return tr("Integration");
+        if (joinSourceType === 7 || joinSourceType === 8) return tr("Server Discovery");
+        return tr("Unknown source");
+    }
+    function modViewDecodeFlags(member, flagsConst) {
+        const out = [];
+        const bits = member && typeof member.flags === "number" ? member.flags : 0;
+        if (member && member.pending) out.push(tr("Pending verification"));
+        if (!bits || !flagsConst || typeof flagsConst !== "object") return out;
+        const checks = [
+            ["DID_REJOIN", tr("Rejoined server")],
+            ["COMPLETED_ONBOARDING", tr("Completed onboarding")],
+            ["BYPASSES_VERIFICATION", tr("Bypasses verification")],
+            ["STARTED_ONBOARDING", tr("Started onboarding")],
+            ["IS_GUEST", tr("Guest member")],
+            ["AUTOMOD_QUARANTINED_USERNAME_OR_GUILD_NICKNAME", tr("AutoMod quarantined name")],
+            ["AUTOMOD_QUARANTINED_BIO", tr("AutoMod quarantined bio")],
+            ["AUTOMOD_QUARANTINED_SERVER_TAG", tr("AutoMod quarantined tag")]
+        ];
+        for (let i = 0; i < checks.length; i++) {
+            const flag = flagsConst[checks[i][0]];
+            if (typeof flag === "number" && flag > 0 && (bits & flag) === flag) out.push(checks[i][1]);
+        }
+        return out;
+    }
+    function modViewCollectMessages(guildId, userId, channelId) {
+        if (!settings.modViewShowMessages || !userId) return [];
+        const mStore = inspectedExport(6362, "default");
+        if (!mStore || typeof mStore.getMessages !== "function") return [];
+        const candIds = [];
+        const seenCh = new Set();
+        const pushCh = cid => { if (cid && !seenCh.has(String(cid))) { seenCh.add(String(cid)); candIds.push(String(cid)); } };
+        if (channelId) pushCh(channelId);
+        try {
+            const gcStore = inspectedExport(5236, "default");
+            const lists = gcStore && guildId && typeof gcStore.getChannels === "function" ? gcStore.getChannels(guildId) : null;
+            if (lists && typeof lists === "object") {
+                const groups = [lists.SELECTABLE, lists.VOCAL];
+                for (let g = 0; g < groups.length; g++) {
+                    const arr = groups[g];
+                    if (!Array.isArray(arr)) continue;
+                    for (let i = 0; i < arr.length && candIds.length < 60; i++) {
+                        const ch = arr[i] && (arr[i].channel || arr[i]);
+                        if (ch && ch.id) pushCh(ch.id);
+                    }
+                }
+            }
+        } catch (_) { void _; }
+        const found = [];
+        const uid = String(userId);
+        for (let i = 0; i < candIds.length; i++) {
+            const cid = candIds[i];
+            let pack = null;
+            try { pack = mStore.getMessages(cid); } catch (_) { pack = null; }
+            const arr = pack && (Array.isArray(pack._array) ? pack._array : typeof pack.toArray === "function" ? pack.toArray() : Array.isArray(pack) ? pack : null);
+            if (!arr || !arr.length) continue;
+            const ch = receivedChannel(cid);
+            const chName = ch && ch.name ? "#" + ch.name : "#" + cid;
+            for (let j = arr.length - 1; j >= 0; j--) {
+                const m = arr[j];
+                if (!m || !m.author || String(m.author.id) !== uid) continue;
+                const rawText = typeof m.content === "string" ? m.content.trim().replace(/\s+/g, " ") : "";
+                const attCount = Array.isArray(m.attachments) ? m.attachments.length : 0;
+                const text = rawText || (attCount ? pl(attCount, "{n} attachment", "{n} attachments") : Array.isArray(m.embeds) && m.embeds.length ? tr("Embed message") : tr("Empty message"));
+                const ts = m.timestamp ? new Date(m.timestamp).getTime() : 0;
+                found.push({id:String(m.id || ""), channelId:cid, channelName:chName, text:text.slice(0, 140), ts:Number.isFinite(ts) ? ts : 0});
+                if (found.length >= 24) break;
+            }
+        }
+        found.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        return found.slice(0, 8);
+    }
+    function modViewCollectSnapshot(guildId, userId, channelId, fallbackUser) {
+        const gid = guildId ? String(guildId) : "";
+        const uid = userId ? String(userId) : "";
+        const uStore = inspectedExport(1388, "default");
+        const gStore = inspectedExport(5177, "default");
+        const mStore = inspectedExport(5218, "default");
+        const rStore = inspectedExport(5212, "default");
+        const pStore = inspectedExport(5238, "default") || inspectedExport(5238);
+        const safetyStore = inspectedExport(8697, "default");
+        const getSupMap = inspectedExport(8704, "getMemberSupplementalByGuildId");
+        const flagsConst = inspectedExport(5224, "GuildMemberFlags");
+        const isCommDisabled = inspectedExport(5225, "isMemberCommunicationDisabled");
+        const canKickFn = inspectedExport(14137, "canKickMember");
+        const canBanFn = inspectedExport(14137, "canBanMember");
+        const canTimeoutFn = inspectedExport(11418, "canToggleCommunicationDisableOnUser");
+        const permsConst = inspectedExport(1083, "Permissions");
+
+        const user = (uStore && typeof uStore.getUser === "function" ? uStore.getUser(uid) : null) || fallbackUser || (uid ? {id:uid} : null);
+        const guild = gid && gStore && typeof gStore.getGuild === "function" ? gStore.getGuild(gid) : null;
+        const member = gid && uid && mStore && typeof mStore.getMember === "function" ? mStore.getMember(gid, uid) : null;
+        let enhanced = null;
+        try { enhanced = gid && uid && safetyStore && typeof safetyStore.getEnhancedMember === "function" ? safetyStore.getEnhancedMember(gid, uid) : null; } catch (_) { enhanced = null; }
+        let sup = null;
+        try {
+            const supByUser = gid && typeof getSupMap === "function" ? getSupMap(gid) : null;
+            if (supByUser && uid) sup = supByUser[uid] || null;
+        } catch (_) { sup = null; }
+
+        const me = currentUser();
+        const isSelf = !!(me && uid && String(me.id) === uid);
+        const isOwner = !!(guild && uid && String(guild.ownerId) === uid);
+        const createdDate = snowflakeToDate(uid);
+        const isNewAccount = !!(createdDate && Date.now() - createdDate.getTime() < 7 * 86400000);
+        const createdLabel = formatCreationAge(uid);
+        const joinedRaw = (member && member.joinedAt) || (enhanced && enhanced.joinedAt) || null;
+        const joinedLabel = modViewFormatDate(joinedRaw);
+        const boostLabel = member && member.premiumSince ? modViewFormatDate(member.premiumSince) : "";
+        let isTimedOut = false;
+        try { isTimedOut = !!(member && typeof isCommDisabled === "function" && isCommDisabled(member)); } catch (_) { isTimedOut = false; }
+        const timeoutLeft = isTimedOut ? modViewFormatRemaining(member.communicationDisabledUntil) : "";
+
+        const roleIds = member && Array.isArray(member.roles) ? member.roles : [];
+        const roles = [];
+        for (let i = 0; i < roleIds.length; i++) {
+            let r = null;
+            try { r = rStore && typeof rStore.getRole === "function" ? rStore.getRole(gid, roleIds[i]) : null; } catch (_) { r = null; }
+            if (r) roles.push({id:String(r.id || roleIds[i]), name:String(r.name || r.id || ""), colorString:r.colorString || null, position:Number(r.position || 0), managed:!!r.managed});
+        }
+        roles.sort((a, b) => b.position - a.position);
+
+        const permBits = computeResolvedPerms({user, guild, channel:channelId ? receivedChannel(channelId) : null});
+        const permData = permFlagEntries(permBits);
+        let maskBits = 0n;
+        try { maskBits = typeof permBits === "bigint" ? permBits : BigInt(permBits || 0); } catch (_) { maskBits = 0n; }
+        const keyPerms = [];
+        if (permsConst && typeof permsConst === "object") {
+            const keyDefs = [
+                ["ADMINISTRATOR", tr("Administrator")],
+                ["MANAGE_GUILD", tr("Manage Server")],
+                ["MANAGE_ROLES", tr("Manage Roles")],
+                ["MANAGE_CHANNELS", tr("Manage Channels")],
+                ["KICK_MEMBERS", tr("Kick Members")],
+                ["BAN_MEMBERS", tr("Ban Members")],
+                ["MODERATE_MEMBERS", tr("Timeout Members")],
+                ["MANAGE_MESSAGES", tr("Manage Messages")],
+                ["MENTION_EVERYONE", tr("Mention Everyone")],
+                ["MANAGE_WEBHOOKS", tr("Manage Webhooks")]
+            ];
+            for (let i = 0; i < keyDefs.length; i++) {
+                const rawBit = permsConst[keyDefs[i][0]];
+                if (typeof rawBit !== "bigint" && typeof rawBit !== "number") continue;
+                try {
+                    const b = typeof rawBit === "bigint" ? rawBit : BigInt(rawBit);
+                    if (b > 0n && (maskBits & b) === b) keyPerms.push(keyDefs[i][1]);
+                } catch (_) { void _; }
+            }
+        }
+
+        const joinCode = (sup && sup.sourceInviteCode) || (enhanced && enhanced.sourceInviteCode) || "";
+        const joinType = sup && sup.joinSourceType != null ? sup.joinSourceType : enhanced && enhanced.joinSourceType != null ? enhanced.joinSourceType : null;
+        const joinInt = (sup && sup.integrationType) || (enhanced && enhanced.integrationType) || null;
+        const inviterId = (sup && sup.inviterId) || (enhanced && enhanced.inviterId) || "";
+        const inviterUser = inviterId && uStore && typeof uStore.getUser === "function" ? uStore.getUser(String(inviterId)) : null;
+        const inviterName = inviterUser ? (inviterUser.globalName || inviterUser.username || String(inviterId)) : (inviterId ? String(inviterId) : "");
+        const hasSupplemental = !!(sup || joinCode || joinType != null || inviterId);
+        const joinSummary = hasSupplemental ?
+            (joinCode ? tr("Invite: {code}", {code:joinCode}) : modViewJoinLabel(joinType, joinInt)) + (inviterName ? " \u00b7 " + tr("by {name}", {name:inviterName}) : "") : "";
+
+        let voiceSummary = "";
+        try {
+            const vStore = inspectedExport(5971, "default");
+            const vs = vStore && uid ? (typeof vStore.getVoiceStateForUser === "function" ? vStore.getVoiceStateForUser(uid) : typeof vStore.getVoiceState === "function" && gid ? vStore.getVoiceState(gid, uid) : null) : null;
+            if (vs && vs.channelId) {
+                const vch = receivedChannel(vs.channelId);
+                const tags = [];
+                if (vs.mute) tags.push(tr("Server muted"));
+                else if (vs.selfMute) tags.push(tr("Muted"));
+                if (vs.deaf) tags.push(tr("Server deafened"));
+                else if (vs.selfDeaf) tags.push(tr("Deafened"));
+                if (vs.selfStream) tags.push(tr("Streaming"));
+                voiceSummary = "#" + (vch && vch.name ? vch.name : vs.channelId) + (tags.length ? " (" + tags.join(", ") + ")" : "");
+            }
+        } catch (_) { voiceSummary = ""; }
+
+        let seenSummary = "";
+        try {
+            if (features.lastSeen && enabled("lastSeen") && lastSeenMap && uid) {
+                const hit = lastSeenMap.get(uid);
+                if (hit && hit.at) seenSummary = preciseAgo(hit.at) + (hit.kind ? " (" + hit.kind + ")" : "");
+            }
+        } catch (_) { seenSummary = ""; }
+
+        let canTimeout = false, canKick = false, canBan = false, canManage = false;
+        if (!isSelf && gid && uid) {
+            try { canTimeout = !!(typeof canTimeoutFn === "function" && canTimeoutFn(gid, uid)); } catch (_) { canTimeout = false; }
+            try { canKick = !!(guild && user && typeof canKickFn === "function" && canKickFn(user, guild)); } catch (_) { canKick = false; }
+            try { canBan = !!(guild && user && typeof canBanFn === "function" && canBanFn(user, guild)); } catch (_) { canBan = false; }
+            try {
+                const manageBit = permsConst && permsConst.MANAGE_ROLES;
+                if (manageBit != null && pStore) {
+                    if (typeof pStore.canManageUser === "function" && user && guild) canManage = !!pStore.canManageUser(manageBit, user, guild);
+                    else if (typeof pStore.can === "function" && guild) canManage = !!pStore.can(manageBit, guild);
+                }
+            } catch (_) { canManage = false; }
+        }
+
+        const flags = modViewDecodeFlags(member, flagsConst);
+        if (user && user.bot) flags.unshift(tr("Bot account"));
+        if (enhanced && (enhanced.hasUnusualDmActivity || enhanced.unusualDmActivity)) flags.push(tr("Unusual DM activity"));
+
+        return {
+            guildId:gid, userId:uid, channelId:channelId ? String(channelId) : "",
+            user, guild, member,
+            displayName:String((member && member.nick) || (user && (user.globalName || user.username)) || uid),
+            username:user && user.username ? String(user.username) : "",
+            nick:member && member.nick ? String(member.nick) : "",
+            guildName:guild && guild.name ? String(guild.name) : gid,
+            isSelf, isOwner, isNewAccount, isTimedOut, timeoutLeft,
+            createdLabel, joinedLabel, boostLabel,
+            hasSupplemental, joinSummary, joinCode, inviterName,
+            flags, roles, keyPerms,
+            grantedPerms:permData.granted, deniedCount:permData.denied.length, permBits:String(maskBits),
+            voiceSummary, seenSummary,
+            messages:modViewCollectMessages(gid, uid, channelId),
+            canTimeout, canKick, canBan, canManage
+        };
+    }
+    function modViewBuildSummaryText(snap) {
+        const lines = [
+            "Mod View: " + snap.displayName + (snap.username ? " (@" + snap.username + ")" : ""),
+            "User ID: " + snap.userId,
+            "Server: " + snap.guildName + (snap.guildId ? " (" + snap.guildId + ")" : "")
+        ];
+        if (snap.nick) lines.push("Nickname: " + snap.nick);
+        if (snap.createdLabel) lines.push("Account created: " + snap.createdLabel);
+        if (snap.joinedLabel) lines.push("Joined server: " + snap.joinedLabel);
+        if (snap.joinSummary) lines.push("Join source: " + snap.joinSummary);
+        if (snap.isTimedOut) lines.push("Timed out: " + (snap.timeoutLeft || "Active"));
+        if (snap.flags.length) lines.push("Flags: " + snap.flags.join(", "));
+        if (snap.roles.length) lines.push("Roles (" + snap.roles.length + "): " + snap.roles.map(r => r.name).join(", "));
+        if (snap.keyPerms.length) lines.push("Key permissions: " + snap.keyPerms.join(", "));
+        return lines.join("\n");
+    }
+    function modViewInvokeAction(kind, opts) {
+        const ui = reviewUI();
+        const guildId = opts && opts.guildId ? String(opts.guildId) : "";
+        const userId = opts && opts.userId ? String(opts.userId) : "";
+        if (!guildId || !userId) return Promise.resolve(false);
+        patchHit("modView");
+        if (kind === "fetchSupplemental") {
+            const fetchSup = inspectedExport(8705, "fetchMemberSupplemental");
+            if (typeof fetchSup !== "function") return Promise.resolve(false);
+            try {
+                return Promise.resolve(fetchSup(guildId, [userId])).then(() => true, () => false);
+            } catch (_) { return Promise.resolve(false); }
+        }
+        if (kind === "copySummary" && opts.snapshot) {
+            const clip = ui.clipboard || (RN && RN.Clipboard);
+            const text = modViewBuildSummaryText(opts.snapshot);
+            try { if (clip && clip.setString) clip.setString(text); } catch (_) { void _; }
+            haptic("IMPACT_LIGHT");
+            reviewToast(ui, "Mod View summary copied", bcIcon(7930, "CircleCheckIcon"));
+            return Promise.resolve(true);
+        }
+        hideReviewSheet(ui, MOD_VIEW_SHEET);
+        later(() => {
+            try {
+                if (kind === "timeout") {
+                    const fn = inspectedExport(14142, opts.isTimedOut ? "openEnableCommunication" : "openDisableCommunication");
+                    if (typeof fn === "function") fn({guildId, userId});
+                } else if (kind === "manage") {
+                    const modal = inspectedExport(6838, "default");
+                    const editCmp = inspectedExport(14138, "default");
+                    if (modal && typeof modal.push === "function" && editCmp) {
+                        const close = () => { try { if (typeof modal.pop === "function") modal.pop(); } catch (_) { void _; } };
+                        modal.push(editCmp, {guildId, userId, onClose:close, onRemove:close});
+                    }
+                } else if (kind === "kick") {
+                    const kickFn = inspectedExport(14161, "default");
+                    if (typeof kickFn === "function") kickFn({guildId, userId});
+                } else if (kind === "ban") {
+                    const banFn = inspectedExport(14163, "default");
+                    if (typeof banFn === "function") banFn({guildId, userId});
+                }
+            } catch (e) { dlog("W", "modView action", e); }
+        }, 80);
+        return Promise.resolve(true);
+    }
+    function ModViewSheet(props) {
+        useSettings("modView");
+        useLanguage();
+        const [refreshTick, setRefreshTick] = React.useState(0);
+        const [loadingSup, setLoadingSup] = React.useState(false);
+        const [showAllPerms, setShowAllPerms] = React.useState(false);
+        const ui = reviewUI();
+        const snap = modViewCollectSnapshot(props.guildId, props.userId, props.channelId, props.user);
+        React.useEffect(() => {
+            let alive = true;
+            if (settings.modViewFetchSupplemental && !snap.hasSupplemental && snap.guildId && snap.userId) {
+                setLoadingSup(true);
+                modViewInvokeAction("fetchSupplemental", {guildId:snap.guildId, userId:snap.userId}).then(() => {
+                    if (alive) { setLoadingSup(false); setRefreshTick(t => t + 1); }
+                });
+            }
+            return () => { alive = false; };
+        }, [snap.guildId, snap.userId, snap.hasSupplemental, settings.modViewFetchSupplemental]);
+        if (!React || !RN) return null;
+        void refreshTick;
+        const Group = ui.TableRowGroup || RN.View, Row = ui.TableRow, Text = inspectedExport(5919, "Text");
+        const close = () => hideReviewSheet(ui, MOD_VIEW_SHEET);
+        const copyText = (val, msg) => {
+            const clip = ui.clipboard || RN.Clipboard;
+            try { if (clip && clip.setString) clip.setString(String(val)); } catch (_) { void _; }
+            haptic("IMPACT_LIGHT");
+            reviewToast(ui, msg, bcIcon(7930, "CircleCheckIcon"));
+        };
+        const statusTags = [];
+        if (snap.isOwner) statusTags.push(tr("Server owner"));
+        if (snap.isTimedOut) statusTags.push(tr("Timed out") + (snap.timeoutLeft ? " (" + snap.timeoutLeft + ")" : ""));
+        if (snap.isNewAccount) statusTags.push(tr("New Discord account"));
+        if (snap.nick && snap.user && snap.nick !== (snap.user.globalName || snap.user.username)) statusTags.push(tr("Nickname: {nick}", {nick:snap.nick}));
+        const handleFetchSup = () => {
+            if (loadingSup) return;
+            setLoadingSup(true);
+            haptic("SELECTION");
+            modViewInvokeAction("fetchSupplemental", {guildId:snap.guildId, userId:snap.userId}).then(ok => {
+                setLoadingSup(false);
+                setRefreshTick(t => t + 1);
+                reviewToast(ui, ok ? "Join info updated" : "Could not load join info", bcIcon(ok ? 7930 : 8160, ok ? "CircleCheckIcon" : "WarningIcon"));
+            });
+        };
+        const actionRows = [];
+        if (settings.modViewShowActions && Row) {
+            if (snap.canTimeout) actionRows.push(el(Row, {key:"mv-timeout", label:snap.isTimedOut ? tr("Remove timeout") : tr("Timeout member"),
+                subLabel:snap.isTimedOut && snap.timeoutLeft ? tr("Remaining: {time}", {time:snap.timeoutLeft}) : tr("Temporarily disable messaging and voice"),
+                icon:rowIcon(14159, "ClockWarningIcon"), arrow:true, onPress:() => modViewInvokeAction("timeout", {guildId:snap.guildId, userId:snap.userId, isTimedOut:snap.isTimedOut})}));
+            if (snap.canManage) actionRows.push(el(Row, {key:"mv-manage", label:tr("Manage roles & member"),
+                subLabel:tr("Edit nickname, roles and moderation settings"),
+                icon:rowIcon(10569, "SettingsIcon"), arrow:true, onPress:() => modViewInvokeAction("manage", {guildId:snap.guildId, userId:snap.userId})}));
+            if (snap.canKick) actionRows.push(el(Row, {key:"mv-kick", label:tr("Kick member"),
+                subLabel:tr("Remove from server (can rejoin with an invite)"),
+                icon:rowIcon(6017, "UserMinusIcon"), arrow:true, onPress:() => modViewInvokeAction("kick", {guildId:snap.guildId, userId:snap.userId})}));
+            if (snap.canBan) actionRows.push(el(Row, {key:"mv-ban", label:tr("Ban member"),
+                subLabel:tr("Permanently remove from server and purge messages"), variant:"danger",
+                icon:rowIcon(13993, "HammerIcon"), arrow:true, onPress:() => modViewInvokeAction("ban", {guildId:snap.guildId, userId:snap.userId})}));
+        }
+        const subtitle = (snap.username ? "@" + snap.username : snap.userId) + (snap.guildName ? " \u00b7 " + snap.guildName : "");
+        const header = ui.Header ? el(ui.Header, {title:tr("Mod View"), subtitle, trailing:ui.Close ? el(ui.Close, {onPress:close}) : undefined}) : null;
+        const body = [
+            el(RN.View, {key:"hero", style:{paddingHorizontal:4, paddingVertical:4, gap:4}},
+                Text ? el(Text, {variant:"heading-md/bold", color:"text-strong"}, snap.displayName) :
+                    el(RN.Text, {style:{color:"#f2f3f5", fontSize:18, fontWeight:"700"}}, snap.displayName),
+                Text ? el(Text, {variant:"text-sm/medium", color:"text-muted"}, (snap.username ? "@" + snap.username + " \u00b7 " : "") + snap.userId) :
+                    el(RN.Text, {style:{color:"#949ba4", fontSize:13}}, (snap.username ? "@" + snap.username + " \u00b7 " : "") + snap.userId),
+                statusTags.length ? (Text ? el(Text, {variant:"text-xs/semibold", color:"text-default"}, statusTags.join(" \u00b7 ")) :
+                    el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, statusTags.join(" \u00b7 "))) : null),
+            el(Group, {key:"dates", title:tr("Member & join details")},
+                Row ? el(Row, {key:"joined", label:tr("Joined server"), subLabel:snap.joinedLabel || tr("Not cached locally"),
+                    icon:rowIcon(6032, "ClockIcon"), onPress:snap.joinedLabel ? () => copyText(snap.joinedLabel, "Join date copied") : undefined}) : null,
+                Row ? el(Row, {key:"created", label:tr("Account created"), subLabel:snap.createdLabel || snap.userId,
+                    icon:rowIcon(10898, "UserCircleIcon"), onPress:() => copyText(snap.createdLabel || snap.userId, "Creation date copied")}) : null,
+                Row ? el(Row, {key:"joinsrc", label:snap.hasSupplemental ? tr("Join source & invite") : loadingSup ? tr("Loading join source...") : tr("Load join source & invite"),
+                    subLabel:snap.hasSupplemental ? snap.joinSummary : tr("Fetches invite code and inviter on demand via Discord"),
+                    icon:rowIcon(6013, "UserPlusIcon"), arrow:!snap.hasSupplemental,
+                    onPress:snap.hasSupplemental ? () => copyText(snap.joinSummary, "Join info copied") : handleFetchSup}) : null,
+                snap.boostLabel && Row ? el(Row, {key:"boost", label:tr("Server boosting since"), subLabel:snap.boostLabel, icon:rowIcon(13355, "SparklesIcon")}) : null,
+                snap.seenSummary && Row ? el(Row, {key:"seen", label:tr("Last seen locally"), subLabel:snap.seenSummary, icon:rowIcon(6032, "ClockIcon")}) : null,
+                snap.voiceSummary && Row ? el(Row, {key:"voice", label:tr("Voice channel"), subLabel:snap.voiceSummary, icon:rowIcon(7432, "VoiceNormalIcon")}) : null,
+                Row ? el(Row, {key:"uid", label:tr("Copy user ID"), subLabel:snap.userId, icon:rowIcon(11629, "IdIcon"),
+                    onPress:() => copyText(snap.userId, "User ID copied")}) : null),
+            actionRows.length ? el(Group, {key:"actions", title:tr("Moderation actions")}, actionRows) : null,
+            snap.flags.length ? el(Group, {key:"flags", title:tr("Member flags ({n})", {n:snap.flags.length})},
+                Row ? snap.flags.map((f, idx) => el(Row, {key:"flg-" + idx, label:f, icon:rowIcon(11224, "ShieldIcon")})) : null) : null,
+            el(Group, {key:"roles", title:tr("Roles ({n})", {n:snap.roles.length})},
+                Row && snap.roles.length ? snap.roles.map(r => el(Row, {key:"role-" + r.id, label:r.name,
+                    subLabel:(r.colorString ? r.colorString + " \u00b7 " : "") + r.id,
+                    icon:rowIcon(8173, "ShieldUserIcon"), onPress:() => copyText(r.id, "Role ID copied")})) :
+                    Row ? el(Row, {key:"no-roles", label:tr("No assigned roles"), icon:rowIcon(8173, "ShieldUserIcon")}) : null),
+            el(Group, {key:"perms", title:tr("Key permissions ({n})", {n:snap.grantedPerms.length})},
+                Row ? el(Row, {key:"key-perms", label:snap.keyPerms.length ? snap.keyPerms.join(", ") : tr("Standard member permissions"),
+                    subLabel:tr("{g} granted \u00b7 {d} denied \u00b7 tap to {act}", {
+                        g:snap.grantedPerms.length, d:snap.deniedCount, act:showAllPerms ? tr("collapse") : tr("view all")
+                    }), icon:rowIcon(11224, "ShieldIcon"), onPress:() => setShowAllPerms(v => !v)}) : null,
+                showAllPerms && Row ? snap.grantedPerms.map(p => el(Row, {key:"perm-" + p, label:p, icon:rowIcon(7930, "CircleCheckIcon")})) : null),
+            settings.modViewShowMessages ? el(Group, {key:"msgs", title:tr("Recent cached messages ({n})", {n:snap.messages.length})},
+                Row && snap.messages.length ? snap.messages.map((m, idx) => el(Row, {key:"msg-" + (m.id || idx),
+                    label:m.channelName + (m.ts ? " \u00b7 " + preciseAgo(m.ts) : ""),
+                    subLabel:m.text, icon:rowIcon(8069, "ChatIcon"),
+                    onPress:() => copyText(m.text + (m.id ? "\n(" + m.channelName + " / " + m.id + ")" : ""), "Message copied")})) :
+                    Row ? el(Row, {key:"no-msgs", label:tr("No cached messages yet"), subLabel:tr("Messages seen in this session appear here automatically."), icon:rowIcon(8069, "ChatIcon")}) : null) : null,
+            el(Group, {key:"export", title:tr("Summary")},
+                Row ? el(Row, {key:"copy-all", label:tr("Copy Mod View summary"), subLabel:tr("Copies member dates, invite source, roles and flags"),
+                    icon:rowIcon(6023, "CopyIcon"), onPress:() => modViewInvokeAction("copySummary", {guildId:snap.guildId, userId:snap.userId, snapshot:snap})}) : null)
+        ];
+        return serverEditScroll(ui, header, el(RN.View, {style:{paddingHorizontal:12, paddingBottom:28, gap:14}}, body.filter(Boolean)));
+    }
+    function openModView(userId, guildId, channelId, user) {
+        const ui = reviewUI();
+        if (!enabled("modView") || typeof ui.showSheet !== "function" || !userId || !guildId) return false;
+        patchHit("modView");
+        try {
+            ui.showSheet({key:MOD_VIEW_SHEET, content:el(ModViewSheet, {userId:String(userId), guildId:String(guildId), channelId:channelId ? String(channelId) : "", user:user || null}), stackingBehavior:"stack"});
+            return true;
+        } catch (e) { dlog("W", "modView", e); return false; }
+    }
+    function modViewProfileMenu(orig, self, args) {
+        const tree = orig.apply(self, args), props = args[0];
+        if (!enabled("modView") || !settings.modViewProfileMenu || !React || !tree || !props) return tree;
+        const gid = modViewResolveGuildId(props);
+        const user = props.user || (props.userId && userStore && userStore.getUser && userStore.getUser(props.userId));
+        const uid = user && user.id ? String(user.id) : props.userId ? String(props.userId) : "";
+        if (!gid || !uid) return tree;
+        const cid = props.channelId || (props.channel && props.channel.id) || "";
+        return profileMenuAddItem(tree, "bcModViewUser", tr("Mod View"), () => openModView(uid, gid, cid, user));
+    }
+    function modViewModeratorActionsHook(orig, self, args) {
+        const tree = orig.apply(self, args), props = args[0];
+        if (!enabled("modView") || !settings.modViewProfileMenu || !React || !tree || !props) return tree;
+        const gid = modViewResolveGuildId(props);
+        const user = props.user || (props.userId && userStore && userStore.getUser && userStore.getUser(props.userId));
+        const uid = user && user.id ? String(user.id) : props.userId ? String(props.userId) : "";
+        if (!gid || !uid) return tree;
+        const Group = inspectedExport(7746, "TableRowGroup"), Row = inspectedExport(7443, "TableRow");
+        if (!Group || !Row) return tree;
+        const cid = props.channelId || (props.channel && props.channel.id) || "";
+        return cloneTree(tree, (node, nodeProps) => {
+            if (node.type !== Group) return nodeProps;
+            const list = Array.isArray(nodeProps.children) ? nodeProps.children : nodeProps.children ? [nodeProps.children] : [];
+            if (list.some(item => item && item.key === "fifix-mod-view")) return nodeProps;
+            const row = el(Row, {
+                key:"fifix-mod-view",
+                label:tr("Mod View"),
+                subLabel:tr("Inspect member details, join info, roles & actions"),
+                icon:rowIcon(11224, "ShieldIcon"),
+                arrow:true,
+                onPress:() => later(() => openModView(uid, gid, cid, user), 60)
+            });
+            return Object.assign({}, nodeProps, {children:[row].concat(list)});
+        }, 0);
+    }
+    function modViewMessageSheet(orig, self, args) {
+        const tree = orig.apply(self, args), props = args[0], message = props && props.message;
+        if (!enabled("modView") || !settings.modViewMessageMenu || !React || !tree || !message || !message.author || !message.author.id) return tree;
+        const ch = props.channel || receivedChannel(message.channel_id || message.channelId);
+        const gid = ch && ch.guild_id ? String(ch.guild_id) : "";
+        if (!gid) return tree;
+        const cid = String((ch && ch.id) || message.channel_id || message.channelId || "");
+        return sheetAddRow(tree, props, "fifix-mod-view-msg", tr("Mod View"), bcIcon(11224, "ShieldIcon"),
+            () => openModView(String(message.author.id), gid, cid, message.author));
+    }
+    function ModViewSettings() {
+        useSettings("modView");
+        useLanguage();
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("modView"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(11224, "ShieldIcon"), "modView"),
+            el(Group, {key:"entry", title:tr("Where to open Mod View")},
+                switchRow(Switch, "modViewProfileMenu", "User profiles & Moderator Actions", "Adds Mod View to the profile menu and Moderator Actions card.", rowIcon(10898, "UserCircleIcon")),
+                switchRow(Switch, "modViewMessageMenu", "Message hold menu", "Adds Mod View when holding a message in any server channel.", rowIcon(8069, "ChatIcon"))),
+            el(Group, {key:"panel", title:tr("Mod View panel")},
+                switchRow(Switch, "modViewShowActions", "Show quick moderation actions", "Shows Timeout, Manage Roles, Kick and Ban shortcuts when you have permission.", rowIcon(13993, "HammerIcon")),
+                switchRow(Switch, "modViewShowMessages", "Show recent cached messages", "Lists recent messages seen from this member during your session.", rowIcon(8069, "ChatIcon"))),
+            el(Group, {key:"privacy", title:tr("Join info & network")},
+                switchRow(Switch, "modViewFetchSupplemental", "Auto-fetch invite & join info", "Requests invite code and inviter data automatically when opening Mod View. Off by default; you can always load it manually with one tap.", rowIcon(6013, "UserPlusIcon"))),
+            footnote("note", "Mod View reads cached member, role, flag, voice and message stores offline, and uses Discord's native confirmation sheets for any moderation action.")
+        ].filter(Boolean));
     }
 
     // 38. Reverse Image Search (reverseImageSearch): Google Lens, SauceNAO, TinEye, IQDB, Yandex from message/profile/server hold menus.
@@ -26913,10 +27538,53 @@
         ].filter(Boolean));
     }
 
-    // 49. Force Krisp Fullband Noise Cancellation (forceKrisp): hooks #15401 hasPerformanceForKrispFullband -> true.
+    // 49. Force Krisp Fullband Noise Cancellation (forceKrisp): hooks #16569/#13034/#13035/#2133/#6215.
     function forceKrispHook(orig, self, args) {
+        const res = orig.apply(self, args);
         if (enabled("forceKrisp")) { patchHit("forceKrisp"); return true; }
-        return orig.apply(self, args);
+        return res;
+    }
+    function forceKrispDeferredFalse(orig, self, args) {
+        const res = orig.apply(self, args);
+        if (enabled("forceKrisp") && settings.forceKrispSkipSystem) { patchHit("forceKrisp"); return false; }
+        return res;
+    }
+    function forceKrispOptHook(orig, self, args) {
+        const res = orig.apply(self, args);
+        if (enabled("forceKrisp")) {
+            patchHit("forceKrisp");
+            return inspectedExport(13034, "KRISP") || "KRISP";
+        }
+        return res;
+    }
+    function forceKrispApplyNow() {
+        const ui = reviewUI();
+        try {
+            const ac = inspectedExport(6215, "default");
+            if (ac && typeof ac.setNoiseCancellation === "function") {
+                ac.setNoiseCancellation(true, {page:"User Settings", section:"Voice & Video"});
+                if (typeof ac.setNoiseSuppression === "function")
+                    ac.setNoiseSuppression(false, {page:"User Settings", section:"Voice & Video"});
+                patchHit("forceKrisp");
+                reviewToast(ui, "Krisp noise cancellation enabled", bcIcon(11071, "WaveformIcon"));
+                return true;
+            }
+        } catch (e) { dlog("W", "forceKrisp", e); }
+        reviewToast(ui, "Audio controls unavailable right now", bcIcon(7629, "CircleXIcon"));
+        return false;
+    }
+    function ForceKrispSettings() {
+        useSettings("forceKrisp");
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("forceKrisp"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(11071, "WaveformIcon"), "forceKrisp"),
+            el(Group, {key:"opts", title:tr("Noise cancellation")},
+                switchRow(Switch, "forceKrispSkipSystem", "Bypass OS system noise cancellation", "Stops Discord from deferring noise suppression to Android's built-in processor.", rowIcon(13050, "MicrophoneIcon")),
+                actionRow(ui, "apply-krisp", "Enable Krisp now", "Switches Discord's active noise cancellation mode to Krisp immediately.", forceKrispApplyNow, !on, false, rowIcon(11071, "WaveformIcon"))),
+            footnote("note", "Forces Discord's high-quality Krisp fullband speech model even on devices outside Discord's allowlist.")
+        ].filter(Boolean));
     }
 
     // 50. Custom In-App Branding (inAppBranding): customizes Fifix's Settings section, Hub wordmark & composer placeholder.
@@ -31215,6 +31883,547 @@
         ].filter(Boolean));
     }
 
+    // 86. Collapse Server Categories (collapseCategories): #7881 CategoryCollapseStore + #5236 GuildChannelStore + #572 Flux + #19068/#10895 menus.
+    const collapseCategoriesState = {flux:null, hooked:false, closing:false};
+    function collapseCategoriesFluxDispatch(action) {
+        const d = collapseCategoriesState.flux || dispatcher || inspectedExport(572, "default");
+        if (!d) return false;
+        const fn = typeof d === "function" ? d : (typeof d.dispatch === "function" ? (d.dispatch.__fifixOrig || d.dispatch).bind(d) : null);
+        if (!fn) return false;
+        if (typeof d === "object" && typeof d.isDispatching === "function" && d.isDispatching()) {
+            later(() => collapseCategoriesFluxDispatch(action), 0, false);
+            return true;
+        }
+        fn(action);
+        return true;
+    }
+    function collapseCategoriesStats(guildId) {
+        const gid = String(guildId || "");
+        if (!gid) return {total:0, open:0, ids:[]};
+        const gcs = guildChannels || inspectedExport(5236, "default");
+        const catStore = inspectedExport(7881, "default");
+        const map = gcs && typeof gcs.getChannels === "function" ? gcs.getChannels(gid) : null;
+        const list = map && Array.isArray(map.GUILD_CATEGORY) ? map.GUILD_CATEGORY : [];
+        const ids = [];
+        let open = 0;
+        for (let i = 0; i < list.length; i++) {
+            const entry = list[i];
+            const cid = String((entry && entry.channel && entry.channel.id) || (entry && entry.id) || "");
+            if (!cid) continue;
+            ids.push(cid);
+            const isClosed = catStore && typeof catStore.isCollapsed === "function" ? !!catStore.isCollapsed(cid) : false;
+            if (!isClosed) open++;
+        }
+        return {total:ids.length, open, ids};
+    }
+    function collapseCategoriesToggleGuild(guildId, shouldCollapse) {
+        const gid = String(guildId || "");
+        if (!gid) return false;
+        collapseCategoriesState.closing = true;
+        try {
+            const ok = collapseCategoriesFluxDispatch({type:shouldCollapse ? "CATEGORY_COLLAPSE_ALL" : "CATEGORY_EXPAND_ALL", guildId:gid});
+            if (!ok) return false;
+            patchHit("collapseCategories");
+            haptic("IMPACT_LIGHT");
+            reviewToast(reviewUI(), shouldCollapse ? "Collapsed all categories" : "Expanded all categories", bcIcon(10560, "ChevronSmallDownIcon"));
+            return true;
+        } finally {
+            collapseCategoriesState.closing = false;
+        }
+    }
+    function collapseCategoriesInit(flux) {
+        if (!flux || collapseCategoriesState.hooked) return;
+        collapseCategoriesState.flux = flux;
+        collapseCategoriesState.hooked = true;
+        flux.subscribe("CATEGORY_EXPAND", ev => {
+            if (collapseCategoriesState.closing || !enabled("collapseCategories") || !settings.collapseCategoriesAccordion) return;
+            const catId = ev && ev.id ? String(ev.id) : "";
+            if (!catId) return;
+            const cs = channelStore || inspectedExport(5155, "default");
+            const ch = cs && typeof cs.getChannel === "function" ? cs.getChannel(catId) : null;
+            const gid = ch && ch.guild_id ? String(ch.guild_id) : "";
+            if (!gid) return;
+            const stats = collapseCategoriesStats(gid);
+            const others = stats.ids.filter(id => id !== catId);
+            if (!others.length) return;
+            later(() => {
+                if (!enabled("collapseCategories") || !settings.collapseCategoriesAccordion) return;
+                const catStore = inspectedExport(7881, "default");
+                collapseCategoriesState.closing = true;
+                try {
+                    for (let i = 0; i < others.length; i++) {
+                        const oid = others[i];
+                        const closed = catStore && typeof catStore.isCollapsed === "function" ? !!catStore.isCollapsed(oid) : false;
+                        if (!closed) collapseCategoriesFluxDispatch({type:"CATEGORY_COLLAPSE", id:oid});
+                    }
+                    patchHit("collapseCategories");
+                } finally {
+                    collapseCategoriesState.closing = false;
+                }
+            }, 0, false);
+        });
+    }
+    function collapseCategoriesServerMenu(orig, self, args) {
+        const items = orig.apply(self, args), guildId = args[0] == null ? null : String(args[0]);
+        if (!enabled("collapseCategories") || !settings.collapseCategoriesMenus || !Array.isArray(items) || !guildId || !/^\d{15,21}$/.test(guildId)) return items;
+        const stats = collapseCategoriesStats(guildId);
+        const collapse = stats.total === 0 || stats.open > 0;
+        return items.concat([{IconComponent:bcIcon(10560, "ChevronSmallDownIcon"), label:tr(collapse ? "Collapse all categories" : "Expand all categories"),
+            action:() => collapseCategoriesToggleGuild(guildId, collapse)}]);
+    }
+    const collapseCategoriesChannelSheet = sheetInnerHook((tree, props) => {
+        if (!enabled("collapseCategories") || !settings.collapseCategoriesMenus || !React || !tree) return tree;
+        const ch = (props && (props.channel || props.thread)) || null;
+        const cid = ch && ch.id ? String(ch.id) : (props && props.channelId ? String(props.channelId) : "");
+        const cs = channelStore || inspectedExport(5155, "default");
+        const resolved = ch && ch.guild_id ? ch : (cid && cs && typeof cs.getChannel === "function" ? cs.getChannel(cid) : null);
+        const gid = resolved && resolved.guild_id ? String(resolved.guild_id) : "";
+        if (!gid || !cid) return tree;
+        const stats = collapseCategoriesStats(gid);
+        const collapse = stats.total === 0 || stats.open > 0;
+        return sheetAddRow(tree, props, "fifix-collapse-cats", tr(collapse ? "Collapse all categories" : "Expand all categories"),
+            bcIcon(10560, "ChevronSmallDownIcon"), () => collapseCategoriesToggleGuild(gid, collapse), "ChannelLongPress-" + cid);
+    });
+    function CollapseCategoriesSettings() {
+        useSettings("collapseCategories");
+        useLanguage();
+        const [, bump] = React.useState(0);
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("collapseCategories"), Group = ui.TableRowGroup || RN.View, Row = ui.TableRow, Switch = ui.TableSwitchRow;
+        const gs = inspectedExport(5177, "default");
+        const guildsObj = gs && typeof gs.getGuilds === "function" ? gs.getGuilds() : null;
+        const guilds = guildsObj && typeof guildsObj === "object" ? Object.values(guildsObj).filter(g => g && g.id && g.name).sort((a, b) => String(a.name).localeCompare(String(b.name))).slice(0, 25) : [];
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(10560, "ChevronSmallDownIcon"), "collapseCategories"),
+            el(Group, {key:"opts", title:tr("Behavior")},
+                switchRow(Switch, "collapseCategoriesAccordion", "Keep only one category open", "Closes other categories in the same server whenever you expand one.", rowIcon(10560, "ChevronSmallDownIcon")),
+                switchRow(Switch, "collapseCategoriesMenus", "Show in server & channel menus", "Adds Collapse/Expand all categories to server and channel hold menus.", rowIcon(8072, "FolderIcon"))),
+            el(Group, {key:"servers", title:tr("Servers ({n})", {n:guilds.length})},
+                Row && guilds.length ? guilds.map(g => {
+                    const stats = collapseCategoriesStats(g.id);
+                    const collapse = stats.total === 0 || stats.open > 0;
+                    const sub = stats.total > 0 ? tr("{open} of {total} categories open", {open:stats.open, total:stats.total}) : tr("Tap to collapse all categories");
+                    return el(Row, {key:"cc:" + g.id, label:String(g.name), subLabel:sub, icon:rowIcon(collapse ? 10560 : 8072, collapse ? "ChevronSmallDownIcon" : "FolderIcon"),
+                        disabled:!on, arrow:true, onPress:() => { if (!on) return; collapseCategoriesToggleGuild(g.id, collapse); bump(x => x + 1); }});
+                }) : (Row ? el(Row, {key:"empty", label:tr("No servers loaded yet"), subLabel:tr("Open your server list first, or use the hold menu on any server or channel.")}) : null)),
+            footnote("note", "Collapses or expands all channel categories using Discord's own category state.")
+        ].filter(Boolean));
+    }
+
+    // 87. Quick Pinned Messages (quickPins): #12589 openPinnedMessages + #12649 ChannelPinsStore + #15640 ChannelHeader + #10895/#18839 sheets.
+    function quickPinsLoadedCount(channelId) {
+        if (!channelId) return 0;
+        try {
+            const store = inspectedExport(12649, "default");
+            if (!store || typeof store.getPins !== "function") return 0;
+            const pins = store.getPins(String(channelId));
+            if (Array.isArray(pins)) return pins.length;
+            if (pins && Array.isArray(pins.items)) return pins.items.length;
+        } catch (_) { void _; }
+        return 0;
+    }
+    function quickPinsOpen(channelId, source) {
+        const cid = String(channelId || "").trim();
+        if (!enabled("quickPins") || !cid) return false;
+        patchHit("quickPins");
+        haptic("SELECTION");
+        try {
+            const openPins = inspectedExport(12589, "default");
+            if (typeof openPins === "function") {
+                openPins(cid, source || "Fifix");
+                return true;
+            }
+        } catch (e) { dlog("W", "quickPins", e); }
+        try {
+            const ref = inspectedExport(5483, "getRootNavigationRef");
+            const nav = typeof ref === "function" ? ref() : null;
+            if (nav && typeof nav.navigate === "function") {
+                nav.navigate("sidebar", {initialRouteName:"PINNED_MESSAGES", channelId:cid, source:source || "Fifix"});
+                return true;
+            }
+        } catch (_) { void _; }
+        reviewToast(reviewUI(), "Pinned messages unavailable right now", bcIcon(7629, "CircleXIcon"));
+        return false;
+    }
+    function QuickPinsHeaderButton(props) {
+        useSettings("quickPins");
+        useLanguage();
+        if (!React || !RN) return null;
+        const cid = props && props.channelId ? String(props.channelId) : "";
+        if (!cid) return null;
+        const Press = RN.Pressable || RN.TouchableOpacity || RN.View;
+        const count = settings.quickPinsCount ? quickPinsLoadedCount(cid) : 0;
+        const Pin = bcIcon(10539, "PinIcon");
+        return el(Press, {
+            accessibilityRole:"button",
+            accessibilityLabel:count > 0 ? tr("Pinned messages ({n})", {n:count}) : tr("Pinned messages"),
+            onPress:() => quickPinsOpen(cid, "header"),
+            style:{flexDirection:"row", alignItems:"center", gap:3, paddingHorizontal:6, paddingVertical:4, borderRadius:12, backgroundColor:"rgba(255,255,255,0.08)"}
+        },
+        el(Pin, {size:"sm", color:"#b5bac1"}),
+        count > 0 ? el(RN.Text, {style:{color:"#f2f3f5", fontSize:11, fontWeight:"700"}}, String(count)) : null);
+    }
+    function quickPinsHeader(orig, self, args) {
+        if (React) useSettings("quickPins");
+        const tree = orig.apply(self, args);
+        if (!enabled("quickPins") || !settings.quickPinsHeader || !React || !RN || !tree) return tree;
+        const props = args[0] || {};
+        const cid = props.channelId ? String(props.channelId) : "";
+        if (!cid || cid === "ROLE_SUBSCRIPTIONS" || cid === "GUILD_HOME") return tree;
+        patchHitOnce("quickPins");
+        return el(RN.View, {style:{flexDirection:"row", alignItems:"center", flexShrink:1, minWidth:0, gap:6}},
+            el(RN.View, {style:{flexShrink:1, minWidth:0}}, tree),
+            el(QuickPinsHeaderButton, {channelId:cid}));
+    }
+    function quickPinsMenuHook(sheetKey) {
+        return sheetInnerHook((tree, props) => {
+            if (!enabled("quickPins") || !settings.quickPinsChannelMenu || !React || !tree) return tree;
+            const ch = (props && (props.channel || props.thread || props.post)) || null;
+            const cid = ch && ch.id ? String(ch.id) : (props && props.channelId ? String(props.channelId) : "");
+            if (!cid) return tree;
+            const count = settings.quickPinsCount ? quickPinsLoadedCount(cid) : 0;
+            const label = count > 0 ? tr("Pinned messages ({n})", {n:count}) : tr("Pinned messages");
+            return sheetAddRow(tree, props, "fifix-quick-pins", label, bcIcon(10539, "PinIcon"),
+                () => quickPinsOpen(cid, "sheet"), sheetKey(cid));
+        });
+    }
+    const quickPinsChannelSheet = quickPinsMenuHook(cid => "ChannelLongPress-" + cid);
+    const quickPinsThreadSheet = quickPinsMenuHook(() => "ThreadLongPressActionSheet");
+    function QuickPinsSettings() {
+        useSettings("quickPins");
+        useLanguage();
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("quickPins"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        const sel = inspectedExport(5209, "default");
+        const curId = sel && typeof sel.getChannelId === "function" ? String(sel.getChannelId() || "") : "";
+        const cs = channelStore || inspectedExport(5155, "default");
+        const curCh = curId && cs && typeof cs.getChannel === "function" ? cs.getChannel(curId) : null;
+        const curLabel = curCh && curCh.name ? "#" + curCh.name : curId;
+        const count = curId ? quickPinsLoadedCount(curId) : 0;
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(10539, "PinIcon"), "quickPins"),
+            el(Group, {key:"where", title:tr("Show shortcut in")},
+                switchRow(Switch, "quickPinsHeader", "Channel header bar", "Adds a one-tap pin button next to the channel name in chat.", rowIcon(10539, "PinIcon")),
+                switchRow(Switch, "quickPinsChannelMenu", "Channel & thread hold menus", "Adds Pinned messages to channel and thread hold menus.", rowIcon(8069, "ChatIcon")),
+                switchRow(Switch, "quickPinsCount", "Show loaded pin count", "Displays the count of loaded pinned messages on the button and menu row.", rowIcon(12100, "ArrowsUpDownIcon"))),
+            el(Group, {key:"open", title:tr("Current chat")},
+                actionRow(ui, "open-pins", "Open pinned messages",
+                    curId ? (count > 0 ? tr("{channel} · {n} loaded", {channel:curLabel, n:count}) : curLabel) : tr("Open a chat first to jump to its pins."),
+                    () => quickPinsOpen(curId, "settings"), !on || !curId, false, rowIcon(10539, "PinIcon"))),
+            footnote("note", "Opens Discord's Pinned Messages screen in one tap without opening Channel Details first.")
+        ].filter(Boolean));
+    }
+
+    // 88. Voice Note Speed & Background Play (voicePlayback): native VoiceSpeed ExoPlayer hook + #17027/#17028/#14573 background play.
+    function voicePlaybackBgHandler(orig, self, args) {
+        if (enabled("voicePlayback") && settings.voicePlaybackBg && args[0] && args[0].state && args[0].state !== "active") {
+            if (self && typeof self === "object") self.appState = args[0].state;
+            patchHit("voicePlayback");
+            return;
+        }
+        return orig.apply(self, args);
+    }
+    function voicePlaybackBgPause(orig, self, args) {
+        const mgr = inspectedExport(17027, "default");
+        if (enabled("voicePlayback") && settings.voicePlaybackBg && args[0] === true && mgr && mgr.appState && mgr.appState !== "active") {
+            patchHit("voicePlayback");
+            return;
+        }
+        return orig.apply(self, args);
+    }
+    function VoicePlaybackSettings() {
+        useSettings("voicePlayback");
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("voicePlayback"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        const cur = VOICE_PLAYBACK_SPEEDS.includes(String(settings.voicePlaybackSpeed)) ? String(settings.voicePlaybackSpeed) : "1.5";
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(11071, "WaveformIcon"), "voicePlayback"),
+            el(Group, {key:"spd", title:tr("Voice note speed")},
+                Switch ? VOICE_PLAYBACK_SPEEDS.map(sp => el(Switch, {
+                    key:"vs-" + sp,
+                    label:sp === "1" ? tr("1.0x (Default)") : sp + "x",
+                    value:cur === sp,
+                    disabled:!on,
+                    onValueChange:v => { if (v) { haptic("SELECTION"); setSetting("voicePlaybackSpeed", sp); } }
+                })) : null),
+            el(Group, {key:"bg", title:tr("Background playback")},
+                switchRow(Switch, "voicePlaybackBg", "Keep playing in background", "Prevents Discord from pausing voice messages when you switch apps or lock your screen.", rowIcon(7606, "PlayIcon"))),
+            footnote("note", "Changes voice message playback speed natively without affecting chat videos.")
+        ].filter(Boolean));
+    }
+
+    // 89. Hide ICYMI Tab & Feeds (hideIcymi): #10220 ICYMIExperiment + #10205 ICYMIStore.
+    function hideIcymiExperimentFalse(orig, self, args) {
+        const res = orig.apply(self, args);
+        if (enabled("hideIcymi")) { patchHit("hideIcymi"); return false; }
+        return res;
+    }
+    function hideIcymiStoreEmpty(fallback) {
+        return function (orig, self, args) {
+            const res = orig.apply(self, args);
+            if (enabled("hideIcymi") && settings.hideIcymiClearFeeds) { patchHit("hideIcymi"); return fallback(); }
+            return res;
+        };
+    }
+    function HideIcymiSettings() {
+        useSettings("hideIcymi");
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("hideIcymi"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(7633, "EyeSlashIcon"), "hideIcymi"),
+            el(Group, {key:"opts", title:tr("Feed suppression")},
+                switchRow(Switch, "hideIcymiClearFeeds", "Clear cached ICYMI feed data", "Returns empty unread and hydrated feed items from Discord's ICYMI store.", rowIcon(6030, "TrashIcon"))),
+            footnote("note", "Preserves React hook order cleanly while keeping the ICYMI home feed disabled.")
+        ].filter(Boolean));
+    }
+
+    // 90. Message Request Tools (messageRequests): #7030 MessageRequestStore + #7031 SpamMessageRequestStore + #10987 MessageRequestActionCreators.
+    function messageRequestsSpamZero(fallback) {
+        return function (orig, self, args) {
+            const res = orig.apply(self, args);
+            if (enabled("messageRequests") && settings.messageRequestsHideSpam) { patchHit("messageRequests"); return fallback(); }
+            return res;
+        };
+    }
+    function messageRequestsCollect() {
+        const reqStore = inspectedExport(7030, "default");
+        const spamStore = inspectedExport(7031, "default");
+        const cs = channelStore || inspectedExport(5155, "default");
+        const us = inspectedExport(1388, "default");
+        const rawReqIds = reqStore && typeof reqStore.getMessageRequestChannelIds === "function" ? Array.from(reqStore.getMessageRequestChannelIds() || []) : [];
+        const rawSpamIds = spamStore && typeof spamStore.getSpamChannelIds === "function" ? Array.from(spamStore.getSpamChannelIds() || []) : [];
+        const describe = (cid, kind) => {
+            const ch = cs && typeof cs.getChannel === "function" ? cs.getChannel(cid) : null;
+            const uid = ch && Array.isArray(ch.recipients) && ch.recipients.length ? ch.recipients[0] : "";
+            const u = uid && us && typeof us.getUser === "function" ? us.getUser(uid) : null;
+            const title = (u && (u.globalName || u.username)) || (ch && ch.name) || ("DM " + String(cid).slice(-6));
+            return {channelId:String(cid), kind, title:String(title)};
+        };
+        return {
+            requests:rawReqIds.map(id => describe(id, "request")),
+            spam:rawSpamIds.map(id => describe(id, "spam"))
+        };
+    }
+    function messageRequestsAct(channelId, accept) {
+        const ui = reviewUI();
+        try {
+            const fn = inspectedExport(10987, accept ? "acceptMessageRequest" : "rejectMessageRequest");
+            if (typeof fn === "function") {
+                Promise.resolve(fn(String(channelId))).catch(() => {});
+                patchHit("messageRequests");
+                reviewToast(ui, accept ? "Message request accepted" : "Message request dismissed", bcIcon(7930, "CircleCheckIcon"));
+                return true;
+            }
+        } catch (e) { dlog("W", "messageRequests", e); }
+        return false;
+    }
+    function messageRequestsRejectBatch(ids, label) {
+        const ui = reviewUI();
+        if (!Array.isArray(ids) || !ids.length) return false;
+        const run = () => {
+            try {
+                const batch = inspectedExport(10987, "rejectMessageRequestBatch");
+                if (typeof batch === "function") {
+                    Promise.resolve(batch(ids.map(String))).catch(() => {});
+                    patchHit("messageRequests");
+                    reviewToast(ui, pl(ids.length, "Dismissed {n} request", "Dismissed {n} requests"), bcIcon(7930, "CircleCheckIcon"));
+                    return true;
+                }
+            } catch (e) { dlog("W", "messageRequests", e); }
+            return false;
+        };
+        if (settings.messageRequestsConfirm) {
+            return confirmAction("Dismiss requests", tr("Dismiss {count} {kind}?", {count:ids.length, kind:label}), "Dismiss all", run);
+        }
+        return run();
+    }
+    function MessageRequestsSettings() {
+        useSettings("messageRequests");
+        const [, bump] = React.useState(0);
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("messageRequests"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow, Row = ui.TableRow;
+        const data = messageRequestsCollect();
+        const total = data.requests.length + data.spam.length;
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(8069, "ChatIcon"), "messageRequests"),
+            statusCard("mr-sum", tr("{req} pending · {spam} filtered spam", {req:data.requests.length, spam:data.spam.length}), {title:tr("Message Requests"), IconComponent:bcIcon(8069, "ChatIcon"), accent:on}),
+            el(Group, {key:"opts", title:tr("Triage options")},
+                switchRow(Switch, "messageRequestsHideSpam", "Hide filtered spam badge", "Zeroes Discord's spam request counter in the DMs list.", rowIcon(7633, "EyeSlashIcon")),
+                switchRow(Switch, "messageRequestsConfirm", "Confirm batch dismiss", "Asks before clearing all pending or spam requests at once.", rowIcon(11224, "ShieldIcon")),
+                data.requests.length ? actionRow(ui, "mr-rej-req", "Dismiss all pending requests", pl(data.requests.length, "{n} request", "{n} requests"), () => { messageRequestsRejectBatch(data.requests.map(x => x.channelId), tr("pending requests")); bump(n => n + 1); }, !on, false, rowIcon(6030, "TrashIcon")) : null,
+                data.spam.length ? actionRow(ui, "mr-rej-spam", "Clear all filtered spam", pl(data.spam.length, "{n} spam thread", "{n} spam threads"), () => { messageRequestsRejectBatch(data.spam.map(x => x.channelId), tr("filtered spam threads")); bump(n => n + 1); }, !on, false, rowIcon(6030, "TrashIcon")) : null),
+            el(Group, {key:"list", title:tr("Pending & Spam ({n})", {n:total})},
+                Row && total ? data.requests.concat(data.spam).slice(0, 20).map(item => el(Row, {
+                    key:"mr:" + item.channelId,
+                    label:item.title,
+                    subLabel:item.kind === "spam" ? tr("Filtered spam · Tap to dismiss") : tr("Message request · Tap to accept"),
+                    icon:rowIcon(item.kind === "spam" ? 8160 : 8069, item.kind === "spam" ? "WarningIcon" : "ChatIcon"),
+                    disabled:!on,
+                    onPress:() => { messageRequestsAct(item.channelId, item.kind !== "spam"); bump(n => n + 1); }
+                })) : Row ? el(Row, {key:"mr-none", label:tr("No pending message requests"), subLabel:tr("Incoming requests and filtered spam threads appear here.")}) : null),
+            footnote("note", "Uses Discord's native message request triage actions directly.")
+        ].filter(Boolean));
+    }
+
+    // 91. Poll Power Tools (pollTools): #8861 PollsUtils + #13539 openCreatePollModal + #12633/#10895 hold menus.
+    function pollToolsFormat(message) {
+        const poll = message && message.poll;
+        if (!poll || typeof poll !== "object") return "";
+        const q = poll.question && poll.question.text ? String(poll.question.text) : "Poll";
+        const answers = Array.isArray(poll.answers) ? poll.answers : [];
+        const counts = poll.results && Array.isArray(poll.results.answerCounts) ? poll.results.answerCounts : [];
+        const countMap = new Map();
+        let fallbackTotal = 0;
+        for (let i = 0; i < counts.length; i++) {
+            const entry = counts[i];
+            if (!entry) continue;
+            const c = Number(entry.count || 0);
+            countMap.set(entry.id, c);
+            fallbackTotal += c;
+        }
+        const totalFn = inspectedExport(8861, "getTotalVotes");
+        const total = typeof totalFn === "function" ? (Number(totalFn(poll)) || fallbackTotal) : fallbackTotal;
+        const lines = [q + " (" + pl(total, "{n} vote", "{n} votes") + ")"];
+        for (let i = 0; i < answers.length; i++) {
+            const ans = answers[i];
+            if (!ans) continue;
+            const txt = ans.pollMedia && ans.pollMedia.text ? String(ans.pollMedia.text) : ("Option " + (i + 1));
+            const id = ans.answerId !== undefined ? ans.answerId : ans.answer_id;
+            const v = countMap.get(id) || 0;
+            const pct = settings.pollToolsCopyVotes && total > 0 ? " (" + Math.round((v * 100) / total) + "%)" : "";
+            lines.push("- " + txt + ": " + v + pct);
+        }
+        return lines.join("\n");
+    }
+    function pollToolsOpenModal(channelId) {
+        const ui = reviewUI();
+        if (!channelId) { reviewToast(ui, "Open a channel first to create a poll", bcIcon(7629, "CircleXIcon")); return false; }
+        try {
+            const openFn = inspectedExport(13539, "openCreatePollModal");
+            if (typeof openFn === "function") {
+                openFn(String(channelId));
+                patchHit("pollTools");
+                return true;
+            }
+        } catch (e) { dlog("W", "pollTools", e); }
+        reviewToast(ui, "Poll builder unavailable here", bcIcon(7629, "CircleXIcon"));
+        return false;
+    }
+    function pollToolsMessageSheet(orig, self, args) {
+        const tree = orig.apply(self, args), props = args[0], message = props && props.message;
+        if (!enabled("pollTools") || !React || !tree || !message || !message.poll) return tree;
+        const summary = pollToolsFormat(message);
+        if (!summary) return tree;
+        return sheetAddRow(tree, props, "fifix-copy-poll", tr("Copy poll results"), bcIcon(6023, "CopyIcon"), () => {
+            patchHit("pollTools");
+            saveMediaCopyUrl("Poll results copied", summary);
+        });
+    }
+    const pollToolsChannelSheet = sheetInnerHook((tree, props) => {
+        if (!enabled("pollTools") || !settings.pollToolsMenu || !React || !tree) return tree;
+        const ch = (props && (props.channel || props.thread)) || null;
+        const cid = ch && ch.id ? String(ch.id) : (props && props.channelId ? String(props.channelId) : "");
+        if (!cid) return tree;
+        return sheetAddRow(tree, props, "fifix-create-poll", tr("Create poll"), bcIcon(12100, "ArrowsUpDownIcon"),
+            () => pollToolsOpenModal(cid), "ChannelLongPress-" + cid);
+    });
+    function PollToolsSettings() {
+        useSettings("pollTools");
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("pollTools"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        const sel = inspectedExport(5209, "default");
+        const curId = sel && typeof sel.getChannelId === "function" ? String(sel.getChannelId() || "") : "";
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(12100, "ArrowsUpDownIcon"), "pollTools"),
+            el(Group, {key:"opts", title:tr("Poll tools")},
+                switchRow(Switch, "pollToolsMenu", "Create poll in channel menus", "Adds a quick Create poll button to channel hold menus.", rowIcon(8069, "ChatIcon")),
+                switchRow(Switch, "pollToolsCopyVotes", "Include percentages when copying", "Adds vote share percentages beside counts in Copy poll results.", rowIcon(6023, "CopyIcon")),
+                actionRow(ui, "open-poll-modal", "Open poll builder", curId ? tr("Launch poll creator in active channel") : tr("Open a channel first to create a poll"), () => pollToolsOpenModal(curId), !on || !curId, false, rowIcon(12100, "ArrowsUpDownIcon"))),
+            footnote("note", "Hold any poll message to copy a formatted results breakdown to your clipboard.")
+        ].filter(Boolean));
+    }
+
+    // 92. Codec & Voice Quality Control (codecControl): #16849 PermissionVADStore + #6147 VideoCodecUtils + #6100 VideoQualityManager.
+    function codecControlVadHook(orig, self, args) {
+        const res = orig.apply(self, args);
+        if (enabled("codecControl") && settings.codecControlForceVad) { patchHit("codecControl"); return true; }
+        return res;
+    }
+    function codecControlExperimentHook(orig, self, args) {
+        const res = orig.apply(self, args);
+        if (!enabled("codecControl")) return res;
+        const mode = settings.codecControlMode;
+        if (mode === "av1_hevc") {
+            patchHit("codecControl");
+            const out = Array.isArray(res) ? res.slice() : [];
+            if (!out.some(c => c && c.name === "AV1")) out.push({name:"AV1", decode:true, encode:true});
+            else for (let i = 0; i < out.length; i++) if (out[i] && out[i].name === "AV1") out[i] = {name:"AV1", decode:true, encode:true};
+            if (!out.some(c => c && c.name === "H265")) out.push({name:"H265", decode:true, encode:true});
+            else for (let i = 0; i < out.length; i++) if (out[i] && out[i].name === "H265") out[i] = {name:"H265", decode:true, encode:true};
+            return out;
+        }
+        if (mode === "h264_compat") {
+            patchHit("codecControl");
+            return Array.isArray(res) ? res.filter(c => c && c.name !== "AV1" && c.name !== "H265" && c.name !== "HEVC") : [];
+        }
+        return res;
+    }
+    function codecControlFilterHook(orig, self, args) {
+        const res = orig.apply(self, args);
+        if (!enabled("codecControl") || settings.codecControlMode !== "h264_compat" || !Array.isArray(res)) return res;
+        patchHit("codecControl");
+        const filtered = res.filter(c => {
+            const nm = String((c && (c.name || c.codec)) || "").toUpperCase();
+            return nm !== "AV1" && nm !== "H265" && nm !== "HEVC";
+        });
+        return filtered.length ? filtered : res;
+    }
+    function codecControlGoliveHook(orig, self, args) {
+        if (!enabled("codecControl") || !settings.codecControlHighBitrate || !args || !args[0] || typeof args[0] !== "object")
+            return orig.apply(self, args);
+        const q = Object.assign({}, args[0]);
+        q.bitrateMax = Math.max(Number(q.bitrateMax || 0), 6000000);
+        q.bitrateTarget = Math.max(Number(q.bitrateTarget || 0), 3500000);
+        patchHit("codecControl");
+        const next = Array.from(args);
+        next[0] = q;
+        return orig.apply(self, next);
+    }
+    function CodecControlSettings() {
+        useSettings("codecControl");
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("codecControl"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        const mode = CODEC_MODES.includes(settings.codecControlMode) ? settings.codecControlMode : "default";
+        const modes = [
+            ["default", tr("Default (Discord auto)"), tr("Uses Discord's native device codec experiments.")],
+            ["av1_hevc", tr("Prefer AV1 & HEVC"), tr("Unlocks AV1 and H.265/HEVC negotiation when supported by hardware.")],
+            ["h264_compat", tr("Force H.264 compatibility"), tr("Disables AV1 and H.265/HEVC negotiation to prevent stream stutter or black screens.")]
+        ];
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(10467, "ScreenIcon"), "codecControl"),
+            el(Group, {key:"codecs", title:tr("Video codec preference")},
+                Switch ? modes.map(([k, title, sub]) => el(Switch, {
+                    key:"cc-" + k,
+                    label:title,
+                    subLabel:sub,
+                    value:mode === k,
+                    disabled:!on,
+                    onValueChange:v => { if (v) { haptic("SELECTION"); setSetting("codecControlMode", k); } }
+                })) : null),
+            el(Group, {key:"voice", title:tr("Voice & bitrate")},
+                switchRow(Switch, "codecControlForceVad", "Allow Voice Activity everywhere", "Overrides channel permissions that restrict you to Push-to-Talk.", rowIcon(13050, "MicrophoneIcon")),
+                switchRow(Switch, "codecControlHighBitrate", "Raise Go Live bitrate ceiling", "Applies a minimum 6 Mbps max / 3.5 Mbps target bitrate on stream quality presets.", rowIcon(10467, "ScreenIcon"))),
+            footnote("note", "Changes apply on your next voice call or Go Live stream.")
+        ].filter(Boolean));
+    }
+
     // =========================================================================
     // MAIN SETTINGS HUB, EXTENSIONS & STYLING STUDIO, AND LIVE PATCH HEALTH
     // =========================================================================
@@ -31288,6 +32497,7 @@
                 features.noDelete && Row ? el(Row, {key:"msglog", label:tr("Deleted & Edited Message Log"), subLabel:pl(delCount, "{n} message kept", "{n} messages kept"), icon:rowIcon(6030, "TrashIcon"), arrow:true, onPress:go("FIFIX_NODELETE_LOG")}) : null,
                 features.localBookmarks && Row ? el(Row, {key:"bms", label:tr("Saved Bookmarks"), subLabel:pl(bmCount, "{n} bookmark saved", "{n} bookmarks saved"), icon:rowIcon(11917, "BookmarkIcon"), arrow:true, onPress:go("FIFIX_BOOKMARKS_LIST")}) : null,
                 features.unreadDigest && Row ? el(Row, {key:"digest", label:tr("Unread & Mentions Inbox"), subLabel:tr("Jump to unread channels, mentions & DMs"), icon:rowIcon(10996, "BellIcon"), arrow:true, onPress:go("FIFIX_UNREDDIGEST")}) : null,
+                features.messageRequests && Row ? el(Row, {key:"msgreq", label:tr("Message Requests"), subLabel:tr("Triage pending DM requests and filtered spam"), icon:rowIcon(8069, "ChatIcon"), arrow:true, onPress:go("FIFIX_MESSAGEREQUESTS")}) : null,
                 features.channelNotes && Row ? el(Row, {key:"chnotes", label:tr("Channel Notes"), subLabel:pl(channelNotesMap.size, "{n} note saved", "{n} notes saved"), icon:rowIcon(9125, "PaperIcon"), arrow:true, onPress:go("FIFIX_CHANNELNOTES")}) : null,
                 features.readingAnchor && Row ? el(Row, {key:"anchors", label:tr("Reading Anchors"), subLabel:pl(readingAnchorMap.size, "{n} anchor saved", "{n} anchors saved"), icon:rowIcon(10539, "PinIcon"), arrow:true, onPress:go("FIFIX_READINGANCHOR")}) : null,
                 features.userNotif && Row ? el(Row, {key:"actlog", label:tr("Activity Log"), subLabel:tr("Status, typing, and message alerts"), icon:rowIcon(10996, "BellIcon"), arrow:true, onPress:go("FIFIX_USERNOTIF_LOG")}) : null),
@@ -31358,7 +32568,7 @@
         // messageHighlight: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // translate: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         gestures:[[9196, "handleAddDefaultDoubleTapReaction"], [12461, "MessagesHandlers"]],
-        fullImages:[[1414, "default"], [1495, "getMobileOptimizedSrc"], [8633, "downloadMediaAsset"]],
+        fullImages:[[1414, "default"], [1495, "getMobileOptimizedSrc"], [6200, "default"], [8633, "downloadMediaAsset"]],
         // quickDelete: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // noConfirmPin: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // voiceDownload: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
@@ -31388,7 +32598,7 @@
         // clickableMentions: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // expandBar: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         compressUploads:[[8889, "calculateOptimalBitrate"], [9025, "getPreCompressionFileSize"]],
-        originalQuality:[[8873, "CloudUpload"], [8889, "canSkipVideoTranscode"], [8892, "getAdaptiveImageCompressionQuality"]],
+        originalQuality:[[6200, "default"], [8873, "CloudUpload"], [8889, "canSkipVideoTranscode"], [8892, "getAdaptiveImageCompressionQuality"]],
         quietReplies:[[12643, "createPendingReply"], [12643, "createShallowPendingReply"]],
         // silentEdit: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // silentDelete: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
@@ -31439,13 +32649,14 @@
         // fastDeleteChannels: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         skipOnboarding:[[7865, "openAndWaitForOnboarding"], [7865, "isOnboardingActiveForGuild"]],
         permissionsViewer:[[5238, "default"], [5243, "computePermissions"], [1083, "Permissions"], [19068, "default"], [10895, "default"], [15675, "default"]],
+        modView:[[15675, "default"], [15771, "default"], [12633, "default"], [5218, "default"], [5212, "default"], [8697, "default"], [8704, "getMemberSupplementalByGuildId"], [8705, "fetchMemberSupplemental"], [11418, "canToggleCommunicationDisableOnUser"], [14137, "canKickMember"], [14137, "canBanMember"], [14142, "openDisableCommunication"], [14161, "default"], [14163, "default"]],
         // memberCount: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         voiceChannelStatus:[[19201, "canSetVoiceChannelStatus"], [10895, "default"]],
         // Appearance & Declutter
         // systemEmoji: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         hideAnything:[[17062, "SETTING_RENDERER_CONFIG"]],
         // youBarSettings: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
-        hideUpsells:[[14114, "useShouldShowInlineGuildCapUpsell"], [11177, "default"], [17250, "default"], [10708, "default"], [18492, "ShopNitroUpsellBanner"], [6880, "default"]],
+        hideUpsells:[[9301, "isPremiumOfferReminderExperimentEnabled"], [14114, "useShouldShowInlineGuildCapUpsell"], [11177, "default"], [15661, "default"], [17250, "default"], [10708, "default"], [18492, "ShopNitroUpsellBanner"], [6880, "default"], [10044, "BalanceWidgetPill"], [14601, "useScheduledMessageDraftCoachmarkState"], [17528, "useIsOrbWalletEntrypointEnabled"], [17541, "useIsOrbchievementsMobileEnabled"], [18343, "useIsOrbWalletEntryRowShown"], [18344, "OrbOnboardingPill"], [18345, "OrbWalletEntryRow"], [18888, "default"], [18889, "default"], [18891, "default"], [19230, "default"], [19639, "default"], [19653, "default"], [19654, "default"], [19829, "default"], [19834, "default"], [20541, "default"]],
         hideCosmetics:[[9159, "default"], [7027, "useAvatarDecoration"], [8409, "shouldDisplayGuildTag"]],
         reduceAnimations:[[5911, "default"], [5264, "useBurstReactionAnimationSource"], [14579, "useCustomTypingIndicatorConfig"], [11357, "useShouldAnimateSticker"], [11341, "shouldUseAnimatedWebPThumbnail"], [9496, "shouldAnimate"]],
         landscapeFull:[[5485, "getChatLayout"]],
@@ -31457,7 +32668,7 @@
         voiceOptions:[[6925, "default"], [11033, "playSound"]],
         fakeDeafen:[[16161, "default"], [20117, "DeafenSwitch"]],
         viewRaw:[[12633, "default"], [10895, "default"], [19068, "default"], [15675, "default"], [7940, "default"], [7948, "showSimpleActionSheet"]],
-        bypassGates:[[6847, "currentUserCanSeeNSFW"], [6848, "shouldShowSpoilerGateForChannelId"], [12422, "default"], [9159, "default"]],
+        bypassGates:[[6847, "currentUserCanSeeNSFW"], [6848, "shouldShowSpoilerGateForChannelId"], [6849, "default"], [12422, "default"], [9159, "default"]],
         externalBrowser:[[6034, "browserManagerOpenUrl"], [6034, "useBrowserManagerSupportsInAppBrowser"]],
         callConfirm:[[6890, "guardPrivateCallForChannel"], [15638, "confirmStartCall"]],
         unlockStreamQuality:[[12985, "canStreamWithPreset"], [12985, "getApplicationStreamPresetValues"], [12986, "default"], [12988, "default"], [15636, "VideoGuardExperiment"], [2174, "default"]],
@@ -31472,7 +32683,7 @@
         // textMacros: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // autoVoiceMute: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
         // voiceLogger: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
-        // forceKrisp: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
+        forceKrisp:[[16569, "default"], [13034, "getSelectedNoiseSuppressionOption"], [13034, "useSelectedNoiseSuppressionOption"], [13035, "getNoiseCancellationDeferredToSystem"], [13035, "useNoiseCancellationDeferredToSystem"], [2133, "default"], [6215, "default"]],
         // Previously uncovered runtime features -> 100% contract coverage
         appIcons:[[10081, "canUsePremiumAppIcons"], [10082, "canUserUse"], [11179, "getIcons"]],
         // backgroundMedia: no named export to wrap in 355.10 - nothing to prove, so it is not claimed
@@ -31543,7 +32754,14 @@
         swipeGuards:[[12403, "useIsMessageSwipeActionsEnabled"], [12406, "isSwipeToMemberListEnabled"], [12406, "useIsSwipeToMemberListEnabled"]],
         hideReactions:[[9159, "default"], [9184, "default"]],
         unreadDigest:[[7015, "default"], [5155, "default"], [5177, "default"], [5236, "default"], [1099, "transitionTo"]],
-        linkSafety:[[5998, "default"], [6034, "browserManagerOpenUrl"], [7653, "handleClick"], [9159, "default"]]
+        linkSafety:[[5998, "default"], [6034, "browserManagerOpenUrl"], [7653, "handleClick"], [9159, "default"]],
+        collapseCategories:[[572, "default"], [5236, "default"], [7880, "default"], [7881, "default"], [10895, "default"], [19068, "default"]],
+        quickPins:[[12589, "default"], [12649, "default"], [15640, "default"], [10895, "default"], [18839, "default"]],
+        voicePlayback:[[17027, "default"], [17027, "pauseCurrentAudioPlayer"], [17028, "default"], [14573, "PLAYBACK_RATES"]],
+        hideIcymi:[[10220, "getICYMIEnabled"], [10220, "useICYMIEnabled"], [10220, "icymiEnabled"], [10205, "default"]],
+        messageRequests:[[7030, "default"], [7031, "default"], [10987, "acceptMessageRequest"], [10987, "rejectMessageRequest"], [10987, "rejectMessageRequestBatch"]],
+        pollTools:[[8861, "getTotalVotes"], [13539, "openCreatePollModal"], [12633, "default"], [10895, "default"]],
+        codecControl:[[16849, "default"], [6147, "getExperimentCodecs"], [6147, "filterVideoCodecs"], [6147, "filterParsedVideoCodecs"], [6100, "VideoQualityManager"]]
     };
     const healthProbe = {ran:false, results:[]};
     function featureDisplayName(key) {
@@ -32895,6 +34113,7 @@
                 switchRow(Switch, "fullImagesViewer", "When opened", "Pictures you tap to view full screen.", rowIcon(17581, "FullscreenEnterIcon")),
                 switchRow(Switch, "fullImagesAvatars", "Profile pictures and banners", "Sharp at any size, instead of Discord's small copy.", rowIcon(10898, "UserCircleIcon"))),
             el(Group, {key:"data", title:tr("Mobile data")},
+                switchRow(Switch, "fullImagesWifiOnly", "Only on Wi-Fi", "Loads Discord's compressed images on mobile data and switches back to full quality on Wi-Fi.", rowIcon(19179, "ConnectionFineIcon")),
                 switchRow(Switch, "fullImagesGifs", "GIFs and animated pictures", "Loads the whole GIF instead of Discord's lighter copy. Can use a lot of data.", rowIcon(10728, "GifIcon"))),
             footnote("note", "Only pictures people upload to Discord change, not links to other sites. Pictures over 16 megapixels stay as Discord sends them, so the app doesn't run out of memory. Pictures already on screen update when you reopen the chat.")];
         return settingsBody(ui, groups);
@@ -34004,13 +35223,15 @@
                 if (features.lastSeen) exports = hookComponent(exports, lastSeenSheet);
                 if (features.readingAnchor) exports = hookComponent(exports, readingAnchorMessageSheet);
                 if (features.messageLinkPreview) exports = hookComponent(exports, messageLinkPreviewSheet);
+                if (features.pollTools) exports = hookComponent(exports, pollToolsMessageSheet);
+                if (features.modView) exports = hookComponent(exports, modViewMessageSheet);
                 if (features.viewRaw) exports = hookComponent(exports, viewRawMessageSheet);
                 return features.bulkDelete ? hookComponent(exports, bulkDeleteSheet) : exports;
             case 11157: return features.splitMessages ? maxLengthModule(exports) : exports;
             case 19174: return (features.youBarSettings || features.accountSwitcher) ? hookComponent(exports, youBarButtons) : exports;
             // MurmurHashV3 (#1251 in 355.10) is CommonJS (module.exports=function), not an ES default export.
             case 1251: if (features.pastelize) pastelHash = typeof exports === "function" ? exports : exports.v3 || exports.default; return exports;
-            case 5218: if (features.pastelize || features.roleMembers) guildMembers = exports.default; if (features.timeoutDuration && exports && exports.default) timeoutTag.members = exports.default; return exports;
+            case 5218: if (features.pastelize || features.roleMembers || features.modView) guildMembers = exports.default; if (features.timeoutDuration && exports && exports.default) timeoutTag.members = exports.default; return exports;
             case 9159:
                 if ((features.pastelize || features.noDelete || features.translate || features.messageHighlight || features.bulkDelete || features.staffTag || features.timeoutDuration || features.voiceDownload || features.localEdit || features.messageTimestamps || features.hideCosmetics || features.bypassGates || features.revealMaskedLinks || features.keywordAlerts || features.showMeYourName || features.localNicknames || features.wordMute || features.noteIndicators || features.hideReactions || features.linkSafety) && exports.default && exports.default.prototype)
                     hookExport(exports.default.prototype, "generate", messageRow);
@@ -34107,6 +35328,10 @@
                 exports = hookExport(exports, "useShouldShowSpoilerGateForChannelId", bypassSpoilerFalse);
                 exports = hookExport(exports, "isChannelSpoilerGated", bypassSpoilerFalse);
                 exports = hookExport(exports, "useIsChannelSpoilerGated", bypassSpoilerFalse);
+                return exports;
+            case 6849:
+                if (features.bypassGates && exports && exports.default)
+                    return replaceValue(exports, "default", hookExport(exports.default, "didAgree", bypassSpoilerTrue));
                 return exports;
             case 10809: return features.bypassGates ? hookExport(exports, "useNSFWAllowed", bypassNsfwTrue) : exports;
             case 8634:
@@ -34416,6 +35641,21 @@
             case 18492: return features.hideUpsells ? hideUpsellComponent(hideUpsellComponent(exports, "ShopNitroUpsellBanner")) : exports;
             case 17250: return features.hideUpsells ? hideUpsellComponent(exports) : exports;
             case 10708: return features.hideUpsells ? hookExport(exports, "default", hideUpsellsFalseHook) : exports;
+            case 10044: return features.hideUpsells ? hideUpsellComponent(hideUpsellComponent(exports), "BalanceWidgetPill") : exports;
+            case 14601: return features.hideUpsells ? hookExport(exports, "useScheduledMessageDraftCoachmarkState", hideUpsellsScheduledDraftHook) : exports;
+            case 17528: return features.hideUpsells ? hookExport(exports, "useIsOrbWalletEntrypointEnabled", hideUpsellsFalseHook) : exports;
+            case 17541:
+                if (!features.hideUpsells) return exports;
+                exports = hookExport(exports, "useIsOrbchievementsEnabled", hideUpsellsFalseHook);
+                return hookExport(exports, "useIsOrbchievementsMobileEnabled", hideUpsellsFalseHook);
+            case 18343:
+                if (!features.hideUpsells) return exports;
+                exports = hideUpsellComponent(exports);
+                return hookExport(exports, "useIsOrbWalletEntryRowShown", hideUpsellsFalseHook);
+            case 18344: return features.hideUpsells ? hideUpsellComponent(hideUpsellComponent(exports), "OrbOnboardingPill") : exports;
+            case 18345: return features.hideUpsells ? hideUpsellComponent(exports, "OrbWalletEntryRow") : exports;
+            case 18888: case 18889: case 18891: case 19230: case 19639: case 19653: case 19654: case 19829: case 19834: case 20541:
+                return features.hideUpsells ? hideUpsellComponent(exports) : exports;
             case 19074: return features.readAll ? hookExport(exports, "default", readAllBarProps) : exports;
             case 19068:
                 // Edit locally, then Server info, after Discord's own rows.
@@ -34424,6 +35664,7 @@
                 if (features.serverInfo) exports = hookExport(exports, "default", serverInfoMenu);
                 if (features.memberCount) exports = hookExport(exports, "default", memberCountServerMenu);
                 if (features.serverEmojiBrowser) exports = hookExport(exports, "default", serverEmojiBrowserMenu);
+                if (features.collapseCategories) exports = hookExport(exports, "default", collapseCategoriesServerMenu);
                 if (features.permissionsViewer) exports = hookExport(exports, "default", permissionsServerMenu);
                 if (features.saveMediaAssets) exports = hookExport(exports, "default", saveMediaServerMenu);
                 if (features.reverseImageSearch) exports = hookExport(exports, "default", reverseImageServerSheet);
@@ -34485,9 +35726,16 @@
                 if (features.silentRead) exports = hookComponent(exports, silentReadChannelSheet);
                 if (features.channelNotes) exports = hookComponent(exports, channelNotesChannelSheet);
                 if (features.readingAnchor) exports = hookComponent(exports, readingAnchorChannelSheet);
+                if (features.collapseCategories) exports = hookComponent(exports, collapseCategoriesChannelSheet);
+                if (features.quickPins) exports = hookComponent(exports, quickPinsChannelSheet);
+                if (features.pollTools) exports = hookComponent(exports, pollToolsChannelSheet);
                 if (features.alwaysDeveloperMode) exports = hookComponent(exports, devModeChannelSheet);
                 return features.viewRaw ? hookComponent(exports, viewRawChannelMenu) : exports;
-            case 18839: return features.viewRaw ? hookComponent(exports, viewRawThreadMenu) : exports;
+            case 18839:
+                if (features.quickPins) exports = hookComponent(exports, quickPinsThreadSheet);
+                return features.viewRaw ? hookComponent(exports, viewRawThreadMenu) : exports;
+            case 15640: return features.quickPins ? hookComponent(exports, quickPinsHeader) : exports;
+            case 6200: case 7880: case 7881: case 12589: case 12649: return exports;
             case 11148: return features.viewRaw ? hookComponent(exports, viewRawPostMenu) : exports;
             case 15675:
                 if (features.saveMediaAssets) exports = hookComponent(exports, saveMediaProfileMenu);
@@ -34496,9 +35744,11 @@
                 if (features.patPat) exports = hookComponent(exports, patPatProfileSheet);
                 if (features.socialActions) exports = hookComponent(exports, socialActionsProfileSheet);
                 if (features.permissionsViewer) exports = hookComponent(exports, permissionsProfileMenu);
+                if (features.modView) exports = hookComponent(exports, modViewProfileMenu);
                 if (features.copyProfileDetails) exports = hookComponent(exports, copyProfileDetailsMenu);
                 if (features.alwaysDeveloperMode) exports = hookComponent(exports, devModeProfileSheet);
                 return features.viewRaw ? hookComponent(exports, viewRawProfileMenu) : exports;
+            case 15771: return features.modView ? hookComponent(exports, modViewModeratorActionsHook) : exports;
             case 7940:
                 if (features.roleMembers) exports = hookComponent(exports, roleMembersCardHook);
                 return features.viewRaw ? hookComponent(exports, viewRawRolesCard) : exports;
@@ -34587,6 +35837,7 @@
                 if (features.voiceSleepTimer && fd) voiceSleepInit(fd);
                 if (features.autoLeaveEmpty && fd) autoLeaveInit(fd);
                 if (features.betterFolders && fd) betterFoldersInit(fd);
+                if (features.collapseCategories && fd) collapseCategoriesInit(fd);
                 if (features.lastSeen && fd) lastSeenInit(fd);
                 if (features.silentRead && fd) silentReadInit(fd);
                 if (features.unreadDigest && fd) unreadDigestInit(fd);
@@ -34775,8 +36026,74 @@
                 exports = hookExport(exports, "isSendableSticker", sendableSticker);
                 stickerRules = exports;
                 return exports;
+            case 9301:
+                return features.hideUpsells ? hookExport(exports, "isPremiumOfferReminderExperimentEnabled", hideUpsellsFalseHook) : exports;
+            case 15661:
+                return features.hideUpsells ? hideUpsellComponent(exports) : exports;
             case 16569:
                 return features.forceKrisp ? hookExport(exports, "default", forceKrispHook) : exports;
+            case 13034:
+                if (!features.forceKrisp) return exports;
+                exports = hookExport(exports, "getSelectedNoiseSuppressionOption", forceKrispOptHook);
+                return hookExport(exports, "useSelectedNoiseSuppressionOption", forceKrispOptHook);
+            case 13035:
+                if (!features.forceKrisp) return exports;
+                exports = hookExport(exports, "getNoiseCancellationDeferredToSystem", forceKrispDeferredFalse);
+                return hookExport(exports, "useNoiseCancellationDeferredToSystem", forceKrispDeferredFalse);
+            case 2133:
+                if (features.forceKrisp && exports && exports.default)
+                    return replaceValue(exports, "default", hookExport(exports.default, "isNoiseCancellationSupported", forceKrispHook));
+                return exports;
+            case 17027:
+                if (!features.voicePlayback) return exports;
+                if (exports && exports.default)
+                    replaceValue(exports, "default", hookExport(exports.default, "handleAppStateChanged", voicePlaybackBgHandler));
+                return hookExport(exports, "pauseCurrentAudioPlayer", voicePlaybackBgPause);
+            case 17028:
+                if (features.voicePlayback && exports && exports.default) {
+                    try {
+                        if (Object.isExtensible(exports.default))
+                            return replaceValue(exports, "default", hookExport(exports.default, "pauseCurrentPlayer", voicePlaybackBgPause));
+                    } catch (_) { void _; }
+                }
+                return exports;
+            case 10220:
+                if (!features.hideIcymi) return exports;
+                exports = hookExport(exports, "getICYMIEnabled", hideIcymiExperimentFalse);
+                exports = hookExport(exports, "useICYMIEnabled", hideIcymiExperimentFalse);
+                return hookExport(exports, "icymiEnabled", hideIcymiExperimentFalse);
+            case 10205:
+                if (features.hideIcymi && exports && exports.default) {
+                    let s = exports.default;
+                    s = hookExport(s, "hasNewContent", hideIcymiStoreEmpty(() => false));
+                    s = hookExport(s, "getHydratedItems", hideIcymiStoreEmpty(() => []));
+                    s = hookExport(s, "getDehydratedItems", hideIcymiStoreEmpty(() => []));
+                    s = hookExport(s, "getUnreadDisplayItems", hideIcymiStoreEmpty(() => []));
+                    s = hookExport(s, "getNewUnreadItems", hideIcymiStoreEmpty(() => []));
+                    return replaceValue(exports, "default", s);
+                }
+                return exports;
+            case 7031:
+                if (features.messageRequests && exports && exports.default) {
+                    let s = exports.default;
+                    s = hookExport(s, "getSpamChannelsCount", messageRequestsSpamZero(() => 0));
+                    s = hookExport(s, "getSpamChannelIds", messageRequestsSpamZero(() => []));
+                    return replaceValue(exports, "default", s);
+                }
+                return exports;
+            case 16849:
+                if (features.codecControl && exports && exports.default)
+                    return replaceValue(exports, "default", hookExport(exports.default, "canUseVoiceActivity", codecControlVadHook));
+                return exports;
+            case 6147:
+                if (!features.codecControl) return exports;
+                exports = hookExport(exports, "getExperimentCodecs", codecControlExperimentHook);
+                exports = hookExport(exports, "filterVideoCodecs", codecControlFilterHook);
+                return hookExport(exports, "filterParsedVideoCodecs", codecControlFilterHook);
+            case 6100:
+                if (features.codecControl && exports && exports.VideoQualityManager && exports.VideoQualityManager.prototype)
+                    hookExport(exports.VideoQualityManager.prototype, "setGoliveQuality", codecControlGoliveHook);
+                return exports;
             case 13019:
                 return features.voiceVolumeBoost && exports && exports.default ? replaceValue(exports, "default", propsComponent(exports.default, voiceVolumeBoostProps)) : exports;
             default:
@@ -34863,22 +36180,26 @@
         7946:["cleanLinks"], 8134:["silentLeave"], 8660:["fixEmbeds", "silentDelete", "silentEdit", "mentionGuard", "duplicateGuard", "secretGuard", "inviteGuard", "tidyOutgoing", "autoCapitalize", "limitRepeats", "emoticonEmoji", "suppressLinkEmbeds", "randomTools", "timestampShortcuts", "spoilerShortcut", "capsGuard", "wallGuard"],
         9159:["messageHighlight", "voice", "voiceDownload", "hideReactions", "linkSafety"], 8889:["compressUploads", "originalQuality"], 8892:["originalQuality"], 8899:["anonFiles"],
         9196:["gestures"], 7655:["alwaysTrust"], 11157:["splitMessages"], 11865:["jumpToTop"],
-        11299:["cloneExpressions"], 12633:["localBookmarks", "localEdit", "noDelete", "partialCopy", "viewRaw", "searchMessageWeb", "copyWithContext", "messageLinks", "readingAnchor"],
-        12643:["quietReplies"], 10895:["fastDeleteChannels", "channelNotes"], 7399:["reviewDB"], 12004:["bulkDelete"],
+        11299:["cloneExpressions"], 12633:["localBookmarks", "localEdit", "noDelete", "partialCopy", "viewRaw", "searchMessageWeb", "copyWithContext", "messageLinks", "readingAnchor", "pollTools"],
+        12643:["quietReplies"], 10895:["fastDeleteChannels", "channelNotes", "collapseCategories", "quickPins", "pollTools"], 7399:["reviewDB"], 12004:["bulkDelete"],
         7874:["silentRead"],
         15481:["copyBios"], 13808:["clickableMentions", "expandBar"],
         14561:["disableStickerAutopreview", "pastelize", "staffTag", "timeoutDuration"], 14603:["noTyping"],
         15081:["guildLurk"], 15186:["noMosaic"], 10234:["shareMediaAsFile"], 15207:["favouriteAnything"], 15751:["listenAlong"], 15872:["mutualGroupDMs"],
         16119:["platformSpoof"], 16161:["fakeDeafen"], 18951:["hiddenChannels"],
-        19068:["pauseInvites", "serverInfo"], 19074:["readAll"], 19174:["youBarSettings"],
+        19068:["pauseInvites", "serverInfo", "collapseCategories"], 19074:["readAll"], 19174:["youBarSettings"],
         5998:["cleanLinks", "linkSafety"], 5999:["cleanLinks", "linkSafety"], 6034:["externalBrowser", "openSpotifyInApp", "linkSafety"], 7653:["openSpotifyInApp", "linkSafety"],
         9184:["hideReactions"], 9496:["reduceAnimations"], 11341:["reduceAnimations"], 11357:["reduceAnimations"],
-        10708:["hideUpsells"], 17250:["hideUpsells"], 12403:["swipeGuards"], 12406:["swipeGuards"], 7015:["silentRead", "unreadDigest"]
+        9301:["hideUpsells"], 10708:["hideUpsells"], 15661:["hideUpsells"], 17250:["hideUpsells"], 14601:["hideUpsells"], 17528:["hideUpsells"], 17541:["hideUpsells"], 18343:["hideUpsells"], 18345:["hideUpsells"],
+        6200:["fullImages", "originalQuality"], 7881:["collapseCategories"], 12589:["quickPins"], 12649:["quickPins"], 15640:["quickPins"], 18839:["quickPins"],
+        12403:["swipeGuards"], 12406:["swipeGuards"], 7015:["silentRead", "unreadDigest"],
+        6849:["bypassGates"], 2133:["forceKrisp"], 13034:["forceKrisp"], 13035:["forceKrisp"], 16569:["forceKrisp"],
+        17027:["voicePlayback"], 17028:["voicePlayback"], 10205:["hideIcymi"], 10220:["hideIcymi"], 7031:["messageRequests"],
+        6100:["codecControl"], 6147:["codecControl"], 16849:["codecControl"]
     };
     // 17 (React Native) and 19 (React) are how `RN` and `React` get bound, and 1149 is NativeFileModule: without it
     // `files` stays null, and storage, the crash screen, Export logs and browsing history all fail quietly.
-    // 1164 was NativeFileModule on 352.17 and is something else on 355.10, so it stays only for older builds.
-    const INSTRUMENTED_MODULES = new Set([17, 19, 414, 1149, 1164, 1285, 8846, 8873]);
+    const INSTRUMENTED_MODULES = new Set([17, 19, 414, 1149, 1285, 8846, 8873]);
     const activatedObjects = new WeakMap(), activatedValues = new Map();
     function isModuleActivated(id, exp) {
         if (exp !== null && (typeof exp === "object" || typeof exp === "function")) {
@@ -34908,9 +36229,9 @@
             // The 120-module trigger can land before the dispatcher has hooked anything, so take the report once more a few
             // seconds into the session, when the self-test rows mean something. probeReport writes only once.
             try { if (!probeState.late) { probeState.late = true; setTimeout(function () { probeReport(null); }, 8000); } } catch (_) { void _; }
-            // 355.10: NativeFileModule is 1149 (it was 1164). Storage, the crash screen and Export logs all hang off
+            // 355.10: NativeFileModule is 1149. Storage, the crash screen and Export logs all hang off
             // `files`, and nothing else ever sets it, so on the wrong id every one of them silently stops working.
-            if (id === 1149 || id === 1164) {
+            if (id === 1149) {
                 const nativeFiles = module.exports.default;
                 if (nativeFiles && typeof nativeFiles.getSize === "function" &&
                     typeof nativeFiles.readFile === "function" && typeof nativeFiles.writeFile === "function")

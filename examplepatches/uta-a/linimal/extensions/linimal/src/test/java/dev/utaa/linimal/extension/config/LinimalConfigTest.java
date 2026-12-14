@@ -1372,6 +1372,34 @@ public final class LinimalConfigTest {
     }
 
     @Test
+    public void firstGuideRemainsPendingAcrossRestartsUntilCompletedOrSkipped() {
+        InMemoryBackend backend = new InMemoryBackend();
+        assertTrue(configFor(backend).isInitialGuidePending());
+        LinimalConfig reopened = configFor(backend);
+        assertTrue(reopened.isInitialGuidePending());
+        reopened.markTutorialSeen("0.17.0-camera.1");
+        LinimalConfig updated = configFor(backend);
+        assertFalse(updated.isInitialGuidePending());
+        assertTrue(updated.shouldShowTutorial("0.17.0-camera.2"));
+        updated.markTutorialSeen("0.17.0-camera.2");
+        assertFalse(configFor(backend).shouldShowTutorial("0.17.0-camera.2"));
+    }
+
+    @Test
+    public void installationsWithoutTheNewMarkerGetUpdatesNotOnboarding() {
+        InMemoryBackend backend = new InMemoryBackend();
+        backend.values.put(LinimalConfigSchema.SCHEMA_VERSION_KEY, LinimalConfigSchema.CURRENT_VERSION);
+        backend.values.put(LinimalConfigSchema.AMOLED_THEME_ENABLED_KEY, true);
+        assertFalse(configFor(backend).isInitialGuidePending());
+        backend.values.put(LinimalConfigSchema.TUTORIAL_SEEN_VERSION_KEY, "0.17.0-camera.1");
+        LinimalConfig config = configFor(backend);
+        assertFalse(config.isInitialGuidePending());
+        assertTrue(config.shouldShowTutorial("0.17.0-camera.2"));
+        config.markTutorialSeen("0.17.0-camera.2");
+        assertTrue(configFor(backend).isAmoledThemeEnabled());
+    }
+
+    @Test
     public void invalidTutorialSeenVersionTypeFailsOpenAndSuppressesTutorial() {
         InMemoryBackend backend = new InMemoryBackend();
         backend.values.put(LinimalConfigSchema.SCHEMA_VERSION_KEY, LinimalConfigSchema.CURRENT_VERSION);

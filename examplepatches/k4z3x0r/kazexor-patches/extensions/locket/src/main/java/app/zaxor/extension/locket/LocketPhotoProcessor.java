@@ -76,6 +76,11 @@ public final class LocketPhotoProcessor {
     public static final String FILTER_SOFT_PINK = "soft_pink";
     public static final String FILTER_CINE_TEAL = "cine_teal";
     public static final String FILTER_DISPOSABLE = "disposable";
+    public static final String FILTER_CCD_2005 = "ccd_2005";
+    public static final String FILTER_CANON_IXUS = "canon_ixus";
+    public static final String FILTER_SONY_CYBERSHOT = "sony_cybershot";
+    public static final String FILTER_OLYMPUS_U = "olympus_u";
+    public static final String FILTER_RICOH_GR_POS = "ricoh_gr_pos";
 
     public static final String[] FILTER_ORDER = {
             FILTER_NONE,
@@ -94,6 +99,11 @@ public final class LocketPhotoProcessor {
             FILTER_SOFT_PINK,
             FILTER_CINE_TEAL,
             FILTER_DISPOSABLE,
+            FILTER_CCD_2005,
+            FILTER_CANON_IXUS,
+            FILTER_SONY_CYBERSHOT,
+            FILTER_OLYMPUS_U,
+            FILTER_RICOH_GR_POS,
     };
 
     public static final String STAMP_YY_MM_DD = "film_yy_mm_dd";
@@ -204,6 +214,11 @@ public final class LocketPhotoProcessor {
         if (FILTER_SOFT_PINK.equals(id)) return vietnamese ? "Hồng Pastel" : "Soft Pink";
         if (FILTER_CINE_TEAL.equals(id)) return "CineTeal";
         if (FILTER_DISPOSABLE.equals(id)) return "Disposable 98";
+        if (FILTER_CCD_2005.equals(id)) return vietnamese ? "Máy ảnh CCD 2005" : "CCD 2005 Digicam";
+        if (FILTER_CANON_IXUS.equals(id)) return "Canon IXUS Digital";
+        if (FILTER_SONY_CYBERSHOT.equals(id)) return "Sony Cyber-shot";
+        if (FILTER_OLYMPUS_U.equals(id)) return "Olympus µ-mini";
+        if (FILTER_RICOH_GR_POS.equals(id)) return "Ricoh GR Positive";
         return vietnamese ? "Gốc (Tắt bộ lọc)" : "Original";
     }
 
@@ -348,6 +363,51 @@ public final class LocketPhotoProcessor {
                     0f, 0f, 0f, 1f, 0f,
             };
         }
+        if (FILTER_CCD_2005.equals(id)) {
+            // Classic 2005 compact CCD sensor (#148): cool crisp blue-cyan shadows + punchy flash pop.
+            return new float[]{
+                    1.05f, -0.02f, 0.03f, 0f, 4f,
+                    0.00f, 1.07f, 0.04f, 0f, 6f,
+                    -0.02f, 0.05f, 1.16f, 0f, 10f,
+                    0f, 0f, 0f, 1f, 0f,
+            };
+        }
+        if (FILTER_CANON_IXUS.equals(id)) {
+            // Canon IXUS / IXY Digital (#148): creamy warm skin tones, gentle highlight roll-off.
+            return new float[]{
+                    1.12f, 0.04f, -0.03f, 0f, 8f,
+                    0.02f, 1.05f, -0.01f, 0f, 5f,
+                    -0.02f, 0.01f, 0.97f, 0f, 3f,
+                    0f, 0f, 0f, 1f, 0f,
+            };
+        }
+        if (FILTER_SONY_CYBERSHOT.equals(id)) {
+            // Sony Cyber-shot W-series (#148): crisp micro-contrast + cool emerald/cobalt digicam cast.
+            return new float[]{
+                    1.02f, -0.04f, 0.02f, 0f, 2f,
+                    0.01f, 1.11f, 0.04f, 0f, 4f,
+                    -0.03f, 0.04f, 1.15f, 0f, 8f,
+                    0f, 0f, 0f, 1f, 0f,
+            };
+        }
+        if (FILTER_OLYMPUS_U.equals(id)) {
+            // Olympus Mju-mini Digital (#148): nostalgic warm cream highlights + soft olive shadows.
+            return new float[]{
+                    1.08f, 0.05f, -0.04f, 0f, 10f,
+                    0.03f, 1.06f, -0.02f, 0f, 8f,
+                    -0.03f, 0.02f, 0.90f, 0f, 4f,
+                    0f, 0f, 0f, 1f, 0f,
+            };
+        }
+        if (FILTER_RICOH_GR_POS.equals(id)) {
+            // Ricoh GR Positive Film (#148): rich deep street contrast, vivid reds/blues, tight blacks.
+            return new float[]{
+                    1.20f, -0.06f, -0.04f, 0f, -8f,
+                    -0.04f, 1.14f, -0.02f, 0f, -6f,
+                    -0.03f, -0.02f, 1.18f, 0f, -4f,
+                    0f, 0f, 0f, 1f, 0f,
+            };
+        }
         return null;
     }
 
@@ -418,6 +478,11 @@ public final class LocketPhotoProcessor {
         if (FILTER_SOFT_PINK.equals(id)) return 0x20F48FB1;
         if (FILTER_CINE_TEAL.equals(id)) return 0x2200838F;
         if (FILTER_DISPOSABLE.equals(id)) return 0x2066BB6A;
+        if (FILTER_CCD_2005.equals(id)) return 0x1E38BDF8;
+        if (FILTER_CANON_IXUS.equals(id)) return 0x1AFDA4AF;
+        if (FILTER_SONY_CYBERSHOT.equals(id)) return 0x1E2DD4BF;
+        if (FILTER_OLYMPUS_U.equals(id)) return 0x20FDE68A;
+        if (FILTER_RICOH_GR_POS.equals(id)) return 0x221E293B;
         return 0;
     }
 

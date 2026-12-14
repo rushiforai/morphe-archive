@@ -67,7 +67,7 @@ LINE yang sudah di-patch memiliki tanda tangan yang berbeda dari aplikasi resmi,
 
 `Linimal` ditambahkan di bagian paling bawah layar pengaturan LINE. Pengaturannya dibagi menjadi 8 halaman: `Iklan`, `Fitur AI`, `Item tampilan`, `Privasi`, `Pembaca`, `Chat`, `Tampilan`, dan `Notifikasi & masuk`.
 
-Panduan singkat akan tampil sekali saat Anda pertama kali membuka layar utama LINE setelah memasang atau memperbarui Linimal. Anda dapat membukanya kembali kapan saja melalui `Panduan memulai` di layar pengaturan Linimal.
+Panduan lengkap muncul saat pertama kali digunakan. Setelah pembaruan, Linimal hanya menampilkan perubahan sejak versi terakhir yang Anda tinjau, satu kali per versi. Anda dapat langsung mengatur fitur baru atau membuka kembali panduan lengkap kapan saja melalui `Panduan memulai` di pengaturan Linimal.
 
 Layar pengaturan, pemberitahuan, dan notifikasi Linimal mengikuti bahasa tampilan LINE dan ditampilkan dalam bahasa Jepang, Inggris, Tionghoa Tradisional, Thai, atau Indonesia. Bahasa lain akan ditampilkan dalam bahasa Inggris.
 

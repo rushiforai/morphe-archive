@@ -209,7 +209,8 @@ public final class NetflixSettingsDialog {
                             NetflixPatchFeature.HIDE_PAUSE_ADS,
                             NetflixPatchFeature.DECLUTTER_HOME_FEED,
                             NetflixPatchFeature.MUTE_FEED_TRAILERS,
-                            NetflixPatchFeature.BLOCK_UMA_POPUPS
+                            NetflixPatchFeature.BLOCK_UMA_POPUPS,
+                            NetflixPatchFeature.HOUSEHOLD_PROMPT_GUARD
                     };
                     for (NetflixPatchFeature f : fs) {
                         if (NetflixSettings.isApplied(f)) {
@@ -2087,6 +2088,51 @@ public final class NetflixSettingsDialog {
                 }
             });
             row.addView(reloadBtn);
+        }
+
+        if (NetflixSettings.isApplied(NetflixPatchFeature.TRAKT_SCROBBLER)) {
+            Button traktBtn = makeChipButton(activity, "🔄 Trakt.tv");
+            if (!first) {
+                ((LinearLayout.LayoutParams) traktBtn.getLayoutParams()).setMarginStart(dp(activity, 8));
+            }
+            first = false;
+            traktBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    NetflixTraktScrobbler.openConfigDialog(activity);
+                }
+            });
+            row.addView(traktBtn);
+        }
+
+        if (NetflixSettings.isApplied(NetflixPatchFeature.AI_SUB_TRANSLATOR)) {
+            Button aiSubBtn = makeChipButton(activity, NetflixI18n.t("🤖 AI Dịch Sub", "🤖 AI Sub"));
+            if (!first) {
+                ((LinearLayout.LayoutParams) aiSubBtn.getLayoutParams()).setMarginStart(dp(activity, 8));
+            }
+            first = false;
+            aiSubBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    NetflixAiSubTranslator.openTranslatorConfigDialog(activity);
+                }
+            });
+            row.addView(aiSubBtn);
+        }
+
+        if (NetflixSettings.isApplied(NetflixPatchFeature.RANDOM_EPISODE_PICKER)) {
+            Button randBtn = makeChipButton(activity, NetflixI18n.t("🎲 Ngẫu nhiên", "🎲 Surprise Me"));
+            if (!first) {
+                ((LinearLayout.LayoutParams) randBtn.getLayoutParams()).setMarginStart(dp(activity, 8));
+            }
+            first = false;
+            randBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    activity.startActivity(new android.content.Intent(activity, SurpriseMeActivity.class));
+                }
+            });
+            row.addView(randBtn);
         }
 
         if (NetflixSettings.isApplied(NetflixPatchFeature.EAR_HEALTH_GUARD)) {

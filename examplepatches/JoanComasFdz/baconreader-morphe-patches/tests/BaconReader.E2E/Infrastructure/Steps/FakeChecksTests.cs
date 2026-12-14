@@ -15,7 +15,7 @@ public sealed class FakeChecksTests
     [Fact]
     public void A_check_of_what_RedGIFs_answered_is_about_the_fake_and_one_of_the_video_playing_is_not()
     {
-        var method = typeof(FixRedgifsApiTests).GetMethod(nameof(FixRedgifsApiTests.FixRedgifsApiPlaysRedGIFsVideosWithATemporaryTokenAndWithANewOneOnceThePhoneJoinsAnotherNetwork))!;
+        var method = typeof(FixRedgifsApiTests).GetMethod(nameof(FixRedgifsApiTests.FixRedgifsApiPlaysRedGIFsVideosWithATemporaryTokenWithANewOneOnceThePhoneJoinsAnotherNetworkAndOnANetworkThatGivesEachConnectionItsOwnAddress))!;
         var gherkin = Gherkin.Read(method.GetCustomAttribute<TestDescriptionAttribute>()!.Gherkin).Text;
         var lines = gherkin.Split('\n');
         var steps = Assert.IsType<StepsReading.Read>(ScenarioSteps.Read(method, gherkin)).Steps;
@@ -23,9 +23,13 @@ public sealed class FakeChecksTests
         var fake = steps.Steps.SelectMany(step => step.Assertions).ToLookup(FakeChecks.IsAboutTheFake, assertion => lines[assertion.Line].Trim());
 
         Assert.Equal(
-            ["And RedGIFs answered the video of \"First clip\" to BaconReader's temporary token and User-Agent", "And BaconReader asked RedGIFs for a new temporary token"],
+            [
+                "And RedGIFs answered the video of \"First clip\" to BaconReader's temporary token and User-Agent",
+                "And BaconReader asked RedGIFs for a new temporary token",
+                "And RedGIFs answered the video of \"Third clip\" to a token it gave on the same connection",
+            ],
             fake[true]);
-        Assert.Equal(["Then the video plays", "Then the video plays"], fake[false]);
+        Assert.Equal(["Then the video plays", "Then the video plays", "Then the video plays"], fake[false]);
     }
 
     [Fact]

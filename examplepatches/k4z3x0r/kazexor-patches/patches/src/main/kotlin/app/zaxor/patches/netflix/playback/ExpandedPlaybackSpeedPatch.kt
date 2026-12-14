@@ -73,6 +73,7 @@ val expandedPlaybackSpeedPatch = patch(
 
     execute {
         markNetflixFeatureApplied(NetflixFeatureId.PERSISTENT_PLAYBACK_SPEED)
+        applyCustomHoldSpeed(20)
         applyNetflixDefault("nf_persistent_speed_x100", (defaultSpeedX100 ?: 125).toString())
 
         // 1. Raise upper speed clamp in PlayerFragment.a(float) and discover session interface + setSpeed(F)V

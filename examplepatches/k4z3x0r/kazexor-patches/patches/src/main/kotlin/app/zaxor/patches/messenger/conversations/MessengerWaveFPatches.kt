@@ -23,7 +23,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rPhotoWatermarkPatch = bytecodePatch(
-    name = "X0R Pre-send photo anti-fraud watermark",
+    name = "Pre-send photo anti-fraud watermark",
     description = "Stamps a customizable diagonal anti-theft / ID-verification watermark directly onto outgoing photos before send via a Liquid Glass Studio. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -39,7 +39,7 @@ val x0rPhotoWatermarkPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rSensitiveLeakGuardPatch = bytecodePatch(
-    name = "X0R Sensitive data leak guard (CCCD / Card / OTP)",
+    name = "Sensitive data leak guard (CCCD / Card / OTP)",
     description = "Detects payment card numbers (Luhn verified), 12-digit Vietnam CCCD IDs, and bank OTP codes offline in the chat composer before sending, with 1-tap redaction. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -55,7 +55,7 @@ val x0rSensitiveLeakGuardPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rVaultHtmlExporterPatch = bytecodePatch(
-    name = "X0R Vault HTML evidence exporter (Print PDF)",
+    name = "Vault HTML evidence exporter (Print PDF)",
     description = "Exports your Recalled Message Vault into a styled, XSS-safe, print-ready A4 .html evidence dossier under Download/Zaxor/Messenger/Exports/. [Toggle in Settings: Live]",
     default = true,
 ) {

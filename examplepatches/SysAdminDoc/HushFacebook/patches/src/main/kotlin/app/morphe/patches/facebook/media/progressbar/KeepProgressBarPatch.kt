@@ -1714,8 +1714,10 @@ private fun buildsBarInfo(instruction: Instruction, type: String): Boolean {
 
 /**
  * The scrubber base's builder of a reel's bar info (583 `LX/9gJ;->A04`, building `LX/AOM;`): the one
- * static method of [base] that asks [lengthCheck] and returns an object it makes with a bar info
- * constructor ([BAR_INFO_PARAMETERS]). That constructor's first boolean says whether the reel has a
+ * method of [base] that asks [lengthCheck] and returns an object it makes with a bar info
+ * constructor ([BAR_INFO_PARAMETERS]). Up to 589 it's static; 590 makes it an instance method of the
+ * base taking the player's params (`LX/0A8Y;->A1N`, building `LX/09lQ;`), and the hook reads only
+ * the registers the constructor is handed, so either kind takes it. That constructor's first boolean says whether the reel has a
  * bar at all (583 `LX/AOM;->A04`), and on no the scrubber picks the invisible look before anything
  * else. Facebook works it out from the reel, and an ad, the viewer's config and a few kinds of reel
  * it flags on its servers get none, so a kept bar was missing from some reels (#73). The builder
@@ -1737,13 +1739,13 @@ internal fun barInfo(base: ClassDef, lengthCheck: Method?): BarInfo {
     } == true
     fun Method.checksLengthItself() = implementation?.instructions?.any { it.reference() == LENGTH_CHECK_SURFACE } == true
     val builders = base.methods.filter { method ->
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
+        method.implementation != null && method.returnType.startsWith("L") &&
             (if (lengthCheck != null) method.asksLengthCheck() else method.checksLengthItself()) &&
             method.implementation!!.instructions.any { buildsBarInfo(it, method.returnType) }
     }
     val builder = builders.singleOrNull()
         ?: refuse(
-            "${base.type} has ${builders.size} static method(s) ${if (lengthCheck != null) "asking its length check" else "checking a reel's length"} " +
+            "${base.type} has ${builders.size} method(s) ${if (lengthCheck != null) "asking its length check" else "checking a reel's length"} " +
                 "and building a bar info, expected one",
         )
     val where = "${base.type}->${builder.name}"
@@ -1903,6 +1905,9 @@ internal fun frameDelay(progress: ProgressUpdate): Method {
  * the player registry and the reel's video id), and what Facebook's own look through every player
  * reads, as smali text: the registry's [sessions] (`class->name()ImmutableSet`), a session key's
  * class and its video id field (`class->name:type`), and a session's class and its video data field.
+ * When the registry's register holds something else by the read (590), [registryGetter] is the static
+ * getter the render got the registry from (`class->name()type`) and [registry] a free local the hook
+ * gets it again into.
  */
 internal class ReelVideoRead(
     val method: Method,
@@ -1917,6 +1922,7 @@ internal class ReelVideoRead(
     val sessionClass: String,
     val videoData: String,
     val dataType: String,
+    val registryGetter: String? = null,
 ) {
     /** The descriptor of [reelVideoHelper] on the render's class. */
     val helper get() = "${method.definingClass}->$REEL_VIDEO_HELPER($dataType${registryType}Ljava/lang/String;)$dataType"
@@ -1933,7 +1939,10 @@ internal class ReelVideoRead(
  * `iget-object` of the same type into the same register, right after. Refuses unless there's exactly
  * one such method, nothing jumps between the read and its test, the registry and video id registers
  * hold there what the walk reads (the same writers reach both), and all three registers fit a plain
- * `invoke-static`.
+ * `invoke-static`. 590's render (arm64 `LX/06sD;->render`, read 2026-12-13) puts a number in the
+ * registry's register right before the read; there the registry the walk read has to come from one
+ * static getter ([staticRegistryGetter], 590 `LX/04ri;->A0Q`), and a local v15 or below that nothing
+ * reads after the read takes it.
  */
 internal fun reelVideoRead(holders: List<ClassDef>): ReelVideoRead {
     val found = holders.flatMap { methodsHolding(it, SCRUBBER_RENDER) }.mapNotNull { method ->
@@ -1968,23 +1977,48 @@ internal fun reelVideoRead(holders: List<ClassDef>): ReelVideoRead {
                 fallback?.opcode == Opcode.IGET_OBJECT && field(at + 2)?.type == data.type && (fallback as TwoRegisterInstruction).registerA == own
         } ?: return@mapNotNull null
         val own = (code[at] as TwoRegisterInstruction).registerA
-        val registry = (code[scan] as FiveRegisterInstruction).registerC
+        var registry = (code[scan] as FiveRegisterInstruction).registerC
         val keyVideo = (code[keyRead] as TwoRegisterInstruction).registerA
         val compared = (code[equals] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) }
         val video = compared.singleOrNull { it != keyVideo }?.takeIf { keyVideo in compared } ?: return@mapNotNull null
-        if (at + 1 in branchTargets(code) || listOf(own, registry, video).any { it > 15 }) return@mapNotNull null
-        if (method.writersReaching(at, registry) != method.writersReaching(scan, registry)) return@mapNotNull null
+        if (at + 1 in branchTargets(code) || listOf(own, video).any { it > 15 }) return@mapNotNull null
         if (method.writersReaching(at, video) != method.writersReaching(equals, video)) return@mapNotNull null
         val sessions = call(scan)!!
+        var registryGetter: String? = null
+        if (method.writersReaching(at, registry) != method.writersReaching(scan, registry)) {
+            // 590 puts a number in the registry's register before the read: the hook gets the registry
+            // again from the static getter the render got it from, into a local nothing reads after.
+            registryGetter = staticRegistryGetter(code, method.writersReaching(scan, registry), sessions.definingClass)
+                ?: return@mapNotNull null
+            val live = method.liveAcrossInjection(at + 1)
+            registry = (0 until minOf(method.localRegisterCount(), 16))
+                .firstOrNull { it !in live && it != own && it != video } ?: return@mapNotNull null
+        }
+        if (registry > 15) return@mapNotNull null
         ReelVideoRead(
             method, at, own, registry, video,
             "${sessions.definingClass}->${sessions.name}()$IMMUTABLE_SET", sessions.definingClass,
             keyClass, (field(keyRead)!!).let { "${it.definingClass}->${it.name}:${it.type}" },
-            sessionClass, videoData, data.type,
+            sessionClass, videoData, data.type, registryGetter,
         )
     }
     return found.singleOrNull()
         ?: refuse("expected one scrubber render loading \"$SCRUBBER_RENDER\" that reads its video data after its look through every player, found ${found.size}")
+}
+
+/**
+ * The static no-argument getter of [registryType] whose `move-result-object` is each of [writers]
+ * (the writes of the registry's register that reach the render's look through every player), as
+ * smali text, or null when any writer is something else or they name different getters.
+ */
+internal fun staticRegistryGetter(code: List<Instruction>, writers: List<Int>, registryType: String): String? {
+    val getters = writers.map { writer ->
+        if (writer < 1 || code[writer].opcode != Opcode.MOVE_RESULT_OBJECT || code[writer - 1].opcode != Opcode.INVOKE_STATIC) return null
+        val getter = (code[writer - 1] as ReferenceInstruction).reference as MethodReference
+        if (getter.parameterTypes.isNotEmpty() || getter.returnType != registryType) return null
+        "${getter.definingClass}->${getter.name}()${getter.returnType}"
+    }.distinct()
+    return getters.singleOrNull()
 }
 
 /**
@@ -3790,9 +3824,16 @@ internal fun BytecodePatchContext.borrowsReelVideo(read: ReelVideoRead, bar: Ree
     if (owner.methods.none { it.name == REEL_KEY_HELPER }) owner.methods.add(reelKeyHelper(read, bar))
     val render = owner.methods.single { it.sameAs(read.method) }
     render.addInstructions(bar.at, "invoke-static/range { v${bar.register} .. v${bar.register} }, ${bar.helper(read)}")
+    // 590: the registry's register holds a number by the read, so the registry is got again first.
+    val registry = read.registryGetter?.let { getter ->
+        """
+            invoke-static { }, $getter
+            move-result-object v${read.registry}
+        """
+    }.orEmpty()
     render.addInstructions(
         read.at + 1,
-        """
+        registry + """
             invoke-static { v${read.own}, v${read.registry}, v${read.video} }, ${read.helper}
             move-result-object v${read.own}
         """,
@@ -4212,8 +4253,9 @@ private fun liftArgument(instruction: Instruction): Int? = when (instruction.opc
  * to [FOOTER_STATUS] ahead of its test against VISIBLE, and the zero becomes the column's paused lift,
  * from Facebook's own call with the same context, handed to [PLAYING_ROOM], whose answer is what the
  * column adds: Facebook's 0 unless the bar is kept and, with the time off, the status was a playing
- * reel's HIDDEN, or with the time on, it was anything but DRAGGING, as a short reel's footer never
- * turns VISIBLE (#646). The test still lands on the zero's place, and the paused lift's jump back still lands
+ * reel's HIDDEN, or with the time on, it was anything but VISIBLE, as a short reel's footer never
+ * turns VISIBLE (#646). A dragged bar's DRAGGING gets the lift with the time off too, since a drag
+ * shows the time and the footer comes back from one in that layout (#690). The test still lands on the zero's place, and the paused lift's jump back still lands
  * on the add, now after the hook.
  *
  * In the footer builder the `move` and subtraction after the zero would empty the answer, and

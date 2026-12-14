@@ -668,6 +668,7 @@ private fun BytecodePatchContext.prepareQueueClick(commandType: String): () -> U
     val dispatch = steps.indices.single { index ->
         steps[index].call()?.let { it.parameterTypes == listOf(commandType, MAP) && it.returnType == "V" } == true
     }
+    val endpoint = (steps[dispatch] as ReferenceInstruction).reg(1)
     val mergeMap = steps.indices.single { steps[it].call()?.toString() == "Ljava/util/HashMap;->putAll($MAP)V" }
     val key = (steps[mergeMap - 2] as ReferenceInstruction).reg(1)
     check(steps[0].opcode == Opcode.IGET_OBJECT && handlerLoad.registerB == click.p0Register &&
@@ -707,7 +708,7 @@ private fun BytecodePatchContext.prepareQueueClick(commandType: String): () -> U
         }
         // The logging key register is dead after Map.put; save the handler before stock may clobber p0.
         click.addInstructionsWithLabels(dispatch, """
-            invoke-static {v$key}, $EXT->onQueueRowClick($OBJECT)Z
+            invoke-static {v$key, v$endpoint}, $EXT->onQueueRowClick($OBJECT$OBJECT)Z
             move-result v$key
             if-eqz v$key, :rvx_original_dispatch
             return-void

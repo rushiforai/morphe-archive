@@ -22,7 +22,7 @@ private const val CAMERA_CONTROLS =
  * microphone permission is requested when audio is enabled. The button
  * only shows in video mode and hides and shows together with Locket's
  * camera controls by mirroring the flash button's AnimatedVisibility
- * state (`ck1.a`) and the capture UI's video-mode flag.
+ * state (`e02.a`) and the capture UI's video-mode flag.
  *
  * <p>Depends on the Record video patch, which provides the video mode and
  * the permission prompt.
@@ -40,12 +40,16 @@ val locketMicrophoneTogglePatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(
-                implementation!!.instructions.size - 1,
-                "invoke-static {p0}, $MICROPHONE->installButton(Landroid/app/Activity;)V"
-            )
-        }
+        // Insert before the final return-void: 2.4.1 appends a cold
+        // null-check branch after it that overwrites p0 with a String, so
+        // the old "before the last instruction" index would land there.
+        val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
+        val returnIndex = onCreate.implementation!!.instructions
+            .indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        onCreate.addInstruction(
+            returnIndex,
+            "invoke-static {p0}, $MICROPHONE->installButton(Landroid/app/Activity;)V"
+        )
 
         // Gate the recorder's audio track on the toggle: PendingRecording
         // start stores the (R8-folded constant false) audio-enabled flag on
@@ -57,7 +61,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
         val startBody = startImplementation.instructions.toList()
         val newIndex = startBody.indexOfFirst { instruction ->
             instruction.opcode == Opcode.NEW_INSTANCE &&
-                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lvp0;"
+                (instruction as? ReferenceInstruction)?.reference?.toString() == "Ld51;"
         }
         if (newIndex < 0) {
             throw PatchException("Could not locate the recording record creation.")

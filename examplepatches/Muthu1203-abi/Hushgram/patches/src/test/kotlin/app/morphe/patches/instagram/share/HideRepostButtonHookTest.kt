@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -41,16 +42,19 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 class HideRepostButtonHookTest {
     @Test
     fun theHooksAreInTheExtension() {
         val hooks = listOf(
-            HIDE_REPOSTS, REPOSTS_ELIGIBLE, REPOSTS_ELIGIBLE_MATCH, REPOSTS_FEED_UFI, REPOSTS_FEED_COMPONENT, REPOSTS_FEED_RESTORE, REPOSTS_FEED_STATE,
+            HIDE_REPOSTS, REPOSTS_ELIGIBLE, REPOSTS_ELIGIBLE_MATCH, REPOSTS_ELIGIBLE_TRUE, REPOSTS_ELIGIBLE_IS, REPOSTS_FEED_UFI,
+            REPOSTS_FEED_COMPONENT, REPOSTS_FEED_RESTORE, REPOSTS_FEED_STATE,
         )
         for (hook in hooks) {
             val declared = ExtensionDex.classDef(hook.substringBefore("->")).methods
@@ -79,7 +83,7 @@ class HideRepostButtonHookTest {
         assertEquals("A3o", sites.getter)
         assertEquals(listOf(2 to 2, 6 to 3), sites.reads.map { it.at to it.register })
         assertTrue(sites.reads.all { it.type == READER })
-        context.guardRepostGetter(sites.getter)
+        context.guardRepostGetter(sites.getter!!)
         sites.reads.groupBy { Triple(it.type, it.name, it.parameters) }.values.forEach { context.filterRepostReads(it) }
         val feedUfi = context.findFeedUfiSite()
         context.hideFeedUfi(feedUfi)
@@ -253,7 +257,9 @@ class HideRepostButtonHookTest {
      * returns nothing. On 455's arm64 build 386113969 there are eight reads: two in LX/0R5O;->invoke,
      * two in LX/0HuL;->A0E, and one each in LX/0hoc;->A00, LX/02Pc;->A02, LX/052f;->A0Q and
      * LX/0IpL;->invoke. 451's and 453's declared builds had six, 450's 438 five, so another build's
-     * count isn't pinned. On 574 the hook goes where it went when the renderer was found by its label: in
+     * count isn't pinned. 457 and 458 have ten; on 458's arm64 build 386421780 two of them go through
+     * helpers Redex outlined: LX/0no1;->A01 asks LX/0020;->A1Y whether the value is TRUE, and
+     * LX/0JIJ;->invoke asks LX/001N;->A1Y whether it equals a boolean. On 574 the hook goes where it went when the renderer was found by its label: in
      * [RENDERER_574], at [PART_574], the start of a renderer that draws Repost alone and reaches both
      * the repost icon and the label.
      */
@@ -278,6 +284,7 @@ class HideRepostButtonHookTest {
      * stores sit in separate methods.
      */
     private fun hidesTheButtonIn(bundle: java.io.File, label: String, reads: Int?, pinned: Boolean = false) {
+        val MEDIA = FixtureDex.models(bundle).media
         val holders = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
@@ -286,6 +293,12 @@ class HideRepostButtonHookTest {
                 }
             }
         }
+        // 458 outlines two compares into static helpers of other classes, whose bodies the patch reads.
+        val outlined = holders.flatMap { it.methods }.filter { it.loadsHash() }.flatMap { method ->
+            method.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_STATIC }
+                .mapNotNull { ((it as ReferenceInstruction).reference as? MethodReference)?.definingClass }
+        }.toSet() - holders.mapTo(HashSet()) { it.type }
+        holders += FixtureDex.classes(bundle, outlined).values
         val states = FixtureDex.classesHolding(bundle, REPOST_ENABLED_LABEL)
         holders += states + FixtureDex.classesCreating(bundle, states.mapTo(HashSet()) { it.type })
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders.distinctBy { it.type }))
@@ -296,7 +309,7 @@ class HideRepostButtonHookTest {
         if (reads != null) assertEquals(found, reads, sites.reads.size) else assertTrue(found, sites.reads.isNotEmpty())
         val feedUfi = context.findFeedUfiSite()
         val component = context.findFeedRepostComponent()
-        val hooks = repostHookMethods(state, sites, feedUfi, component)
+        val hooks = context.repostHookMethods(state, sites, feedUfi, component)
         val readsFirst = readsBeforeWrites(state, sites)
         requireSeparateMethods(hooks, readsFirst)
         if (pinned) {
@@ -320,15 +333,27 @@ class HideRepostButtonHookTest {
             .filter { it.target.location.index == feedUfi.insert }
         assertTrue("$label: expected native repost branches converging on Share", branchesToShare.isNotEmpty())
         context.hideFeedState(state)
-        context.guardRepostGetter(sites.getter)
+        context.guardRepostSites(sites)
         val byMethod = sites.reads.groupBy { Triple(it.type, it.name, it.parameters) }
         byMethod.values.forEach { context.filterRepostReads(it) }
         context.hideFeedUfi(feedUfi)
         context.hideFeedComponent(component)
 
-        assertGetterGuarded("$label ${sites.getter}", context.mutableClassDefBy(MEDIA).methods.single {
-            it.name == sites.getter && it.parameterTypes.isEmpty()
-        })
+        val held = sites.held
+        if (held == null) {
+            assertGetterGuarded("$label ${sites.getter}", context.mutableClassDefBy(MEDIA).methods.single {
+                it.name == sites.getter && it.parameterTypes.isEmpty()
+            })
+        } else {
+            // 458 holds the field: the refresh's write of it takes the filter's answer.
+            val refresh = context.mutableClassDefBy(MEDIA).methods.single { it.name == held.refresh.name && it.parameterTypes.size == 2 }
+            val code = refresh.implementation!!.instructions.toList()
+            val write = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == held.value.toString() && it.opcode == Opcode.IPUT_OBJECT }
+            assertTrue("$label: the held write", write > 1)
+            assertTrue("$label: the filter before it", code[write - 2].names(REPOSTS_ELIGIBLE))
+            assertEquals("$label: its answer goes in", (code[write] as TwoRegisterInstruction).registerA, (code[write - 1] as OneRegisterInstruction).registerA)
+            assertEquals("$label: one filter in the refresh", 1, code.count { it.names(REPOSTS_ELIGIBLE) })
+        }
         for ((key, reads) in byMethod) {
             val method = context.mutableClassDefBy(key.first).methods.single {
                 it.name == key.second && it.parameterTypes.map(CharSequence::toString) == key.third
@@ -375,14 +400,17 @@ class HideRepostButtonHookTest {
     /** At each index a read's answer is moved out, then passed through the filter and moved back into the same register. */
     private fun assertReadsFiltered(what: String, method: Method, answers: List<Int>) {
         val code = method.implementation!!.instructions.toList()
-        assertEquals("$what: filters", answers.size, code.count { it.names(REPOSTS_ELIGIBLE) || it.names(REPOSTS_ELIGIBLE_MATCH) })
+        val compares = listOf(REPOSTS_ELIGIBLE_MATCH, REPOSTS_ELIGIBLE_TRUE, REPOSTS_ELIGIBLE_IS)
+        assertEquals("$what: filters", answers.size, code.count { line -> line.names(REPOSTS_ELIGIBLE) || compares.any { line.names(it) } })
         for (at in answers) {
             if (code[at].opcode == Opcode.MOVE_RESULT) {
-                // 452 compares in place: the answer and the Boolean it was compared with go through the filter.
+                // 452 compares in place, and 458's outlined helpers compare too: the answer, and the
+                // Boolean or boolean it was compared with when there's one, go through the filter.
                 val register = (code[at] as OneRegisterInstruction).registerA
                 val filter = code[at + 1]
-                assertTrue("$what: the compare filter at ${at + 1}", filter.names(REPOSTS_ELIGIBLE_MATCH))
-                assertEquals("$what: the filter's answer at $at", register, (filter as FiveRegisterInstruction).registerC)
+                assertTrue("$what: the compare filter at ${at + 1}", compares.any { filter.names(it) })
+                val first = (filter as? FiveRegisterInstruction)?.registerC ?: (filter as RegisterRangeInstruction).startRegister
+                assertEquals("$what: the filter's answer at $at", register, first)
                 assertEquals("$what: back at ${at + 2}", Opcode.MOVE_RESULT, code[at + 2].opcode)
                 assertEquals("$what: into the same register at ${at + 2}", register, (code[at + 2] as OneRegisterInstruction).registerA)
                 continue

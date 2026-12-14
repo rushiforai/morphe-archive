@@ -242,6 +242,18 @@ public final class AuroraFlagLabDialog {
         });
         footer.addView(rescanBtn);
 
+        if (presets != null && !presets.isEmpty()) {
+            Button enableAllBtn = makeFooterButton(activity, vi ? "Bật tất cả" : "Enable All", accentColor, dp);
+            enableAllBtn.setOnClickListener(v -> {
+                int enabled = AuroraFlagLabStore.enableAllPresets(activity, appId, presets);
+                if (renderRef[0] != null) renderRef[0].run();
+                Toast.makeText(activity,
+                        vi ? ("Đã bật " + enabled + " cờ ẩn đề xuất") : ("Enabled " + enabled + " curated hidden flags"),
+                        Toast.LENGTH_SHORT).show();
+            });
+            footer.addView(enableAllBtn);
+        }
+
         Button resetBtn = makeFooterButton(activity, vi ? "Đặt lại tất cả" : "Reset All", 0xFF7F1D1D, dp);
         resetBtn.setOnClickListener(v -> {
             AuroraFlagLabStore.clearAllOverrides(activity, appId);

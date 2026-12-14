@@ -277,6 +277,7 @@
   "Required": "Bắt buộc",
   "Submit new issue": "Gửi issue mới",
   "Could not create the issue": "Không tạo được issue",
+  "Could not open the editor": "Không mở được trình soạn thảo",
   "Show repository age": "Hiện tuổi của kho mã",
   "Repositories": "Kho mã",
   "Overview": "Tổng quan",

@@ -26,7 +26,8 @@ object AdsInitFingerprint : Fingerprint(
 
 /**
  * MainActivity.u()V
- * Creates the AdView, sets size from R.string.ad_type, sets the ad unit id below,
+ * Creates the AdView, sets a large anchored adaptive banner size (360dp),
+ * sets the ad unit id below,
  * adds it to @id/adContainer and posts the delayed load runnable.
  */
 object BannerBuildFingerprint : Fingerprint(

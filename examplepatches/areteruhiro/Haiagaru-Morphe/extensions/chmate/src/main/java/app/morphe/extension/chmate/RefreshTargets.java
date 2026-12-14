@@ -19,7 +19,7 @@ public final class RefreshTargets {
     private static String identity(String board,long id){return board+"\n"+id;}
     private static String version(Context context)throws Exception{return context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName;}
 
-    private static String menuKey(Activity activity,Object info)throws Exception{
+    static String menuKey(Activity activity,Object info)throws Exception{
         String version=version(activity);boolean old=version.contains("191"),middle=version.contains("226");
         String server=(String)NativeFields.find(info.getClass(),old?"i":middle?"g":"f").get(info);
         String board=(String)NativeFields.find(info.getClass(),old?"b":middle?"f":"g").get(info);

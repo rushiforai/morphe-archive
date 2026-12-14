@@ -277,6 +277,7 @@
   "Required": "Wajib diisi",
   "Submit new issue": "Kirim issue baru",
   "Could not create the issue": "Issue tidak bisa dibuat",
+  "Could not open the editor": "Editor tidak bisa dibuka",
   "Show repository age": "Tampilkan umur repository",
   "Repositories": "Repository",
   "Overview": "Ringkasan",

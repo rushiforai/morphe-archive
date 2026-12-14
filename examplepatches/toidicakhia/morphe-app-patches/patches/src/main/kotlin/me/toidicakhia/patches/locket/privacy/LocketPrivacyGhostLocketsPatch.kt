@@ -16,7 +16,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
  * Suppresses Locket's "viewed" receipt. The app still shows the Locket, but
- * the sender does not get a new view. In 2.2.3 the receipt is sent by a
+ * the sender does not get a new view. In 2.4.1 the receipt is sent by a
  * merged coroutine lambda on behalf of the `markMomentAsViewed` callable;
  * Ghost mode returns before that callable is built. The switch defaults
  * to off.

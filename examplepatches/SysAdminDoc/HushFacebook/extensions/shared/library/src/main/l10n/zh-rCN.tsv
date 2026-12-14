@@ -2442,6 +2442,7 @@ The thin line along the top of the comment box goes away.	评论框顶部的细�
 Show Comment when comments are off	评论关闭时仍显示“评论”
 Show the post date on reels	在 Reels 上显示发布日期
 Shows when a reel or a video you open full screen was posted, under the name of who posted it. A change shows from the next reel.	在发布者的名字下方显示 Reel 或全屏打开的视频是什么时候发布的。从下一个 Reel 开始生效。
+Shows when a reel or a video you open full screen was posted, at the end of its caption. A change shows from the next reel.	在说明文字末尾显示 Reel 或全屏打开的视频是什么时候发布的。从下一个 Reel 开始生效。
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	在关闭了评论的 Reels 上保留“评论”按钮，让你仍能阅读已有的评论。从下一个 Reel 开始生效。
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	长视频的侧边按钮
@@ -3032,7 +3033,7 @@ A story you scrolled past in the Stories tray leaves it the next time you open F
 # context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
 Gray out watched stories	灰显已看过的快拍
 # context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
-Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	已看过的快拍会在主页顶部的快拍栏中变淡变灰，让新的快拍更显眼。开启匿名查看快拍时同样有效。下次主页加载快拍时生效。
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.	已看过的快拍会在主页顶部的快拍栏中变淡变灰，让新的快拍更显眼。开启匿名查看快拍时同样有效，而且看完某人或某个公共主页的全部快拍后，其头像和搜索结果中的圆环也会变灰。快拍栏在下次主页加载快拍时更新。
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	使用 Hushfacebook 标志
 # context: summary under Use the Hushfacebook logo
@@ -3068,7 +3069,11 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	要隐藏的三点菜单项目
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	从帖子和 Reels 的三点菜单中隐藏
+Hide from the 3-dot menus of posts, reels and stories	从帖子、Reels 和快拍的三点菜单中隐藏
+Stories: %1$s	快拍：%1$s
+Mute	静音
+Save photo or video	保存照片或视频
+Create a story	创建快拍
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	你要隐藏的三点菜单项目列表将为空。
 # context: import preview and toast, one 3-dot menu row will be in that list after the import
@@ -3293,7 +3298,7 @@ A tap on a post's text no longer opens its comments. The Comment button still do
 Settings language	设置语言
 Same as Facebook	与 Facebook 相同
 Show feed reels uncropped	动态中的 Reels 不裁剪
-Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. Reels drawn after a change pick it up.	动态中的 Reels 按原本比例显示完整画面，不再被裁成 Facebook 的框。更改后新显示的 Reels 会生效。
+Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up. A reel or video shared into a story shows whole too, when its shape is far from the story's.	动态中的 Reels 按原本比例显示完整画面，不再被裁成 Facebook 的框。从动态打开的 Reels 会居中显示在状态栏和评论框之间。更改后新显示的 Reels 会生效。分享到快拍中的 Reels 或视频，如果形状与快拍相差很大，也会完整显示。
 Remix this reel	混剪这条 Reel
 Hold the profile tab for Activity log	长按个人主页标签打开活动日志
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	长按个人主页标签会打开你的活动日志，而不是切换账户。在该位置显示菜单标签的账户上，由菜单标签来做。你仍可以在菜单中切换账户.
@@ -3567,8 +3572,8 @@ Takes the "Show your support" label off reels and Watch videos, under the captio
 Setting name copied	已复制设置名称
 # context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
 View-only comments	评论仅供阅读
-# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
-Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	评论仅供阅读。每条评论下方那一行的赞、回复和踩按钮都会去掉，评论框也会消失，长按评论时不再提供心情和回复。复制和分享保留.
+# context: summary of that switch; Like, Reply and Copy are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.	评论仅供阅读。每条评论下方那一行的赞、回复和踩按钮都会去掉，评论框也会消失，长按评论时不再提供心情和回复。复制保留。
 # context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
 App icon in recent apps	最近使用的应用中显示应用图标
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
@@ -3670,3 +3675,127 @@ Download, Save photo, Search photo and Open in another app	下载、保存照片
 Your 3-dot menus will keep Facebook's order.	你的三点菜单将保持 Facebook 的顺序。
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	你的三点菜单将把你选的项目放在顶部。
+Hide photo posts in Reels	隐藏 Reels 中的照片帖子
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Reels 标签会从 Facebook 加载的下一批开始，跳过 Facebook 夹在视频之间的静态照片帖子。默认关闭。
+Upload photos in HD	以高清上传照片
+Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	你发到动态的照片会通过 Facebook 自己的高清上传发出，长边最多 6144 像素，而不是 2048。从你发的下一张照片开始生效。
+Appear offline	显示为离线
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	你使用 Facebook 时，好友看不到你在线，你仍能看到谁在线。在 Facebook 下次进入后台或回到前台时生效。
+Show them	查看
+Turn them all off	全部关闭
+None of them are on.	没有开着的开关。
+Switches Meta can see are off.	Meta 能看到的开关已关闭。
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	小组中的用户、公共主页和网站
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	同样隐藏小组动态和“小组”标签页中来自你列表里的用户、公共主页或网站的帖子，包括分享。列表中的小组会从“小组”标签页消失，但打开该小组时仍会显示它自己的帖子。
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	隐藏小组中分享的未关注公共主页帖子
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	在小组动态和“小组”标签页中，隐藏分享了你未关注公共主页帖子的帖子。分享你关注的公共主页的帖子保留，无法判断是哪个公共主页的也保留。默认关闭，因为尚未在真实动态上试过。
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	在图片中使用你的字词
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	也会按照 Facebook 自己的照片描述，用你的字词比对照片里的文字，因此图片广告里的文字也算在内。只读取 Facebook 已经发来的内容，任何内容都不会离开手机。默认关闭，因为尚未在真实动态上试过。
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	选择 Facebook 不复制的文字
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	长按 Facebook 不做任何处理的文字（比如个人主页的简介），会在一个框里打开它，你可以像“选择帖子文字的一部分”那样选择并复制其中一部分。Facebook 有用途的长按仍交给 Facebook。默认关闭，因为尚未在真实手机上试过。
+Hide the Reels title in the feed	隐藏动态中的 Reels 标题
+Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.	去掉动态中一排 Reels 顶部的“Reels”字样和图标，三点菜单保留。Reels 标签页由“隐藏 Reels 标题”负责。更改会在之后显示的那几排上生效。
+# context: switch title under Search; puts the groups with the most members first in search results (#683)
+Biggest groups first	成员最多的小组优先
+# context: summary of the Biggest groups first switch under Search (#683)
+Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	搜索结果会先显示成员最多的小组，已加载的结果按 Facebook 发来的批次逐批排序。不显示成员数的小组保持原位。
+# context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
+Search tab	搜索标签
+# context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
+Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	把 Facebook 自带的搜索标签放进标签栏，排在最后一个标签之前，并从顶栏移除搜索按钮。有些账号已经由 Facebook 提供这个标签。重启 Facebook 后可看到更改。
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	在菜单中展开“查看更多”
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Facebook 菜单会显示所有图块，就像你点了“查看更多”一样，“查看更多”这一行也会消失。
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	“查看更多”前的菜单图块数
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Facebook 菜单在“查看更多”前显示的图块数，从 %1$s 到 %2$s。留空则由 Facebook 决定。开启在菜单中展开查看更多后会全部显示。
+# context: summary of that row while it's blank
+As many as Facebook picks.	由 Facebook 决定。
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	“查看更多”前的图块：%1$s。
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	菜单图块顺序
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	按 Facebook 的顺序。点按以按你想要的顺序选择排在前面的图块。
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	排在前面，按此顺序：%1$s。其他图块保持 Facebook 的顺序。
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	点按一个图块把它排到前面。再点按一次把它上移。
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	你的菜单图块将保持 Facebook 的顺序。
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	你的菜单会把你选的图块排在前面。
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	帖子菜单中的屏蔽
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	帖子菜单会多出屏蔽和发帖人的名字。点一下即可打开 Facebook 自带的屏蔽此人页面。
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	屏蔽%1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	下拉将 Reels 锁定在 2 倍速
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	开启“按住 Reels 以 2 倍速播放”后，按住 Reels 时向下拉再松手，即可保持 2 倍速。点按 Reels 即可恢复。滑到其他 Reels 也会恢复速度。
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	批量删除你的帖子
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	在你滚动自己的主页时，记下其中显示的你的帖子，方便你挑选一些删除。在你点按列表下方的“删除”之前，不会删除任何内容。
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	每天删除数
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
+The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	一天内最多删除的帖子数，%1$s 到 %2$s。留空则为 %3$s。
+# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
+Up to %1$s posts a day, one every 3 seconds.	每天最多 %1$s 条，每 3 秒删除一条。
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	要删除的你的帖子
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	按类型和日期挑选你的帖子，看过列表后再删除。
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	帖子
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	分享的帖子
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	帖子
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	分享的帖子
+# context: label before the start date button over the Your posts to delete list (#635)
+From	从
+# context: label before the end date button over the Your posts to delete list (#635)
+To	到
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	任意日期
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	全选
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	删除 %1$d 条
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	停止
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	已找到 %1$d 条。滚动你自己的主页可以找到更多。
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	此版本无法在这里删除帖子。
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	已选择 %1$d 条
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	已删除 %1$d/%2$d 条，%3$d 条失败
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	已删除帖子：%1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	已停止。已删除帖子：%1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	已达到每日上限。已删除：%1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	还没有内容。开启“批量删除你的帖子”后，滚动你自己的主页，其中显示的你的每条帖子都会加入这个列表。
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	没有文字的帖子
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	没有文字的分享帖子

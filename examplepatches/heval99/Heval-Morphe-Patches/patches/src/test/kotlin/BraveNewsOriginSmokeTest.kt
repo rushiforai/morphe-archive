@@ -23,7 +23,7 @@ class BraveNewsOriginSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.100.59",
+            version = "1.101.63",
             patchNames = setOf("Brave Origin", "Turn off Brave News"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

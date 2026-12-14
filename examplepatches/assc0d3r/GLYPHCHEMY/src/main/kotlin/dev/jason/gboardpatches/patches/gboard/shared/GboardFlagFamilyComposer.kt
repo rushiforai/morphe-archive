@@ -48,7 +48,7 @@ internal enum class GboardFlagFamilyFeature(
     INLINE_SUGGESTIONS(
         30,
         RuntimeCallId.INLINE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE,
-        GboardFlagFamilyArgumentShape.RECEIVER_AND_RESULT,
+        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
     KEY_SHAPE_SELECTION(
         40,
@@ -151,13 +151,28 @@ internal enum class GboardFlagFamilyFeature(
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
     DISABLE_GIFS_STICKERS(
-        1630,
-        RuntimeCallId.DISABLE_GIFS_STICKERS_RUNTIME_APPLY_FLAG_VALUE,
+        1700,
+        RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
     EDGE_TO_EDGE_KEYBOARD(
-        1700,
-        RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE,
+        1710,
+        RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
+        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+    ),
+    CLUTTER_FLAGS(
+        1720,
+        RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
+        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+    ),
+    TYPING_LAYOUT_FLAGS(
+        1730,
+        RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
+        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+    ),
+    VOICE_PROMO_FLAGS(
+        1740,
+        RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
     ;
@@ -454,8 +469,6 @@ private data class GboardFlagFamilyTransformationPlan(
                     ) && method.hasGuardedFlagCalls() -> GboardFlagFamilyTransformationState.PATCHED
                 else -> error(
                     "Malformed or extraneous flag-family transformation before mutation: " +
-                        "${method.definingClass}->${method.name} registers=" +
-                        "${method.implementation?.registerCount}: " +
                         "receiverMoves=$receiverMoves, familyCalls=$familyCallIndices, " +
                         "returns=$returnIndices",
                 )
@@ -786,20 +799,12 @@ private fun emitFlagFamilyRuntimeCall(call: RuntimeCallId, registers: String): S
             RuntimeCallId.CURSOR_TRACKPAD_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
             registers,
         )
-    RuntimeCallId.DISABLE_GIFS_STICKERS_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
-        RuntimeCallId.DISABLE_GIFS_STICKERS_RUNTIME_APPLY_FLAG_VALUE,
-        registers,
-    )
     RuntimeCallId.DATA_BACKUP_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
         RuntimeCallId.DATA_BACKUP_RUNTIME_APPLY_FLAG_VALUE,
         registers,
     )
     RuntimeCallId.DEVICE_INTELLIGENCE_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
         RuntimeCallId.DEVICE_INTELLIGENCE_RUNTIME_APPLY_FLAG_VALUE,
-        registers,
-    )
-    RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
-        RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE,
         registers,
     )
     RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE -> RuntimeCallEmitter.invoke(
@@ -884,10 +889,8 @@ private val ALL_FLAG_FAMILY_RUNTIME_CALLS: Set<RuntimeCallId> = setOf(
     RuntimeCallId.CLIPBOARD_CONTENT_LIMIT_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
     RuntimeCallId.CLOSE_PROACTIVE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.CURSOR_TRACKPAD_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
-    RuntimeCallId.DISABLE_GIFS_STICKERS_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.DATA_BACKUP_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.DEVICE_INTELLIGENCE_RUNTIME_APPLY_FLAG_VALUE,
-    RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
     RuntimeCallId.GRAMMAR_CHECKER_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.INLINE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE,

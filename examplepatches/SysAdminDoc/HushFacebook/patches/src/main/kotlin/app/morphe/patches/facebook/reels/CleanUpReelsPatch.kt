@@ -26,6 +26,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -119,7 +120,7 @@ val cleanUpReelsPatch = patch(
     name = "Clean up Reels",
     description = "Hides clutter on reels, such as the Follow button, comment previews, Remix and Use template " +
         "buttons and Threads cards or Meta promos between reels, so more of the video shows, and can play each reel once " +
-        "instead of over and over, keep its original audio instead of a Meta AI dub, drop the search suggestions under the caption, over the comments and at the top of a profile's reels, or hide the like, comment and share counts, the Like, Comment, Repost, Share, Save or speaker button, the line naming the reel's sound, the \"AI content\" or \"Show your support\" label or the hashtags in its caption. It can also keep the Reels tab to accounts you follow, leave out reels with fewer likes than a number you pick, open a video you tap in the feed on its own, with no reels after it, do the same for a reel you open from a link or a chat, keep the Add friend pop-up off a reel someone who isn't your friend sent you, play a feed video again right there when you tap Watch again instead of opening Reels, play a video you tap in Saved in the video player instead of Reels, go on to the next reel in Saved instead of a suggested one, keep reels playing without stopping to ask \"Are you still watching?\", fill a tall screen with a reel or a full-screen video instead of leaving black bars around it, with a pinch to see one reel whole, take the UP NEXT bar off the bottom of a video you open from the feed, hide the Fullscreen button under a wide video or the full-screen and picture-in-picture buttons on videos in the feed and search results, take the gray circles or the rewind and forward buttons off the buttons over a paused video, or put the speaker right above the play button, stop the \"This is taking a while\" message when a video is slow to load, and play whole reels in the feed's Reels row instead of the same second over and over, or show reels in the feed at their own shape instead of cut down to a wider frame, or keep the Comment button on reels with comments turned off so you can read them, put Like, Comment, Share and Save back beside long videos, and hide the one-tap Subscribe button some authors get instead of Follow, or Search and the button beside it at the top of a video you open and of the Reels tab, and show when a reel or video was posted, or take \"New for you\" off the line under a reel's author, or give text on the Reels tab a size of its own. Its Burn-in guard can fade a reel's buttons, caption and bars when you leave them alone, so they don't burn into the screen. With Turn off HDR brightness patched too, it can show Reels in gray, video and all. Starts off. Turn on the parts you want in Hushfacebook settings > Reels and Watch.",
+        "instead of over and over, keep its original audio instead of a Meta AI dub, drop the search suggestions under the caption, over the comments and at the top of a profile's reels, or hide the like, comment and share counts, the Like, Comment, Repost, Share, Save or speaker button, the line naming the reel's sound, the \"AI content\" or \"Show your support\" label or the hashtags in its caption. It can also keep the Reels tab to accounts you follow, leave out reels with fewer likes than a number you pick or the photo posts mixed in between them, open a video you tap in the feed on its own, with no reels after it, do the same for a reel you open from a link or a chat, keep the Add friend pop-up off a reel someone who isn't your friend sent you, play a feed video again right there when you tap Watch again instead of opening Reels, play a video you tap in Saved in the video player instead of Reels, go on to the next reel in Saved instead of a suggested one, keep reels playing without stopping to ask \"Are you still watching?\", fill a tall screen with a reel or a full-screen video instead of leaving black bars around it, with a pinch to see one reel whole, take the UP NEXT bar off the bottom of a video you open from the feed, hide the Fullscreen button under a wide video or the full-screen and picture-in-picture buttons on videos in the feed and search results, take the gray circles or the rewind and forward buttons off the buttons over a paused video, or put the speaker right above the play button, stop the \"This is taking a while\" message when a video is slow to load, and play whole reels in the feed's Reels row instead of the same second over and over, or show reels in the feed at their own shape instead of cut down to a wider frame, or keep the Comment button on reels with comments turned off so you can read them, put Like, Comment, Share and Save back beside long videos, and hide the one-tap Subscribe button some authors get instead of Follow, or Search and the button beside it at the top of a video you open and of the Reels tab, and show when a reel or video was posted, or take \"New for you\" off the line under a reel's author, or give text on the Reels tab a size of its own. Its Burn-in guard can fade a reel's buttons, caption and bars when you leave them alone, so they don't burn into the screen. With Turn off HDR brightness patched too, it can show Reels in gray, video and all. Starts off. Turn on the parts you want in Hushfacebook settings > Reels and Watch.",
 ) {
     category("Reels")
     dependsOn(settingsPatch)
@@ -164,8 +165,14 @@ val cleanUpReelsPatch = patch(
             patchLog.warning("${exception.message}, so Hide hashtags in reel captions leaves them in a reel's open description.")
         }
         // #296: the post date under a reel's author, behind a server switch. Its story type is the
-        // one the audio line's hide reads its reel by (#490).
-        val storyType = showReelPostDate()
+        // one the audio line's hide reads its reel by (#490). 590 draws no such line, so there the
+        // extension is told so and dates the caption instead.
+        val postDateLine = showReelPostDate()
+        val storyType = postDateLine.storyType
+        if (!postDateLine.underAuthor) {
+            mutableClassDefBy(DECLUTTER).methods.single { it.name == AUTHOR_DATE_MISSING }.returnEarly(true)
+            patchLog.info("$PATCH: this Facebook draws no post date under a reel's author, so Show the post date on reels dates the caption")
+        }
         // #200: the Reels tab draws the audio line in a row of its own, past the chip list. Looked up
         // once: the hide's early return makes the row stop reading as one, and #357 dates it below.
         val audioLine = reelsTabAudioLine()
@@ -204,25 +211,28 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so a dated song line still scrolls the date out of sight.")
         }
-        // #490: the footer's story, so the hooks below know where this reel's date shows.
-        try {
-            keepFooterStory(storyType)
-        } catch (exception: PatchException) {
-            patchLog.warning("${exception.message}, so a reel with no caption loses its date beside New for you while the date goes after captions.")
-        }
         // #496: and where a recommendation reason would push the date and every label off that line.
         keepPostDateBesideReason()
         // #503: and the line under the author holds on the date instead of flipping to a location or New for you.
-        try {
-            holdFooterOnDate()
-        } catch (exception: PatchException) {
-            patchLog.warning("${exception.message}, so the line under a reel's author still flips from the date to its other labels.")
+        // A build with no date on that line has nothing to hold it on.
+        if (postDateLine.underAuthor) {
+            try {
+                holdFooterOnDate()
+            } catch (exception: PatchException) {
+                patchLog.warning("${exception.message}, so the line under a reel's author still flips from the date to its other labels.")
+            }
         }
         // #503: and Facebook's own date after the caption stays out while that one shows.
         try {
             dropCaptionDate()
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so accounts in Facebook's caption date test still see the date after the caption too.")
+        }
+        // #706: and that date reads the way Show the post date as says, like the one under the author.
+        try {
+            wordCaptionDates()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so the date after a reel's caption keeps Facebook's wording.")
         }
         // #496: and in front of a silent reel's "Reel has no sound", which takes the song line's place.
         try {
@@ -356,6 +366,12 @@ val cleanUpReelsPatch = patch(
         // #581: a tall video posted as a plain feed video, cut by its feed video sizer's frame and held
         // to a wider shape by the rich video component.
         uncropFeedVideos { patchLog.warning(it) }
+        // #688: and a reel opened from the feed sits evenly between the status bar and the comment box.
+        try {
+            evenFeedReelViewer()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Show feed reels uncropped leaves a reel opened from the feed where Facebook places it.")
+        }
         // #649: the Reels tab's themed context, whose resources give its text a size of its own.
         try {
             scaleReelsText()
@@ -366,7 +382,11 @@ val cleanUpReelsPatch = patch(
     }
 }
 
-/** The chip list builder gets the extension's filter before every return. */
+/**
+ * The chip list builder gets the extension's filter before every return. It's looked for in every
+ * class holding any chip's name itself: 590's builder (`LX/09Rq;->A00`) asks a string table for
+ * [CHIP_ANCHOR] and a few others, so the anchor alone no longer leads to it.
+ */
 private fun BytecodePatchContext.filterChips() {
     val immutableList = classDefByOrNull(IMMUTABLE_LIST)
         ?: throw PatchException("$PATCH: this Facebook build has no $IMMUTABLE_LIST")
@@ -374,7 +394,9 @@ private fun BytecodePatchContext.filterChips() {
         throw PatchException("$PATCH: ImmutableList has no public static copyOf(Object[]) to rebuild the chip list with")
     }
     val tables = { call: MethodReference -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
-    val builders = classDefByStrings(CHIP_ANCHOR, StringComparisonType.EQUALS)
+    val builders = (HIDDEN_CHIPS + SOUNDTRACK_CHIP)
+        .flatMap { chip -> classDefByStrings(chip, StringComparisonType.EQUALS) }
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { owner -> chipListBuilders(owner, tables).map { owner to it } }
     val (owner, builder) = builders.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one ImmutableList builder naming every hidden chip (${(HIDDEN_CHIPS + SOUNDTRACK_CHIP).joinToString()}), " +

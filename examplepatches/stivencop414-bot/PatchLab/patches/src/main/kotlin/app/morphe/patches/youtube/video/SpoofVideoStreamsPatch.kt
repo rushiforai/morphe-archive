@@ -665,6 +665,17 @@ val spoofVideoStreamsPatch = patch(
                 !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "Ljava/util/concurrent/Executor;"
             }.lastOrNull() ?: throw PatchException("No Executor field on ${cls.type}")
 
+            val disableCacheMethod = cls.methods.firstOrNull {
+                !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.name == "disableCache" &&
+                    it.parameterTypes.isEmpty()
+            }
+            val disableCacheSmali = if (disableCacheMethod != null) {
+                "invoke-virtual { p0 }, ${cls.type}->disableCache()${disableCacheMethod.returnType}\n"
+            } else {
+                ""
+            }
+
             val normName = "patchlab_normalizeVideoPlaybackGet"
             cls.methods.add(
                 ImmutableMethod(
@@ -689,7 +700,7 @@ val spoofVideoStreamsPatch = patch(
                             const/4 v0, 0x0
                             iput-object v0, p0, ${cls.type}->${uploadField.name}:Lorg/chromium/net/UploadDataProvider;
                             iput-object v0, p0, ${cls.type}->${execField.name}:Ljava/util/concurrent/Executor;
-                            :done
+                            $disableCacheSmali:done
                             return-void
                         """.trimIndent(),
                     )

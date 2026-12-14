@@ -26,7 +26,7 @@ internal data class GboardBackupRestoreTargets(
 }
 
 /**
- * 18.8.0.1022711984-beta-arm64-v8a, derived from the release's own dex rather than from a name list:
+ * 18.8.0.1022711984-arm64-v8a, derived from the release's own dex rather than from a name list:
  *
  * - `enable_backup_delight5_personalized_data` is built in `Lmdy;-><clinit>` (index 77) and stored to
  *   `Lmdy;->q:Ladfh;` through `Ladfk;->a(String;Z)`, i.e. a boolean flag definition.

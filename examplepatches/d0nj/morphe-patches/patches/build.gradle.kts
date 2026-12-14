@@ -35,9 +35,9 @@ tasks {
 
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("app.d0nj.patches.util.PatchListGeneratorKt")
+        args(project.version.toString())
     }
 
-    // Used by gradle-semantic-release-plugin.
     publish {
         dependsOn("generatePatchesList")
     }

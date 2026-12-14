@@ -11,6 +11,8 @@ class YandexPauseBoundaries {
     static long pendingVideoLength = 100000;
     static boolean pendingIsLive;
     static AtomicLong translationRequestGeneration = new AtomicLong(1);
+    static long playbackRecoveryRequestId;
+    static AtomicReference<String> currentTranslatedVideoId = new AtomicReference<>("a");
     static AtomicBoolean isTranslating = new AtomicBoolean();
     static boolean shortsPlaybackPaused, active;
     static int clears, notified, requests, toggles;
@@ -18,7 +20,9 @@ class YandexPauseBoundaries {
     static double requestedDuration;
     static String requestedId, requestedTitle, requestedSource, requestedTarget;
     static AtomicReference<MediaPlayer> mediaPlayer = new AtomicReference<>();
-    static boolean isPaused;
+    static int pendingAudioSeekPosition, queuedAudioSeekPosition;
+    static boolean startAudioAfterSeek, isPaused;
+    static final long USER_SEEK_JUMP_MS = 3000;
     static Handler mainHandler = new Handler();
     static Runnable proxyPrepareTimeoutRunnable = () -> {};
 
@@ -28,14 +32,26 @@ class YandexPauseBoundaries {
     }
 
     static class MediaPlayer {
-        boolean playing;
-        int starts, pauses, position, speedUpdates, seeks;
+        boolean playing, delaySeek;
+        int starts, pauses, position, speedUpdates, seeks, inFlightSeek = -1;
         float volume;
         boolean isPlaying() { return playing; }
         int getDuration() { return 1000000; }
         void start() { starts++; playing = true; }
         void pause() { pauses++; playing = false; }
-        void seekTo(int time) { seeks++; position = time; }
+        java.util.function.Consumer<MediaPlayer> seekCompleted;
+        void setOnSeekCompleteListener(java.util.function.Consumer<MediaPlayer> listener) { seekCompleted = listener; }
+        void seekTo(int time) {
+            seeks++;
+            inFlightSeek = time;
+            if (!delaySeek) finishSeek();
+        }
+        void finishSeek() {
+            if (inFlightSeek < 0) throw new AssertionError("No seek in flight");
+            position = inFlightSeek;
+            inFlightSeek = -1;
+            seekCompleted.accept(this);
+        }
         void setVolume(float left, float right) { volume = left; }
     }
 
@@ -46,6 +62,7 @@ class YandexPauseBoundaries {
     }
 
     static void stopAudioPlayback() {
+        YandexPauseMethods.clearAudioSeek();
         if (mediaPlayer.get() != null) mediaPlayer.get().playing = false;
         mediaPlayer.set(null);
         active = false;

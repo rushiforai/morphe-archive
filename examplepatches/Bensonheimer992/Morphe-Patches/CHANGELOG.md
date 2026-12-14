@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.0.1...v1.1.0) (2026-12-13)
+
+### ✨ New Features
+
+* 3CX – eigene Firebase-Konfiguration aus einer google-services.json ([43979a0](https://github.com/Bensonheimer992/Morphe-Patches/commit/43979a0137c925dbba0e8b135377a88471a87bc4))
+
 ## [1.0.1](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.0.0...v1.0.1) (2026-12-07)
 
 ### 🐛 Bug Fixes

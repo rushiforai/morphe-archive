@@ -847,7 +847,7 @@ private fun hookLiteralSites() {
     val notificationType = CallNotificationTitleFingerprint.originalClassDef.type
     val sites = mutableListOf<Triple<com.android.tools.smali.dexlib2.iface.ClassDef, com.android.tools.smali.dexlib2.iface.Method, List<Int>>>()
     classDefForEach { classDef ->
-        if (classDef.type.startsWith(EXTENSION_DESCRIPTOR_PREFIX) || classDef.type == notificationType ||
+        if (classDef.isExtensionClass() || classDef.type == notificationType ||
             classDef.type.startsWith("Lcom/zing/zalo/social/storydecoration/")) return@classDefForEach
         classDef.methods.forEach { method ->
             val instructions = method.implementation?.instructions?.toList() ?: return@forEach

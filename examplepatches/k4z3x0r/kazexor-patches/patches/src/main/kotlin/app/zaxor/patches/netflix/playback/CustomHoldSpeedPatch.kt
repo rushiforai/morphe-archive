@@ -52,21 +52,9 @@ private val holdSpeedOption = intOption(
     required = true,
 ) { it in 10..30 }
 
-@Suppress("unused")
-val customHoldSpeedPatch = patch(
-    name = "Custom Press-and-Hold Speed",
-    description = "Customizes the temporary press-and-hold playback speedup rate (1.5x–3.0x).",
-    default = true,
-) {
-    category(CATEGORY_PLAYBACK)
-    compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-    holdSpeedOption()
-
-    execute {
-        markNetflixFeatureApplied(NetflixFeatureId.CUSTOM_HOLD_SPEED)
-        applyNetflixDefault("nf_hold_speed_x10", (holdSpeedOption.value ?: 20).toString())
+internal fun applyCustomHoldSpeed(holdSpeedX10: Int = 20) {
+    markNetflixFeatureApplied(NetflixFeatureId.CUSTOM_HOLD_SPEED)
+    applyNetflixDefault("nf_hold_speed_x10", holdSpeedX10.toString())
 
         // 1. Idempotently raise upper speed clamp & get the exact (PlayerFragmentClass, setSpeedMethod) pair.
         ensurePlaybackSpeedClampRaised()
@@ -144,5 +132,4 @@ val customHoldSpeedPatch = patch(
             }
         }
         if (holdHooked == 0) throw PatchException("Netflix hold-to-fast-forward 1.5f call sites targeting $speedOwnerType->$speedMethodName not found")
-    }
 }

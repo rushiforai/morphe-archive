@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (C) 2026 lavin33
+    Licensed under the GNU General Public License v3.0.
+    Modified by lavin33, 2026-12-04.
+-->
+<resources>
+    <string name="rvx_runtime_status_summary">Módulo complementar, status da conexão e recursos disponíveis</string>
+    <string name="rvx_runtime_version">Versão instalada: %1$s</string>
+    <string name="rvx_runtime_version_unknown">Não detectada</string>
+    <string name="rvx_runtime_connection">Conexão: %1$s</string>
+    <string name="rvx_runtime_state_missing">Módulo não encontrado</string>
+    <string name="rvx_runtime_state_untrusted">Não confiável</string>
+    <string name="rvx_runtime_state_incompatible">Incompatível</string>
+    <string name="rvx_runtime_state_connecting">Conectando…</string>
+    <string name="rvx_runtime_state_connected">Conectado</string>
+    <string name="rvx_runtime_state_disconnected">Desconectado</string>
+    <string name="rvx_runtime_capability">%1$s: %2$s</string>
+    <string name="rvx_runtime_capability_available">Disponível</string>
+    <string name="rvx_runtime_capability_unavailable">Indisponível</string>
+    <string name="rvx_runtime_video_delay">Atraso do vídeo</string>
+    <string name="rvx_runtime_ghost">Compartilhar links no modo fantasma</string>
+    <string name="rvx_runtime_music_target">Botões do Music</string>
+    <string name="rvx_runtime_discord">Integração com o aplicativo Discord</string>
+    <string name="rvx_runtime_local_provider">Provedor local de PoToken</string>
+    <string name="rvx_runtime_automation">Configurar automação</string>
+    <string name="rvx_runtime_automation_unavailable">
+        Não foi possível abrir a automação. Verifique a conexão e a versão do módulo.
+    </string>
+    <string name="rvx_runtime_module">Informações do módulo</string>
+    <string name="rvx_runtime_browser_unavailable">Nenhum app pode abrir o link de informações do módulo.</string>
+    <string name="rvx_runtime_install_guidance">
+        Instale e ative o módulo oficial RVX Runtime no seu gerenciador root e reinicie o dispositivo.
+    </string>
+    <string name="rvx_runtime_untrusted_guidance">
+        O app complementar instalado não foi assinado pelo RVX.
+        Substitua-o pelo módulo oficial e reinicie o dispositivo.
+    </string>
+    <string name="rvx_runtime_update_guidance">
+        Atualize o módulo oficial RVX Runtime e o app modificado para versões compatíveis e reinicie o dispositivo.
+    </string>
+    <string name="rvx_runtime_reconnect_guidance">
+        Confira se o módulo RVX Runtime está ativo no gerenciador root e reabra o app.
+        Se você fez alterações nos módulos, reinicie o dispositivo.
+    </string>
+    <string name="rvx_runtime_capability_guidance">
+        Alguns recursos exigem o RVX Runtime 1.1 ou mais recente e os patches correspondentes neste aplicativo.
+    </string>
+</resources>

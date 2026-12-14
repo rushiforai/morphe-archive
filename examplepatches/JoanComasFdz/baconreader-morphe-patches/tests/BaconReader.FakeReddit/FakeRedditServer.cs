@@ -185,6 +185,8 @@ public sealed class FakeRedditServer : IAsyncDisposable
         XSyndication.Map(app, world);
         BlueskyApi.Map(app, world);
         Chat.Map(app, world);
+        Wikis.Map(app, world);
+        Sidebar.Map(app);
         Debug.Map(app, world);
         Setup.Map(app, world);
         app.MapFallback((HttpContext context) =>

@@ -135,7 +135,7 @@ val locketRecordVideoPatch = bytecodePatch(
             val body = method.instructions.toList()
             val setsDuration = body.any { instruction ->
                 (instruction as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Lgv4;->W(J)V") == true
+                    ?.contains("Ldd5;->c1(J)V") == true
             }
             if (!setsDuration) {
                 continue
@@ -186,7 +186,7 @@ val locketRecordVideoPatch = bytecodePatch(
         // and sixth constructor parameters (indexes 4 and 5); their
         // registers are derived from the actual parameter widths (`this`
         // plus the preceding parameters) so trailing parameter changes —
-        // 2.2.3 adds a boolean after the Long — cannot silently shift them
+        // 2.4.1 adds a boolean after the Long — cannot silently shift them
         // onto neighbouring registers.
         val goldAccessInit = LocketGoldAccessInitFingerprint.matchSingle().method
         val paramRegisters = goldAccessInit.implementation?.registerCount
@@ -221,11 +221,15 @@ val locketRecordVideoPatch = bytecodePatch(
 
         // Ask for the microphone permission that stock Locket never requests
         // because its stock video recorder is silent.
-        LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(
-                implementation!!.instructions.size - 1,
-                "invoke-static {p0}, $MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V"
-            )
-        }
+        // Insert before the final return-void: 2.4.1 appends a cold
+        // null-check branch after it that overwrites p0 with a String, so
+        // the old "before the last instruction" index would land there.
+        val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
+        val returnIndex = onCreate.implementation!!.instructions
+            .indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        onCreate.addInstruction(
+            returnIndex,
+            "invoke-static {p0}, $MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V"
+        )
     }
 }

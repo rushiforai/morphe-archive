@@ -1,0 +1,13 @@
+morphe-signing.key
+*.keystore
+*.apk
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+morphe-data/
+.gradle/
+**/build/
+!src/**/build/
+.idea/
+*.iml
+local.properties
+.kotlin/

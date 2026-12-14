@@ -23,7 +23,7 @@ public enum Patch {
     BUG_LOG("bug-log", "buglog."),
     BYPASS_CONVERSATION_PROTECTION("bypass-conversation-protection", "chat.ChatOptions#isConversationProtectionBypassed"),
     CALL_RECORDING("call-recording", "call."),
-    CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES("chat-heads-instead-of-android-bubbles", "chat.ChatHeadAction", "chat.MiniChatTheme"),
+    CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES("chat-heads-instead-of-android-bubbles", "chat.ChatHeadAction", "chat.MiniChatTheme", "chat.MiniChatKeyboard"),
     CHAT_REACTION_PICKER("chat-reaction-picker", "chat.ChatOptions#isReactionEnabled"),
     CLONE_PACKAGE("clone-package"),
     CUSTOM_ACCENT_COLOR("custom-accent-color", "appearance.AccentColor", "appearance.AccentPalette",
@@ -64,7 +64,9 @@ public enum Patch {
     LOCK_CHATS("lock-chats", "lock."),
     EXPORT_CHAT_HISTORY("export-chat-history", "export."),
     CONVERSATION_LABELS("conversation-labels", "labels.", "navigation.LabelGlassBar"),
-    CUSTOM_GALLERY_PICKER("custom-gallery-picker", "media.CustomGalleryPicker", "media.GalleryPickerDialog", "media.GallerySelection");
+    CUSTOM_GALLERY_PICKER("custom-gallery-picker", "media.CustomGalleryPicker", "media.GalleryPickerDialog", "media.GallerySelection"),
+    DELETE_ALL_MEDIA("delete-all-media", "deleteall."),
+    IMPROVE_CAMERA_CAPTURE_QUALITY("improve-camera-capture-quality", "camera.");
 
     static final String EXTENSION_PACKAGE = "app.template.extension.zalo.";
 

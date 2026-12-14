@@ -20,7 +20,7 @@ internal val gboardPatchesExtensionCarrierPatch = bytecodePatch(
     execute {
         // Gboard runs a background self-certificate check on startup that throws
         // IllegalStateException("APK is signed by unrecognized certificates: ...") when the
-        // patched APK is re-signed with a user/Morphe keystore (fatal immediately on 18.8.1-beta
+        // patched APK is re-signed with a user/Morphe keystore (fatal immediately on 18.8.1
         // and intermittently on 18.5.4). Suppress only that self-certificate crash guard.
         val matchingClasses = classDefByStrings(
             UNRECOGNIZED_CERTS_PREFIX,

@@ -141,9 +141,9 @@ val hideAudiobooksPodcastHeroPatch = patch(
 }
 
 @Suppress("unused")
-val localQuickPinsDockPatch = patch(
-    name = "Local Quick-Pins launcher dock",
-    description = "Adds an on-device Quick-Pins dock inside Aurora Hub to save favorite Spotify playlists, albums or podcasts and launch them in 1 tap.",
+val localQuickPinsAndExitGuardPatch = patch(
+    name = "Local Quick-Pins Dock & Double-Back Exit Guard",
+    description = "Combines the on-device Quick-Pins launcher dock with Double-Back accidental exit guard — each toggleable inside Aurora Hub.",
     default = true,
 ) {
     category(CATEGORY_HOME)
@@ -153,21 +153,6 @@ val localQuickPinsDockPatch = patch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.LOCAL_QUICK_PINS_DOCK)
-    }
-}
-
-@Suppress("unused")
-val doubleBackExitGuardPatch = patch(
-    name = "Double-Back exit guard",
-    description = "Requires pressing Back twice within 2 seconds on the root Spotify screen to prevent accidental exits.",
-    default = true,
-) {
-    category(CATEGORY_HOME)
-    compatibleWith(COMPATIBILITY_SPOTIFY)
-    dependsOn(spotifySettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.DOUBLE_BACK_EXIT)
     }
 }

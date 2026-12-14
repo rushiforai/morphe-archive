@@ -23,7 +23,7 @@ class FairEmailSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.2343",
+            version = "1.2344",
             patchNames = setOf("Enable Pro"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

@@ -7,7 +7,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 
 /*
- * Checked against the real ArchiveTune 15.1.0 release APKs (FOSS and GMS): the fingerprint matches exactly
+ * Checked against the real ArchiveTune 16.1.0 release APKs (FOSS and GMS): the fingerprint matches exactly
  * one method in both. The APK is R8-optimized: names survive (-dontobfuscate) but lambdas are merged into
  * switch-based classes (this one lives in QueueKt$$ExternalSyntheticLambda5.invoke), so never match on the
  * defining class of a lambda.

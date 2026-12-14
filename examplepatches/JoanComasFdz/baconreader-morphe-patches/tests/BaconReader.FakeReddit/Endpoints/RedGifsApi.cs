@@ -11,10 +11,11 @@ namespace BaconReader.FakeReddit.Endpoints;
 /// <summary>
 /// RedGIFs' API, <c>https://api.redgifs.com/</c>, where "E2E fake Reddit" moves it: <c>/_redgifs/…</c>. A temporary
 /// token is RedGIFs' answer of 2026-11-03 (<c>token</c>, <c>addr</c>, <c>agent</c>, <c>session</c>, <c>rtfm</c>), and it
-/// works only with the User-Agent it was given to: another one is refused, <c>401 WrongSender</c>, as RedGIFs refuses
-/// one used from another address. Every answer is RedGIFs' own of 2026-11-03: a video it never had is
-/// <c>404 GifNotFound</c>, a deleted one <c>410 GifDeleted</c>, a request without a token
-/// <c>401 AuthorizationHeaderMissing</c>, one with a token it never gave <c>401 Unauthorized</c>. BaconReader without
+/// works only with the User-Agent and from the address it was given to (<see cref="RedGifs.TakesToken"/>). A token it
+/// refuses, or never gave, is <c>401 Unauthorized</c> "Could not authenticate your request.", RedGIFs' answer of
+/// 2026-11-30 to a token used from another address or with another User-Agent. Every other answer is RedGIFs' own of
+/// 2026-11-03: a video it never had is <c>404 GifNotFound</c>, a deleted one <c>410 GifDeleted</c>, a request without a
+/// token <c>401 AuthorizationHeaderMissing</c>. BaconReader without
 /// "Fix Redgifs API" asks for a token once when it starts, at <c>POST v2/oauth/client</c> with its own client ID and
 /// secret. RedGIFs still gave that client a token on 2026-11-08 (<c>token_type</c> Bearer, <c>expires_in</c> 28 days,
 /// <c>scope</c> read, <c>access_token</c>), and so does the fake, a token it takes with any User-Agent. Another client
@@ -31,7 +32,7 @@ internal static class RedGifsApi
             var userAgent = context.Request.Headers.UserAgent.ToString();
             lock (world.Sync)
             {
-                var token = world.RedGifs.IssueToken(userAgent);
+                var token = world.RedGifs.IssueToken(userAgent, context.Connection.Id);
                 return Answers.Json(new
                 {
                     token,
@@ -70,20 +71,18 @@ internal static class RedGifsApi
             var token = authorization.StartsWith("Bearer ", StringComparison.Ordinal) ? authorization["Bearer ".Length..] : null;
             lock (world.Sync)
             {
-                // A client token works with any User-Agent, a temporary token only with the one it was given to.
-                var givenTo = token is null ? null : world.RedGifs.IsClientToken(token) ? userAgent : world.RedGifs.UserAgentOf(token);
+                // A client token works with any User-Agent, a temporary token only as RedGIFs gave it.
+                var connection = context.Connection.Id;
                 var (status, answer) = token is null
                     ? (401, Error("AuthorizationHeaderMissing", "Authorization header is missing.", null))
-                    : givenTo is null
-                    ? (401, Error("Unauthorized", "Could not authenticate your request.", null))
-                    : givenTo != userAgent
-                        ? (401, Error("WrongSender", "This token belongs to a different device, please request a new one.", 401))
+                    : !world.RedGifs.IsClientToken(token) && !world.RedGifs.TakesToken(token, userAgent, connection)
+                        ? (401, Error("Unauthorized", "Could not authenticate your request.", null))
                         : world.RedGifs.FindGif(id) is not { } gif
                             ? (404, Error("GifNotFound", "Gif not found.", null))
                             : gif.State == RedGifState.Deleted
                                 ? (410, Error("GifDeleted", "The requested gif was deleted and cannot be accessed.", null))
                                 : (200, Gif(gif));
-                world.RedGifs.RecordLookup(id, token, userAgent, status);
+                world.RedGifs.RecordLookup(id, token, userAgent, status, connection);
                 return Results.Text(RedditJson.Serialize(answer), "application/json; charset=utf-8", statusCode: status);
             }
         });

@@ -207,6 +207,7 @@ public final class DjAudioEngine {
         if (raw == null || raw.length < 64) return null;
 
         if (isWav(raw)) {
+            int audioFormat = 1;
             int sampleRate = 24000;
             int channels = 1;
             int bitsPerSample = 16;
@@ -222,6 +223,14 @@ public final class DjAudioEngine {
                     int copyLen = (chunkSize <= 0 || chunkSize == 0x7FFFFFFF || endPos > raw.length)
                             ? avail
                             : chunkSize;
+                    if (audioFormat == 3 && bitsPerSample == 32) {
+                        byte[] pcm16 = convertFloat32LeToPcm16(raw, pos, copyLen);
+                        return pcm16.length > 0 ? new DecodedPcm(pcm16, sampleRate, channels, 16) : null;
+                    }
+                    if (audioFormat == 1 && bitsPerSample == 24) {
+                        byte[] pcm16 = convertPcm24LeToPcm16(raw, pos, copyLen);
+                        return pcm16.length > 0 ? new DecodedPcm(pcm16, sampleRate, channels, 16) : null;
+                    }
                     copyLen = copyLen & ~1;
                     if (copyLen <= 0) return null;
                     byte[] pcm = new byte[copyLen];
@@ -232,6 +241,7 @@ public final class DjAudioEngine {
                     break;
                 }
                 if ("fmt ".equals(chunkId) && chunkSize >= 16) {
+                    audioFormat = readLeShort(raw, pos);
                     channels = Math.max(1, Math.min(2, readLeShort(raw, pos + 2)));
                     int parsedRate = readLeInt(raw, pos + 4);
                     if (parsedRate >= 8000 && parsedRate <= 96000) sampleRate = parsedRate;
@@ -306,8 +316,12 @@ public final class DjAudioEngine {
         int totalFrames = sampleCount / ch;
         if (totalFrames <= 0) return pcm;
 
-        short[] inShorts = new short[sampleCount];
-        ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(inShorts);
+        short[] rawShorts = new short[sampleCount];
+        ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(rawShorts);
+        short[] inShorts = trimSilenceShorts(rawShorts, sr, ch);
+        sampleCount = inShorts.length;
+        totalFrames = sampleCount / ch;
+        if (totalFrames <= 0) return pcm;
 
         double[] buf = new double[sampleCount];
         double rawPeak = 0.0;
@@ -630,6 +644,71 @@ public final class DjAudioEngine {
         return out;
     }
 
+    /**
+     * Trims excessive leading/trailing dead silence returned by TTS engines while preserving
+     * a crisp 25ms lead-in and 45ms tail so ducking snaps tightly to the actual DJ voice.
+     */
+    static short[] trimSilenceShorts(short[] samples, int sampleRate, int channels) {
+        if (samples == null || samples.length < channels * 4) return samples;
+        int ch = Math.max(1, channels);
+        int totalFrames = samples.length / ch;
+        // Skip trimming on very short clips (< 220ms)
+        if (totalFrames < (sampleRate * 220) / 1000) return samples;
+        int threshold = 210; // ~ -44 dBFS
+        int firstActive = -1;
+        int lastActive = -1;
+        for (int f = 0; f < totalFrames; f++) {
+            int maxAbs = 0;
+            int base = f * ch;
+            for (int c = 0; c < ch; c++) {
+                int a = Math.abs((int) samples[base + c]);
+                if (a > maxAbs) maxAbs = a;
+            }
+            if (maxAbs >= threshold) {
+                if (firstActive < 0) firstActive = f;
+                lastActive = f;
+            }
+        }
+        if (firstActive < 0 || lastActive < firstActive) return samples;
+        int padLead = Math.max(16, (sampleRate * 25) / 1000);
+        int padTail = Math.max(24, (sampleRate * 45) / 1000);
+        int startFrame = Math.max(0, firstActive - padLead);
+        int endFrame = Math.min(totalFrames, lastActive + padTail + 1);
+        int keptFrames = endFrame - startFrame;
+        if (keptFrames <= 0 || keptFrames >= totalFrames - (sampleRate * 30) / 1000) {
+            return samples;
+        }
+        short[] trimmed = new short[keptFrames * ch];
+        System.arraycopy(samples, startFrame * ch, trimmed, 0, trimmed.length);
+        return trimmed;
+    }
+
+    static byte[] convertFloat32LeToPcm16(byte[] raw, int offset, int length) {
+        int samples = Math.max(0, length / 4);
+        if (samples == 0) return new byte[0];
+        short[] out = new short[samples];
+        for (int i = 0; i < samples; i++) {
+            int bits = readLeInt(raw, offset + i * 4);
+            float f = Float.intBitsToFloat(bits);
+            if (!Float.isFinite(f)) f = 0f;
+            float clamped = Math.max(-1.0f, Math.min(1.0f, f));
+            out[i] = clampShort(Math.round(clamped * 32767.0f));
+        }
+        return shortsToBytes(out);
+    }
+
+    static byte[] convertPcm24LeToPcm16(byte[] raw, int offset, int length) {
+        int samples = Math.max(0, length / 3);
+        if (samples == 0) return new byte[0];
+        short[] out = new short[samples];
+        for (int i = 0; i < samples; i++) {
+            int p = offset + i * 3;
+            int hi = (raw[p + 1] & 0xFF) | (raw[p + 2] << 8);
+            out[i] = clampShort(hi);
+        }
+        return shortsToBytes(out);
+    }
+
     private static short clampShort(int v) {
         if (v > 31200) return 31200;
         if (v < -31200) return -31200;
@@ -767,16 +846,33 @@ public final class DjAudioEngine {
                 offset += written;
             }
 
-            long drainMs = Math.min(360L, (bufSize * 1000L) / Math.max(1, decoded.sampleRate * decoded.channels * 2));
+            long writtenFrames = processed.length / (long) (decoded.channels * 2);
+            long bufferDrainMs = (bufSize * 1000L) / Math.max(1, decoded.sampleRate * decoded.channels * 2);
+            long maxDrainMs = Math.max(220L, Math.min(720L, bufferDrainMs + 260L));
             long waited = 0L;
             int drainStep = 0;
-            while (waited < drainMs) {
+            int lastHead = -1;
+            int stalledTicks = 0;
+            while (waited < maxDrainMs) {
                 if (isCancelled != null && isCancelled.getAsBoolean()) return false;
                 if (envelopeListener != null && drainStep < delayRing.length) {
                     float emitEnergy = delayRing[(ringIdx + drainStep) % delayRing.length];
                     try { envelopeListener.onVocalEnergy(emitEnergy); } catch (Throwable ignored) {}
                     drainStep++;
                 }
+                try {
+                    int head = track.getPlaybackHeadPosition();
+                    if (writtenFrames > 0L && head >= writtenFrames) {
+                        break;
+                    }
+                    if (waited >= bufferDrainMs && head == lastHead && head > 0) {
+                        stalledTicks++;
+                        if (stalledTicks >= 3) break;
+                    } else {
+                        stalledTicks = 0;
+                    }
+                    lastHead = head;
+                } catch (Throwable ignored) {}
                 Thread.sleep(28L);
                 waited += 28L;
             }

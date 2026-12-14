@@ -24,6 +24,7 @@ What broke since 2023.
 | [Fix empty saved files](patches/fix-empty-saved-files.md) | Saving a post's media to the device no longer leaves an empty file next to the saved one. |
 | [Fix slide show](patches/fix-slide-show.md) | The Slide Show View fits the screen again, and a long post text scrolls. |
 | [Fix Reddit links](patches/fix-reddit-links.md) | Share links, video links and other Reddit links open in BaconReader instead of its browser. |
+| [Fix Open in Browser and Share](patches/fix-open-in-browser-and-share.md) | "Open in Browser" and "Share" in BaconReader's browser use the page it shows, not the one it opened first. |
 | [Save videos with sound](patches/save-videos-with-sound.md) | Reddit videos saved with "Save to device" keep their sound. |
 | [Show request errors](patches/show-request-errors.md) | A failed Reddit request shows its real error instead of BaconReader's message that it stopped working in July 2023. |
 
@@ -36,6 +37,7 @@ What broke since 2023.
 | [Improve post media loading](patches/improve-post-media-loading.md) | Post media shows how far its download is, galleries open faster, and you choose which link post pages run JavaScript. |
 | [Show tables](patches/show-tables.md) | Tables in comments and posts show as a grid of rows and columns. |
 | [Markdown editor](patches/markdown-editor.md) | A big text box with Reddit's formats above it and a character counter, for comments, replies, edits, messages and |
+| [Subreddit wikis](patches/subreddit-wikis.md) | A subreddit's wiki opens from its sidebar and from the post list's menu, and "Find in page" finds a text in it. |
 | [Search comments](patches/search-comments.md) | A search button on posts finds the comments with a text or a user name. |
 | [Load more comments](patches/load-more-comments.md) | Posts open with up to 500 comments, and fewer "load more comments" to tap. |
 | [Show user avatars](patches/show-user-avatars.md) | The author's avatar shows before the name, as on Reddit's website. |
@@ -46,6 +48,7 @@ What broke since 2023.
 | [Prompt to open Reddit links](patches/prompt-to-open-reddit-links.md) | BaconReader asks once to set up Reddit links to open in it, which Android doesn't let an app do by itself. |
 | [Open web pages in the browser](patches/open-web-pages-in-browser.md) | Links to web pages open in your browser, while images, galleries and videos keep opening in BaconReader. |
 | [Video autoplay in detail view](patches/video-autoplay-in-detail-view.md) | A setting to stop videos from loading and playing by themselves when you open a post. |
+| [Full screen post videos](patches/full-screen-post-videos.md) | A full screen button on a post's video, as on videos in comments. |
 | [Account colors](patches/account-colors.md) | A color for each account, shown as a line under the toolbars, so you see which account is in use. |
 | [Select text](patches/select-text.md) | "Select text" in the menus of posts and comments lets you select and copy any part of their text. |
 | [Swipe through albums](patches/swipe-through-albums.md) | Swipe left or right on a Reddit gallery or an Imgur album to go to its next or previous image. |

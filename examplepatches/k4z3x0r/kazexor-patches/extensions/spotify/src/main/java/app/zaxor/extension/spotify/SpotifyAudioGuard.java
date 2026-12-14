@@ -65,6 +65,7 @@ public final class SpotifyAudioGuard {
     private static volatile long lastEarAlertElapsedMs = 0L;
     private static volatile long lastCurfewAlertElapsedMs = 0L;
     private static volatile boolean heartbeatRunning = false;
+    private static volatile boolean adMutedActive = false;
 
     private SpotifyAudioGuard() {
     }
@@ -74,6 +75,7 @@ public final class SpotifyAudioGuard {
         initialized = true;
         registerAudioDeviceMonitor(appCtx);
         registerNoisyReceiver(appCtx);
+        registerAdMuteReceiver(appCtx);
         applyEqFromSettings();
         startHeartbeat(appCtx);
     }
@@ -253,6 +255,69 @@ public final class SpotifyAudioGuard {
             } else {
                 appCtx.registerReceiver(rx, filter);
             }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---- Smart Audio-Ad Auto-Mute (Clean-room metadata watcher) ----
+
+    public static boolean isAdTrackMetadata(String trackId, String trackName, String artistName) {
+        if (trackId != null) {
+            String lowId = trackId.trim().toLowerCase(Locale.US);
+            if (lowId.startsWith("spotify:ad:") || lowId.contains(":ad:")) return true;
+        }
+        if (trackName != null) {
+            String lowTrack = trackName.trim().toLowerCase(Locale.US);
+            if ("advertisement".equals(lowTrack) || "spotify".equals(lowTrack) && (artistName == null || artistName.trim().isEmpty())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void registerAdMuteReceiver(final Context appCtx) {
+        try {
+            BroadcastReceiver rx = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    if (intent == null) return;
+                    if (!SpotifySettings.isFeatureActive(SpotifyPatchFeature.SMART_AUDIO_AD_AUTO_MUTE)) {
+                        if (adMutedActive) setStreamMuted(appCtx, false);
+                        return;
+                    }
+                    String id = intent.getStringExtra("id");
+                    String track = intent.getStringExtra("track");
+                    String artist = intent.getStringExtra("artist");
+                    String album = intent.getStringExtra("album");
+                    SpotifyExclusiveWeapons.onTrackMetadataBroadcast(id, track, artist, album);
+                    SpotifyAudiophileApexSuite.onMetadataForApexEngines(appCtx, id, track, artist, album);
+                    boolean isAd = isAdTrackMetadata(id, track, artist);
+                    if (isAd && !adMutedActive) {
+                        setStreamMuted(appCtx, true);
+                        SpotifyLogger.info("Audio ad detected -> auto-muted STREAM_MUSIC");
+                    } else if (!isAd && adMutedActive) {
+                        setStreamMuted(appCtx, false);
+                        SpotifyLogger.info("Music track resumed -> unmuted STREAM_MUSIC");
+                    }
+                }
+            };
+            IntentFilter filter = new IntentFilter("com.spotify.music.metadatachanged");
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                Api33ReceiverHelper.registerNotExported(appCtx, rx, filter);
+            } else {
+                appCtx.registerReceiver(rx, filter);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void setStreamMuted(Context ctx, boolean mute) {
+        try {
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                    mute ? AudioManager.ADJUST_MUTE : AudioManager.ADJUST_UNMUTE, 0);
+            adMutedActive = mute;
         } catch (Throwable ignored) {
         }
     }

@@ -15,8 +15,7 @@ public final class ReadingAuth {
         CLIENTS.put(web,client);web.setWebViewClient(client);
     }
     static boolean eligible(String url){
-        try{return "https".equals(java.net.URI.create(url).getScheme())&&"bbs.eddibb.cc".equals(java.net.URI.create(url).getHost())&&ViewingUserAgentRules.reading(url,"GET");}
-        catch(Exception invalid){return false;}
+        return ReadingAuthRules.isPage(url) || ReadingAuthRules.isReadingRequest(url,"GET");
     }
     static void open(Activity a,String url){
         if(!eligible(url))return;
@@ -47,21 +46,31 @@ public final class ReadingAuth {
     }
     static void clear(Context c){c.getSharedPreferences(PREFS,0).edit().clear().apply();}
     static boolean hasClearance(String url){
-        String header=CookieManager.getInstance().getCookie(url);
-        return header!=null&&java.util.regex.Pattern.compile("(?:^|;\\s*)cf_clearance=[^;\\s]+").matcher(header).find();
+        return findClearance(url) != null;
     }
     static String agent(String url,String method){
+        if (!ReadingAuthRules.isReadingRequest(url, method)) return null;
+        String ua = savedAgent();
+        return ua != null && hasClearance(url) ? ua : null;
+    }
+    private static String savedAgent() {
         Context c=Haiagaru.applicationContextForExtension();
-        if(c==null||!eligible(url)||!ViewingUserAgentRules.reading(url,method))return null;
+        if(c==null)return null;
         String ua=c.getSharedPreferences(PREFS,0).getString("agent",null);
         return ViewingUserAgentRules.valid(ua)?ua:null;
     }
     static String clearance(String url){
-        if(agent(url,"GET")==null)return null;
+        if(!ReadingAuthRules.isReadingRequest(url,"GET")||savedAgent()==null)return null;
+        return findClearance(url);
+    }
+    private static String findClearance(String url) {
         String header=CookieManager.getInstance().getCookie(url);if(header==null)return null;
-        for(String pair:header.split(";"))if(pair.trim().startsWith("cf_clearance="))return pair.trim();
+        java.util.regex.Matcher cookie = CLEARANCE.matcher(header);
+        if (cookie.find()) return cookie.group(1);
         return null;
     }
+    private static final java.util.regex.Pattern CLEARANCE =
+            java.util.regex.Pattern.compile("(?:^|;\\s*)(cf_clearance=[^;\\s]+)");
     static List<?> cookies(List<?> original,Object url){
         if(url==null)return original;
         try{

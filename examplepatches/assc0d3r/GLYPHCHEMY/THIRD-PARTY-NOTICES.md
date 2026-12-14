@@ -113,10 +113,43 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## leverageinventions/GboardTweaks
+## richomeless/Gboard-learn-patch
 
-Swipe Selection, Favemoji, and Custom Settings runtime helpers were ported from **GboardTweaks** v1.0.47, an add-on layer on top of dev.jason.gboardpatches (GboardWu). The ported Java sources are `extension/extensions/extension/src/main/java/dev/jason/gboardpatches/extension/{swipeselection,favemoji,customsettings}/*.java`.
+The learned-words runtime (`LearnWordsRuntime`, `LearnSession`, `WordText`, `WordIndex`,
+`WordStore`, `WordBackup`), the Learned words backup and list screens, and their manifest entries
+are vendored from **Gboard-learn-patch** v1.5.0 and adapted to this bundle:
 
-- Repository: https://github.com/leverageinventions/GboardTweaks
-- Version: v1.0.47 (commit 97af2272)
+- Repository: https://github.com/richomeless/Gboard-learn-patch
+- Commit: 48b34e0f
+- License: GNU General Public License v3.0
+
+## jasonwu1994/Gboard-patches
+
+The Emoji Kitchen Browse policy (public MDD descriptor and companion Browse UI flags), its feature
+marker and flag-value patches, and the 18.8.3 `SoftKeyDef` shape constants in
+`GboardHideLongPressAccentsBinding` are adapted from **Gboard-patches**:
+
+- Repository: https://github.com/jasonwu1994/Gboard-patches
+- Commit: bcf770e4 (v5.0.0-dev.2)
+- License: GNU General Public License v3.0
+
+## havaem/Gboard-patches
+
+The Suggestion Strip Slots and Swipe Space to Switch Language patches; the Web Clipboard, LAN
+FTP, QuickJS and Backup & Restore hardening; the Autocorrect editing button; and the frosted-glass,
+second-toolbar, snippet-icon and script undo/redo updates are ported from a fork of
+**Gboard-patches**:
+
+- Repository: https://github.com/havaem/Gboard-patches
+- Commit: 735946a7 (v5.0.3-dev.1)
+- License: GNU General Public License v3.0
+
+## bin0culars/bin0culars-patches
+
+The grouped 18.8.3 flag overrides in `GboardExtraFlagsRuntime` and the three `(18.8.3) flag`
+patches are ported from **bin0culars-patches**, with the Phenotype flag names and values taken
+from that suite and checked against the Gboard 18.8.3 APK before wiring:
+
+- Repository: https://github.com/bin0culars/bin0culars-patches
+- Commit: 71b5b4bbc8
 - License: GNU General Public License v3.0

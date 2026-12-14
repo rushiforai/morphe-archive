@@ -58,7 +58,8 @@ public final class LinimalConfigStore {
                 featureStates,
                 readReceiptMode,
                 readKeepUnreadAfterSend(values),
-                readTutorialSeenVersion(values));
+                readTutorialSeenVersion(values),
+                Boolean.TRUE.equals(values.get(LinimalConfigSchema.INITIAL_GUIDE_PENDING_KEY)));
     }
 
     synchronized void writeFeature(LinimalFeature feature, boolean enabled) {
@@ -92,6 +93,7 @@ public final class LinimalConfigStore {
         ensureCurrentSchema(readAll());
         Map<String, Object> updates = new HashMap<>();
         updates.put(LinimalConfigSchema.TUTORIAL_SEEN_VERSION_KEY, version.trim());
+        updates.put(LinimalConfigSchema.INITIAL_GUIDE_PENDING_KEY, false);
         write(updates);
     }
 
@@ -149,12 +151,13 @@ public final class LinimalConfigStore {
     }
 
     /**
-     * 保存された値が無いので移行するものもありません。marker だけを現在の version にして、
-     * 以後は現在の {@link LinimalDefaults} がそのままフォールバックとして効くようにします。
+     * 初回ガイドの対象は新規導入時だけ記録します。旧版からの更新でも表示履歴がない場合があるため、
+     * 履歴の有無だけでは初回と区別できません。メイン画面を開く前に終了しても判定を維持します。
      */
     private void initializeFreshInstall() {
         Map<String, Object> updates = new HashMap<>();
         updates.put(LinimalConfigSchema.SCHEMA_VERSION_KEY, LinimalConfigSchema.CURRENT_VERSION);
+        updates.put(LinimalConfigSchema.INITIAL_GUIDE_PENDING_KEY, true);
         write(updates);
     }
 

@@ -6,6 +6,7 @@ package app.morphe.patches.facebook.search
 
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.namesString
+import app.morphe.patches.facebook.feed.reels.categoryNames
 import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
@@ -43,13 +44,14 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * that one question right before it and skip the page on no.
  *
  * The Meta AI modules among the results. Every page of results is one object built by a
- * constructor that takes a header, the page's modules, two more lists, four strings and two flags.
+ * constructor that takes a header, the page's modules, two more lists, four strings and two flags
+ * (one flag on 590).
  * A module is built from a result edge, and it reads its role, a constant of Facebook's
  * GraphQLGraphSearchResultRole enum, from the edge's result_role field (key "result_role".hashCode())
  * or from its node's module_role. The enum is the class loaded where Facebook logs "Failed to parse
- * GraphQLGraphSearchResultRole from type". Among its 548 roles, eight are Meta AI's answer and prompt
- * modules (see the extension's MetaAiSearch.HIDDEN_ROLES). The enum's fields are renamed, but its
- * constants keep their names. On a signed-in 580 (the S22, 2026-09-27) the server sent its answer as
+ * GraphQLGraphSearchResultRole from type" (590 logs that nowhere, see [isResultRoleEnum]). Among its
+ * 548 roles, eight are Meta AI's answer and prompt modules (see the extension's
+ * MetaAiSearch.HIDDEN_ROLES). The enum's fields are renamed, but its constants keep their names. On a signed-in 580 (the S22, 2026-09-27) the server sent its answer as
  * a SEARCH_META_AI_ANSWER module first in the All results even when the question above said no, so
  * the page hook is what takes it off. The results page's Meta AI tab builds its answer as a page of
  * its own, the one page named "search_meta_ai_answer_module" (the name is the page constructor's
@@ -230,6 +232,14 @@ internal fun roleEnumType(parser: Method): String? =
         .singleOrNull()
 
 /**
+ * Whether [classDef] is an enum whose static initializer builds every one of [HIDDEN_ROLES]: the
+ * result role enum on a build that logs [ROLE_PARSE_FAILURE] nowhere. 590.1.0.55.111 (arm64
+ * `LX/0GRR;`, read 2026-12-12) dropped the log, and its role enum is the one enum naming them.
+ */
+internal fun isResultRoleEnum(classDef: ClassDef): Boolean =
+    classDef.superclass == "Ljava/lang/Enum;" && categoryNames(classDef).containsAll(HIDDEN_ROLES)
+
+/**
  * Whether [method] is a result module's constructor from a result edge: one argument, the key of
  * `result_role` loaded, and a cast to the [role] enum of what it reads.
  */
@@ -246,14 +256,19 @@ internal fun roleAccessors(module: ClassDef, role: String): List<Method> = modul
         AccessFlags.PUBLIC.isSet(it.accessFlags) && !isStatic(it)
 }
 
-/** The page constructor's arguments after the header: the modules, two more lists, four strings, two flags. */
+/**
+ * The page constructor's arguments after the header: the modules, two more lists, four strings and
+ * two flags. 590.1.0.55.111 (arm64 `LX/0E0A;`, read 2026-12-12) keeps one flag, so [PAGE_TAIL]
+ * without its last flag is the page's shape too. The modules and the name stay where they were.
+ */
 private val PAGE_TAIL = listOf(IMMUTABLE_LIST, IMMUTABLE_LIST, IMMUTABLE_LIST, STRING, STRING, STRING, STRING, "Z", "Z")
 
-/** Whether [constructor] is a results page's constructor: a header object, then [PAGE_TAIL]. */
+/** Whether [constructor] is a results page's constructor: a header object, then [PAGE_TAIL] with one flag or two. */
 internal fun isPageConstructor(constructor: MethodReference): Boolean {
     val parameters = constructor.parameters()
-    return constructor.name == "<init>" && constructor.returnType == "V" && parameters.size == 1 + PAGE_TAIL.size &&
-        parameters[0].startsWith("L") && parameters.drop(1) == PAGE_TAIL
+    val tail = parameters.drop(1)
+    return constructor.name == "<init>" && constructor.returnType == "V" && parameters.firstOrNull()?.startsWith("L") == true &&
+        (tail == PAGE_TAIL || tail == PAGE_TAIL.dropLast(1))
 }
 
 /**

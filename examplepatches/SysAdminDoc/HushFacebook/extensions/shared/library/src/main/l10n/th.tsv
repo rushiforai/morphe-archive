@@ -2447,6 +2447,7 @@ The thin line along the top of the comment box goes away.	เส้นบาง�
 Show Comment when comments are off	แสดงปุ่ม "แสดงความคิดเห็น" เมื่อปิดความคิดเห็น
 Show the post date on reels	แสดงวันที่โพสต์ใน Reels
 Shows when a reel or a video you open full screen was posted, under the name of who posted it. A change shows from the next reel.	แสดงเวลาที่โพสต์ Reel หรือวิดีโอที่คุณเปิดแบบเต็มหน้าจอใต้ชื่อของผู้โพสต์ การเปลี่ยนแปลงจะมีผลตั้งแต่ Reel ถัดไป
+Shows when a reel or a video you open full screen was posted, at the end of its caption. A change shows from the next reel.	แสดงเวลาที่โพสต์ Reel หรือวิดีโอที่คุณเปิดแบบเต็มหน้าจอไว้ท้ายคำบรรยาย การเปลี่ยนแปลงจะมีผลตั้งแต่ Reel ถัดไป
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	คงปุ่มความคิดเห็นไว้ใน Reels ที่ปิดความคิดเห็น เพื่อให้คุณยังคงสามารถอ่านความคิดเห็นที่มีอยู่แล้วได้ การเปลี่ยนแปลงจะมีผลตั้งแต่ Reel ถัดไป
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	ปุ่มด้านข้างบนวิดีโอยาว
@@ -3037,7 +3038,7 @@ A story you scrolled past in the Stories tray leaves it the next time you open F
 # context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
 Gray out watched stories	แสดงสตอรี่ที่ดูแล้วเป็นสีเทา
 # context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
-Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	สตอรี่ที่คุณดูแล้วจะแสดงเป็นสีจางและสีเทาในแถวสตอรี่ในหน้าหลัก เพื่อให้สตอรี่ใหม่โดดเด่น ใช้ได้กับดูสตอรี่แบบไม่เปิดเผยตัวตนด้วย จะมีผลเมื่อหน้าหลักโหลดสตอรี่ในครั้งต่อไป
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.	สตอรี่ที่คุณดูแล้วจะแสดงเป็นสีจางและสีเทาในแถวสตอรี่ในหน้าหลัก เพื่อให้สตอรี่ใหม่โดดเด่น ใช้ได้กับดูสตอรี่แบบไม่เปิดเผยตัวตนด้วย และเมื่อคุณดูสตอรี่ทั้งหมดของบุคคลหรือเพจนั้นแล้ว วงแหวนรอบรูปโปรไฟล์หรือในการค้นหาก็จะเป็นสีเทาด้วย แถวสตอรี่จะเปลี่ยนเมื่อหน้าหลักโหลดสตอรี่ในครั้งต่อไป
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	ใช้โลโก้ Hushfacebook
 # context: summary under Use the Hushfacebook logo
@@ -3073,7 +3074,11 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	รายการในเมนูจุดสามจุดที่จะซ่อน
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	ซ่อนจากเมนูจุดสามจุดของโพสต์และ Reels
+Hide from the 3-dot menus of posts, reels and stories	ซ่อนจากเมนูจุดสามจุดของโพสต์ Reels และสตอรี่
+Stories: %1$s	สตอรี่: %1$s
+Mute	ปิดเสียง
+Save photo or video	บันทึกรูปภาพหรือวิดีโอ
+Create a story	สร้างสตอรี่
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	รายการที่จะซ่อนในเมนูจุดสามจุดของคุณจะว่างเปล่า
 # context: import preview and toast, one 3-dot menu row will be in that list after the import
@@ -3298,7 +3303,7 @@ A tap on a post's text no longer opens its comments. The Comment button still do
 Settings language	ภาษาของการตั้งค่า
 Same as Facebook	เหมือนกับ Facebook
 Show feed reels uncropped	แสดง Reels ในฟีดแบบไม่ครอป
-Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. Reels drawn after a change pick it up.	Reels ในฟีดของคุณจะแสดงภาพเต็มตามสัดส่วนของตัวเอง แทนที่จะถูกครอปให้พอดีกับกรอบของ Facebook Reels ที่โหลดขึ้นมาหลังจากนี้จะเริ่มใช้การตั้งค่าดังกล่าว
+Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up. A reel or video shared into a story shows whole too, when its shape is far from the story's.	Reels ในฟีดของคุณจะแสดงภาพเต็มตามสัดส่วนของตัวเอง แทนที่จะถูกครอปให้พอดีกับกรอบของ Facebook Reels ที่เปิดจากฟีดจะอยู่ตรงกลางระหว่างแถบสถานะกับช่องแสดงความคิดเห็น Reels ที่โหลดขึ้นมาหลังจากนี้จะเริ่มใช้การตั้งค่าดังกล่าว Reels หรือวิดีโอที่แชร์ลงในสตอรี่ก็แสดงเต็มภาพเช่นกัน เมื่อสัดส่วนต่างจากสตอรี่มาก
 Remix this reel	รีมิกซ์ Reel นี้
 Hold the profile tab for Activity log	กดแท็บโปรไฟล์ค้างไว้เพื่อเปิดบันทึกกิจกรรม
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	กดแท็บโปรไฟล์ค้างไว้เพื่อเปิดบันทึกกิจกรรมของคุณแทนการสลับบัญชี ในบัญชีที่มีแท็บเมนูอยู่ตรงนั้นแทน แท็บเมนูจะทำหน้าที่นี้ คุณยังสลับบัญชีได้จากเมนู
@@ -3572,8 +3577,8 @@ Takes the "Show your support" label off reels and Watch videos, under the captio
 Setting name copied	คัดลอกชื่อการตั้งค่าแล้ว
 # context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
 View-only comments	ความคิดเห็นแบบอ่านอย่างเดียว
-# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
-Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	ความคิดเห็นมีไว้อ่านอย่างเดียว ปุ่มถูกใจ ตอบกลับ และนิ้วโป้งคว่ำจะหายไปจากแถวใต้แต่ละความคิดเห็น ช่องแสดงความคิดเห็นจะหายไป และการกดค้างที่ความคิดเห็นจะไม่มีการแสดงความรู้สึกหรือ "ตอบกลับ" ให้เลือกอีก ส่วน "คัดลอก" และ "แชร์" ยังคงอยู่
+# context: summary of that switch; Like, Reply and Copy are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.	ความคิดเห็นมีไว้อ่านอย่างเดียว ปุ่มถูกใจ ตอบกลับ และนิ้วโป้งคว่ำจะหายไปจากแถวใต้แต่ละความคิดเห็น ช่องแสดงความคิดเห็นจะหายไป และการกดค้างที่ความคิดเห็นจะไม่มีการแสดงความรู้สึกหรือ "ตอบกลับ" ให้เลือกอีก ส่วน "คัดลอก" ยังคงอยู่
 # context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
 App icon in recent apps	ไอคอนแอปในแอปล่าสุด
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
@@ -3675,3 +3680,127 @@ Download, Save photo, Search photo and Open in another app	ดาวน์โห
 Your 3-dot menus will keep Facebook's order.	เมนูจุดสามจุดของคุณจะคงลำดับของ Facebook ไว้
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	เมนูจุดสามจุดของคุณจะวางรายการที่คุณเลือกไว้ด้านบน
+Hide photo posts in Reels	ซ่อนโพสต์รูปภาพใน Reels
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	แท็บ Reels จะข้ามโพสต์รูปภาพนิ่งที่ Facebook แทรกไว้ระหว่างวิดีโอ เริ่มจากชุดถัดไปที่ Facebook โหลด ปิดไว้เป็นค่าเริ่มต้น
+Upload photos in HD	อัปโหลดรูปภาพในรูปแบบ HD
+Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	รูปภาพที่คุณโพสต์ลงฟีดจะอัปโหลดผ่านการอัปโหลด HD ของ Facebook เอง ด้านยาวได้สูงสุด 6144 พิกเซลแทน 2048 มีผลกับรูปภาพถัดไปที่คุณโพสต์
+Appear offline	แสดงว่าออฟไลน์
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	เพื่อนจะไม่เห็นว่าคุณกำลังใช้งานอยู่ขณะที่คุณใช้ Facebook และคุณยังเห็นว่าใครกำลังใช้งานอยู่ มีผลเมื่อ Facebook ไปอยู่เบื้องหลังหรือกลับมาครั้งถัดไป
+Show them	แสดง
+Turn them all off	ปิดทั้งหมด
+None of them are on.	ไม่มีสวิตช์ไหนเปิดอยู่
+Switches Meta can see are off.	ปิดสวิตช์ที่ Meta มองเห็นได้แล้ว
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	บุคคล เพจ และเว็บไซต์ในกลุ่ม
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	ซ่อนโพสต์ในฟีดของกลุ่มและในแท็บกลุ่มจากบุคคล เพจ หรือเว็บไซต์ในรายการของคุณด้วย รวมถึงการแชร์ กลุ่มที่อยู่ในรายการจะหายไปจากแท็บกลุ่ม แต่ยังแสดงโพสต์ของตัวเองเมื่อคุณเปิดกลุ่มนั้น
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	ซ่อนการแชร์ในกลุ่มจากเพจที่คุณไม่ได้ติดตาม
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	ในฟีดของกลุ่มและแท็บกลุ่ม ซ่อนโพสต์ที่แชร์โพสต์ของเพจที่คุณไม่ได้ติดตาม การแชร์จากเพจที่คุณติดตามจะยังอยู่ รวมถึงการแชร์ที่ระบุเพจไม่ได้ ปิดใช้งานเป็นค่าเริ่มต้นเนื่องจากยังไม่ได้รับการทดสอบกับฟีดจริง
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	คำของคุณในรูปภาพ
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	ตรวจคำของคุณกับข้อความที่อยู่ในรูปภาพด้วย ตามที่คำอธิบายรูปภาพของ Facebook เองระบุไว้ ข้อความในโฆษณารูปภาพจึงนับด้วย อ่านเฉพาะสิ่งที่ Facebook ส่งมาแล้ว และไม่มีอะไรออกจากโทรศัพท์ ปิดใช้งานเป็นค่าเริ่มต้นเนื่องจากยังไม่ได้รับการทดสอบกับฟีดจริง
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	เลือกข้อความที่ Facebook ไม่คัดลอก
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	การแตะข้อความที่ Facebook ไม่ได้ทำอะไรด้วยค้างไว้ เช่น คำแนะนำตัวในโปรไฟล์ จะเปิดข้อความนั้นในกล่องที่คุณเลือกและคัดลอกบางส่วนได้ เหมือนกับ "เลือกข้อความบางส่วนของโพสต์" การแตะค้างที่ Facebook ใช้ทำอย่างอื่นจะยังเป็นของ Facebook ปิดใช้งานเป็นค่าเริ่มต้นเนื่องจากยังไม่ได้รับการทดสอบบนโทรศัพท์จริง
+Hide the Reels title in the feed	ซ่อนชื่อ Reels ในฟีด
+Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.	นำคำว่า Reels และไอคอนออกจากด้านบนของแถว Reels ในฟีดของคุณ เมนูสามจุดจะยังคงอยู่ แท็บ Reels ใช้ "ซ่อนชื่อ Reels" แทน การเปลี่ยนแปลงจะเห็นได้ในแถวที่แสดงหลังจากนั้น
+# context: switch title under Search; puts the groups with the most members first in search results (#683)
+Biggest groups first	กลุ่มที่ใหญ่ที่สุดก่อน
+# context: summary of the Biggest groups first switch under Search (#683)
+Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	ผลการค้นหาจะแสดงกลุ่มที่มีสมาชิกมากที่สุดก่อน โดยเรียงผลที่โหลดมาแล้วทีละชุดตามที่ Facebook ส่งมา กลุ่มที่ไม่แสดงจำนวนสมาชิกจะอยู่ที่เดิม
+# context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
+Search tab	แท็บค้นหา
+# context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
+Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	ใส่แท็บค้นหาของ Facebook เองไว้ในแถบแท็บ ก่อนแท็บสุดท้าย และนำปุ่มค้นหาออกจากแถบด้านบน บางบัญชีได้รับแท็บนี้จาก Facebook อยู่แล้ว รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	เปิดดูเพิ่มเติมในเมนู
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	เมนูของ Facebook จะแสดงไทล์ทั้งหมดเหมือนคุณแตะดูเพิ่มเติมแล้ว และแถวดูเพิ่มเติมจะหายไป
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	ไทล์เมนูก่อนดูเพิ่มเติม
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	จำนวนไทล์ที่เมนูของ Facebook แสดงก่อนดูเพิ่มเติม ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อให้ Facebook เลือกเอง ตัวเลือกเปิดดูเพิ่มเติมในเมนูจะแสดงทั้งหมด
+# context: summary of that row while it's blank
+As many as Facebook picks.	ตามจำนวนที่ Facebook เลือก
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	ไทล์ก่อนดูเพิ่มเติม: %1$s
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	ลำดับไทล์เมนู
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	ตามที่ Facebook จัดไว้ แตะเพื่อเลือกไทล์ที่จะขึ้นก่อนตามลำดับที่คุณต้องการ
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	ขึ้นก่อนตามลำดับนี้: %1$s ไทล์อื่นคงลำดับของ Facebook
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	แตะไทล์เพื่อวางไว้ก่อน แตะอีกครั้งเพื่อเลื่อนขึ้น
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	ไทล์เมนูของคุณจะคงลำดับของ Facebook ไว้
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	เมนูจะวางไทล์ที่คุณเลือกไว้ก่อน
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	บล็อกในเมนูของโพสต์
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	เมนูของโพสต์จะมีบล็อกพร้อมชื่อของคนที่โพสต์ แตะครั้งเดียวจะเปิดหน้าจอบล็อกของ Facebook สำหรับคนนั้น
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	บล็อก %1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	ดึงลงเพื่อล็อกคลิป Reel ไว้ที่ 2x
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	เมื่อเปิด "แตะค้างที่คลิป Reel เพื่อเล่น 2x" ให้ดึงลงขณะแตะค้างที่คลิป Reel แล้วปล่อยเพื่อให้เล่นที่ 2x ต่อไป แตะที่คลิป Reel เพื่อกลับ การปัดไปยังคลิป Reel อื่นก็คืนความเร็วเช่นกัน
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	ลบโพสต์ของคุณทีละหลายรายการ
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	เก็บรายการโพสต์ของคุณที่โปรไฟล์ของคุณแสดงขณะเลื่อนดู เพื่อให้คุณเลือกบางโพสต์แล้วลบได้ จะไม่มีอะไรถูกลบจนกว่าคุณจะแตะ ลบ ใต้รายการ
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	จำนวนที่ลบต่อวัน
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
+The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	จำนวนโพสต์สูงสุดที่ลบได้ในหนึ่งวัน ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อใช้ %3$s
+# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
+Up to %1$s posts a day, one every 3 seconds.	สูงสุด %1$s โพสต์ต่อวัน ทีละโพสต์ทุก 3 วินาที
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	โพสต์ของคุณที่จะลบ
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	เลือกโพสต์ของคุณตามประเภทและวันที่ อ่านรายการ แล้วจึงลบ
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	โพสต์
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	โพสต์ที่แชร์
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	โพสต์
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	โพสต์ที่แชร์
+# context: label before the start date button over the Your posts to delete list (#635)
+From	ตั้งแต่
+# context: label before the end date button over the Your posts to delete list (#635)
+To	ถึง
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	วันใดก็ได้
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	เลือกทั้งหมด
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	ลบ %1$d รายการ
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	หยุด
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	พบ %1$d รายการ เลื่อนดูโปรไฟล์ของคุณเพื่อหาเพิ่ม
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	บิลด์นี้ลบโพสต์จากที่นี่ไม่ได้
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	เลือกแล้ว %1$d รายการ
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	ลบแล้ว %1$d จาก %2$d ล้มเหลว %3$d
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	ลบโพสต์แล้ว: %1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	หยุดแล้ว ลบโพสต์แล้ว: %1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	ถึงขีดจำกัดรายวันแล้ว ลบแล้ว: %1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	ยังไม่มี เมื่อเปิด "ลบโพสต์ของคุณทีละหลายรายการ" แล้วเลื่อนดูโปรไฟล์ของคุณ โพสต์ของคุณที่แสดงจะเข้ามาอยู่ในรายการนี้
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	โพสต์ที่ไม่มีข้อความ
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	โพสต์ที่แชร์ซึ่งไม่มีข้อความ

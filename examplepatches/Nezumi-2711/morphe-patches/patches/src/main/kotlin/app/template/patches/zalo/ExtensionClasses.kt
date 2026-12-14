@@ -1,5 +1,7 @@
 package app.template.patches.zalo
 
+import com.android.tools.smali.dexlib2.iface.ClassDef
+
 // Smali descriptors of the extension classes (extensions/extension, package app.template.extension.zalo).
 // Keep these in sync when an extension class moves.
 private const val EXTENSION = "Lapp/template/extension/zalo"
@@ -10,6 +12,7 @@ internal const val UPDATE_CHECKER = "$EXTENSION/update/UpdateChecker;"
 internal const val CHAT_OPTIONS = "$EXTENSION/chat/ChatOptions;"
 internal const val CHAT_HEAD_ACTION = "$EXTENSION/chat/ChatHeadAction;"
 internal const val MINI_CHAT_THEME = "$EXTENSION/chat/MiniChatTheme;"
+internal const val MINI_CHAT_KEYBOARD = "$EXTENSION/chat/MiniChatKeyboard;"
 internal const val CHAT_INFO_ROWS = "$EXTENSION/chat/ChatInfoRows;"
 internal const val CHAT_INFO_BRIDGE = "$EXTENSION/chat/ChatInfoBridge;"
 internal const val MUTE_MENTION_ALL = "$EXTENSION/chat/MuteMentionAll;"
@@ -74,6 +77,7 @@ internal const val EXPORT_CHAT_HOOKS = "$EXTENSION/export/ChatExport;"
 internal const val EXPORT_BRIDGE = "$EXTENSION/export/ExportBridge;"
 internal const val PASSCODE_TIMEOUT = "$EXTENSION/passcode/PasscodeTimeout;"
 internal const val PASSCODE_BRIDGE = "$EXTENSION/passcode/PasscodeBridge;"
+internal const val IMPROVE_CAMERA_CAPTURE = "$EXTENSION/camera/ImproveCameraCapture;"
 internal const val NEZUMI_LOG = "$EXTENSION/buglog/NezumiLog;"
 internal const val NEZUMI_LOG_HITS = "$EXTENSION/buglog/Hits;"
 internal const val NEZUMI_LOG_PATCH = "$EXTENSION/buglog/Patch;"
@@ -83,3 +87,11 @@ internal const val EXTENSION_DESCRIPTOR_PREFIX = "$EXTENSION/"
 
 /** Class name (not descriptor) used where Android needs a component name, e.g. the manifest. */
 internal const val SOUND_PROVIDER_CLASS = "app.template.extension.zalo.sound.SoundProvider"
+internal const val DELETE_ALL_MEDIA = "$EXTENSION/deleteall/DeleteAllMedia;"
+internal const val DELETE_ALL_BRIDGE = "$EXTENSION/deleteall/DeleteAllBridge;"
+
+/**
+ * The extension is merged into the dex before patches run, so full-dex scans see it too. Skip it,
+ * or a patch can hook Nezumi's own code.
+ */
+internal fun ClassDef.isExtensionClass() = type.startsWith("Lapp/template/extension/")

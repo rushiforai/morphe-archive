@@ -74,14 +74,15 @@ public class SeekbarTimeRoomTest {
         Settings.SEEKBAR_TIME.save(false);
         Settings.SEEKBAR_TIME_PLACEMENT.save("beside");
         Settings.SEE_THROUGH_BOTTOM_BAR.save(false);
+        Settings.FEED_TEXT_RAISE.save(0);
         PausedProcess.set(false);
         SeeThroughBottomBar.reset();
         SettingsStatus.videoOverlaysEnabled = false;
         VideoOverlayHider.resolveForTests("view_rootview", 0);
         VideoOverlayHider.resolveForTests("widget_container", 0);
-        VideoOverlayHider.resolveForTests("48.1.3:cve", 0);
+        VideoOverlayHider.resolveForTests("48.2.1:e8j", 0);
         VideoOverlayHider.resolveForTests("viewpager_container", 0);
-        VideoOverlayHider.resolveForTests("48.1.3:osk", 0);
+        VideoOverlayHider.resolveForTests("48.2.1:q49", 0);
     }
 
     /** TikTok's pager in short: the cells stacked a page apart and scrolled to the current one. */
@@ -236,6 +237,50 @@ public class SeekbarTimeRoomTest {
         }
     }
 
+    /**
+     * Raise the caption and buttons (#680) takes every cell's layer up by its dp on the main feed,
+     * on top of the room the time asks for, and Pause or 0 puts them back.
+     */
+    @Test
+    public void theRaiseLiftsEveryLayerOnTopOfTheTimesRoomAndZeroPutsItBack() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            Activity activity = controller.get();
+            Utils.setContext(activity);
+            Feed feed = new Feed(activity, null, 40, 10);
+            int raise = Math.round(24 * activity.getResources().getDisplayMetrics().density);
+            assertTrue(raise > 0);
+
+            Settings.FEED_TEXT_RAISE.save(24);
+            VideoOverlayHider.applyTo(activity);
+            assertEquals(-raise, feed.layers[0].getTranslationY(), 0f);
+            assertEquals("the next cell arrives raised too", -raise, feed.layers[1].getTranslationY(), 0f);
+
+            Settings.SEEKBAR_TIME.save(true);
+            Settings.SEEKBAR_TIME_PLACEMENT.save("above");
+            feed.tick("1");
+            assertTrue(feed.above());
+            assertEquals("the raise goes on top of the time's room",
+                    -(118 + raise), feed.layers[0].getTranslationY(), 0f);
+            assertEquals(-(118 + raise), feed.layers[1].getTranslationY(), 0f);
+
+            Settings.SEEKBAR_TIME.save(false);
+            SeekbarTime.onBarProgress(feed.bar, 50f);
+            assertEquals("the time's room goes, the raise stays", -raise, feed.layers[0].getTranslationY(), 0f);
+
+            PausedProcess.set(true);
+            VideoOverlayHider.applyTo(activity);
+            assertEquals("Pause puts them back", 0f, feed.layers[0].getTranslationY(), 0f);
+            PausedProcess.set(false);
+            VideoOverlayHider.applyTo(activity);
+            assertEquals(-raise, feed.layers[0].getTranslationY(), 0f);
+
+            Settings.FEED_TEXT_RAISE.save(0);
+            VideoOverlayHider.applyTo(activity);
+            assertEquals(0f, feed.layers[0].getTranslationY(), 0f);
+            assertEquals(0f, feed.layers[1].getTranslationY(), 0f);
+        }
+    }
+
     @Test
     public void pauseGivesTheRoomBackOnTheNextPass() {
         Settings.SEEKBAR_TIME.save(true);
@@ -364,9 +409,9 @@ public class SeekbarTimeRoomTest {
      */
     @Test
     public void withSeeThroughBottomBarTheLayerTakesTheLargerLift() {
-        VideoOverlayHider.resolveForTests("48.1.3:cve", STRIP_ID);
+        VideoOverlayHider.resolveForTests("48.2.1:e8j", STRIP_ID);
         VideoOverlayHider.resolveForTests("viewpager_container", COLUMN_ID);
-        VideoOverlayHider.resolveForTests("48.1.3:osk", TABS_ID);
+        VideoOverlayHider.resolveForTests("48.2.1:q49", TABS_ID);
         Settings.SEE_THROUGH_BOTTOM_BAR.save(true);
         Settings.SEEKBAR_TIME.save(true);
         Settings.SEEKBAR_TIME_PLACEMENT.save("above");
@@ -413,9 +458,9 @@ public class SeekbarTimeRoomTest {
      */
     @Test
     public void aStripTikTokShowsAgainOnASwipeLeavesTheLayerLiftedAfterOnePass() {
-        VideoOverlayHider.resolveForTests("48.1.3:cve", STRIP_ID);
+        VideoOverlayHider.resolveForTests("48.2.1:e8j", STRIP_ID);
         VideoOverlayHider.resolveForTests("viewpager_container", COLUMN_ID);
-        VideoOverlayHider.resolveForTests("48.1.3:osk", TABS_ID);
+        VideoOverlayHider.resolveForTests("48.2.1:q49", TABS_ID);
         Settings.SEE_THROUGH_BOTTOM_BAR.save(true);
         try (var controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
             Activity activity = controller.get();

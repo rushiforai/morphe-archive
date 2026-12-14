@@ -41,6 +41,25 @@ public final class LocketZoomPicker {
     private static final String CONTAINER_TAG = "locket_zoom_picker";
     private static final float[] OPTIONS = {0.5f, 1.0f, 2.0f, 3.0f, 5.0f};
 
+    /**
+     * Zoom tap stops in effect: the custom list from Locket Extra while
+     * the Custom zoom tap stops patch is active, otherwise the stock set.
+     */
+    public static float[] tapStops() {
+        if (me.toidicakhia.extension.locket.LocketSettings.isZoomTapStopsActive()) {
+            java.util.List<Float> custom = me.toidicakhia.extension.locket.LocketSettings
+                    .getZoomTapStopsList();
+            if (!custom.isEmpty()) {
+                float[] stops = new float[custom.size()];
+                for (int i = 0; i < custom.size(); i++) {
+                    stops[i] = custom.get(i);
+                }
+                return stops;
+            }
+        }
+        return OPTIONS;
+    }
+
     /** Stock camera buttons sit 24dp inside the preview corners. */
     private static final float PREVIEW_INSET_DP = 24f;
     private static final float TOUCH_TARGET_DP = 48f;
@@ -240,7 +259,7 @@ public final class LocketZoomPicker {
         // captured yet) keep the whole option list.
         boolean knownRange = maxZoom > 0f && minZoom > 0f && maxZoom >= minZoom;
         float first = Float.NaN;
-        for (float option : OPTIONS) {
+        for (float option : tapStops()) {
             if (knownRange && (option < minZoom - EPSILON || option > maxZoom + EPSILON)) {
                 continue;
             }

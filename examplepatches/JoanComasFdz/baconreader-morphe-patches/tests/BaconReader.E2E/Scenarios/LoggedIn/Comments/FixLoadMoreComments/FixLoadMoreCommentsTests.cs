@@ -12,7 +12,7 @@ namespace BaconReader.E2E.Scenarios.LoggedIn.Comments;
 /// <summary>
 /// "Fix load more comments": Reddit refuses "load more comments" (api/morechildren) to apps since October 2026, so
 /// BaconReader loads the hidden comments from their threads: a reply's from its parent comment's thread, the post's own
-/// from each comment's thread, 50 at a time.
+/// from each comment's thread, 50 at a time, and the replies where Reddit cut a deep thread from their parent's thread.
 /// </summary>
 public sealed class FixLoadMoreCommentsTests : BaseE2E
 {
@@ -25,6 +25,9 @@ public sealed class FixLoadMoreCommentsTests : BaseE2E
           And the post "Long thread" has 560 comments, "Comment 1" to "Comment 560"
           And the comment "Comment 1" has the replies "Reply 1 to Comment 1" and "Reply 2 to Comment 1"
           And the comment "Comment 2" has the replies "Reply 1 to Comment 2", "Reply 2 to Comment 2" and "Reply 3 to Comment 2"
+          And Reddit has a post "Deep thread" in r/e2e
+          And the post "Deep thread" has 14 nested comments, "Level 1" to "Level 14", each a reply to the one before
+          And Reddit cuts comment threads 8 levels deep, with "continue this thread"
           And Reddit refuses "load more comments" with "403 Blocked", as it does to apps since October 2026
           And BaconReader is patched with every patch
           And the test account is logged in
@@ -38,6 +41,15 @@ public sealed class FixLoadMoreCommentsTests : BaseE2E
           # 500 comments come with the post; the other 60 load at the end of the list, 50 and then 10.
           When I scroll to the end of the comments
           Then the comments end with "Comment 560"
+          When I go back to the posts
+          And I tap the post "Deep thread"
+          # Reddit cut the thread under "Level 8", with no count of its replies. BaconReader shows "continue this thread"
+          # only 10 levels deep, and "load more comments" above that.
+          Then the comment "Level 8" shows "load more comments"
+          When I tap "load more comments"
+          Then the comment "Level 8" shows the reply "Level 9"
+          When I scroll to the end of the comments
+          Then the comments end with "Level 14"
           # On the setup page: the fake Reddit records what BaconReader sent.
           And Reddit refused every "load more comments" BaconReader asked for
         """)]
@@ -48,6 +60,9 @@ public sealed class FixLoadMoreCommentsTests : BaseE2E
         Reddit.ThePost("Long thread").HasComments(560);
         Reddit.ThePost("Long thread").TheComment("Comment 1").HasTheReplies("Reply 1 to Comment 1", "Reply 2 to Comment 1");
         Reddit.ThePost("Long thread").TheComment("Comment 2").HasTheReplies("Reply 1 to Comment 2", "Reply 2 to Comment 2", "Reply 3 to Comment 2");
+        Reddit.HasAPost("Deep thread", "e2e");
+        Reddit.ThePost("Deep thread").HasNestedComments(14);
+        Reddit.CutsCommentThreadsLevelsDeep(8);
         Reddit.RefusesLoadMoreComments();
         Reddit.TheTestAccountIsLoggedIn();
         await Phone.BaconReader.OpenAsync();
@@ -78,9 +93,35 @@ public sealed class FixLoadMoreCommentsTests : BaseE2E
         // Then
         // 500 comments come with the post; the other 60 load at the end of the list, 50 and then 10.
         var end = await Phone.BaconReader.Detail.Comments.ReadShownAsync();
+        Asserting.That(end).EndsWithTheComment("Comment 560");
+
+        // When
+        await Phone.BaconReader.GoBackToThePostsAsync();
+        await Phone.BaconReader.Main.Posts.ClickPostAsync("Deep thread");
+        await Phone.BaconReader.Detail.Comments.WaitUntilLoadMoreShownAsync("load more comments");
+
+        // Then
+        // Reddit cut the thread under "Level 8", with no count of its replies. BaconReader shows "continue this thread"
+        // only 10 levels deep, and "load more comments" above that.
+        var cut = await Phone.BaconReader.Detail.Comments.ReadShownAsync();
+        Asserting.That(cut).ShowsLoadMore("Level 8", "load more comments");
+
+        // When
+        await Phone.BaconReader.Detail.Comments.ClickLoadMoreAsync("load more comments");
+        await Phone.BaconReader.Detail.Comments.WaitUntilCommentShownAsync("Level 9");
+
+        // Then
+        var continued = await Phone.BaconReader.Detail.Comments.ReadShownAsync();
+        Asserting.That(continued).ShowsTheReplies("Level 8", "Level 9");
+
+        // When
+        await Phone.BaconReader.Detail.Comments.ScrollToTheEndAsync();
+
+        // Then
+        var deepest = await Phone.BaconReader.Detail.Comments.ReadShownAsync();
         // On the setup page: the fake Reddit records what BaconReader sent.
         var asked = Reddit.ReadRequestsForLoadMoreComments();
-        Asserting.That(end).EndsWithTheComment("Comment 560");
+        Asserting.That(deepest).EndsWithTheComment("Level 14");
         Asserting.That(asked).WereAllRefused();
     }
 }

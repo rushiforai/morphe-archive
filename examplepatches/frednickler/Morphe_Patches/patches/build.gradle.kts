@@ -85,6 +85,11 @@ registerLocalPatchRunnerTask(
     appLabel = "Surf-Forecast",
     runnerMainClass = "app.surfforecast.PatchRunnerKt"
 )
+registerLocalPatchRunnerTask(
+    taskName = "runStabMagPatchRunner",
+    appLabel = "StabMag",
+    runnerMainClass = "app.stabmag.PatchRunnerKt"
+)
 
 kotlin {
     compilerOptions {

@@ -95,6 +95,9 @@ public final class RamblerFlagRuntime {
     public static final String JETSON_IN_TOOLBAR_FLAG = "enable_jetson_in_toolbar";
 
     // Writing Tools V2 ("AI Write")
+    public static final String WRITING_TOOLS_ENABLE_V2_FLAG = "enable_writing_tools_v2";
+    public static final String WRITING_TOOLS_ENABLE_V2_ON_TOOLBAR_FLAG =
+            "enable_writing_tools_v2_on_toolbar";
     public static final String WRITING_TOOLS_PROMPT_TEMPLATE_VERSION_FLAG =
             "writing_tools_v2_prompt_template_version";
     public static final String WRITING_TOOLS_FALLBACK_PROMPT_TEMPLATE_VERSION_FLAG =
@@ -710,6 +713,17 @@ public final class RamblerFlagRuntime {
                 }
                 rememberLiveFlag(flagInstance, flagName);
                 return isAppContextEnabled() ? enableBoolean(rawValue) : rawValue;
+
+            case WRITING_TOOLS_ENABLE_V2_FLAG:
+            case WRITING_TOOLS_ENABLE_V2_ON_TOOLBAR_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_WRITING_TOOLS) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean && isWritingToolsPromptFixEnabled()) {
+                    return Boolean.TRUE;
+                }
+                return rawValue;
 
             case WRITING_TOOLS_PROMPT_TEMPLATE_VERSION_FLAG:
             case WRITING_TOOLS_FALLBACK_PROMPT_TEMPLATE_VERSION_FLAG:

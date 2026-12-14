@@ -25,6 +25,9 @@ public class YandexPauseMethodsTest {
         TranslationPlaybackController.select(YANDEX, "a");
         YandexPauseMethods.pendingVideoId = "a";
         YandexPauseMethods.translationRequestGeneration.set(1);
+        YandexPauseMethods.playbackRecoveryRequestId = -1;
+        YandexPauseMethods.currentTranslatedVideoId.set("a");
+        YandexPauseMethods.clearAudioSeek();
         YandexPauseMethods.isTranslating.set(false);
         YandexPauseMethods.shortsPlaybackPaused =
                 YandexPauseMethods.active = YandexPauseMethods.RootView.shorts = false;
@@ -139,6 +142,27 @@ public class YandexPauseMethodsTest {
             YandexPauseMethods.resumeAudio(4000);
             assertEquals(4000, audio.position);
             assertEquals(2, audio.starts);
+        }
+    }
+
+    @Test
+    public void preparationReleasesTheVideoButWaitsForSpeechToReachItsPosition() throws Exception {
+        for (boolean file : new boolean[] {false, true}) {
+            before();
+            var audio = new YandexPauseMethods.MediaPlayer();
+            audio.delaySeek = true;
+            YandexPauseMethods.mediaPlayer.set(audio);
+            VideoInformation.time = 45000;
+
+            prepare(file, audio);
+            assertFalse(held());
+            assertTrue(VideoInformation.playing);
+            assertFalse(audio.playing);
+            assertEquals(0, audio.speedUpdates);
+
+            audio.finishSeek();
+            assertTrue(audio.playing);
+            assertEquals(45000, audio.position);
         }
     }
 

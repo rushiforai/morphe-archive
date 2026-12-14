@@ -277,7 +277,7 @@ public final class RefreshTargetHistory {
         java.text.Collator order=java.text.Collator.getInstance(Locale.JAPANESE);
         result.sort((a,b)->{int n=order.compare(a.label,b.label);return n==0?a.key.compareTo(b.key):n;});return result;
     }
-    private static String url(Context context,String version,String key,long id,String server)throws Exception{
+    static String url(Context context,String version,String key,long id,String server)throws Exception{
         boolean old=version.contains("191"),middle=version.contains("226");
         ClassLoader loader=context.getClassLoader();
         Class<?> boardType=Class.forName(old?"jp.syoboi.a2chMate.client.BBSUrlInfo$BoardID":"jp.syoboi.a2chMate.client.BoardID",false,loader);

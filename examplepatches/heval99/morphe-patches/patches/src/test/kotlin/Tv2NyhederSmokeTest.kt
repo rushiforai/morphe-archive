@@ -1,12 +1,16 @@
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val PKG = "dk.tv2.nyhedscenter"
-private const val VERSION = "2026.11-10189:RELEASE"
+private const val VERSION = "2026.12.1-10191:RELEASE"
 
 private val GMA_HOOKS = mapOf(
     "Lcom/google/android/gms/ads/BaseAdView;" to listOf("loadAd"),
@@ -90,18 +94,34 @@ class Tv2NyhederSmokeTest {
             }
         }
 
-        // 2. The Bugsnag provider no longer calls the SDK start helper.
-        val provider = classes.singleOrNull { it.type == "Lcom/bugsnag/android/internal/BugsnagContentProvider;" }
-            ?: error("BugsnagContentProvider not found in the emitted dexes")
-        val onCreate = provider.methods.single {
-            it.name == "onCreate" && it.returnType == "Z" && it.parameterTypes.isEmpty()
+        // 2. Bugsnag's HTTP delivery deliver(String, String, Map, byte[]) (the only caller of the
+        //    connection opener; TrafficStats-tagged) returns DeliveryStatus.DELIVERED before any stock
+        //    instruction, and the stock body follows unchanged with the stock frame.
+        val params = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/Map;", "[B")
+        val delivers = classes.filter { it.type.startsWith("Lcom/bugsnag/android/") }.flatMap { c ->
+            c.methods.filter { m ->
+                m.parameterTypes.map(CharSequence::toString) == params && m.instructions().any {
+                    val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.definingClass == "Landroid/net/TrafficStats;" && ref.name == "setThreadStatsTag"
+                }
+            }
         }
-        val insns = onCreate.instructions()
-        check(insns.none { it.opcode == Opcode.INVOKE_STATIC }) {
-            "BugsnagContentProvider.onCreate still makes a static call"
+        check(delivers.size == 1) { "expected one Bugsnag deliver(String, String, Map, byte[]), found ${delivers.size}" }
+        val deliver = delivers.single()
+        val stock = StockMethods.find(deliver) ?: error("stock Bugsnag deliver not found")
+        val insns = deliver.instructions()
+        val status = (insns[0] as ReferenceInstruction).reference as FieldReference
+        check(insns[0].opcode == Opcode.SGET_OBJECT && status.name == "DELIVERED" &&
+            status.type == deliver.returnType && status.definingClass == deliver.returnType) {
+            "Bugsnag deliver does not start with sget-object DeliveryStatus.DELIVERED"
         }
-        check(insns.any { it.opcode == Opcode.NOP }) {
-            "BugsnagContentProvider.onCreate has no nop where the start call was"
+        check(insns[1].opcode == Opcode.RETURN_OBJECT &&
+            (insns[1] as OneRegisterInstruction).registerA == (insns[0] as OneRegisterInstruction).registerA) {
+            "Bugsnag deliver does not return DELIVERED at once"
+        }
+        check(deliver.implementation!!.registerCount == stock.implementation!!.registerCount) { "frame changed" }
+        check(insns.drop(2).map { it.opcode } == stock.instructions().map { it.opcode }) {
+            "the stock Bugsnag deliver body changed behind the early return"
         }
     }
 }

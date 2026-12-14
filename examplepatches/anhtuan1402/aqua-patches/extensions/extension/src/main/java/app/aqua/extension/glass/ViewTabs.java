@@ -125,7 +125,7 @@ public final class ViewTabs extends TabSource {
         if (scanFrames++ % 20 == 0) {
             View padRoot = page != null ? page : bar.getRootView().findViewById(android.R.id.content);
             if (padRoot != null) {
-                padLists(padRoot, room + navHeight(bar) + Math.round(16 * density));
+                padLists(padRoot, Math.round(56 * density) + navHeight(bar));
             }
         }
     }

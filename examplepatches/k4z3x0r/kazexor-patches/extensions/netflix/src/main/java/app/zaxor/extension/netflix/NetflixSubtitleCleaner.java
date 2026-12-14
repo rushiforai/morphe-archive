@@ -127,6 +127,9 @@ public final class NetflixSubtitleCleaner {
         boolean fixDim = customOn && NetflixSettings.isFixSubtitleHyperOsDim();
         boolean stripSdh = customOn && NetflixSettings.isStripSdhSubtitles();
         boolean captureTranscript = customOn && NetflixSettings.isCaptureSubtitleTranscript();
+        boolean aiTranslate = NetflixSettings.isActive(NetflixPatchFeature.AI_SUB_TRANSLATOR);
+        boolean studyPause = NetflixSettings.isActive(NetflixPatchFeature.STUDY_AUTO_PAUSE);
+        boolean wordLookup = NetflixSettings.isActive(NetflixPatchFeature.INLINE_WORD_LOOKUP);
 
         if (fixDim && subtitleView != null) {
             try {
@@ -141,16 +144,19 @@ public final class NetflixSubtitleCleaner {
             if (captureTranscript) {
                 NetflixSubtitleTranscript.onNativeCuesCleared(NetflixPlayerToolbox.getCurrentPosMs());
             }
+            if (studyPause || wordLookup) {
+                NetflixAiSubTranslator.recordActiveCue("");
+            }
             return cues;
         }
 
-        if (!stripSdh && !captureTranscript) {
+        if (!stripSdh && !captureTranscript && !aiTranslate && !studyPause && !wordLookup) {
             return cues;
         }
 
         try {
             ArrayList filtered = stripSdh ? new ArrayList(cues.size()) : null;
-            StringBuilder transcriptBuf = captureTranscript ? new StringBuilder() : null;
+            StringBuilder transcriptBuf = (captureTranscript || studyPause || wordLookup) ? new StringBuilder() : null;
             boolean modified = false;
             for (Object cue : cues) {
                 if (cue == null) continue;
@@ -178,6 +184,14 @@ public final class NetflixSubtitleCleaner {
                     }
                     effective = cleaned;
                 }
+                if (aiTranslate && !effective.trim().isEmpty()) {
+                    String translated = NetflixAiSubTranslator.translateIfCachedOrPrefetch(effective);
+                    if (!translated.equals(effective)) {
+                        textField.set(cue, translated);
+                        modified = true;
+                        effective = translated;
+                    }
+                }
                 if (transcriptBuf != null && !effective.trim().isEmpty()) {
                     if (transcriptBuf.length() > 0) transcriptBuf.append('\n');
                     transcriptBuf.append(effective.trim());
@@ -187,10 +201,21 @@ public final class NetflixSubtitleCleaner {
                 }
             }
             if (transcriptBuf != null && transcriptBuf.length() > 0) {
-                NetflixSubtitleTranscript.recordNativeCue(
-                        NetflixPlayerToolbox.getCurrentPosMs(), transcriptBuf.toString());
-            } else if (captureTranscript) {
-                NetflixSubtitleTranscript.onNativeCuesCleared(NetflixPlayerToolbox.getCurrentPosMs());
+                String activeText = transcriptBuf.toString();
+                if (captureTranscript) {
+                    NetflixSubtitleTranscript.recordNativeCue(
+                            NetflixPlayerToolbox.getCurrentPosMs(), activeText);
+                }
+                if (studyPause || wordLookup) {
+                    NetflixAiSubTranslator.recordActiveCue(activeText);
+                }
+            } else {
+                if (captureTranscript) {
+                    NetflixSubtitleTranscript.onNativeCuesCleared(NetflixPlayerToolbox.getCurrentPosMs());
+                }
+                if (studyPause || wordLookup) {
+                    NetflixAiSubTranslator.recordActiveCue("");
+                }
             }
             return (filtered != null && modified) ? filtered : cues;
         } catch (Throwable t) {

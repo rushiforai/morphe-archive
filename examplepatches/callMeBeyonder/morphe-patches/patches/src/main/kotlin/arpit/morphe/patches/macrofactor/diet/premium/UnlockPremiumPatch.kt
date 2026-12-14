@@ -1,17 +1,12 @@
 package arpit.morphe.patches.macrofactor.diet.premium
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.all.misc.extension.sharedExtensionPatch
 import app.morphe.patches.all.misc.fix.changepackageinstaller.changePackageInstallerPatch
 import arpit.morphe.patches.macrofactor.diet.shared.Constants.COMPATIBILITY_MACROFACTOR_DIET
-import arpit.morphe.patches.macrofactor.premium.BuildCustomerInfoFingerprint
-import arpit.morphe.patches.macrofactor.signature.gmsCertHashMethod
-import arpit.morphe.patches.macrofactor.signature.injectCertHashSpoof
-import arpit.morphe.patches.macrofactor.signature.inputCertSha1
+import arpit.morphe.patches.macrofactor.shared.injectCustomerInfoHook
+import arpit.morphe.patches.macrofactor.signature.signatureHashSpoofPatch
 import arpit.morphe.util.requireRootMount
-import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val EXTENSION_CLASS = "Larpit/morphe/extension/macrofactor/diet/UnlockPremiumPatch;"
 
@@ -53,24 +48,11 @@ val unlockPremiumDietPatch = bytecodePatch(
 
     dependsOn(
         dietExtensionPatch,
+        signatureHashSpoofPatch,
         changePackageInstallerPatch()
     )
 
     execute {
-        gmsCertHashMethod().injectCertHashSpoof(inputCertSha1())
-
-        val customerInfoBuilder = BuildCustomerInfoShapeFingerprint.matchOrNull()?.method
-            ?: BuildCustomerInfoFingerprint.matchOrNull()?.method
-            ?: throw PatchException("CustomerInfo factory method not found")
-
-        // invoke-static writes no registers, so injecting at index 0 is safe either way.
-        val jsonRegister = if (AccessFlags.STATIC.isSet(customerInfoBuilder.accessFlags)) "p0" else "p1"
-
-        customerInfoBuilder.addInstructions(
-            0,
-            """
-                invoke-static/range { $jsonRegister .. $jsonRegister }, ${EXTENSION_CLASS}->updateCustomerInfo(Lorg/json/JSONObject;)V
-            """
-        )
+        injectCustomerInfoHook(EXTENSION_CLASS)
     }
 }

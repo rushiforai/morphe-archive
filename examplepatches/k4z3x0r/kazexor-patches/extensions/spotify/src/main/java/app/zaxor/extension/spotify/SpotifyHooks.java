@@ -12,6 +12,7 @@
 package app.zaxor.extension.spotify;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 
 import java.util.Collections;
 import java.util.Set;
@@ -126,6 +127,12 @@ public final class SpotifyHooks {
         return on;
     }
 
+    public static boolean isBlockPlaylistAdsTrackersEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.BLOCK_PLAYLIST_ADS_TRACKERS);
+        if (on) hit("playlist_ads");
+        return on;
+    }
+
     public static boolean isHideConcertsMerchEnabled() {
         boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.HIDE_CONCERTS_MERCH);
         if (on) hit("concerts_merch");
@@ -169,26 +176,104 @@ public final class SpotifyHooks {
     }
 
     public static boolean isLabKaraokeVocalRemovalEnabled() {
-        boolean on = SpotifySettings.isLabEnabled(SpotifySettings.KEY_LAB_KARAOKE);
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_KARAOKE_VOCAL_REMOVAL);
         if (on) hit("lab_karaoke");
         return on;
     }
 
     public static boolean isLabTranscriptAndPipEnabled() {
-        boolean on = SpotifySettings.isLabEnabled(SpotifySettings.KEY_LAB_TRANSCRIPT_PIP);
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_TRANSCRIPT_VIDEO_PIP);
         if (on) hit("lab_tx_pip");
         return on;
     }
 
     public static boolean isLabPlaybackUxEnabled() {
-        boolean on = SpotifySettings.isLabEnabled(SpotifySettings.KEY_LAB_PLAYBACK_UX);
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_PLAYBACK_UX_SUITE);
         if (on) hit("lab_play_ux");
         return on;
     }
 
     public static boolean isLabDjAndCarSignifiersEnabled() {
-        boolean on = SpotifySettings.isLabEnabled(SpotifySettings.KEY_LAB_DJ_CAR);
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_DJ_CAR_SIGNIFIERS);
         if (on) hit("lab_dj_car");
+        return on;
+    }
+
+    public static boolean isLabAutomixCrossfadeEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_AUTOMIX_CROSSFADE);
+        if (on) hit("lab_automix");
+        return on;
+    }
+
+    public static boolean isLabMusicVideosEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_MUSIC_VIDEOS_SUITE);
+        if (on) hit("lab_mv");
+        return on;
+    }
+
+    public static boolean isLabLyricsProEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_LYRICS_PRO_SUITE);
+        if (on) hit("lab_lyrics_pro");
+        return on;
+    }
+
+    public static boolean isLabJamSocialEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_JAM_SOCIAL_SUITE);
+        if (on) hit("lab_jam_social");
+        return on;
+    }
+
+    public static boolean isLabDirectChatMinichatEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_DIRECT_CHAT_MINICHAT);
+        if (on) hit("lab_chat");
+        return on;
+    }
+
+    public static boolean isLabDjMixingAiPlaylistEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_DJ_MIXING_AI_PLAYLIST);
+        if (on) hit("lab_dj_mix");
+        return on;
+    }
+
+    public static boolean isLabSnakePowerGesturesEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_SNAKE_POWER_GESTURES);
+        if (on) hit("lab_snake");
+        return on;
+    }
+
+    public static boolean isLabSocialCuratorCommentsEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_SOCIAL_CURATOR_COMMENTS);
+        if (on) hit("lab_curator");
+        return on;
+    }
+
+    public static boolean isLabVisualIconsColorsEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_VISUAL_ICONS_COLORS);
+        if (on) hit("lab_icons");
+        return on;
+    }
+
+    public static boolean isLabBeatRepeatProQueueEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_BEAT_REPEAT_PRO_QUEUE);
+        if (on) hit("lab_beat");
+        return on;
+    }
+
+    public static boolean isLabImportBlendsFiltersEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_IMPORT_BLENDS_FILTERS);
+        if (on) hit("lab_import");
+        return on;
+    }
+
+    public static boolean isLabSmartGlassesWearEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_SMART_GLASSES_WEAR);
+        if (on) hit("lab_glasses");
+        return on;
+    }
+
+    public static boolean isLabInternalDebugSuiteEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_INTERNAL_DEBUG_SUITE);
+        if (on) hit("lab_debug");
         return on;
     }
 
@@ -202,6 +287,40 @@ public final class SpotifyHooks {
         boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.ZERO_AD_ID_PRIVACY);
         if (on) hit("zero_ad_id");
         return on;
+    }
+
+    public static boolean isBlockImagesEnabled() {
+        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.ULTRA_LITE_IMAGE_BLOCKER);
+        if (on) hit("block_images");
+        return on;
+    }
+
+    public static Drawable filterImageDrawable(Drawable original) {
+        if (original != null && isBlockImagesEnabled()) {
+            return null;
+        }
+        return original;
+    }
+
+    public static boolean isAndroidAutoCallerAllowed(String callerPkg) {
+        return isAndroidAutoCallerAllowed(callerPkg, false);
+    }
+
+    public static boolean isAndroidAutoCallerAllowed(String callerPkg, boolean originalAllowed) {
+        if (originalAllowed) return true;
+        if (callerPkg == null || !SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.ANDROID_AUTO_CAR_BRIDGE)) {
+            return false;
+        }
+        String p = callerPkg.trim();
+        boolean allowed = "com.google.android.projection.gearhead".equals(p)
+                || "com.google.android.apps.auto.dhu".equals(p)
+                || "com.google.android.embedded.projection".equals(p)
+                || "gb.xxy.hr".equals(p)
+                || "com.spotify.auto.mediatest".equals(p)
+                || p.startsWith("com.google.android.gms")
+                || p.startsWith("com.android.car");
+        if (allowed) hit("android_auto");
+        return allowed;
     }
 
     public static boolean shouldBlockInAppMessages(Context ctx) {

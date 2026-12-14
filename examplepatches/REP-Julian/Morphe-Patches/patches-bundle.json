@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T12:14:26",
-  "description": "## [1.32.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.23.0...v1.32.0) (2026-12-13)\n\n### ✨ New Features\n\n* **xp-hero:** add Spoof install source and Spoof signature patches",
-  "download_url": "https://github.com/REP-Julian/Morphe-Patches/releases/download/v1.32.0/patches-1.32.0.mpp",
+  "created_at": "2026-12-14T13:00:12",
+  "description": "## [1.46.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.46.0...v1.46.1) (2026-12-14)\n\n### 🐛 Bug Fixes\n\n* **growcastle:** cover all Gold & Crystal spend paths for 50% discounts ([498ad45](https://github.com/REP-Julian/Morphe-Patches/commit/498ad456801f3b5190e6b2d1774bd9d837dc7370))",
+  "download_url": "https://github.com/REP-Julian/Morphe-Patches/releases/download/v1.46.1/patches-1.46.1.mpp",
   "signature_download_url": "",
-  "version": "1.32.0"
+  "version": "1.46.1"
 }

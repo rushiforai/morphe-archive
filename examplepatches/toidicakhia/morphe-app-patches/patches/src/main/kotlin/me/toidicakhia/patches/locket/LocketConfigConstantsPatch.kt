@@ -16,8 +16,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
  * Injects the Locket Extra switch values into the native feature-configuration
  * snapshot as it is built from FirebaseRemoteConfig.
  *
- * <p>In 2.2.3 every native feature read goes through the snapshot map
- * (`pq4.a(key)` / `pq4.b(key)`), so putting the Extra values into that map
+ * <p>In 2.4.1 every native feature read goes through the snapshot map
+ * (`q85.a(key)` / `q85.b(key)`), so putting the Extra values into that map
  * before the snapshot object is constructed replaces the React Native
  * `getConstants()` bridge used by 1.247.3. The map values are strings in the
  * native snapshot; [me.toidicakhia.extension.locket.LocketRuntime] publishes
@@ -43,7 +43,7 @@ internal val locketConfigConstantsPatch = bytecodePatch(
         var mapRegister = -1
         for ((index, instruction) in instructions.withIndex()) {
             val reference = (instruction as? ReferenceInstruction)?.reference ?: continue
-            if (reference.toString().contains("Lpq4;-><init>(JLjava/util/Map;)V")) {
+            if (reference.toString().contains("Lq85;-><init>(JLjava/util/Map;)V")) {
                 constructorIndex = index
                 // 35c registers are {instance, timeLow, timeHigh, map}: the
                 // map is the fourth register (F), not the third.

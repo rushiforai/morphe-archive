@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T08:47:58",
-  "description": "## [1.136.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.1...v1.136.0) (2026-12-13)\n\n### ✨ New Features\n\n* **locket:** unlock all 7 remaining Locket 2.2.3 native Remote Config hidden flags ([cb58aba](https://github.com/k4z3x0r/kazexor-patches/commit/cb58abacbaf459697d624c2195a3f4bb726dcdb3))\n* **zalo:** add 0 MB Google Photos Mod media sync bridge (Pictures/Zalo & Movies/Zalo, SHA-256 deduplicated) ([d415736](https://github.com/k4z3x0r/kazexor-patches/commit/d41573608dc2f0076a96df360893d5d4152adb47))\n* **zalo:** wire 22 Wave-2 verified hidden client flags into ZaloRemoteConfig Lab ([f148b42](https://github.com/k4z3x0r/kazexor-patches/commit/f148b42afd87ec2b4a850fa92f560ab2cab07118))",
-  "download_url": "https://github.com/k4z3x0r/kazexor-patches/releases/download/v1.136.0/patches-1.136.0.mpp",
+  "created_at": "2026-12-14T11:09:17",
+  "description": "## [1.146.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.145.0...v1.146.0) (2026-12-14)\n\n### ✨ New Features\n\n* **spotify:** consolidate 94 features into 48 flagship patches with 20 audiophile & cross-platform engines ([2aa8a0f](https://github.com/k4z3x0r/kazexor-patches/commit/2aa8a0fcd11d13a788ab338a65ce64b18375e58e))\n\n### 🐛 Bug Fixes\n\n* **instagram,photos,shared-ui:** fix Instagram Hub fragment watcher & launcher shortcut eviction ([#194](https://github.com/k4z3x0r/kazexor-patches/issues/194)), add Photos Storage Hygiene image previews & Select All toggle ([#195](https://github.com/k4z3x0r/kazexor-patches/issues/195)) ([ca131a3](https://github.com/k4z3x0r/kazexor-patches/commit/ca131a3648cd234b1f26f1dfec1b57f3641b0d4e))\n* **instagram:** prevent duplicate launcher icons and clean up blocked gesture cancellation ([4eba0ad](https://github.com/k4z3x0r/kazexor-patches/commit/4eba0ad34290d544d8b55a58113b5ab812c471d6))",
+  "download_url": "https://github.com/k4z3x0r/kazexor-patches/releases/download/v1.146.0/patches-1.146.0.mpp",
   "signature_download_url": "",
-  "version": "1.136.0"
+  "version": "1.146.0"
 }

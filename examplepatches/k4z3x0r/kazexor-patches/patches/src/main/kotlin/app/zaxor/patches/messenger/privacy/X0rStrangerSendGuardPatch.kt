@@ -21,7 +21,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rStrangerSendGuardPatch = patch(
-    name = "X0R Stranger first-send guard",
+    name = "Stranger first-send confirmation guard",
     description = "Guards the first outgoing message to non-friend contacts behind an explicit confirmation step to prevent accidental sends. [Toggle in Settings: Live]",
     default = true,
 ) {

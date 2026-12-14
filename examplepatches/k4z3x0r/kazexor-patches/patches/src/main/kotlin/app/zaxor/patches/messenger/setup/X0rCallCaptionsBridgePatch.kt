@@ -21,7 +21,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rCallCaptionsBridgePatch = patch(
-    name = "X0R Live call subtitles & car bridge",
+    name = "Live call subtitles & Android Auto bridge",
     description = "Provides an on-device live subtitle overlay for calls plus Android Auto and MicroG/GmsCore compatibility flags. [Toggle in Settings: Live]",
     default = true,
 ) {

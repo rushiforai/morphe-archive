@@ -1,3 +1,15 @@
+## [1.10.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.10.0...v1.10.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **Doctolib:** Support Doctolib 5.21.0 ([ddf0d73](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ddf0d7306dd87f0c9df107748b8018a36eb9dfc4))
+
+## [1.10.1-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.10.0...v1.10.1-dev.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **Doctolib:** Support Doctolib 5.21.0 ([ddf0d73](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ddf0d7306dd87f0c9df107748b8018a36eb9dfc4))
+
 ## [1.10.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.9.0...v1.10.0) (2026-12-11)
 
 ### ✨ New Features

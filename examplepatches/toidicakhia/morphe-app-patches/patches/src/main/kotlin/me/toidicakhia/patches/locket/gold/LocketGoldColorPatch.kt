@@ -43,13 +43,13 @@ val locketGoldColorPatch = bytecodePatch(
         val body = method.instructions.toList()
         val index = body.indexOfFirst { instruction ->
             instruction.opcode == Opcode.SPUT_WIDE &&
-                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lmv8;->b:J"
+                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lbf9;->b:J"
         }
         if (index < 0) {
             throw PatchException("Could not locate the Gold accent initialization.")
         }
         // The stock assignment packs the raw ARGB colour through
-        // Lueg;->z(J)J (Compose Color: argb << 32 with the sRGB colour-space
+        // Lmpg;->z(J)J (Compose Color: argb << 32 with the sRGB colour-space
         // id in the low bits), so the Extra colour must go through the same
         // conversion; storing a raw ARGB long makes the colour-space lookup
         // index its array by the blue channel's low bits and crash.
@@ -58,9 +58,9 @@ val locketGoldColorPatch = bytecodePatch(
             """
                 invoke-static {}, $SETTINGS->goldAccentArgb()J
                 move-result-wide v0
-                invoke-static {v0, v1}, Lueg;->z(J)J
+                invoke-static {v0, v1}, Lmpg;->m(J)J
                 move-result-wide v0
-                sput-wide v0, Lmv8;->b:J
+                sput-wide v0, Lbf9;->b:J
             """.trimIndent()
         )
     }

@@ -36,8 +36,10 @@ public final class MessengerPrefs {
     public static final String DISABLE_UPDATE_PROMPTS = "disable_update_prompts";
     public static final String CHECK_PATCH_UPDATES = "check_patch_updates";
 
-    // Appearance
+    // Appearance (Bottom Tab Bar)
     public static final String LIQUID_GLASS_NAV_BAR = "liquid_glass_nav_bar";
+    public static final String SEE_THROUGH_TAB_BAR = "see_through_tab_bar";
+    public static final String TAB_BAR_SCROLL_AWAY = "tab_bar_scroll_away";
 
     // Internal state
     public static final String LAST_UPDATE_CHECK_TS = "last_update_check_ts";
@@ -67,6 +69,8 @@ public final class MessengerPrefs {
     public static final boolean DEFAULT_CHECK_PATCH_UPDATES = true;
 
     public static final boolean DEFAULT_LIQUID_GLASS_NAV_BAR = true;
+    public static final boolean DEFAULT_SEE_THROUGH_TAB_BAR = true;
+    public static final boolean DEFAULT_TAB_BAR_SCROLL_AWAY = true;
 
     public static SharedPreferences of(Context context) {
         Context ctx = context != null ? context : MessengerEnv.appContext();

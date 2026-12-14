@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v0.32.0** (`main`) · **122 patches** across **6 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v0.33.1** (`main`) · **135 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
@@ -119,17 +119,17 @@
 
 ## YouTube (com.google.android.youtube)
 
-**Supported versions:** `21.49.124` `21.46.524` `21.46.523`
+**Supported versions:** `21.49.128` `21.49.124` `21.46.524` `21.46.523`
 
 | Patch | Details |
 |---|---|
 | **Allow screenshots and screen recording** | Disables the secure flag on the player's `SurfaceView` so screenshots and screen recording work. DRM-protected streams may still be blanked by Android codecs. |
 | **Background playback and PiP** | Enables background audio playback when the screen is turned off or switching apps, enables floating Picture-in-Picture (PiP) mini-window playback over other apps by default, and unlocks YouTube's built-in Background play settings. |
-| **CPU and battery optimization** | Adjusts Cronet network thread priority based on the active PatchLab performance profile (Battery Saver / Balanced / Performance) to reduce background CPU wakeups while keeping playback responsive. |
+| **CPU and battery optimization** | Adjusts Cronet network thread priority based on the active PatchLab performance profile (Battery Saver / Balanced / Performance), skips Cronet per-request telemetry listeners, and skips spawning the high-priority Primes native-crash sidecar thread at startup to reduce CPU wakeups. |
 | **Change package name** | Installs the patched YouTube under a different package name, next to the original app (the original cannot be replaced by an app with another signature). Renames the app's own permissions, content providers and launcher shortcuts so both apps can be installed together. Signing in with a Google account needs the "GmsCore support" patch and microG RE.<br><sub>Options: Package name</sub> |
 | **Custom filter** | Hides the components whose path contains a text entered in PatchLab settings, under Custom filters (one text a line). Hides nothing until a text is entered. |
 | **Customize navigation bar** | Adds PatchLab settings toggles to hide the Shorts tab or the Create (+) button in the bottom navigation bar. |
-| **Disable analytics and telemetry** | Stops YouTube from enabling Firebase Analytics collection, disables server-configured native log sampling, strips Advertising ID permissions from `AndroidManifest.xml`, removes tracking parameters (`si`, `pp`, `feature`, `utm_*`) from shared links, and bypasses `youtube.com/redirect` warnings. |
+| **Disable analytics and telemetry** | Stops YouTube from enabling Firebase Analytics collection, disables server-configured native log sampling and coordinated telemetry triggers, disables AppMeasurement/Primes/Phenotype background receivers and HTTP telemetry metadata, strips Advertising ID permissions from `AndroidManifest.xml`, removes tracking parameters (`si`, `pp`, `feature`, `utm_*`) from shared links, and bypasses `youtube.com/redirect` warnings. |
 | **Download videos &amp; music** | Adds in-app downloads: the Download button opens a native PatchLab quality sheet with muxed video + audio (MP4 H.264/AV1 + AAC, WebM VP9 + Opus up to 4K) and audio-only (M4A/Opus) options with codec and size info. Files save to Download/PatchLab with live progress notifications, Wi-Fi-only gate, and default quality setting. |
 | **GmsCore support** | Lets YouTube use MicroG-RE (GmsCore, package `app.revanced.android.gms`) instead of Google Play services, so you can sign in with a Google account. Required for non-root installs; MicroG-RE must be installed (https://github.com/MorpheApp/MicroG-RE/releases/latest). If it cannot be reached on launch, the app says so and opens that page. Works with or without "Change package name"; without it, the app keeps the original package name. |
 | **Hide Cast buttons** | Hides the Cast device picker button (`MdxMediaRouteButton`) and the player overlay Cast entry point (`MdxEntryPointButton`). |
@@ -155,13 +155,35 @@
 
 ---
 
-## YouTube Music (com.google.android.apps.youtube.music)
+## YouTube for Android TV (com.google.android.youtube.tv)
 
-**Supported versions:** `9.47.53`
+**Supported versions:** `experimental 8.05.300`
 
 | Patch | Details |
 |---|---|
-| **AI DJ - Signature Experience** | Integrates PatchLab AI DJ (Gemini TTS with Deepgram fallback, on-device voice, configurable AI providers with temperature controls, BYOK encrypted in Android Keystore, asynchronous prefetch, LRU cache, smooth cosine music ducking without pausing playback, native player quick button, direct mix presets and persistent playback controls). Independent and optional; disabled at runtime until configured by the user. |
+| **Allow install on phones and tablets** | [Experimental] Marks android.software.leanback as optional (required="false") in AndroidManifest.xml so YouTube for Android TV can also be installed on Android phones, tablets, DeX setups, and non-TV emulators. |
+| **Allow screenshots and screen recording** | [Experimental] Forces VideoSurfaceView secure mode off when enabled in PatchLab TV Settings so screenshots and screen recordings work on non-DRM streams. |
+| **Background playback** | [Experimental] Prevents Chrobalt from freezing WebContents and dispatching background blur/hidden events when switching apps or turning off the screen, keeping audio playback alive (toggleable in PatchLab TV Settings). |
+| **Change package name** | [Experimental] Installs patched YouTube for Android TV side-by-side under a distinct package name alongside the preinstalled system YouTube TV app, updating permissions, taskAffinity, and dedicated process names.<br><sub>Options: Package name</sub> |
+| **Disable analytics and telemetry** | [Experimental] Blocks Cobalt AdvertisingId collection, suppresses first-party crash annotations, strips the AD_ID permission, disables Cronet/HTTP telemetry metadata, and disables Primes Lifeboat and Phenotype background broadcast receivers. |
+| **Hide Shorts and promos** | [Experimental] Hides YouTube Premium upsell banners, mealbar promos, and survey dialogs, and adds a PatchLab TV settings toggle to hide Shorts shelves and the Shorts navigation entry. |
+| **Optimize performance and memory** | [Experimental] Tunes YouTube for Android TV's Chrobalt runtime switches to enable QUIC, mmap font cache, 64 MB HTTP cache, faster resource loading, and aggressive memory eviction under memory pressure. |
+| **PatchLab TV core &amp; settings** | [Experimental] Core runtime, native Android TV D-Pad settings menu (press MENU, SETTINGS, INFO, Blue key, or long-press BACK), Chrobalt WebContents JavaScript bridge (window.PatchLabTV), and navigation lifecycle hooks required by PatchLab YouTube for Android TV patches. |
+| **Remove ads** | [Experimental] Blocks YouTube for Android TV video preroll/midroll/postroll ads, sponsored mastheads, and in-feed ad cards across JSON.parse, fetch/Response, XHR, and initial SSR data, plus an active video ad-skip failsafe while preserving full D-Pad player controls. |
+| **Return YouTube Dislike** | [Experimental] Displays estimated dislike counts directly on YouTube for Android TV's Dislike button via Return YouTube Dislike (https://returnyoutubedislikeapi.com) with local caching and zero account telemetry. |
+| **Skip startup splash screen** | [Experimental] Skips Cobalt's startup splash screen WebContents and sets cobalt.ENABLE_SPLASH_SCREEN=false for faster YouTube for Android TV launch. |
+| **SponsorBlock** | [Experimental] Automatically skips sponsored segments, self-promotions, intros, outros, interaction reminders, previews, and off-topic music segments on YouTube for Android TV (plus optional DeArrow clean titles) via PatchLab's native CORS-free bridge with TV HUD notifications. |
+| **Video codec &amp; HDR override** | [Experimental] Hooks Chrobalt's HTMLMediaElementExtension.canPlayType to let you prefer VP9 (disable software AV1), prefer H.264/AVC, or disable HDR (SDR-only) directly from PatchLab TV Settings. |
+
+---
+
+## YouTube Music (com.google.android.apps.youtube.music)
+
+**Supported versions:** `9.50.51` `9.47.53`
+
+| Patch | Details |
+|---|---|
+| **AI DJ - Signature Experience** | Integrates PatchLab AI DJ (Gemini, ElevenLabs, Deepgram Aura-2, OpenAI TTS &amp; Android Neural voice, 1-tap LLM presets with fallback &amp; shared key option, BYOK encrypted in Android Keystore, zero-latency prefetch, broadcast vocal DSP with silence trimming, race-free dual-bus dB ducking &amp; AudioFocus fallback without pausing playback, 8-mood console with custom DJ requests and instant stop-voice control). Independent and optional; disabled at runtime until configured by the user. |
 | **AI DJ MediaSession bridge** | Adds a passive, toggleable MediaSession metadata, playback-state, and AudioFocus ducking bridge in PatchLab Music settings to prepare YouTube Music for Stage 2 AI DJ integration. Disabled by default in settings; makes zero network calls. |
 | **Allow screenshots and screen recording** | Routes SurfaceView.setSecure(true) through PatchLab Music settings so screenshots and screen recordings work on non-DRM surfaces. Hardware Widevine L1 restrictions remain enforced by Android. |
 | **Change package name** | Installs patched YouTube Music side-by-side under a distinct package name, updating manifest permissions, content provider authorities, hardcoded FileProvider authorities/fallbacks, and the Primes lifecycle allowlist. Signing in requires the "GmsCore support" patch and MicroG-RE.<br><sub>Options: Package name</sub> |
@@ -172,7 +194,7 @@
 | **GmsCore support** | Lets YouTube Music use MicroG-RE (GmsCore, package `app.revanced.android.gms`) instead of Google Play services so non-root installs work and can sign in with a Google account. Required for standard/Shizuku installs; MicroG-RE must be installed (https://github.com/MorpheApp/MicroG-RE/releases/latest). |
 | **Hide ads and promotional UI** | Blocks in-stream audio and video ads, ad triggers and break slots, ad overlays, fullscreen promotional interstitials, MusicMealbar upsells, and sponsored Litho components with runtime toggles in PatchLab Music Settings. |
 | **Optimize memory and image cache** | Scales YouTube Music's Glide memory cache and bitmap pool screen budgets (0.5x default) and halves the hardcoded 30 MB / 5 MB Glide bitmap pool ceiling to reduce RAM (PSS/RSS) footprint without affecting audio quality. |
-| **Optimize network and QUIC** | Removes ad and telemetry domains (googleadservices.com, doubleclick.net, csi.gstatic.com) from Cronet QUIC preconnect hints, disables background NetworkQualityEstimator RTT polling, and adds a PatchLab toggle to disable QUIC on congested or UDP-throttled networks without affecting HTTP/2. |
+| **Optimize network and QUIC** | Removes ad and telemetry domains (googleadservices.com, doubleclick.net, csi.gstatic.com, googlesyndication.com) from Cronet QUIC preconnect hints, disables background NetworkQualityEstimator RTT polling, skips per-request Cronet RequestFinishedInfo telemetry listeners, and adds a PatchLab toggle to disable QUIC on congested or UDP-throttled networks without affecting HTTP/2. |
 | **Optimize startup, CPU, and battery** | Skips launching the high-priority Primes native-crash sidecar thread at startup and disables non-essential AppMeasurement, Phenotype background broadcast, and Primes Lifeboat background components in AndroidManifest.xml to reduce wakeups, scheduled jobs, and CPU overhead. |
 | **PatchLab Music settings** | Adds an in-app PatchLab Music settings menu inside YouTube Music Settings to control RAM/cache optimization, startup/battery tuning, privacy, network/QUIC, ad UI hiding, audio, and AI DJ bridge. |
 | **Remove background playback restrictions** | Enables background audio playback when switching apps or turning off the screen, including for restricted and kids tracks, toggleable from PatchLab Music Settings. |

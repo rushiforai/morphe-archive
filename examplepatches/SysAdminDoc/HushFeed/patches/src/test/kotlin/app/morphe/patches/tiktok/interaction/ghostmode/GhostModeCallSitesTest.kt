@@ -165,6 +165,7 @@ class GhostModeCallSitesTest {
         // The caller still builds the report's arguments; the guard sits right before the call.
         val on = method.run(mapOf(4 to "this", 5 to "flag", 6 to "story", 7 to "item"), block = true)
         assertEquals(listOf("booleanValue", "valueOf", guard, "enabled"), on.calls.map { it.name })
+        assertEquals(listOf("story", ""), on.call(guard).arguments)
 
         val off = method.run(mapOf(4 to "this", 5 to "flag", 6 to "story", 7 to "item"), block = false)
         assertEquals(
@@ -203,6 +204,7 @@ class GhostModeCallSitesTest {
 
         val on = method.run(mapOf(5 to "adapter", 6 to "animator"), block = true)
         assertEquals(listOf(guard, "finish"), on.calls.map { it.name })
+        assertEquals(listOf("aid", ""), on.call(guard).arguments)
         assertEquals(listOf("adapter"), on.call("finish").arguments)
 
         val off = method.run(mapOf(5 to "adapter", 6 to "animator"), block = false)
@@ -221,6 +223,7 @@ class GhostModeCallSitesTest {
 
         val on = method.run(mapOf(15 to "user"), block = true)
         assertEquals(listOf("shouldBlockProfileView", "publishUserInfo"), on.calls.map { it.name })
+        assertEquals(listOf("from", "uid", "viewer"), on.call("shouldBlockProfileView").arguments)
 
         val off = method.run(mapOf(15 to "user"), block = false)
         assertEquals(
@@ -240,6 +243,7 @@ class GhostModeCallSitesTest {
 
         val on = method.run(mapOf(4 to "this", 5 to "result"), block = true)
         assertEquals(listOf(guard, "done"), on.calls.map { it.name })
+        assertEquals(emptyList<Any?>(), on.call(guard).arguments)
         assertNull(on.returned)
 
         val off = method.run(mapOf(4 to "this", 5 to "result"), block = false)
@@ -498,7 +502,11 @@ class GhostModeCallSitesTest {
     /** The guard's branch lands on the instruction right after the named send. */
     private fun MutableMethod.assertGuardLandsAfter(send: String) {
         val guardIndex = instructions().indexOfFirst { it.opcode == Opcode.IF_NEZ }
-        assertEquals(Opcode.INVOKE_STATIC, instructions()[guardIndex - 2].opcode)
+        val guardOp = instructions()[guardIndex - 2].opcode
+        assertTrue(
+            "expected invoke-static or invoke-static/range, got $guardOp",
+            guardOp == Opcode.INVOKE_STATIC || guardOp == Opcode.INVOKE_STATIC_RANGE,
+        )
         assertEquals(Opcode.MOVE_RESULT, instructions()[guardIndex - 1].opcode)
         assertEquals(indexOfCall(send) + 1, branchTarget(guardIndex))
     }
@@ -525,6 +533,74 @@ class GhostModeCallSitesTest {
             }
         }
         assertFalse("flag v$flag is an input of the chain $inputs", flag in inputs)
+    }
+
+    @Test
+    fun `typing reporter entry guard passes its conversation id argument`() {
+        val typing = method(
+            registers = 3, params = listOf("Ljava/lang/String;"), returns = "V", static = false,
+            smali = """
+                invoke-static {v2}, Lcom/example/Log;->note(Ljava/lang/String;)V
+                return-void
+            """,
+        )
+        assertTrue(typing.returnBeforeReporting("shouldBlockTypingStatus"))
+        val guardInvoke = typing.instructions().first {
+            it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE
+        }
+        val ref = (guardInvoke as ReferenceInstruction).reference as MethodReference
+        assertEquals("shouldBlockTypingStatus", ref.name)
+        assertEquals(listOf("Ljava/lang/String;"), ref.parameterTypes.map(CharSequence::toString))
+    }
+
+    // 48.2.1's StoryApi.reportStoryViewed(story_id, author_id): both ids reach the guard, in
+    // the range form once the call names registers above v15, and nothing past the second.
+    @Test
+    fun `a story view guard takes the story and author ids, in range form above v15`() {
+        val low = method(
+            registers = 8, params = emptyList(), returns = "V", static = true,
+            smali = """
+                sget-object v2, Lcom/example/StoryApi;->INSTANCE:Lcom/example/StoryApi;
+                const-string v3, "story"
+                const-string v4, "author"
+                invoke-virtual {v2, v3, v4}, Lcom/example/StoryApi;->reportStoryViewed(Ljava/lang/String;Ljava/lang/String;)Lcom/example/Observable;
+                return-void
+            """,
+        )
+        assertEquals(
+            "invoke-static {v3, v4}, $GHOST_MODE_EXTENSION->shouldBlockStoryView(Ljava/lang/String;Ljava/lang/String;)Z",
+            guardCallFor(low.instructions()[low.indexOfCall("reportStoryViewed")], guard),
+        )
+
+        val high = method(
+            registers = 20, params = emptyList(), returns = "V", static = true,
+            smali = """
+                sget-object v16, Lcom/example/StoryApi;->INSTANCE:Lcom/example/StoryApi;
+                const-string v17, "story"
+                const-string v18, "author"
+                const-string v19, "extra"
+                invoke-virtual/range {v16 .. v19}, Lcom/example/StoryApi;->reportStoryViewed(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/example/Observable;
+                return-void
+            """,
+        )
+        assertEquals(
+            "invoke-static/range {v17 .. v18}, $GHOST_MODE_EXTENSION->shouldBlockStoryView(Ljava/lang/String;Ljava/lang/String;)Z",
+            guardCallFor(high.instructions()[high.indexOfCall("reportStoryViewed")], guard),
+        )
+
+        val noStrings = method(
+            registers = 4, params = emptyList(), returns = "V", static = true,
+            smali = """
+                sget-object v1, Lcom/example/StoryApi;->INSTANCE:Lcom/example/StoryApi;
+                const/4 v2, 0x1
+                invoke-virtual {v1, v2}, Lcom/example/StoryApi;->reportStoryReveal(I)Lcom/example/Observable;
+                return-void
+            """,
+        )
+        assertEquals(
+            "invoke-static {}, $GHOST_MODE_EXTENSION->shouldBlockStoryView()Z",
+            guardCallFor(noStrings.instructions()[noStrings.indexOfCall("reportStoryReveal")], guard),
+        )
     }
 
     // A small interpreter over the opcodes the fixtures use.

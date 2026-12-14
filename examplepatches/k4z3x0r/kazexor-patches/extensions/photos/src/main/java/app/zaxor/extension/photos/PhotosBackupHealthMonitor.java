@@ -473,6 +473,19 @@ public final class PhotosBackupHealthMonitor {
             if (!dbFound && totalBackedUp() == 0) return "";
             return vi ? (totalBackedUp() + " đã sao lưu") : (totalBackedUp() + " backed up");
         }
+
+        public String formatCompactCloudSummary(boolean vi) {
+            if (!dbFound && totalBackedUp() == 0) return "";
+            return vi
+                    ? ("\u2601\uFE0F Tổng " + totalBackedUp() + " (" + backedUpPhotos + " ảnh · " + backedUpVideos + " video)")
+                    : ("\u2601\uFE0F Total " + totalBackedUp() + " (" + backedUpPhotos + " photos · " + backedUpVideos + " videos)");
+        }
+    }
+
+    private static volatile CloudBackupCount sLastCloudBackupCount = null;
+
+    public static CloudBackupCount getCachedCloudBackupCount() {
+        return sLastCloudBackupCount;
     }
 
     public static final class LocalCloudDeltaReport {
@@ -500,32 +513,53 @@ public final class PhotosBackupHealthMonitor {
     }
 
     /**
-     * Reads Google Photos' own local SQLite database(s) (gphotos*.db) in read-only mode
+     * Reads Google Photos' own active local SQLite database ({@code gphotos*.db}) in read-only mode
      * to count total cloud-backed-up photos (type=1) and videos (type=2) without root.
+     *
+     * <p>Selects the single most recently modified readable {@code gphotos*.db} instead of summing
+     * across multiple account databases, and resets the cached count when no DB is readable so
+     * account switches never display stale totals.</p>
      */
     public static CloudBackupCount queryCloudBackedUpCounts(Context ctx) {
-        if (ctx == null) return new CloudBackupCount(0, 0, false);
+        if (ctx == null) {
+            sLastCloudBackupCount = new CloudBackupCount(0, 0, false);
+            return sLastCloudBackupCount;
+        }
         String[] dbs;
         try {
             dbs = ctx.databaseList();
         } catch (Throwable ignored) {
-            return new CloudBackupCount(0, 0, false);
+            sLastCloudBackupCount = new CloudBackupCount(0, 0, false);
+            return sLastCloudBackupCount;
         }
-        if (dbs == null) return new CloudBackupCount(0, 0, false);
-        int photos = 0;
-        int videos = 0;
-        boolean found = false;
+        if (dbs == null) {
+            sLastCloudBackupCount = new CloudBackupCount(0, 0, false);
+            return sLastCloudBackupCount;
+        }
+        java.io.File activeDbFile = null;
+        long latestMtime = Long.MIN_VALUE;
         for (String name : dbs) {
             if (name == null || !name.startsWith("gphotos") || !name.endsWith(".db")) continue;
             java.io.File dbFile = ctx.getDatabasePath(name);
             if (dbFile == null || !dbFile.isFile() || !dbFile.canRead()) continue;
+            long mtime = dbFile.lastModified();
+            if (activeDbFile == null || mtime > latestMtime
+                    || (mtime == latestMtime && "gphotos0.db".equals(name))) {
+                activeDbFile = dbFile;
+                latestMtime = mtime;
+            }
+        }
+        int photos = 0;
+        int videos = 0;
+        boolean found = false;
+        if (activeDbFile != null) {
             SQLiteDatabase db = null;
             try {
-                db = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+                db = SQLiteDatabase.openDatabase(activeDbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
                 found = true;
                 int[] counts = queryRemoteMediaCounts(db);
-                photos += counts[0];
-                videos += counts[1];
+                photos = counts[0];
+                videos = counts[1];
             } catch (Throwable ignored) {
             } finally {
                 if (db != null) {
@@ -536,13 +570,26 @@ public final class PhotosBackupHealthMonitor {
                 }
             }
         }
-        return new CloudBackupCount(photos, videos, found);
+        CloudBackupCount result = new CloudBackupCount(photos, videos, found);
+        sLastCloudBackupCount = result;
+        return result;
     }
 
-    private static int[] queryRemoteMediaCounts(SQLiteDatabase db) {
+    /**
+     * Queries {@code remote_media} for backed-up photo (type=1) and video (type=2) counts.
+     *
+     * <p>Only falls back to legacy schema queries when the primary query throws
+     * {@link android.database.sqlite.SQLiteException} (missing {@code state} or {@code dedup_key}
+     * columns). A valid empty result ({@code [0, 0]}) from the primary query is preserved and never
+     * overwritten by an unfiltered fallback.</p>
+     */
+    static int[] queryRemoteMediaCounts(SQLiteDatabase db) {
         int[] out = new int[]{0, 0};
+        if (db == null) return out;
         String[] queries = {
                 "SELECT type, COUNT(DISTINCT dedup_key) FROM remote_media WHERE state = 0 GROUP BY type",
+                "SELECT type, COUNT(*) FROM remote_media WHERE state = 0 GROUP BY type",
+                "SELECT type, COUNT(DISTINCT dedup_key) FROM remote_media GROUP BY type",
                 "SELECT type, COUNT(*) FROM remote_media GROUP BY type"
         };
         for (String sql : queries) {
@@ -550,21 +597,22 @@ public final class PhotosBackupHealthMonitor {
             try {
                 c = db.rawQuery(sql, null);
                 if (c != null) {
-                    boolean any = false;
                     while (c.moveToNext()) {
                         int type = c.getInt(0);
                         int cnt = c.getInt(1);
                         if (type == 1) {
                             out[0] = cnt;
-                            any = true;
                         } else if (type == 2) {
                             out[1] = cnt;
-                            any = true;
                         }
                     }
-                    if (any) return out;
+                    // Query succeeded against this schema — preserve valid empty [0, 0] results!
+                    return out;
                 }
+            } catch (android.database.sqlite.SQLiteException ignored) {
+                // Schema mismatch (e.g. missing state or dedup_key column) -> try next compatible query.
             } catch (Throwable ignored) {
+                return out;
             } finally {
                 if (c != null) {
                     try {

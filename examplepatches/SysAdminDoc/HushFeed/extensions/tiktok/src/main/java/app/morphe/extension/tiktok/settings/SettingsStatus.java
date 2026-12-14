@@ -723,6 +723,17 @@ public class SettingsStatus {
         authorRegionFullRowEnabled = true;
     }
 
+    /**
+     * TikTok Lite's Gson hands each video's country to LiteVideoRegion where it would skip it
+     * (#502). Show author region shows that country and the Feed filter's country lists hide by
+     * it (#657, #670), so the hooks go in with either patch and set this once.
+     */
+    public static boolean liteVideoRegionEnabled = false;
+
+    public static void enableLiteVideoRegion() {
+        liteVideoRegionEnabled = true;
+    }
+
     public static void enableBlockAuthor() {
         blockAuthorEnabled = true;
     }
@@ -893,6 +904,16 @@ public class SettingsStatus {
 
     public static void enableGhostModePrivateLinks() {
         ghostModePrivateLinksEnabled = true;
+    }
+
+    /**
+     * Ghost mode's Excluded accounts (#655). TikTok Lite's story and profile reports say nothing
+     * about whose they are, so the list is offered on TikTok only.
+     */
+    public static boolean ghostModeExclusionsEnabled = false;
+
+    public static void enableGhostModeExclusions() {
+        ghostModeExclusionsEnabled = true;
     }
 
     public static void enableDisableTelemetry() {

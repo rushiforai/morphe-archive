@@ -122,10 +122,23 @@ class Mp3TaggerSmokeTest {
             m.isStatic() && m.returnType == "V" && m.params() == listOf("Landroid/app/Activity;", "Ljava/lang/String;") &&
                 m.strings().toSet().containsAll(listOf("review_last_request", "review_request"))
         }
+        val (originalityClass, originality) = find("originality check") { _, m ->
+            m.calls("Lhelpers/Auth;", "isOriginal")
+        }
+        val authClass = originalClasses.single { it.type == "Lhelpers/Auth;" }
+        val nativeCheck = authClass.methods.single { it.name == "isOriginal" && it.returnType == "Z" }
+        check(AccessFlags.NATIVE.isSet(nativeCheck.accessFlags)) { "helpers.Auth.isOriginal is no longer native" }
+        val originalityCall = originality.instructions().indexOfFirst {
+            val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+            call?.definingClass == "Lhelpers/Auth;" && call.name == "isOriginal"
+        }
+        check(originalityCall >= 0) { "originality check has no isOriginal call" }
 
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "2.4.7",
-            patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry", "Disable nags"),
+            apk = apk, workDir = workDir, pkg = PKG, version = "2.4.8",
+            patchNames = setOf(
+                "Enable Premium", "Disable ads", "Disable telemetry", "Disable nags", "Disable signature check",
+            ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val byType = patched.associateBy { it.type }
@@ -232,6 +245,25 @@ class Mp3TaggerSmokeTest {
 
         // Disable nags.
         assertReturnsEarlyVoid(patchedMethod(reviewClass, review), "${reviewClass.type}.${review.name}(Activity,String) (review request)")
+
+        // Disable signature check: the single native helpers.Auth.isOriginal call now answers true.
+        val patchedOriginality = patchedMethod(originalityClass, originality).instructions()
+        val forced = patchedOriginality[originalityCall]
+        check((forced.opcode == Opcode.CONST_4 || forced.opcode == Opcode.CONST_16) &&
+            (forced as NarrowLiteralInstruction).narrowLiteral == 1) {
+            "the isOriginal call does not answer true: ${forced.opcode}"
+        }
+        check(patchedOriginality.getOrNull(originalityCall + 1)?.opcode == Opcode.NOP) {
+            "the isOriginal move-result is not consumed"
+        }
+        check(patchedOriginality.none {
+            val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+            call?.definingClass == "Lhelpers/Auth;" && call.name == "isOriginal"
+        }) { "the native isOriginal call is still present" }
+        check(patchedOriginality.drop(originalityCall + 2).map { it.opcode } ==
+            originality.instructions().drop(originalityCall + 2).map { it.opcode }) {
+            "the originality check method changed outside the isOriginal call"
+        }
     }
 
     private fun Method.opcodes() = instructions().map { it.opcode }

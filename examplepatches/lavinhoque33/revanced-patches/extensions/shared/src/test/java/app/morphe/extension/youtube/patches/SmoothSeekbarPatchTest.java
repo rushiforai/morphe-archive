@@ -129,6 +129,7 @@ public class SmoothSeekbarPatchTest {
     public void tearDown() {
         Settings.SMOOTH_SEEKBAR.resetToDefault();
         ReflectionHelpers.setStaticField(VideoInformation.class, "videoIsLiveStream", false);
+        ReflectionHelpers.setStaticField(VideoInformation.class, "videoId", "");
         ShortsPlayerState.set(ShortsPlayerState.CLOSED);
         VideoState.setFromString(VideoState.PAUSED.name());
         SmoothSeekbarPatch.setPlayer(null);
@@ -147,6 +148,8 @@ public class SmoothSeekbarPatchTest {
         FrameLayout reelTimeBar = new FrameLayout(RuntimeEnvironment.getApplication());
         reelTimeBar.setId(REEL_TIME_BAR_ID);
         reelTimeBar.addView(seekbar);
+        ShortsPlayerState.set(ShortsPlayerState.OPEN);
+        ReflectionHelpers.setStaticField(VideoInformation.class, "videoId", "first-short");
         // A controller of another Short that is nowhere near the time of this one.
         clock.time = DURATION + 5_000;
     }
@@ -156,6 +159,18 @@ public class SmoothSeekbarPatchTest {
         Rect played = new Rect(0, 0, right, 10);
         SmoothSeekbarPatch.setPlayedRect(seekbar, played);
         return played;
+    }
+
+    private Rect updateShortsProgress(long time, int right) {
+        seekbar.progressTime = time;
+        seekbar.thumbX = right;
+        return update(right);
+    }
+
+    private Rect confirmShortsPlayback(long time, int right) {
+        updateShortsProgress(time - 1_000, right - 10);
+        SystemClock.sleep(1_000);
+        return updateShortsProgress(time, right);
     }
 
     private int draw(Rect played, int thumbX) {
@@ -289,9 +304,53 @@ public class SmoothSeekbarPatchTest {
     }
 
     @Test
+    public void waitsForNativePlaybackEvenIfThePlayerReportsPlayingDuringLoad() {
+        useShortsTimeBar();
+        Rect initial = updateShortsProgress(0, 0);
+        SmoothSeekbarPatch.onShortsPlayerPlaying(SHORTS_PLAYER);
+        SystemClock.sleep(600);
+
+        assertEquals(0, draw(initial, 0));
+        assertEquals(0, initial.right);
+        assertEquals(0, seekbar.delayedRedraws);
+
+        // Rebuilding the progress geometry at the same time is not playback.
+        Rect repeated = updateShortsProgress(0, 0);
+        SystemClock.sleep(200);
+        assertEquals(0, draw(repeated, 0));
+
+        Rect playing = updateShortsProgress(800, 8);
+        SystemClock.sleep(500);
+        assertEquals(13, draw(playing, 8));
+        assertEquals(13, playing.right);
+    }
+
+    @Test
+    public void doesNotTreatARestoredPositionOrDragAsPlayback() {
+        useShortsTimeBar();
+        updateShortsProgress(0, 0);
+        SystemClock.sleep(1_000);
+
+        Rect restored = updateShortsProgress(UPDATE_TIME, UPDATE_RIGHT);
+        SystemClock.sleep(1_000);
+        assertEquals(UPDATE_RIGHT, draw(restored, UPDATE_RIGHT));
+
+        seekbar.dragged = true;
+        Rect dragged = updateShortsProgress(UPDATE_TIME + 1_000, UPDATE_RIGHT + 10);
+        seekbar.dragged = false;
+        SystemClock.sleep(500);
+        assertEquals(UPDATE_RIGHT + 10, draw(dragged, UPDATE_RIGHT + 10));
+
+        Rect released = updateShortsProgress(UPDATE_TIME + 2_000, UPDATE_RIGHT + 20);
+        SystemClock.sleep(500);
+        assertEquals(UPDATE_RIGHT + 20, draw(released, UPDATE_RIGHT + 20));
+        assertEquals(0, seekbar.delayedRedraws);
+    }
+
+    @Test
     public void movesShortsSeekbarWithTheWallClockBetweenUpdates() {
         useShortsTimeBar();
-        Rect played = update(UPDATE_RIGHT);
+        Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
         SystemClock.sleep(500);
 
         assertEquals(UPDATE_RIGHT + 5, draw(played, UPDATE_RIGHT));
@@ -301,7 +360,7 @@ public class SmoothSeekbarPatchTest {
     @Test
     public void stopsShortsSeekbarWhilePausedAndMovesOnWhenItPlaysAgain() {
         useShortsTimeBar();
-        Rect played = update(UPDATE_RIGHT);
+        Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
         SystemClock.sleep(500);
         draw(played, UPDATE_RIGHT);
 
@@ -318,7 +377,7 @@ public class SmoothSeekbarPatchTest {
     @Test
     public void doesNotRedrawAPausedShortsSeekbar() {
         useShortsTimeBar();
-        Rect played = update(UPDATE_RIGHT);
+        Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
         SmoothSeekbarPatch.onShortsPlayerPaused(SHORTS_PLAYER);
         SystemClock.sleep(500);
 
@@ -331,13 +390,18 @@ public class SmoothSeekbarPatchTest {
     }
 
     @Test
-    public void endsTheMoveOfShortsSeekbarWhenUpdatesStopWithoutAPause() {
+    public void endsTheMoveOfShortsSeekbarWhenNativeProgressStalls() {
         useShortsTimeBar();
-        Rect played = update(UPDATE_RIGHT);
-        SystemClock.sleep(5_000);
+        confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
 
-        draw(played, UPDATE_RIGHT);
-        assertEquals(UPDATE_RIGHT + 17, played.right);
+        // A native redraw with the same position must not start another extrapolation window.
+        SystemClock.sleep(900);
+        Rect stalled = updateShortsProgress(UPDATE_TIME, UPDATE_RIGHT);
+        SystemClock.sleep(900);
+
+        draw(stalled, UPDATE_RIGHT);
+        assertEquals(UPDATE_RIGHT + 17, stalled.right);
+        assertEquals(0, seekbar.delayedRedraws);
     }
 
     @Test
@@ -354,7 +418,7 @@ public class SmoothSeekbarPatchTest {
     @Test
     public void keepsNativeDrawingOfShortsAfterASeekMovedTheTime() {
         useShortsTimeBar();
-        Rect played = update(UPDATE_RIGHT);
+        Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
         seekbar.progressTime = UPDATE_TIME + 3_000;
         SystemClock.sleep(500);
 
@@ -365,7 +429,7 @@ public class SmoothSeekbarPatchTest {
     @Test
     public void doesNotStepBackWhenAShortsUpdateComesLate() {
         useShortsTimeBar();
-        Rect played = update(UPDATE_RIGHT);
+        Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
         SystemClock.sleep(1_000);
         assertEquals(UPDATE_RIGHT + 10, draw(played, UPDATE_RIGHT));
 
@@ -383,17 +447,16 @@ public class SmoothSeekbarPatchTest {
     @Test
     public void restartsShortsSeekbarFromTheStartWhenTheShortLoops() {
         useShortsTimeBar();
-        seekbar.progressTime = 90_000;
-        seekbar.thumbX = 900;
-        Rect played = update(900);
+        Rect played = confirmShortsPlayback(99_000, 990);
         SystemClock.sleep(500);
-        assertEquals(905, draw(played, 900));
+        assertEquals(995, draw(played, 990));
 
-        seekbar.progressTime = 0;
-        seekbar.thumbX = 0;
-        Rect looped = update(0);
-        draw(looped, 0);
-        assertEquals(0, looped.right);
+        Rect looped = updateShortsProgress(0, 0);
+        assertEquals(0, draw(looped, 0));
+        SystemClock.sleep(1_000);
+        Rect playingAgain = updateShortsProgress(1_000, 10);
+        SystemClock.sleep(500);
+        assertEquals(15, draw(playingAgain, 10));
     }
 
     @Test
@@ -413,7 +476,7 @@ public class SmoothSeekbarPatchTest {
     @Test
     public void freezesAShortRightAtThePauseAndResumesWithoutJumpingBack() {
         useShortsTimeBar();
-        Rect played = update(UPDATE_RIGHT);
+        Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
         SystemClock.sleep(400);
         assertEquals(UPDATE_RIGHT + 4, draw(played, UPDATE_RIGHT));
 
@@ -437,7 +500,7 @@ public class SmoothSeekbarPatchTest {
     @Test
     public void drawsTheTimeAShortWasSoughtToWhilePaused() {
         useShortsTimeBar();
-        Rect played = update(UPDATE_RIGHT);
+        Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
         SystemClock.sleep(400);
         draw(played, UPDATE_RIGHT);
         SmoothSeekbarPatch.onShortsPlayerPaused(SHORTS_PLAYER);
@@ -452,31 +515,48 @@ public class SmoothSeekbarPatchTest {
     }
 
     @Test
-    public void startsTheSeekbarOfTheNextShortWhenItPlaysAfterTheSwipe() {
+    public void doesNotCarryPlaybackConfirmationToTheNextShortOnAReusedSeekbar() {
         useShortsTimeBar();
-        Rect played = update(UPDATE_RIGHT);
+        Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
         SystemClock.sleep(400);
-        draw(played, UPDATE_RIGHT);
+        assertEquals(UPDATE_RIGHT + 4, draw(played, UPDATE_RIGHT));
 
-        // The Short that is left stops, then the next Short reports its start before it plays.
-        SmoothSeekbarPatch.onShortsPlayerPaused(SHORTS_PLAYER);
-        seekbar.progressTime = 0;
-        seekbar.thumbX = 0;
-        Rect next = update(0);
+        // The next player reports playing before the old player stops or the new progress arrives.
+        ReflectionHelpers.setStaticField(VideoInformation.class, "videoId", "next-short");
+        SmoothSeekbarPatch.onShortsPlayerPlaying(PRELOADED_PLAYER);
+        assertEquals(UPDATE_RIGHT, draw(played, UPDATE_RIGHT));
+
+        // The new Short initially reports a nonzero resume position.
+        Rect next = updateShortsProgress(20_000, 200);
+        SystemClock.sleep(1_000);
+        assertEquals(200, draw(next, 200));
+
+        Rect playing = updateShortsProgress(21_000, 210);
         SystemClock.sleep(500);
-        assertEquals(0, draw(next, 0));
+        assertEquals(215, draw(playing, 210));
+    }
 
-        // The seekbar is drawn when the Short plays, and then moves with the playback.
+    @Test
+    public void doesNotReusePlaybackConfirmationWhenTheSameShortReopens() {
+        useShortsTimeBar();
+        Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
+        SystemClock.sleep(500);
+        assertEquals(UPDATE_RIGHT + 5, draw(played, UPDATE_RIGHT));
+
+        ShortsPlayerState.set(ShortsPlayerState.CLOSED);
+        ShortsPlayerState.set(ShortsPlayerState.OPEN);
         SmoothSeekbarPatch.onShortsPlayerPlaying(SHORTS_PLAYER);
-        assertEquals(0, draw(next, 0));
+        Rect reopened = update(UPDATE_RIGHT);
         SystemClock.sleep(500);
-        assertEquals(5, draw(next, 0));
+
+        assertEquals(UPDATE_RIGHT, draw(reopened, UPDATE_RIGHT));
+        assertEquals(UPDATE_RIGHT, reopened.right);
     }
 
     @Test
     public void ignoresPauseCallbacksOfPlayersThatAreNotTheShortInFront() {
         useShortsTimeBar();
-        Rect played = update(UPDATE_RIGHT);
+        Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
         SystemClock.sleep(400);
         draw(played, UPDATE_RIGHT);
 
@@ -499,7 +579,7 @@ public class SmoothSeekbarPatchTest {
     @Test
     public void keepsAShortPausedWhenOnlyAResumeUpdateComes() {
         useShortsTimeBar();
-        update(UPDATE_RIGHT);
+        confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
         SystemClock.sleep(500);
         SmoothSeekbarPatch.onShortsPlayerPaused(SHORTS_PLAYER);
         SystemClock.sleep(12_000);

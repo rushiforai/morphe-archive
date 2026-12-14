@@ -43,6 +43,7 @@ import java.util.Set;
 
 import app.morphe.extension.facebook.feed.CaptionBackdrop;
 import app.morphe.extension.facebook.feed.ProfilePictures;
+import app.morphe.extension.facebook.reels.ReelDeclutter;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -188,6 +189,10 @@ final class VideoPages {
                     L10n.t("The Reels tab leaves out reels with fewer likes than the number below, starting with the "
                             + "next batch Facebook loads. Reels that come without a like count stay. Off by default.")));
             reels.addPreference(HushfacebookPreferenceFragment.likeFloorRow(context));
+            // Read as each batch of reels arrives, so a change shows from the next batch (#267).
+            reels.addPreference(toggle(context, Settings.HIDE_REEL_PHOTO_POSTS,
+                    L10n.t("The Reels tab leaves out the still photo posts Facebook mixes in between the videos, "
+                            + "starting with the next batch Facebook loads. Off by default.")));
             reels.addPreference(toggle(context, Settings.REEL_CLEAN_MODE,
                     L10n.t("Opens reels and videos in Facebook's Clean mode, which hides the buttons down the side. You can "
                             + "still leave Clean mode as usual. Off by default, since it hasn't been tried on a real "
@@ -277,15 +282,21 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.LONG_VIDEO_BUTTONS,
                     L10n.t("Brings back Like, Comment, Share and Save down the side of a long video in the Reels "
                             + "viewer, where Facebook leaves them off. A change shows from the next video.")));
-            reels.addPreference(toggle(context, Settings.SHOW_REEL_POST_DATE,
-                    L10n.t("Shows when a reel or a video you open full screen was posted, under the name of "
-                            + "who posted it. A change shows from the next reel.")));
+            // Facebook 590 draws no date line under a reel's author, so the date only goes after the caption there.
+            boolean authorLine = !ReelDeclutter.authorDateMissing();
+            reels.addPreference(toggle(context, Settings.SHOW_REEL_POST_DATE, authorLine
+                    ? L10n.t("Shows when a reel or a video you open full screen was posted, under the name of "
+                            + "who posted it. A change shows from the next reel.")
+                    : L10n.t("Shows when a reel or a video you open full screen was posted, at the end of its "
+                            + "caption. A change shows from the next reel.")));
             // Asked as each reel's date is worded, so a change shows from the next reel (#357).
             reels.addPreference(reelDateStyleRow(context));
             // Asked as each reel's caption and footer are built, so no restart (#490).
-            reels.addPreference(toggle(context, Settings.REEL_POST_DATE_AFTER_CAPTION,
-                    L10n.t("With Show the post date on reels on, puts the date at the end of the caption instead of "
-                            + "under the name, where the song and other labels crowd it. A change shows from the next reel.")));
+            if (authorLine) {
+                reels.addPreference(toggle(context, Settings.REEL_POST_DATE_AFTER_CAPTION,
+                        L10n.t("With Show the post date on reels on, puts the date at the end of the caption instead of "
+                                + "under the name, where the song and other labels crowd it. A change shows from the next reel.")));
+            }
             reels.addPreference(toggle(context, Settings.HIDE_REEL_NEW_FOR_YOU,
                     L10n.t("Takes \"New for you\", and other reasons Facebook gives for showing you a reel, off the line "
                             + "under its author, so the date and the song show right away. A change shows from the next reel.")));
@@ -394,10 +405,13 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.PLAY_FEED_REELS_WHOLE,
                     L10n.t("The reels in your feed's Reels row play from the start and keep going, instead of "
                             + "repeating a second or two. Tiles drawn after a change pick it up.")));
-            // Asked as each feed reel's frame is shaped, so a change shows on the next reels (#581).
+            // Asked as each feed reel's frame is shaped, so a change shows on the next reels (#581), and
+            // as the viewer a feed reel opens in places it (#688).
             reels.addPreference(toggle(context, Settings.UNCROPPED_FEED_REELS,
                     L10n.t("Reels in your feed show the whole picture at their own shape, instead of cut down to "
-                            + "Facebook's frame. Reels drawn after a change pick it up.")));
+                            + "Facebook's frame. A reel you open from the feed sits evenly between the status bar "
+                            + "and the comment box. Reels drawn after a change pick it up. A reel or video shared "
+                            + "into a story shows whole too, when its shape is far from the story's.")));
         }
         // Hide profile pictures' reel half, read as each reel's author line is drawn (#633).
         if (build.contains(PatchFamily.PROFILE_PICTURES) && reelPicturesInBuild()) {
@@ -554,6 +568,10 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.HOLD_REEL_RIGHT_EDGE,
                     L10n.t("With the switch above on, only a hold on the right third of a reel plays it at double "
                             + "speed. Hold anywhere else and Facebook's long-press menu opens.")));
+            // Asked as each hold starts, so a change shows from the next hold.
+            reels.addPreference(toggle(context, Settings.HOLD_REEL_LOCK,
+                    L10n.t("With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. "
+                            + "Tap the reel to go back. Swiping to another reel puts the speed back too.")));
             reels.addPreference(toggle(context, Settings.HOLD_FEED_VIDEO_FOR_2X,
                     L10n.t("Holding a video in the feed or in Watch plays it at double speed until you let go. Pull down "
                             + "before you let go to keep it at 2x, then tap the video to go back. It works without the "

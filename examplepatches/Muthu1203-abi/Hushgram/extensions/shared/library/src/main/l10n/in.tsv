@@ -63,7 +63,8 @@ Mark a chat seen when you react	Tandai obrolan sudah dilihat saat kamu bereaksi
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Baris, sakelar, dan warna polos seperti pengaturan Instagram sendiri, gelap atau terang mengikuti Instagram. Menggantikan Halaman pengaturan hitam dan Halaman pengaturan terang selama aktif.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Saat kamu bereaksi pada pesan di obrolan, orang lain melihat bahwa kamu sudah membaca sampai pesan itu. Pesan yang mereka kirim setelahnya tetap belum terlihat oleh mereka.
 No messages found to save.	Tidak ada pesan untuk disimpan.
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	Pilih waktu tunggu 1 sampai 72 jam. Saat terkunci, tidak ada yang berubah di sini sampai kamu meminta buka kunci dan waktu tunggunya selesai.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	Pilih waktu tunggu 1 sampai 72 jam, kunci ponsel, atau PIN HushGram. Saat terkunci, tidak ada yang berubah di sini sampai kamu membuka kunci pengaturan ini.
 Ask to unlock	Minta buka kunci
 Reels from chats are off	Reel dari chat dimatikan
 Reels on Home below the name	Reel di Beranda di bawah nama
@@ -3571,6 +3572,10 @@ Holding the left or right third plays at 2x. Holding the middle pauses the story
 Swipe through saved reels	Geser melalui reel tersimpan
 # context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
 A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	Reel yang kamu buka di Reels dari postingan tersimpan atau koleksi, lewat Tonton reels lainnya atau ketukan, bergeser melalui reel yang kamu simpan di sana, bukan pilihan Instagram, dan berhenti di yang terakhir.
+# context: Settings > Reels: title of the switch that makes a reel opened from Your activity > Likes swipe through the reels liked there, in the order Likes shows them (#1143); liked reels are the ones on Instagram's Likes page
+Swipe through liked reels	Geser melalui reel yang disukai
+# context: Settings > Reels: summary of Swipe through liked reels (#1143); Likes is Instagram's page in Your activity with the posts and reels you liked (use its label in your language, the same as the Likes row), and loaded means the reels Likes has shown so far as you scroll
+A reel you open from Likes swipes through the reels you liked, in the order Likes shows them, instead of ones Instagram picks, and stops at the last one it has loaded.	Reel yang kamu buka dari Suka bergeser melalui reel yang kamu sukai, sesuai urutan di Suka, bukan pilihan Instagram, dan berhenti di reel terakhir yang sudah dimuat.
 # context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
 Open Saved with a tab long press	Buka Tersimpan dengan menekan lama tab
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
@@ -3851,10 +3856,9 @@ These settings are locked. Tap to unlock them with your fingerprint, face or pho
 These settings are locked. Tap to unlock them with your PIN.	Pengaturan ini terkunci. Ketuk untuk membukanya dengan PIN kamu.
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	Buka kunci pengaturan HushGram
-# Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
+# Muthu build: Liquid Glass, Translate chat messages, developer options, chat glass
 Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	Pilih JSON id_name_mapping Instagram. Mulai ulang Instagram setelah mengunggah untuk menampilkan nama di MetaConfig.
 Choose the Ghost mode button tint. Restart Instagram to see a change.	Pilih warna tombol mode hantu. Mulai ulang Instagram untuk melihat perubahannya.
-Continue through liked Reels	Lanjut melalui Reels yang disukai
 Developer options	Opsi pengembang
 Directly open MetaConfig	Langsung buka MetaConfig
 Ghost mode button color	Warna tombol mode hantu
@@ -3865,7 +3869,6 @@ Instagram	Instagram
 Invisible Share touch area	Area sentuh Bagikan yang tak terlihat
 No app can translate this	Tidak ada aplikasi yang bisa menerjemahkan ini
 Open MetaConfig directly when long pressing Home.	Buka MetaConfig langsung saat menekan lama Beranda.
-Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	Buka reel dari Aktivitas Anda > Suka, dan menggeser ke atas berlanjut melalui reel yang Anda sukai, bukan feed Reels. Buka lagi reel setelah ada perubahan.
 Puts a ring of glass round the profile picture in a chat's top bar.	Menambahkan cincin kaca di sekeliling foto profil pada bilah atas obrolan.
 Takes away the round button a reel shows in clear mode. Leave clear mode from the reel's menu, or with a pinch when Pinch for clear mode is on.	Menghapus tombol bulat yang ditampilkan reel dalam mode bersih. Keluar dari mode bersih lewat menu reel, atau dengan cubitan saat Cubit untuk mode bersih aktif.
 That mapping file couldn't be read. No changes were made.	File pemetaan itu tidak bisa dibaca. Tidak ada yang diubah.
@@ -3895,3 +3898,51 @@ Restart	Mulai ulang
 Later	Nanti
 Red dot for new hidden messages	Titik merah untuk pesan tersembunyi baru
 A red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it.	Titik merah di tombol Pesan saat chat tersembunyi menerima pesan. Titik hilang saat kamu menampilkan chat tersembunyi.
+# context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
+Scrub through stories	Geser untuk menjelajah cerita
+# context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
+Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.	Memungkinkan menggeser di sepanjang bagian bawah cerita seseorang untuk berpindah di antara cerita, seperti yang sudah ada di sorotan. Muncul mulai dari cerita berikutnya yang dibuka.
+# context: Profiles settings: title of the switch that adds a Likes row to the top of Settings and activity, the screen the three lines on your own profile open (#1030). Likes is Instagram's own page in Your activity; use the name Instagram shows for it in this language
+Likes in the profile menu	Suka di menu profil
+# context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
+Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	Menambahkan Suka di bagian atas layar yang dibuka oleh tiga garis di profil Anda. Membuka postingan dan reel yang Anda sukai, layar yang sama dengan yang ditampilkan Aktivitas Anda.
+# context: Label of the row HushGram adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+Likes	Suka
+# context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
+Couldn't open Likes.	Tidak dapat membuka Suka.
+# context: Stories settings: title of the switch that makes a tap on a reel someone shared to their story pause the story, as Tap the middle to pause does, instead of opening the reel (#1067). Reel as Instagram names it in this language
+Tap a shared reel to pause	Ketuk reel yang dibagikan untuk menjeda
+# context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
+A tap on a reel shared in a story pauses the story instead of opening the reel, and another tap plays it on. Watch full reel still opens the reel.	Ketukan pada reel yang dibagikan di cerita menjeda cerita, bukan membuka reel, dan ketukan lain melanjutkannya. Tonton reel lengkap tetap membuka reel.
+# context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
+Highlight cover and details	Sampul dan detail sorotan
+# context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	Di sorotan, tekan lama tombol Unduh untuk Lihat sampul, yang membuka sampulnya layar penuh untuk disimpan, serta baris berisi jumlah cerita di dalamnya dan kapan dibuat. Hanya menampilkan yang sudah dikirim Instagram.
+# context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
+View the cover	Lihat sampul
+# context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number
+Stories: %1$d	Cerita: %1$d
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date the highlight was made (#1035). %1$s is the date in the phone's format
+Created: %1$s	Dibuat: %1$s
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
+Newest story: %1$s	Cerita terbaru: %1$s
+# context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
+Reset all settings	Setel ulang semua pengaturan
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause HushGram switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how HushGram comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Mengembalikan setiap pengaturan seperti bawaan HushGram. Kunci, Jeda, font, dan gambar tetap seperti semula, begitu juga profil tersimpan.
+# context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
+Every setting is already at its default.	Semua pengaturan sudah memakai bawaannya.
+# context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines
+All settings are back to their defaults.	Semua pengaturan kembali ke bawaannya.
+# context: Sentence added to the import receipt when a settings file left settings out and they went back to their defaults (#1091); %1$d is how many
+Put %1$d settings the file doesn't name back to their defaults.	%1$d pengaturan yang tidak ada di file dikembalikan ke bawaannya.
+# context: Sharing > title of the switch under Hide people until you search that keeps the share sheet's people showing once you've searched on that sheet (#1074)
+Keep people after a search	Tetap tampilkan orang setelah mencari
+# context: Sharing > summary of Keep people after a search (#1074); Instagram clears the share sheet's search bar when you tick someone, which used to hide the people again
+Once you search on a share sheet, its people stay until you close it, so the ones you ticked don't vanish when the search clears.	Setelah kamu mencari di lembar bagikan, orang-orangnya tetap tampil sampai kamu menutupnya, jadi yang kamu centang tidak hilang saat pencarian dikosongkan.
+# context: Home page > row over If your account gets suspended that opens a page listing every switch marked with the red ! (the ones Meta can see), and that page's name (#1094)
+Settings Meta can see	Pengaturan yang bisa dilihat Meta
+# context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
+Every switch with the red ! in one list, each with the category it's in.	Setiap sakelar dengan tanda ! merah dalam satu daftar, masing-masing dengan kategorinya.
+# context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
+Space above the tab bar	Jarak di atas bilah tab

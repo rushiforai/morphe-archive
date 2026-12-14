@@ -17,6 +17,7 @@ import app.zaxor.patches.instagram.shared.InstagramConstants.CATEGORY_ADS_FEED
 import app.zaxor.patches.instagram.shared.InstagramConstants.COMPATIBILITY_INSTAGRAM
 import app.zaxor.patches.instagram.shared.InstagramConstants.EXTENSION_FILE
 import app.zaxor.patches.instagram.shared.InstagramFeatureId
+import app.zaxor.patches.instagram.shared.ensureInstagramTigonFilterHook
 import app.zaxor.patches.instagram.shared.markInstagramFeatureApplied
 
 @Suppress("unused")
@@ -29,7 +30,10 @@ val instagramSponsoredFeedReelsPatch = bytecodePatch(
     category(CATEGORY_ADS_FEED)
     dependsOn(instagramSettingsHubPatch)
     extendWith(EXTENSION_FILE)
-    execute { markInstagramFeatureApplied(InstagramFeatureId.SPONSORED_FEED_REELS) }
+    execute {
+        markInstagramFeatureApplied(InstagramFeatureId.SPONSORED_FEED_REELS)
+        ensureInstagramTigonFilterHook()
+    }
 }
 
 @Suppress("unused")

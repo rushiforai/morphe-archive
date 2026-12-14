@@ -186,6 +186,18 @@ class MapsExtensionSyncTest {
                 "routeLocationServiceIntent(Context",
                 "maybeRequestMicroGLocationFromForeground(Activity",
             ),
+            "MapsNavLayoutPolishAndPoiEngine.java" to listOf("onActivityResume(", "shouldHideAssistantButton(", "formatReviewCountBadge(", "matchLabelSuggestions("),
+            "MapsVehicleAvatarAndFreeformEngine.java" to listOf("onActivityResume(", "smoothHeadingDeg(", "computeTunnelRhythmAlpha(", "launchFreeformWindow("),
+            "MapsUniversalMediaAndAccountEngine.java" to listOf("onActivityResume(", "isSupportedMediaPackage(", "shouldHideAccountSheetItem(", "showAccountSwitcherDialog(", "showMapDataVaultDialog("),
+            "MapsOnlineCameraFeedAndVoiceEngine.java" to listOf("buildOverpassQuery(", "parseOverpassJson(", "parseBlitzerJson(", "speakAsync(", "showElevenLabsConfigDialog("),
+            "MapsExternalDisplayAndAutoProEngine.java" to listOf("parseTurnInstruction(", "broadcastC5TbtUpdate(", "resolveAndroidAutoTravelMode(", "showAndroidAutoProDialog("),
+            "MapsBydAutomotiveEngine.java" to listOf("shouldAcceptBydLocationFix(", "formatNavCardEvBadge(", "probeEvTelemetry(", "showBydStudioDialog("),
+            "MapsRegionAndChromeUltraEngine.java" to listOf("interceptSimCountryIso(", "interceptNetworkCountryIso(", "interceptSimOperator(", "onActivityResume("),
+            "MapsJoystickAndEphemeralEngine.java" to listOf("stepCoordinate(", "onActivityResume(", "onActivityDestroyed("),
+            "MapsSectionControlAndWeatherEngine.java" to listOf("computeAverageSpeedKmh(", "computeSolarPosition(", "isSunGlareWarning(", "parseOpenMeteoBadge("),
+            "MapsGloveLockAndHardwareEngine.java" to listOf("evaluateStationaryDim(", "handleVolumeKey(", "setRainTouchLock("),
+            "MapsObdAndVehicleLedgerEngine.java" to listOf("decodeObdRpm(", "decodeObdCoolantC(", "decodeObdFuelPct(", "showVehicleLedgerDialog("),
+            "MapsSurveyRulerAndFieldToolkitEngine.java" to listOf("formatDms(", "formatUtmAndVn2000(", "computePolygonAreaSqMeters(", "encodeConvoyCode(", "decodeConvoyCode("),
         )
         for ((rel, sigs) in expectedBridges) {
             val f = File(extRoot, rel)
@@ -228,7 +240,7 @@ class MapsExtensionSyncTest {
     }
 
     @Test
-    fun `Maps X0R exports exactly 48 clean-room modular Studio and Feature patches`() {
+    fun `Maps X0R exports exactly 49 clean-room modular Studio and Feature patches`() {
         val repoRoot = checkNotNull(locateRepoRoot())
         val mapsDir = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/maps")
         val namedRe = Regex("""val\s+[a-zA-Z0-9_]+\s*=\s*patch\s*\(\s*name\s*=\s*"([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
@@ -236,7 +248,7 @@ class MapsExtensionSyncTest {
             .filter { it.isFile && it.extension == "kt" }
             .flatMap { namedRe.findAll(it.readText()).map { m -> m.groupValues[1].trim() } }
             .toList()
-        assertEquals(48, names.size, "Expected 48 clean-room Google Maps Studio & Feature patches, found ${names.size}: $names")
+        assertEquals(49, names.size, "Expected 49 clean-room Google Maps Studio & Feature patches, found ${names.size}: $names")
     }
 
     @Test

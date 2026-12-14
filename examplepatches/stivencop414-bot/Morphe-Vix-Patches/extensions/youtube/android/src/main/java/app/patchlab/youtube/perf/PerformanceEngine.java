@@ -287,12 +287,18 @@ public final class PerformanceEngine {
         if (!PatchLabPrefs.isPerfCpuBatteryEnabled()) return originalPriority;
         String profile = PatchLabPrefs.getPerfProfile();
         if ("battery".equals(profile)) {
-            return Math.min(10, Math.max(originalPriority, 6));
+            // Keep network I/O responsive; never demote Cronet into background priority (+6/+10)
+            // which can starve ExoPlayer chunk reads during heavy video decoding.
+            return Math.min(2, Math.max(originalPriority, 0));
         }
         if ("performance".equals(profile)) {
             return Math.max(-4, Math.min(originalPriority, -2));
         }
         return originalPriority;
+    }
+
+    public static boolean shouldSkipPrimesSidecar() {
+        return PatchLabPrefs.isPerfCpuBatteryEnabled();
     }
 
     /**
@@ -334,6 +340,8 @@ public final class PerformanceEngine {
                 || h.contains("googleadservices.com")
                 || h.contains("googlesyndication.com")
                 || h.contains("adservice.google.")
+                || h.contains("google-analytics.com")
+                || h.contains("fundingchoicesmessages.google.com")
                 || h.contains("app-measurement.com")
                 || h.contains("firebaselogging")
                 || h.contains("crashlytics")
@@ -372,9 +380,10 @@ public final class PerformanceEngine {
     }
 
     /**
-     * Safe replacement for ExperimentalCronetEngine$Builder.enableHttpCache(int cacheMode, long maxSize).
-     * Upgrades YouTube's default HTTP_CACHE_DISK_NO_HTTP (2, 0L) into HTTP_CACHE_DISK (3, 8-32 MB)
-     * according to the active performance profile so thumbnails and static metadata load from disk.
+     * Safe pass-through for ExperimentalCronetEngine$Builder.enableHttpCache(int cacheMode, long maxSize).
+     * Keeps YouTube's native HTTP_CACHE_DISK_NO_HTTP (2, 0L) intact so QUIC/0-RTT server properties
+     * persist on disk WITHOUT forcing HTTP_CACHE_DISK (3) onto shared /videoplayback GET streams,
+     * which can cause Chromium HttpCache::Transaction entry-lock stalls on range requests & seeks.
      */
     public static void maybeEnableHttpCache(Object builder, int mode, long maxSize) {
         if (builder == null) return;
@@ -387,16 +396,8 @@ public final class PerformanceEngine {
                 cachedEnableHttpCacheMethod = m;
             }
             if (mode == 2 && PatchLabPrefs.isPerfNetworkEnabled() && PatchLabPrefs.isPerfHttpCacheEnabled()) {
-                int targetMb = getHttpDiskCacheMb();
-                long targetBytes = targetMb * 1024L * 1024L;
-                try {
-                    m.invoke(builder, Integer.valueOf(3), Long.valueOf(targetBytes));
-                    activeHttpDiskCacheMb = targetMb;
-                    Log.i(TAG, "Enabled Cronet HTTP_CACHE_DISK (" + targetMb + " MB)");
-                    return;
-                } catch (Throwable upgradeErr) {
-                    Log.w(TAG, "HTTP_CACHE_DISK upgrade fallback: " + upgradeErr.getMessage());
-                }
+                activeHttpDiskCacheMb = 0;
+                Log.i(TAG, "Preserved Cronet HTTP_CACHE_DISK_NO_HTTP (QUIC/0-RTT safe for videoplayback)");
             }
             m.invoke(builder, Integer.valueOf(mode), Long.valueOf(maxSize));
         } catch (Throwable t) {
@@ -420,18 +421,21 @@ public final class PerformanceEngine {
 
     public static int adjustMinBufferMs(int originalMs) {
         if (!PatchLabPrefs.isSmartBufferEnabled() || originalMs <= 0) return originalMs;
+        // Never inflate tiny/specialized LoadControls (e.g. Shorts/prefetch <= 2500ms)
+        if (originalMs <= 2500) return originalMs;
         int target = isWifiActive
                 ? PatchLabPrefs.getInt("buf_wifi_min_ms", 18000)
                 : PatchLabPrefs.getInt("buf_mobile_min_ms", 12000);
-        return Math.max(2500, Math.min(60000, target));
+        return Math.max(2500, Math.min(30000, target));
     }
 
     public static int adjustMaxBufferMs(int originalMs, int minBufferMs) {
         if (!PatchLabPrefs.isSmartBufferEnabled() || originalMs <= 0) return originalMs;
+        if (originalMs <= 5000) return Math.max(minBufferMs, originalMs);
         int target = isWifiActive
                 ? PatchLabPrefs.getInt("buf_wifi_max_ms", 50000)
                 : PatchLabPrefs.getInt("buf_mobile_max_ms", 30000);
-        return Math.max(minBufferMs, Math.min(120000, target));
+        return Math.max(minBufferMs, Math.min(75000, target));
     }
 
     public static int adjustPlaybackBufferMs(int originalMs, int minBufferMs) {
@@ -439,13 +443,13 @@ public final class PerformanceEngine {
         String p = PatchLabPrefs.getPerfProfile();
         int target;
         if ("performance".equals(p)) {
-            target = isWifiActive ? 1000 : 1800;
+            target = isWifiActive ? 1000 : 1500;
         } else if ("battery".equals(p)) {
-            target = isWifiActive ? 2200 : 3000;
+            target = isWifiActive ? 1800 : 2500;
         } else {
-            target = isWifiActive ? 1500 : 2500;
+            target = isWifiActive ? 1500 : 2000;
         }
-        return Math.max(500, Math.min(minBufferMs, target));
+        return Math.max(500, Math.min(minBufferMs, Math.min(originalMs, target)));
     }
 
     public static int adjustRebufferMs(int originalMs, int minBufferMs) {
@@ -453,13 +457,14 @@ public final class PerformanceEngine {
         String p = PatchLabPrefs.getPerfProfile();
         int target;
         if ("performance".equals(p)) {
-            target = isWifiActive ? 2000 : 3500;
+            target = isWifiActive ? 1800 : 2800;
         } else if ("battery".equals(p)) {
-            target = isWifiActive ? 4500 : 6000;
+            target = isWifiActive ? 2500 : 3500;
         } else {
-            target = isWifiActive ? 3000 : 5000;
+            target = isWifiActive ? 2200 : 3200;
         }
-        return Math.max(1000, Math.min(minBufferMs, target));
+        // Never require more rebuffer than YouTube's original LoadControl threshold
+        return Math.max(1000, Math.min(minBufferMs, Math.min(originalMs, target)));
     }
 
     // ---- Telemetry & Connectivity Monitoring ----

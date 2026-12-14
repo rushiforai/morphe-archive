@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.patch.booleanOption
 import com.android.tools.smali.dexlib2.Opcode
@@ -62,14 +63,27 @@ private val modloaderLibrariesPatch = rawResourcePatch {
     }
 }
 
+/** All files access: with it granted (Settings, Apps, the game), the mods live in GTASA/modloader/ in internal storage. */
+private val allFilesAccessPatch = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { doc ->
+            val manifest = doc.documentElement
+            val name = "android.permission.MANAGE_EXTERNAL_STORAGE"
+            val perms = doc.getElementsByTagName("uses-permission")
+            if ((0 until perms.length).none { (perms.item(it) as org.w3c.dom.Element).getAttribute("android:name") == name })
+                manifest.insertBefore(doc.createElement("uses-permission").apply { setAttribute("android:name", name) }, manifest.firstChild)
+        }
+    }
+}
+
 @Suppress("unused")
 val modloaderPatch = bytecodePatch(
-    name = "Add mod loader",
-    description = "Mod Loader (port of thelink2012's modloader). Put mods in folders under Android/data/com.rockstargames.gtasa/files/modloader/; manage them in Options, Mod Loader.",
+    name = "Mod Loader",
+    description = "Loads mods from folders in GTASA/modloader/ in internal storage (asks for All files access) or Android/data/com.rockstargames.gtasa/files/modloader/. Manage them in Options, Mod Loader.",
     default = true,
 ) {
     compatibleWith(GTASA_CLASSIC)
-    dependsOn(modloaderLibrariesPatch, extractNativeLibsPatch)
+    dependsOn(modloaderLibrariesPatch, extractNativeLibsPatch, allFilesAccessPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -89,8 +103,8 @@ val modloaderPatch = bytecodePatch(
 
 /**
  * Installs a mod into modloader/[folder]/: each pair is (name there, name in the patches file). The folder names
- * are the ones the mods' READMEs suggest, so a patch replaces a copy installed by hand. No ini is shipped: each
- * plugin writes its own on the first start, and the user's edits to it survive a re-patch.
+ * are the ones the mods' READMEs suggest, so a patch replaces a copy installed by hand. Most ship no ini: the plugin
+ * writes its own on the first start. A shipped ini keeps the user's edits on a re-patch except keys the patch sets.
  */
 private fun ResourcePatchContext.addMod(folder: String, vararg files: Pair<String, String>) {
     for ((name, res) in files) get("$MODS/$folder/$name", false).apply { parentFile.mkdirs() }.writeBytes(bundled(res))
@@ -121,7 +135,8 @@ private val perfBoostPatch = rawResourcePatch {
         get("$PERF_BOOST/libPerfBoost.so", false).apply { parentFile.mkdirs() }.writeBytes(bundled("libPerfBoost.so"))
         get("$PERF_BOOST/PerfBoost.ini", false).writeBytes(bundled("PerfBoost.ini"))
         setPerfBoost(
-            "FastRenderQueue" to 0, "FrameLimiter" to -1, "PerformanceHint" to 0, "MaxFps" to 0, "PinThreads" to 0,
+            "FastRenderQueue" to 0, "LockFreeQueue" to 0, "FastIm3D" to 0, "ReflectionsEvery" to 1,
+            "FrameLimiter" to -1, "PerformanceHint" to 0, "MaxFps" to 0, "PinThreads" to 0,
         )
     }
 }
@@ -137,19 +152,19 @@ private val perfOverlayPatch = rawResourcePatch {
 
 @Suppress("unused")
 val fastRenderQueuePatch = rawResourcePatch(
-    name = "Speed up rendering",
-    description = "Lock-free render queue and no redundant eglMakeCurrent. Benchmark: 41.7 to 68.8 FPS average.",
+    name = "PerfBoost: Fast rendering",
+    description = "Lock-free render queue, bulk RwIm3D drawing, car reflections every second frame. Benchmark: 41.7 to 68.8 FPS average.",
     default = true,
 ) {
     compatibleWith(GTASA_CLASSIC)
     dependsOn(modloaderPatch, perfBoostPatch)
-    execute { setPerfBoost("FastRenderQueue" to 1) }
+    execute { setPerfBoost("FastRenderQueue" to 1, "LockFreeQueue" to 1, "FastIm3D" to 1, "ReflectionsEvery" to 2) }
 }
 
 @Suppress("unused")
 val frameRatePatch = rawResourcePatch(
-    name = "Unlock 60 FPS",
-    description = "Stops the game from locking itself to 30 FPS after a few minutes under 50 FPS.",
+    name = "PerfBoost: 60 FPS",
+    description = "Stops the game dropping to 30 FPS after a few minutes under 50 FPS.",
     default = true,
 ) {
     compatibleWith(GTASA_CLASSIC)
@@ -166,8 +181,8 @@ val frameRatePatch = rawResourcePatch(
 
 @Suppress("unused")
 val performanceHintPatch = rawResourcePatch(
-    name = "Raise CPU clocks for late frames",
-    description = "Asks Android (13+) to raise CPU clocks when frames run late.",
+    name = "PerfBoost: CPU boost",
+    description = "Asks Android 13+ to raise CPU clocks when frames run late.",
     default = true,
 ) {
     compatibleWith(GTASA_CLASSIC)
@@ -184,8 +199,8 @@ val performanceHintPatch = rawResourcePatch(
 
 @Suppress("unused")
 val overlayPatch = rawResourcePatch(
-    name = "Show performance overlay",
-    description = "RTSS-style overlay: FPS, frame time, lows, graph, CPU, RAM, battery, temperature. Edit PerfOverlay.ini to change it.",
+    name = "PerfOverlay",
+    description = "RTSS-style overlay: FPS, frame time, lows, graph, CPU, GPU, RAM, battery and temperatures. Settings in PerfOverlay.ini.",
     default = false,
 ) {
     compatibleWith(GTASA_CLASSIC)
@@ -228,8 +243,8 @@ val overlayPatch = rawResourcePatch(
 
 @Suppress("unused")
 val benchmarkPatch = rawResourcePatch(
-    name = "Add benchmark mode",
-    description = "At every start, flies the player from Grove Street to San Fierro and shows average FPS, 1% low and stutters. Results go to PerfOverlay/Benchmark.txt.",
+    name = "PerfOverlay: Benchmark",
+    description = "At every start, flies from Grove Street to San Fierro and shows average FPS, 1% low and stutters. Saved to PerfOverlay/Benchmark.txt.",
     default = false,
 ) {
     compatibleWith(GTASA_CLASSIC)
@@ -253,8 +268,8 @@ val benchmarkPatch = rawResourcePatch(
 
 @Suppress("unused")
 val limitAdjusterPatch = rawResourcePatch(
-    name = "Raise game limits",
-    description = "Open Limit Adjuster: raises the game's pools to PC \"unlimited\" sizes, so big map and vehicle mods don't crash.",
+    name = "Limit Adjuster",
+    description = "Open Limit Adjuster: PC \"unlimited\" pool sizes, so big map and vehicle mods don't crash.",
     default = true,
 ) {
     compatibleWith(GTASA_CLASSIC)
@@ -264,8 +279,8 @@ val limitAdjusterPatch = rawResourcePatch(
 
 @Suppress("unused")
 val cleoPatch = rawResourcePatch(
-    name = "Add CLEO script support",
-    description = "CLEO Android ported to 2.11: runs .csa and .csi scripts from modloader/CLEO/, with the swipe-down CLEO menu. Adds the car spawner and cheats menu scripts.",
+    name = "CLEO",
+    description = "CLEO Android for 2.11 with CLEO 4, CLEO 5 and CLEO+ opcodes: runs .csa, .csi and PC .cs scripts from modloader/CLEO/. Swipe down for the script menu. Includes 14 ported SA scripts: cheats, car spawn, jetpack, flying, mission selector and more.",
     default = false,
 ) {
     compatibleWith(GTASA_CLASSIC)
@@ -273,15 +288,32 @@ val cleoPatch = rawResourcePatch(
     execute {
         addMod(
             "CLEO", "libCLEO.so" to "libCLEO.so",
-            *listOf("gtasa.carspawn.csi", "gtasa.carspawn.fxt", "gtasa.cheats.csi", "gtasa.cheats.fxt").map { it to "cleo/$it" }.toTypedArray(),
+            *listOf(
+                "gtasa.car_balance.csi", "gtasa.car_boost.csi", "gtasa.car_spawn.csi", "gtasa.car_spawn.fxt",
+                "gtasa.cheats.csi", "gtasa.cheats.fxt", "gtasa.fight_master.csi",
+                "gtasa.first_person_driving.csi", "gtasa.first_person_driving.fxt", "gtasa.flying.csi",
+                "gtasa.invincibility.csi", "gtasa.jetpack.csi", "gtasa.mission_selector.csi", "gtasa.mission_selector.fxt",
+                "gtasa.openhouses.csi", "gtasa.passenger.csi", "gtasa.passenger.fxt", "gtasa.regen.csi", "gtasa.stats.csi",
+            ).map { it to "cleo/$it" }.toTypedArray(),
         )
     }
 }
 
 @Suppress("unused")
+val realTrafficFixPatch = rawResourcePatch(
+    name = "Real Traffic Fix",
+    description = "Traffic with real physics: slows for cars, walls and slopes ahead, speeds up on free roads, honks less and keeps slow vehicles in the slow lane.",
+    default = true,
+) {
+    compatibleWith(GTASA_CLASSIC)
+    dependsOn(modloaderPatch, modloaderLibrariesPatch)
+    execute { addMod("RealTrafficFix", "libRealTrafficFix.so" to "libRealTrafficFix.so") }
+}
+
+@Suppress("unused")
 val project2dfxPatch = rawResourcePatch(
-    name = "Add distant lights",
-    description = "Project2DFX: lamps and traffic lights visible to the horizon, longer view and draw distance. Costs FPS: the game and render threads are about 20% busier; lower the distances in SALodLights.ini for more FPS.",
+    name = "Project2DFX",
+    description = "Lamps and traffic lights visible to the horizon and a longer draw distance. Costs about 20% CPU; lower the distances in SALodLights.ini for more FPS.",
     default = true,
 ) {
     compatibleWith(GTASA_CLASSIC)
@@ -291,19 +323,39 @@ val project2dfxPatch = rawResourcePatch(
 
 @Suppress("unused")
 val skygfxPatch = rawResourcePatch(
-    name = "Add PS2 graphics",
-    description = "SkyGFX: PS2 shaders, lighting, sun, colour filter and glow. Filter and glow need Effects on High.",
+    name = "SkyGFX",
+    description = "PS2 shaders, lighting, sun, colour filter and glow (filter and glow need Effects on High). Settings in SkyGFX/skygfx.ini.",
     default = true,
 ) {
     compatibleWith(GTASA_CLASSIC)
     dependsOn(modloaderPatch, modloaderLibrariesPatch)
-    execute { addMod("SkyGFX", "libskygfx.so" to "libskygfx.so") }
+    val shadows by booleanOption(
+        key = "experimentalShadows",
+        default = false,
+        title = "Experimental shadows",
+        description = "Real-time sun and moon shadows, and street lamps that light the world and cast shadows. Heavy on the GPU: lower FPS, more heat and battery drain, and a hot phone throttles. Needs OpenGL ES 3.",
+    )
+    execute {
+        addMod("SkyGFX", "libskygfx.so" to "libskygfx.so", "skygfx.ini" to "skygfx.ini")
+        setIni("$MODS/SkyGFX/skygfx.ini", "Shadows" to (if (shadows == true) 1 else 0))
+    }
+}
+
+@Suppress("unused")
+val pcLoadingScreenPatch = rawResourcePatch(
+    name = "PC Loading Screen",
+    description = "PC-style loading screens: the game's pictures in a random order, crossfading.",
+    default = true,
+) {
+    compatibleWith(GTASA_CLASSIC)
+    dependsOn(modloaderPatch, modloaderLibrariesPatch)
+    execute { addMod("PCLoadingScreen", "libPCLoadingScreen.so" to "libPCLoadingScreen.so") }
 }
 
 @Suppress("unused")
 val ps2TimecycPatch = rawResourcePatch(
-    name = "Use PS2 weather colours",
-    description = "PS2 1.03 time cycle (sky, light, fog, water colours) and seabed. Made for Add PS2 graphics.",
+    name = "PS2 Timecyc",
+    description = "PS2 1.03 time cycle (sky, light, fog and water colours) and seabed. Made for SkyGFX.",
     default = true,
 ) {
     compatibleWith(GTASA_CLASSIC)
@@ -315,8 +367,8 @@ val ps2TimecycPatch = rawResourcePatch(
 
 @Suppress("unused")
 val projectPropsPatch = rawResourcePatch(
-    name = "Add extra map props",
-    description = "Project Props 4: thousands of props across the map. Downloads 90 MB while patching, so it needs internet. Needs Raise game limits.",
+    name = "Project Props",
+    description = "Project Props 4: thousands of props across the map. Downloads 90 MB while patching (needs internet). Needs Limit Adjuster.",
     default = true,
 ) {
     compatibleWith(GTASA_CLASSIC)

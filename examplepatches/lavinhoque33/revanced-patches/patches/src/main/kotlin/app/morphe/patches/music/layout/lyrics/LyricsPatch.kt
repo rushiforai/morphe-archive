@@ -4,7 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3033
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.music.layout.lyrics
@@ -15,9 +15,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patches.music.interaction.playlisttracktap.CommandResolverFingerprint
 import app.morphe.patches.music.player.components.ModernMiniPlayerConstructorFingerprint
 import app.morphe.patches.music.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE_MUSIC_THIRD_PARTY_LYRICS
 import app.morphe.patches.music.utils.extension.sharedExtensionPatch
@@ -43,6 +46,8 @@ import app.morphe.patches.shared.misc.media.hookMediaSessionArgument
 import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.shared.misc.fix.proto.parseByteArrayMethodRef
+import app.morphe.patches.shared.misc.fix.proto.parseByteArrayWithRegistryMethodRef
+import app.morphe.patches.shared.misc.fix.proto.protoDefaultInstanceFingerprint
 import app.morphe.util.ResourceGroup
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.adoptChild
@@ -54,10 +59,13 @@ import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.registersUsed
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.util.logging.Logger
 import org.w3c.dom.Element
 import org.w3c.dom.NodeList
@@ -65,6 +73,8 @@ import org.w3c.dom.NodeList
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/music/patches/lyrics/LyricsPatch;"
 internal const val PANEL_INSTALLER_CLASS = "Lapp/morphe/extension/music/patches/lyrics/LyricsPanelInstaller;"
 private const val LYRICS_BUTTON_CLASS = "Lapp/morphe/extension/music/patches/lyrics/LyricsButtonPatch;"
+private const val LYRICS_COMMAND_RESOLVER =
+    $$"Lapp/morphe/extension/music/patches/lyrics/LyricsButtonPatch$CommandResolver;"
 private const val LOCKSCREEN_CLASS = "Lapp/morphe/extension/music/patches/lyrics/LockScreenLyrics;"
 private const val MINIPLAYER_LYRICS_CLASS = "Lapp/morphe/extension/music/patches/lyrics/MiniPlayerLyrics;"
 
@@ -493,6 +503,10 @@ val lyricsPatch = bytecodePatch(
         // without the hook keeps the disabled button; the lyrics tab is enabled in either case.
         if (hookElementProtoParser()) {
             hookElement("$LYRICS_BUTTON_CLASS->enableLyricsButton([B)[B")
+
+            if (!hookLyricsCommandResolver()) {
+                printWarn("Live lyrics strip: off-screen Lyrics action unavailable; using the player tab or button.")
+            }
         } else {
             printWarn("The Lyrics button of tracks without official lyrics cannot be enabled in this version.")
         }
@@ -760,6 +774,54 @@ val lyricsPatch = bytecodePatch(
             printWarn("Third-party lyrics: playback clock hooks unavailable on ${packageMetadata.versionName}.")
         }
     }
+}
+
+/** Reuses the Music tap dispatcher; the tab and mounted action remain usable without this hook. */
+private fun BytecodePatchContext.hookLyricsCommandResolver(): Boolean {
+    val resolver = CommandResolverFingerprint.matchOrNull() ?: return false
+    val resolveMethod = resolver.method
+    val commandType = resolveMethod.parameterTypes.first().toString()
+    val defaultInstance = protoDefaultInstanceFingerprint(commandType).matchOrNull()
+        ?.instructionMatches?.singleOrNull()?.fieldReference ?: return false
+    val parseMethod = parseByteArrayWithRegistryMethodRef.get() ?: return false
+    val registry = "Lcom/google/protobuf/ExtensionRegistryLite;"
+
+    resolver.classDef.apply {
+        interfaces.add(LYRICS_COMMAND_RESOLVER)
+        methods.add(
+            ImmutableMethod(
+                type,
+                "patch_resolveLyricsCommand",
+                listOf(ImmutableMethodParameter("[B", null, null)),
+                "V",
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+                null,
+                null,
+                MutableMethodImplementation(4),
+            ).toMutable().apply {
+                addInstructions(
+                    0,
+                    """
+                        sget-object v0, $defaultInstance
+                        invoke-static {}, $registry->getGeneratedRegistry()$registry
+                        move-result-object v1
+                        invoke-static { v0, p1, v1 }, $parseMethod
+                        move-result-object v0
+                        check-cast v0, $commandType
+                        new-instance v1, Ljava/util/HashMap;
+                        invoke-direct { v1 }, Ljava/util/HashMap;-><init>()V
+                        invoke-virtual { p0, v0, v1 }, $resolveMethod
+                        return-void
+                    """
+                )
+            }
+        )
+    }
+    resolveMethod.addInstruction(
+        0,
+        "invoke-static/range { p0 .. p0 }, $LYRICS_BUTTON_CLASS->setCommandResolver($LYRICS_COMMAND_RESOLVER)V"
+    )
+    return true
 }
 
 /** Keeps the upstream section order while using this repository's generated settings XML. */

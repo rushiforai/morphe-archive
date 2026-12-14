@@ -63,6 +63,7 @@ private val truecallerControlsEntryPatch = bytecodePatch(
 internal val truecallerControls = hevalControlsPatch(
     COMPATIBILITY_TRUECALLER,
     dependencies = setOf(truecallerControlsEntryPatch),
+    mountHost = "com.truecaller.ui.FeedbackFormActivity",
 )
 
 // Expose the host patch, so Manager lists "Patch settings".

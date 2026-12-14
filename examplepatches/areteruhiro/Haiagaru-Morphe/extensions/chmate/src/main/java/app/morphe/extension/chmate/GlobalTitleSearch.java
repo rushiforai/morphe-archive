@@ -76,6 +76,7 @@ public final class GlobalTitleSearch {
                 try{
                     String server=rows.getString(1);
                     if(server==null)continue;String kind=SiteBoardVisibility.kind(server);
+                    if(TanukiProtocol.boardForHost(server)!=null)kind=TanukiProtocol.KIND;
                     if(kind!=null&&(!gateway.enabled()||!gateway.siteEnabled(kind)))continue;
                     String name=URLDecoder.decode(rows.getString(0),"UTF-8"),path=name.contains("/")?name.substring(name.indexOf('/')+1):name;
                     BoardAddress board=BoardAddress.parse(server.startsWith("127.0.0.1:")&&path.matches(SiteBoardGateway.KEY_PATTERN)?gateway.registrationUrl(path):"https://"+server+"/"+path+"/");
@@ -83,6 +84,18 @@ public final class GlobalTitleSearch {
                     if(BoardAddress.externalRegistration(rows.getInt(2),board.url)||GlobalTitleSearchRules.pink(board.url))result.put(board.key(),new Board(board.url,rows.getString(3)));
                 }catch(IllegalArgumentException ignored){}
             }
+        }
+        ArrayList<String> managed = new ArrayList<>(gateway.boards.keySet());
+        Collections.sort(managed);
+        for (String alias : managed) {
+            SiteBoardProtocol.Board source = gateway.boards.get(alias);
+            if (source == null) continue;
+            // A native database row can still have the public URL. For managed
+            // boards use the gateway's current settings and subject.txt adapter.
+            result.remove(BoardAddress.parse(source.url).key());
+            if (!gateway.boardEnabled(alias)) continue;
+            BoardAddress local = BoardAddress.parse(gateway.registrationUrl(alias));
+            result.putIfAbsent(local.key(), new Board(local.url, gateway.names.get(alias)));
         }
         return new ArrayList<>(result.values());
     }
@@ -96,6 +109,7 @@ public final class GlobalTitleSearch {
         try{org.json.JSONArray list=new org.json.JSONArray(value);if(list.length()>2000)return false;for(int i=0;i<list.length();i++)BoardAddress.parse(list.getString(i));return true;}catch(Exception invalid){return false;}
     }
     private static ArrayList<Board> boards(Context context)throws Exception{
+        if(!enabled(context))return new ArrayList<>();
         ArrayList<Board> result=candidates(context);Set<String> selected=selected(context.getSharedPreferences(PREFS,0));
         if(selected!=null){Set<String> identities=new HashSet<>();for(String url:selected)identities.add(identity(context,url));result.removeIf(board->!identities.contains(identity(context,board.url)));}return result;
     }

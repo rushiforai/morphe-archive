@@ -16,7 +16,7 @@ import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-internal const val INSTANCE_INFO = "Lorg/mozilla/gecko/process/ServiceAllocator\$InstanceInfo;"
+internal const val INSTANCE_INFO = "Lorg/mozilla/gecko/process/ServiceAllocator\$e;"
 internal const val PRIORITY_LEVEL = "Lorg/mozilla/gecko/process/ServiceAllocator\$PriorityLevel;"
 internal const val GECKO_PROCESS_TYPE = "Lorg/mozilla/gecko/process/GeckoProcessType;"
 internal val CONTENT_PROCESS_TYPES = listOf("CONTENT", "CONTENT_ISOLATED", "CONTENT_ISOLATED_WITH_ZYGOTE")
@@ -51,8 +51,8 @@ val keepBackgroundTabsLoadedPatch = bytecodePatch(
             }
         }
         val instanceInfo = firefoxClass(INSTANCE_INFO)
-        if (instanceInfo.fields.none { it.name == "mType" && it.type == GECKO_PROCESS_TYPE }) {
-            throw PatchException("$INSTANCE_INFO has no mType")
+        if (instanceInfo.fields.none { it.name == "b" && it.type == GECKO_PROCESS_TYPE }) {
+            throw PatchException("$INSTANCE_INFO has no b (process type)")
         }
 
         // v0 = process type / IDLE, v1 = scratch, p0 (v2) = the InstanceInfo, p1 (v3) = the level.
@@ -75,7 +75,7 @@ val keepBackgroundTabsLoadedPatch = bytecodePatch(
             addInstructionsWithLabelsChecked(
                 0,
                 """
-                    iget-object v0, p0, $INSTANCE_INFO->mType:$GECKO_PROCESS_TYPE
+                    iget-object v0, p0, $INSTANCE_INFO->b:$GECKO_PROCESS_TYPE
                     $contentChecks
                     return-object p1
                     :content
@@ -89,7 +89,7 @@ val keepBackgroundTabsLoadedPatch = bytecodePatch(
         }
         instanceInfo.methods.add(helper)
 
-        concreteMethod(INSTANCE_INFO, "setPriorityLevel", listOf(PRIORITY_LEVEL, "I")).addInstructionsChecked(
+        concreteMethod(INSTANCE_INFO, "d", listOf(PRIORITY_LEVEL, "I")).addInstructionsChecked(
             0,
             """
                 invoke-static {p0, p1}, $INSTANCE_INFO->$KEEP_LOADED_HELPER($INSTANCE_INFO$PRIORITY_LEVEL)$PRIORITY_LEVEL

@@ -7,6 +7,7 @@
  *
  * Modified by lavinhoque33, 2026-12-02.
  * Modified by lavinhoque33, 2026-12-05.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.music.interaction.discordrpc
@@ -26,6 +27,7 @@ import app.morphe.patches.shared.misc.media.MediaSessionSetPlaybackStateFingerpr
 import app.morphe.patches.shared.misc.media.hookMediaSessionArgument
 import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.util.adoptChild
+import app.morphe.util.setExtensionIsPatchIncluded
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -169,6 +171,8 @@ val discordRpcPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
 
     execute {
+        setExtensionIsPatchIncluded(EXTENSION_CLASS)
+
         MediaSessionSetPlaybackStateFingerprint.hookMediaSessionArgument(
             "$EXTENSION_CLASS->onSetPlaybackState(Landroid/media/session/PlaybackState;)V"
         )

@@ -126,6 +126,71 @@ internal val changePackageAndAppNameResourcePatch = resourcePatch(
         // Also update app_name & app_name_internet in res/values*/strings.xml so Share sheet,
         // package managers, and One UI salescode aliases never fall back to "Samsung Browser".
         val resDir = get("res")
+        if (newPackage != SBROWSER_PACKAGE_NAME) {
+            val pkgUtf8 = SBROWSER_PACKAGE_NAME.toByteArray(Charsets.UTF_8)
+            val pkgUtf16 = SBROWSER_PACKAGE_NAME.toByteArray(Charsets.UTF_16LE)
+            val candidateRelPaths = linkedSetOf(
+                // AAPT2 path-shortened launcher shortcuts XML in Samsung Internet 31.0.2.41
+                "res/HUM.xml",
+                "res/xml/launchershortcuts.xml",
+            )
+            if (resDir.exists() && resDir.isDirectory) {
+                resDir.listFiles()?.forEach { entry ->
+                    if (entry.isFile && entry.name.endsWith(".xml")) {
+                        candidateRelPaths.add("res/${entry.name}")
+                    } else if (entry.isDirectory && (entry.name == "xml" || entry.name.startsWith("xml-"))) {
+                        entry.listFiles()?.forEach { xmlFile ->
+                            if (xmlFile.isFile && xmlFile.name.endsWith(".xml")) {
+                                candidateRelPaths.add("res/${entry.name}/${xmlFile.name}")
+                            }
+                        }
+                    }
+                }
+            }
+            for (relPath in candidateRelPaths) {
+                // Always request via ResourceContext.get(relPath) so Morphe extracts it lazily and tracks edits for repacking.
+                val xmlFile = get(relPath)
+                if (!xmlFile.exists() || !xmlFile.isFile) continue
+                val bytes = xmlFile.readBytes()
+                val isBinaryAxml = bytes.size >= 36 &&
+                    bytes[0] == 0x03.toByte() && bytes[1] == 0x00.toByte() &&
+                    bytes[2] == 0x08.toByte() && bytes[3] == 0x00.toByte()
+                val shouldInspect = xmlFile.name.contains("shortcut", ignoreCase = true) ||
+                    containsBytes(bytes, pkgUtf8) || containsBytes(bytes, pkgUtf16)
+                if (!shouldInspect) continue
+                if (isBinaryAxml) {
+                    try {
+                        patchBinaryXmlPackageStrings(xmlFile, bytes, SBROWSER_PACKAGE_NAME, newPackage)
+                    } catch (_: Throwable) {}
+                    continue
+                }
+                try {
+                    document(relPath).use { doc ->
+                        val nodes = doc.getElementsByTagName("*")
+                        for (i in 0 until nodes.length) {
+                            val el = nodes.item(i) as? Element ?: continue
+                            val tp = getAndroidAttr(el, "targetPackage")
+                            if (tp == SBROWSER_PACKAGE_NAME) {
+                                setAndroidAttr(el, "targetPackage", newPackage)
+                            }
+                            val ssa = getAndroidAttr(el, "searchSuggestAuthority")
+                            if (ssa.startsWith("$SBROWSER_PACKAGE_NAME.") &&
+                                EXACT_AUTHORITY_SUFFIXES.contains(ssa.removePrefix("$SBROWSER_PACKAGE_NAME."))
+                            ) {
+                                setAndroidAttr(el, "searchSuggestAuthority", newPackage + ssa.removePrefix(SBROWSER_PACKAGE_NAME))
+                            }
+                            if (el.tagName == "extras-attr" &&
+                                getAndroidAttr(el, "name") == "packageName" &&
+                                getAndroidAttr(el, "value") == SBROWSER_PACKAGE_NAME
+                            ) {
+                                setAndroidAttr(el, "value", newPackage)
+                            }
+                        }
+                    }
+                } catch (_: Throwable) {}
+            }
+        }
+
         if (resDir.exists() && resDir.isDirectory) {
             resDir.listFiles()?.forEach { valuesDir ->
                 if (valuesDir.isDirectory && (valuesDir.name == "values" || valuesDir.name.startsWith("values-"))) {
@@ -379,6 +444,9 @@ private fun rewriteCloneString(
         value.startsWith("$LEGACY_BROWSER_PREFIX.permission.") ->
             "$newPkg.legacy" + value.removePrefix(LEGACY_BROWSER_PREFIX)
 
+        value == "$oldPkg.webapp.WebappManager.ACTION_START_WEBAPP" ->
+            "$newPkg.webapp.WebappManager.ACTION_START_WEBAPP"
+
         value.startsWith("$oldPkg.") && EXACT_AUTHORITY_SUFFIXES.contains(value.removePrefix("$oldPkg.")) ->
             newPkg + value.removePrefix(oldPkg)
 
@@ -400,6 +468,27 @@ private fun setAndroidLabel(el: Element, value: String) {
         el.removeAttribute("android:label")
     } catch (_: Throwable) {}
     el.setAttributeNS(ANDROID_NS, "android:label", value)
+}
+
+private fun containsBytes(haystack: ByteArray, needle: ByteArray): Boolean {
+    if (needle.isEmpty() || haystack.size < needle.size) return false
+    outer@ for (i in 0..haystack.size - needle.size) {
+        for (j in needle.indices) {
+            if (haystack[i + j] != needle[j]) continue@outer
+        }
+        return true
+    }
+    return false
+}
+
+private fun setAndroidAttr(el: Element, localName: String, value: String) {
+    try {
+        el.removeAttributeNS(ANDROID_NS, localName)
+    } catch (_: Throwable) {}
+    try {
+        el.removeAttribute("android:$localName")
+    } catch (_: Throwable) {}
+    el.setAttributeNS(ANDROID_NS, "android:$localName", value)
 }
 
 private fun getAndroidAttr(el: Element, localName: String): String {
@@ -524,9 +613,19 @@ private fun rewriteManifestForClone(
                 }
             }
             "activity", "activity-alias" -> {
+                val actName = getAndroidAttr(el, "name")
+                if (actName == "com.sec.android.app.sbrowser.appshortcut.LauncherShortcutActivity") {
+                    setAndroidAttr(el, "exported", "true")
+                }
                 val aff = el.getAttributeNS(ANDROID_NS, "taskAffinity")
                 if (aff == oldPkg || aff.startsWith("$oldPkg.")) {
                     el.setAttributeNS(ANDROID_NS, "android:taskAffinity", newPkg + aff.removePrefix(oldPkg))
+                }
+            }
+            "action" -> {
+                val act = getAndroidAttr(el, "name")
+                if (act == "$oldPkg.webapp.WebappManager.ACTION_START_WEBAPP") {
+                    setAndroidAttr(el, "name", "$newPkg.webapp.WebappManager.ACTION_START_WEBAPP")
                 }
             }
         }
@@ -688,4 +787,155 @@ private fun patchResourcesArscAppName(arscFile: java.io.File, newAppName: String
     }
 
     arscFile.writeBytes(patched)
+}
+
+private fun patchBinaryXmlPackageStrings(
+    xmlFile: java.io.File,
+    data: ByteArray,
+    oldPkg: String,
+    newPkg: String,
+) {
+    if (data.size < 36) return
+    val buf = java.nio.ByteBuffer.wrap(data).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    val fType = buf.getShort(0).toInt() and 0xFFFF
+    val fHdr = buf.getShort(2).toInt() and 0xFFFF
+    if (fType != 0x0003 || fHdr < 8 || fHdr + 28 > data.size) return
+
+    val spOff = fHdr
+    val spType = buf.getShort(spOff).toInt() and 0xFFFF
+    val spHdr = buf.getShort(spOff + 2).toInt() and 0xFFFF
+    val spSize = buf.getInt(spOff + 4)
+    if (spType != 0x0001 || spHdr < 28 || spOff + spSize > data.size) return
+
+    val strCount = buf.getInt(spOff + 8)
+    val styleCount = buf.getInt(spOff + 12)
+    val flags = buf.getInt(spOff + 16)
+    val strStart = buf.getInt(spOff + 20)
+    val styleStart = buf.getInt(spOff + 24)
+    val isUtf8 = (flags and 0x100) != 0
+    if (strCount <= 0 || spOff + 28 + strCount * 4 > data.size) return
+
+    val base = spOff + strStart
+    val strings = ArrayList<String>(strCount)
+    for (i in 0 until strCount) {
+        val off = buf.getInt(spOff + 28 + i * 4)
+        var p = base + off
+        if (p < base || p >= data.size) return
+        val s = if (isUtf8) {
+            val b1 = data[p++].toInt() and 0xFF
+            if ((b1 and 0x80) != 0) p++
+            var u8Len = data[p++].toInt() and 0xFF
+            if ((u8Len and 0x80) != 0) {
+                u8Len = ((u8Len and 0x7F) shl 8) or (data[p++].toInt() and 0xFF)
+            }
+            if (p + u8Len > data.size) return
+            String(data, p, u8Len, Charsets.UTF_8)
+        } else {
+            var u16Len = buf.getShort(p).toInt() and 0xFFFF
+            p += 2
+            if ((u16Len and 0x8000) != 0) {
+                u16Len = ((u16Len and 0x7FFF) shl 16) or (buf.getShort(p).toInt() and 0xFFFF)
+                p += 2
+            }
+            if (p + u16Len * 2 > data.size) return
+            String(data, p, u16Len * 2, Charsets.UTF_16LE)
+        }
+        strings.add(s)
+    }
+
+    var changed = false
+    val newStrings = ArrayList<String>(strCount)
+    for (s in strings) {
+        val updated = when {
+            s == oldPkg -> newPkg
+            s == "$oldPkg.webapp.WebappManager.ACTION_START_WEBAPP" ->
+                "$newPkg.webapp.WebappManager.ACTION_START_WEBAPP"
+            s.startsWith("$oldPkg.") && EXACT_AUTHORITY_SUFFIXES.contains(s.removePrefix("$oldPkg.")) ->
+                newPkg + s.removePrefix(oldPkg)
+            else -> s
+        }
+        if (updated != s) changed = true
+        newStrings.add(updated)
+    }
+    if (!changed) return
+
+    val strBuf = java.io.ByteArrayOutputStream()
+    val newOffsets = IntArray(strCount)
+    for (i in 0 until strCount) {
+        newOffsets[i] = strBuf.size()
+        val s = newStrings[i]
+        if (isUtf8) {
+            val u8 = s.toByteArray(Charsets.UTF_8)
+            val u16Len = s.length
+            if (u16Len >= 0x80) {
+                strBuf.write(0x80 or ((u16Len shr 8) and 0x7F))
+                strBuf.write(u16Len and 0xFF)
+            } else {
+                strBuf.write(u16Len)
+            }
+            if (u8.size >= 0x80) {
+                strBuf.write(0x80 or ((u8.size shr 8) and 0x7F))
+                strBuf.write(u8.size and 0xFF)
+            } else {
+                strBuf.write(u8.size)
+            }
+            strBuf.write(u8)
+            strBuf.write(0)
+        } else {
+            val u16 = s.toByteArray(Charsets.UTF_16LE)
+            val u16Len = s.length
+            if (u16Len >= 0x8000) {
+                val hi = 0x8000 or ((u16Len shr 16) and 0x7FFF)
+                val lo = u16Len and 0xFFFF
+                strBuf.write(hi and 0xFF); strBuf.write((hi shr 8) and 0xFF)
+                strBuf.write(lo and 0xFF); strBuf.write((lo shr 8) and 0xFF)
+            } else {
+                strBuf.write(u16Len and 0xFF); strBuf.write((u16Len shr 8) and 0xFF)
+            }
+            strBuf.write(u16)
+            strBuf.write(0); strBuf.write(0)
+        }
+    }
+    while (strBuf.size() % 4 != 0) {
+        strBuf.write(0)
+    }
+    val newStrBytes = strBuf.toByteArray()
+    val oldStrEnd = if (styleStart != 0) (spOff + styleStart) else (spOff + spSize)
+    val oldStrLen = oldStrEnd - base
+    val delta = newStrBytes.size - oldStrLen
+    val newSpSize = spSize + delta
+    val newStyleStart = if (styleStart != 0) (styleStart + delta) else 0
+
+    val out = java.io.ByteArrayOutputStream(data.size + delta)
+    val fHdrBuf = java.nio.ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    fHdrBuf.putShort(fType.toShort())
+    fHdrBuf.putShort(fHdr.toShort())
+    fHdrBuf.putInt(data.size + delta)
+    out.write(fHdrBuf.array())
+    if (spOff > 8) out.write(data, 8, spOff - 8)
+
+    val spHdrBuf = java.nio.ByteBuffer.allocate(28).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    spHdrBuf.putShort(spType.toShort())
+    spHdrBuf.putShort(spHdr.toShort())
+    spHdrBuf.putInt(newSpSize)
+    spHdrBuf.putInt(strCount)
+    spHdrBuf.putInt(styleCount)
+    spHdrBuf.putInt(flags)
+    spHdrBuf.putInt(strStart)
+    spHdrBuf.putInt(newStyleStart)
+    out.write(spHdrBuf.array())
+
+    val offBuf = java.nio.ByteBuffer.allocate(strCount * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    for (off in newOffsets) offBuf.putInt(off)
+    out.write(offBuf.array())
+
+    val styleOffStart = spOff + 28 + strCount * 4
+    if (base > styleOffStart) {
+        out.write(data, styleOffStart, base - styleOffStart)
+    }
+    out.write(newStrBytes)
+    if (oldStrEnd < data.size) {
+        out.write(data, oldStrEnd, data.size - oldStrEnd)
+    }
+    xmlFile.writeBytes(out.toByteArray())
 }

@@ -5,15 +5,14 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.discordrpc;
 
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
 import android.content.ServiceConnection;
-import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.os.IBinder;
 import android.os.Process;
@@ -29,6 +28,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
+import app.morphe.extension.shared.runtime.DiscordProtocol;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
@@ -55,8 +55,6 @@ final class DiscordAppClient {
         void onRefused();
     }
 
-    private static final String DISCORD_PACKAGE = "com.discord";
-
     private static final long RECONNECT_MIN_DELAY_MS = 1_000;
     private static final long RECONNECT_MAX_DELAY_MS = 60_000;
     private static final int RECONNECT_MAX_DOUBLINGS = 6;
@@ -64,10 +62,6 @@ final class DiscordAppClient {
      * The Discord app may need to start first, which can take a while on slow devices.
      */
     private static final long READY_TIMEOUT_MS = 20_000;
-
-    @Nullable
-    private static volatile ServiceInfo rpcService;
-    private static volatile boolean rpcServiceLookedUp;
 
     private final ScheduledExecutorService executor;
     private final Listener listener;
@@ -93,46 +87,29 @@ final class DiscordAppClient {
         this.listener = listener;
     }
 
-    /**
-     * The RPC service of the Discord app, looked up once since the Discord app
-     * is rarely installed or removed while this app runs.
-     *
-     * @return The service, or null if the Discord app is not installed or too old.
-     */
     @Nullable
     private static ServiceInfo getRpcService() {
-        if (!rpcServiceLookedUp) {
-            ServiceInfo service = null;
-            try {
-                ResolveInfo info = Utils.getContext().getPackageManager().resolveService(
-                        new Intent(DiscordAppIpc.SERVICE_DESCRIPTOR).setPackage(DISCORD_PACKAGE), 0);
-                if (info != null && info.serviceInfo != null && info.serviceInfo.exported) {
-                    service = info.serviceInfo;
-                }
-            } catch (Exception ex) {
-                Logger.printException(() -> "Could not look up the Discord app", ex);
-            }
-            rpcService = service;
-            rpcServiceLookedUp = true;
-            final boolean found = service != null;
-            Logger.printDebug(() -> "Discord app RPC service found: " + found);
-        }
-        return rpcService;
+        Context context = Utils.getContext();
+        return context == null ? null : DiscordProtocol.resolve(context);
     }
 
     static boolean isDiscordAppInstalled() {
-        return getRpcService() != null;
+        return DiscordRuntimeClient.isAvailable() || getRpcService() != null;
     }
 
     /**
      * @return If the Discord app can show the presence, as far as known.
      */
     boolean isUsable() {
-        return !refused && isDiscordAppInstalled();
+        return !refused && (binding != null || isDiscordAppInstalled());
     }
 
     boolean isReady() {
         return ready;
+    }
+
+    boolean usesRuntime() {
+        return binding != null && binding.runtime != null;
     }
 
     /**
@@ -154,18 +131,39 @@ final class DiscordAppClient {
      * Connects if not already connected, connecting or waiting to reconnect.
      */
     void connect() {
-        if (!isUsable() || binding != null || reconnect != null) return;
+        if (refused || binding != null || reconnect != null) return;
 
-        ServiceInfo service = getRpcService();
-        if (service == null) return;
-        Binding newBinding = new Binding(service.applicationInfo.uid);
-        binding = newBinding;
-        if (!newBinding.bind(new ComponentName(service.packageName, service.name))) {
-            onConnectionLost(newBinding, "binding failed");
-            return;
+        ServiceInfo direct = getRpcService();
+        if (direct == null && !DiscordRuntimeClient.isAvailable()) return;
+        Binding next = new Binding();
+        binding = next;
+        if (direct != null && next.bindDirect(direct)) {
+            scheduleReadyTimeout(next);
+        } else {
+            initialBindingFailed(next, "binding failed");
         }
-        readyTimeout = executor.schedule(() -> onConnectionLost(newBinding, "not ready in time"),
+    }
+
+    private void scheduleReadyTimeout(Binding next) {
+        cancelReadyTimeout();
+        readyTimeout = executor.schedule(() -> initialBindingFailed(next, "not ready in time"),
                 READY_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+    }
+
+    private void initialBindingFailed(Binding source, String reason) {
+        if (binding != source) return;
+        if (!ready && source.runtime == null && DiscordRuntimeClient.isAvailable()) {
+            source.unbindDirect();
+            source.runtime = new DiscordRuntimeClient.Request(
+                    (uid, service) -> executor.execute(() -> {
+                        if (binding != source) return;
+                        if (service == null) onConnectionLost(source, "runtime binding lost");
+                        else source.open(uid, service);
+                    }));
+            scheduleReadyTimeout(source);
+        } else {
+            onConnectionLost(source, reason);
+        }
     }
 
     /**
@@ -179,8 +177,8 @@ final class DiscordAppClient {
         if (current != null && ready && current.connection != null) {
             try {
                 DiscordAppIpc.send(current.connection, setActivityFrame(null));
-            } catch (RemoteException | JSONException ex) {
-                Logger.printInfo(() -> "Could not remove the activity from the Discord app", ex);
+            } catch (RemoteException | SecurityException | JSONException ex) {
+                Logger.printInfo(() -> "Could not remove the activity from the Discord app");
             }
         }
         unbind();
@@ -196,8 +194,8 @@ final class DiscordAppClient {
         try {
             DiscordAppIpc.send(current.connection, setActivityFrame(activity));
             return true;
-        } catch (RemoteException | JSONException ex) {
-            Logger.printInfo(() -> "Could not send the activity to the Discord app", ex);
+        } catch (RemoteException | SecurityException | JSONException ex) {
+            Logger.printInfo(() -> "Could not send the activity to the Discord app");
             onConnectionLost(current, "send failed");
             return false;
         }
@@ -221,14 +219,16 @@ final class DiscordAppClient {
             switch (message.optString("evt")) {
                 case "READY":
                     if (ready) return;
-                    Logger.printDebug(() -> "Discord app RPC ready");
+                    Logger.printDebug(() -> source.runtime == null
+                            ? "Discord app RPC ready"
+                            : "Discord app RPC ready via RVX Runtime");
                     ready = true;
                     failedConnects = 0;
                     cancelReadyTimeout();
                     listener.onReady();
                     break;
                 case "ERROR":
-                    Logger.printInfo(() -> "Discord app refused the RPC connection: " + message.opt("data"));
+                    Logger.printInfo(() -> "Discord app refused the RPC connection");
                     cancelReconnect();
                     unbind();
                     refused = true;
@@ -239,7 +239,7 @@ final class DiscordAppClient {
                     break;
             }
         } catch (JSONException ex) {
-            Logger.printException(() -> "Could not read the Discord app RPC message", ex);
+            Logger.printInfo(() -> "Could not read the Discord app RPC message");
         }
     }
 
@@ -293,86 +293,107 @@ final class DiscordAppClient {
      */
     private final class Binding implements ServiceConnection {
         private final Context context = Utils.getContext();
-        private final DiscordAppIpc.Callback callback;
-        private boolean bound;
+        private int directUid;
+        private boolean directlyBound;
+        @Nullable
+        private DiscordAppIpc.Callback callback;
+        @Nullable
+        private DiscordRuntimeClient.Request runtime;
         @Nullable
         IBinder connection;
 
-        Binding(int discordUid) {
-            callback = new DiscordAppIpc.Callback(discordUid) {
+        boolean bindDirect(ServiceInfo service) {
+            directUid = service.applicationInfo.uid;
+            directlyBound = true;
+            try {
+                return context.bindService(DiscordProtocol.bindIntent(service), this, Context.BIND_AUTO_CREATE);
+            } catch (SecurityException denied) {
+                Logger.printInfo(() -> "Not allowed to bind the Discord app RPC service directly");
+                return false;
+            }
+        }
+
+        private void open(int uid, IBinder service) {
+            if (connection != null) return;
+            callback = new DiscordAppIpc.Callback(uid) {
                 @Override
                 void onMessage(@Nullable String frame) {
                     if (frame != null) {
-                        executor.execute(() -> DiscordAppClient.this.onMessage(Binding.this, frame));
+                        executor.execute(() -> {
+                            if (callback == this) DiscordAppClient.this.onMessage(Binding.this, frame);
+                        });
                     }
                 }
 
                 @Override
                 void onClosed(int code, @Nullable String reason) {
-                    executor.execute(() -> onConnectionLost(Binding.this,
-                            "closed with code " + code + ": " + reason));
+                    executor.execute(() -> {
+                        if (callback == this) initialBindingFailed(Binding.this, "closed with code " + code);
+                    });
                 }
             };
+            try {
+                connection = DiscordAppIpc.openConnection(service,
+                        Long.parseLong(DiscordApplication.APPLICATION_ID), callback);
+            } catch (RemoteException | SecurityException ex) {
+                Logger.printInfo(() -> "Could not open the Discord app RPC connection");
+            }
+            if (connection == null) initialBindingFailed(this, "no connection");
+            // Otherwise the Discord app answers with READY or ERROR.
         }
 
-        boolean bind(ComponentName component) {
+        private void closeConnection() {
+            callback = null;
+            IBinder previous = connection;
+            connection = null;
+            if (previous == null) return;
+
             try {
-                // The service only returns its binder for the intent with its action.
-                Intent intent = new Intent(DiscordAppIpc.SERVICE_DESCRIPTOR).setComponent(component);
-                bound = context.bindService(intent, this, Context.BIND_AUTO_CREATE);
-            } catch (SecurityException ex) {
-                Logger.printInfo(() -> "Not allowed to bind the Discord app RPC service", ex);
+                DiscordAppIpc.close(previous);
+            } catch (RemoteException | SecurityException ex) {
+                Logger.printInfo(() -> "Could not close the Discord app RPC connection");
             }
-            return bound;
+        }
+
+        void unbindDirect() {
+            closeConnection();
+            if (directlyBound) {
+                directlyBound = false;
+                context.unbindService(this);
+            }
         }
 
         void unbind() {
-            IBinder current = connection;
-            connection = null;
-            if (current != null) {
-                try {
-                    DiscordAppIpc.close(current);
-                } catch (RemoteException ex) {
-                    // The Discord app may already be gone.
-                    Logger.printInfo(() -> "Could not close the Discord app RPC connection", ex);
-                }
-            }
-            if (bound) {
-                bound = false;
-                context.unbindService(this);
-            }
+            unbindDirect();
+            if (runtime != null) runtime.release();
         }
 
         @Override
         public void onServiceConnected(ComponentName name, IBinder service) {
             executor.execute(() -> {
-                if (binding != this) return;
-                try {
-                    connection = DiscordAppIpc.openConnection(service,
-                            Long.parseLong(DiscordApplication.APPLICATION_ID), callback);
-                } catch (RemoteException ex) {
-                    Logger.printInfo(() -> "Could not open the Discord app RPC connection", ex);
-                }
-                if (connection == null) {
-                    onConnectionLost(this, "no connection");
-                }
-                // Otherwise the Discord app answers with READY or ERROR.
+                if (binding == this && directlyBound) open(directUid, service);
             });
         }
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
-            executor.execute(() -> onConnectionLost(this, "service disconnected"));
+            directLost("service disconnected");
         }
 
         @Override
         public void onBindingDied(ComponentName name) {
-            executor.execute(() -> onConnectionLost(this, "binding died"));
+            directLost("binding died");
         }
 
         @Override
         public void onNullBinding(ComponentName name) {
-            executor.execute(() -> onConnectionLost(this, "no service binder"));
+            directLost("no service binder");
+        }
+
+        private void directLost(String reason) {
+            executor.execute(() -> {
+                if (directlyBound) initialBindingFailed(this, reason);
+            });
         }
     }
 }

@@ -390,8 +390,8 @@ val photosHideAiToolsPatch = patch(
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosHideStoragePromosPatch = patch(
-    name = "Hide Google One & storage upsell banners",
-    description = "Hides Google One upgrade banners, backup nags, winback offers, and the account storage upsell card while preserving real storage-full and legal notices.",
+    name = "Hide Google One, storage & print store promos",
+    description = "Hides Google One upgrade banners, backup nags, winback offers, account storage upsells, and photo-book/print store promotional cards while preserving real storage-full and legal notices.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -401,6 +401,7 @@ val photosHideStoragePromosPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.HIDE_STORAGE_PROMOS)
+        markPhotosFeatureApplied(PhotosFeatureId.HIDE_PRINT_SHOP_OFFERS)
         ensurePhotosPromoRenderHooked()
 
         val cardTitleResId = resolvePhotosPublicResourceId("string", "og_bento_storage_card_title")
@@ -459,27 +460,7 @@ val photosHideMemoriesCarouselPatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 2c. Hide print & photo-book store offers
-// ---------------------------------------------------------------------------
-@Suppress("unused")
-val photosHidePrintOffersPatch = patch(
-    name = "Hide print & photo-book store offers",
-    description = "Blocks photo book, canvas print, mug, and retail print store promotional cards across Google Photos.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_PHOTOS)
-    category(CATEGORY_CLEAN_AI)
-    dependsOn(photosSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        markPhotosFeatureApplied(PhotosFeatureId.HIDE_PRINT_SHOP_OFFERS)
-        ensurePhotosPromoRenderHooked()
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 3. Customize Bottom Navigation Tabs (Clean-Room Debounced Bar Customizer)
+// 3. Customize Bottom Navigation Tabs, Floating Dock & Story Typography
 // ---------------------------------------------------------------------------
 private val hideAskTabOption = booleanOption(
     key = "hideAskTab",
@@ -505,8 +486,8 @@ private val hideUpdatesTabOption = booleanOption(
 
 @Suppress("unused")
 val photosCustomizeBottomNavPatch = patch(
-    name = "Customize bottom navigation tabs",
-    description = "[5 Tabs] • Selectively Hide Ask, Create, Updates, Collections, or Search Tabs on HomeActivity with live toggling while keeping primary Photos tab intact",
+    name = "Customize bottom nav, floating dock & Story fonts",
+    description = "[5 Tabs + Dock + Fonts] • Selectively Hide Ask, Create, Updates, Collections, or Search Tabs • Native FloatingTabBarLayout pill styling & StoryViewActivity custom typography live",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -519,6 +500,7 @@ val photosCustomizeBottomNavPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.CUSTOMIZE_BOTTOM_NAV)
+        markPhotosFeatureApplied(PhotosFeatureId.FLOATING_DOCK_STORY_TYPOGRAPHY)
 
         val defaultHidden = buildList {
             if (hideAskTabOption.value != false) add("ask")
@@ -534,6 +516,7 @@ val photosCustomizeBottomNavPatch = patch(
             throw PatchException("Photos: Could not resolve any bottom navigation tab resource IDs from public.xml.")
         }
         applyPhotosDefault("photos_bottom_nav_tab_ids", resolvedIds.joinToString(","))
+        applyPhotosFloatingDockAndStoryTypographyHooks()
     }
 }
 

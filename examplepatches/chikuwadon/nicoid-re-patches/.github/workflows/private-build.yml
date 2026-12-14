@@ -430,13 +430,15 @@ jobs:
         if: >-
           github.ref == 'refs/heads/dev' &&
           (github.event_name == 'workflow_dispatch' ||
-          startsWith(github.event.head_commit.message, 'build: validate remaining toolchain updates'))
+          startsWith(github.event.head_commit.message, 'build: validate remaining toolchain updates') ||
+          vars.VALIDATE_SEMANTIC_RELEASE_26 == 'true')
         run: bash .github/scripts/validate-semantic-release-26.sh "$RUNNER_TEMP/semantic-release-26-candidate"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: >-
           github.ref == 'refs/heads/dev' &&
           (github.event_name == 'workflow_dispatch' ||
-          startsWith(github.event.head_commit.message, 'build: validate remaining toolchain updates'))
+          startsWith(github.event.head_commit.message, 'build: validate remaining toolchain updates') ||
+          vars.VALIDATE_SEMANTIC_RELEASE_26 == 'true')
         with:
           name: semantic-release-26-candidate
           path: ${{ runner.temp }}/semantic-release-26-candidate/
@@ -1338,6 +1340,7 @@ jobs:
         run: |
           python3 porting/quality-audit/test_device_metrics.py
           python3 -m unittest discover -s porting/quality-audit -p test_diagnostics.py -v
+          python3 porting/quality-audit/benchmark_diagnostics.py
       - name: Build and verify development candidate
         id: candidate
         env:

@@ -56,9 +56,9 @@ val disableCanvasLoopsPatch = patch(
 }
 
 @Suppress("unused")
-val oledNightVeilPatch = patch(
-    name = "OLED bedtime comfort veil & extra-dim filter",
-    description = "Applies a hardware-accelerated warm blue-light tint and extra-dim night overlay on Spotify windows for comfortable bedtime listening.",
+val oledNightVeilAnd120HzPatch = patch(
+    name = "OLED Bedtime Veil & 120Hz Smooth Scroll Lock",
+    description = "Combines hardware warm blue-light bedtime veil / extra-dim overlay with 90Hz/120Hz smooth refresh-rate lock — each toggleable inside Aurora Hub.",
     default = true,
 ) {
     category(CATEGORY_APPEARANCE)
@@ -68,21 +68,6 @@ val oledNightVeilPatch = patch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.OLED_NIGHT_VEIL)
-    }
-}
-
-@Suppress("unused")
-val highRefresh120HzPatch = patch(
-    name = "120Hz smooth scroll refresh lock",
-    description = "Requests the highest available display refresh mode (90Hz/120Hz+) on Spotify windows for fluid library scrolling.",
-    default = true,
-) {
-    category(CATEGORY_APPEARANCE)
-    compatibleWith(COMPATIBILITY_SPOTIFY)
-    dependsOn(spotifySettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.HIGH_REFRESH_120HZ)
     }
 }

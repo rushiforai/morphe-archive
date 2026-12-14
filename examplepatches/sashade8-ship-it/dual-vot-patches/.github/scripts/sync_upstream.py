@@ -1426,6 +1426,13 @@ def merge_streaming_data_request_stable240(source: str) -> str:
     )
 
 
+STREAMING_DATA_REQUEST_STABLE260_CONFLICT_BLOBS = (
+    "54e98068b28cc7d20830c6eab47d3de8565f06bd",
+    "3db8f5fd37e4b333b98968620f1d98139bbc4b49",
+    "1d282b35968cdb321c249ecf8a7c743996309577",
+)
+
+
 STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS = (
     "54e98068b28cc7d20830c6eab47d3de8565f06bd",
     "3db8f5fd37e4b333b98968620f1d98139bbc4b49",
@@ -1483,6 +1490,7 @@ def resolve_streaming_data_request_conflict() -> None:
                        STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS,
+                       STREAMING_DATA_REQUEST_STABLE260_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS):
         destination = ROOT / STREAMING_DATA_REQUEST_PATH
         merge_known = {
@@ -1498,6 +1506,7 @@ def resolve_streaming_data_request_conflict() -> None:
             STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS: merge_streaming_data_request_dev2412,
             STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS: merge_streaming_data_request_dev2508,
             STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS: merge_streaming_data_request_dev2602,
+            STREAMING_DATA_REQUEST_STABLE260_CONFLICT_BLOBS: merge_streaming_data_request_dev2602,
             STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS: merge_streaming_data_request_stable240,
             STREAMING_DATA_REQUEST_DEV237_CONFLICT_BLOBS: merge_streaming_data_request_dev237,
         }[stage_blobs]
@@ -1742,6 +1751,10 @@ def migrate_yandex_slide_dialog() -> None:
         return
     # Do not overwrite any local edits to the reviewed caller.
     run("git", "diff", "--quiet", "HEAD", "--", caller)
+    use_yandex_shared_slide_duration(caller)
+
+
+def use_yandex_shared_slide_duration(caller: str) -> None:
     path = ROOT / caller
     source = path.read_text(encoding="utf-8")
     source = source.replace(
@@ -1816,6 +1829,124 @@ def resolve_dev1498_vot_sheet_conflict() -> None:
     result = merge_dev1498_vot_sheet(ours, theirs)
     (ROOT / path).write_text(result, encoding="utf-8", newline="")
     run("git", "add", "--", path)
+
+
+_YOUTUBE_EXTENSION = "extensions/youtube/src/main/java/app/morphe/extension/youtube"
+_VOT_PATCH_DIR = "patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation"
+DEV26013_PLAYER_CONFLICTS = {
+    VOT_BOTTOM_SHEET_PATH: (
+        "961ffaa36c075f630587cffebf6b3c50291f96c9",
+        "d3356c173cfda3aed0df46809595d2f66627f143",
+        "a2309e0f3714cb1f3aa9150ba011b664814d8da9",
+    ),
+    f"{_YOUTUBE_EXTENSION}/videoplayer/PlayerOverlayButton.java": (
+        "5bdc04dfe7ab9ecf728232f2e6a079d08aa08a50",
+        "e7150fe05007cf5d8960c4d8930d798a2b7fab23",
+        "4f7e4b54655d7360f1e96ec12379d49ccd411069",
+    ),
+    f"{_YOUTUBE_EXTENSION}/videoplayer/VoiceOverTranslationButton.java": (
+        "2b9bfe8177984e29eaaa36a9150c1443a2c3bce5",
+        "84e70a4e628bac0e6e04525063c193d39b1fd914",
+        "3a581a389d1d84410713b1588ac78084c701d0f6",
+    ),
+    f"{_VOT_PATCH_DIR}/VoiceOverTranslationPatch.kt": (
+        "64637ec75d37b8b08d0525799e5e994b0a027a97",
+        "b73c02b94c0fb1bdaa6cb249b7f4d17dc164372a",
+        "a97f9310a245c0a711026c10f62e0dcdb59dd55e",
+    ),
+}
+_PLAYER_BUTTON_PATH = f"{_YOUTUBE_EXTENSION}/videoplayer/PlayerButton.java"
+_YANDEX_SHEET_PATH = (
+    f"{_YOUTUBE_EXTENSION}/patches/voiceovertranslation/yandex/YandexVotBottomSheet.java"
+)
+DEV26013_PLAYER_CLEAN_BLOBS = {
+    "extensions/shared/library/src/main/java/app/morphe/extension/shared/ui/SheetBottomDialog.java":
+        "1e273eb6f3389fef4c2773dec49eff78472a73f7",
+    _YANDEX_SHEET_PATH: "cea7dff5b0041f74d4d490522c0248133f1055ae",
+    f"{_YOUTUBE_EXTENSION}/settings/preference/PlayerButtonsLayoutPreference.java":
+        "942065456cd09b9a74af5b3f78a1366185161bcb",
+    _PLAYER_BUTTON_PATH: "d7544bf92767e79cbc70b3f6c05104540d16c792",
+    f"{_YOUTUBE_EXTENSION}/videoplayer/YandexVoiceOverTranslationButton.java":
+        "6cb750603da77f3bed9b9d8af3daec0cdc6d57fe",
+    f"{_VOT_PATCH_DIR}/YandexVoiceOverTranslationPatch.kt":
+        "64961e0f51cd03f7ee98df0176a44a66a3ac22b6",
+    "patches/src/main/resources/yandexvoiceovertranslationbutton/host/layout/"
+    "youtube_controls_bottom_ui_container.xml": "49cc49fffa2ca7c7ce6138e1bce9139062569448",
+}
+
+
+STABLE260_PLAYER_CONFLICTS = {
+    **DEV26013_PLAYER_CONFLICTS,
+    VOT_BOTTOM_SHEET_PATH: (
+        "24b2ceb594a10751e2d167ffe7e78cf532d8ddb8",
+        "8e6f89cbeb8c21511e6b164a8bb85f88da1e694d",
+        "a2309e0f3714cb1f3aa9150ba011b664814d8da9",
+    ),
+    f"{_YOUTUBE_EXTENSION}/videoplayer/PlayerOverlayButton.java": (
+        "2a233404334ce9bf380951f64a77b6e3e5b5e27a",
+        "bfaa34a3f80f10e2f4ccc3746449e1207b35534d",
+        "4f7e4b54655d7360f1e96ec12379d49ccd411069",
+    ),
+}
+STABLE260_PLAYER_CLEAN_BLOBS = {
+    **DEV26013_PLAYER_CLEAN_BLOBS,
+    _YANDEX_SHEET_PATH: "cadf25e58138409ed61f9884091f10931ce5dd8b",
+    _PLAYER_BUTTON_PATH: "1b922d97bd0daf5ded8c278cb22cf6d490cd19d7",
+}
+
+
+def resolve_dev26013_player_layout() -> None:
+    """Move both VoT buttons to Morphe's unified thin/bold layout after the reviewed merge."""
+    if not DEV26013_PLAYER_CONFLICTS.keys() <= set(unresolved_paths()):
+        return
+
+    indexed = {}
+    paths = (*DEV26013_PLAYER_CONFLICTS, *DEV26013_PLAYER_CLEAN_BLOBS)
+    for entry in output_of("git", "ls-files", "--stage", "--", *paths).splitlines():
+        details, path = entry.split("\t", 1)
+        _, blob, stage = details.split()
+        indexed.setdefault(path, {})[int(stage)] = blob
+
+    for conflicts, clean_blobs in (
+        (DEV26013_PLAYER_CONFLICTS, DEV26013_PLAYER_CLEAN_BLOBS),
+        (STABLE260_PLAYER_CONFLICTS, STABLE260_PLAYER_CLEAN_BLOBS),
+    ):
+        expected = {path: dict(enumerate(blobs, start=1)) for path, blobs in conflicts.items()}
+        expected.update({path: {0: blob} for path, blob in clean_blobs.items()})
+        if indexed != expected:
+            continue
+
+        # Start with Morphe's unified overlay and reapply the Dual controls.
+        for path in conflicts:
+            restore_path_from("MERGE_HEAD", path)
+        patch = ".github/scripts/migrations/dev26013-player-buttons.patch"
+        if conflicts is STABLE260_PLAYER_CONFLICTS:
+            # Stable still has the old slide duration and already checks icon
+            # availability for every button. Keep its SponsorBlock layout too.
+            use_yandex_shared_slide_duration(_YANDEX_SHEET_PATH)
+            run("git", "apply", "--index", f"--exclude={_PLAYER_BUTTON_PATH}", patch)
+            run("git", "apply", "--index", ".github/scripts/migrations/stable260-player-button.patch")
+        else:
+            run("git", "apply", "--index", patch)
+        return
+
+
+STABLE260_SHARED_PLAYER_BUTTON_BLOBS = (
+    "d7544bf92767e79cbc70b3f6c05104540d16c792",
+    "2bd9c8c0cb3777281a7d4bde799b87933adfc745",
+    "d939b17276f0361ec0825b37a7c94a49ffaff7c4",
+)
+
+
+def resolve_stable260_shared_player_button() -> None:
+    if _PLAYER_BUTTON_PATH not in unresolved_paths():
+        return
+    blobs = tuple(output_of("git", "rev-parse", f":{stage}:{_PLAYER_BUTTON_PATH}")
+                  for stage in (1, 2, 3))
+    if blobs == STABLE260_SHARED_PLAYER_BUTTON_BLOBS:
+        # Both sides register the Yandex button. Stable checks availability
+        # of its selected icon using the same API as every other button.
+        restore_path_from("MERGE_HEAD", _PLAYER_BUTTON_PATH)
 
 
 STABLE200_TEST_DEPENDENCY_BLOBS = (
@@ -1944,6 +2075,13 @@ def resolve_stable200_test_dependencies() -> None:
 
 
 DEV247_PATCH_BUILD_PATH = "patches/build.gradle.kts"
+STABLE260_PATCH_BUILD_CONFLICT_BLOBS = (
+    "ae3456ab07bb55b228f7b1046574b229985f5539",
+    "e980f3b731862f7c166b4880d12bb199f07733d3",
+    "458d8914fe8ff1204f52cce826a67fd88378de01",
+)
+
+
 DEV2602_PATCH_BUILD_CONFLICT_BLOBS = (
     "3a61ce4f147e9b8e15e6712e1d8c69b48cd6ed3e",
     "c34afc58dd3ecc0eab4f72ae5213bf4bad817f2a",
@@ -2005,6 +2143,7 @@ def resolve_patch_build_conflict() -> None:
         DEV247_PATCH_BUILD_CONFLICT_BLOBS: merge_dev247_patch_build,
         STABLE240_PATCH_BUILD_CONFLICT_BLOBS: merge_dev247_patch_build,
         DEV2602_PATCH_BUILD_CONFLICT_BLOBS: merge_dev2602_patch_build,
+        STABLE260_PATCH_BUILD_CONFLICT_BLOBS: merge_dev2602_patch_build,
     }.get(blobs)
     if merge_known is None:
         return
@@ -2081,8 +2220,10 @@ def merge_ref(
 
     if controller_preference == "theirs":
         resolve_dev2601_isolation_transition()
+        resolve_stable260_shared_player_button()
     resolve_dual_yandex_string_conflicts()
     resolve_dual_yandex_arrays_conflict()
+    resolve_dev26013_player_layout()
     resolve_addon_compatibility_conflicts()
     resolve_streaming_data_request_conflict()
     resolve_dev148_settings_conflict()
@@ -2773,17 +2914,22 @@ def publish(input_dir: Path, repository: str) -> None:
 def preview(channel: str, output_dir: Path, repository: str) -> None:
     """Build the proposed controller and latest upstream tag without publishing."""
     controller = output_of("git", "rev-parse", "HEAD")
-    branch = "main" if channel == "stable" else "dev"
     configure_git_identity()
     ensure_upstream_remote()
+    branch = "main" if channel == "stable" else "dev"
     checkout_channel(branch)
-
     version = bundle_version_from_git(f"upstream/{branch}")
+    # Production publishes the Stable artifact when both channels use the
+    # same Morphe tag. Preview that tree, not a direct Dev-to-tag merge.
+    if channel == "dev" and version == bundle_version_from_git("upstream/main"):
+        branch = "main"
+        run("git", "checkout", "-B", branch, f"origin/{branch}")
+
     validate_version(version)
     tag = f"refs/tags/v{version}"
     if run("git", "show-ref", "--verify", "--quiet", tag, check=False).returncode:
         raise SyncError(f"Upstream release tag v{version} does not exist")
-    merge_ref(controller, "theirs" if channel == "stable" else "ours",
+    merge_ref(controller, "theirs" if branch == "main" else "ours",
               "the proposed Dual VoT controller", controller_preference="theirs")
     merge_ref(tag, "ours", f"Morphe {version}")
     migrate_yandex_oauth_dialogs()

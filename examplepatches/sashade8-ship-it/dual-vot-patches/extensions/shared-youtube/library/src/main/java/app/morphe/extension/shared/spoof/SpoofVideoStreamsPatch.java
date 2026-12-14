@@ -20,14 +20,15 @@ import static app.morphe.extension.shared.patches.AppCheckPatch.IS_YOUTUBE_MUSIC
 import android.net.Uri;
 import android.os.SystemClock;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.google.protobuf.MessageLite;
 
+import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -38,6 +39,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.innertube.SavedVideo.OfflineStateAction;
 import app.morphe.extension.shared.innertube.SavedVideo.SavedPlayerResponse;
 import app.morphe.extension.shared.patches.DownloadMode;
+import app.morphe.extension.shared.patches.MediaHttpHeader;
 import app.morphe.extension.shared.patches.MediaHttpRequest;
 import app.morphe.extension.shared.settings.AppLanguage;
 import app.morphe.extension.shared.settings.Setting;
@@ -89,7 +91,6 @@ public class SpoofVideoStreamsPatch {
     private static final boolean SPOOF_VIDEO_STREAMS = isPatchIncluded()
             && SharedYouTubeSettings.SPOOF_VIDEO_STREAMS.get();
 
-    @NonNull
     private static volatile Locale localeOverride = AppLanguage.DEFAULT.getLocale();
 
     private static volatile ClientType preferredClient = ClientType.VISIONOS_1_02;
@@ -261,7 +262,6 @@ public class SpoofVideoStreamsPatch {
         return false;  // Modified during patching.
     }
 
-    @NonNull
     public static Locale getLocaleOverride() {
         return localeOverride;
     }
@@ -321,7 +321,7 @@ public class SpoofVideoStreamsPatch {
         /**
          * @return Length in seconds, or zero to keep the length of the app.
          */
-        long getVideoLengthSeconds(@NonNull String videoId);
+        long getVideoLengthSeconds(String videoId);
     }
 
     @Nullable
@@ -376,7 +376,7 @@ public class SpoofVideoStreamsPatch {
      * @return If the player response is of a video that is saved and can be played,
      *         such as a video the app is saving. Its streams are the streams the app saves.
      */
-    private static boolean isOfflinePlayerResponse(@NonNull String videoId, @Nullable Object playerProto) {
+    private static boolean isOfflinePlayerResponse(String videoId, @Nullable Object playerProto) {
         try {
             if (!(playerProto instanceof MessageLite message)) {
                 return false;
@@ -759,14 +759,19 @@ public class SpoofVideoStreamsPatch {
             MediaHttpRequest requestToStart = request;
             byte[] body = request.patch_getBody();
             if (body != null) {
-                // The other TV clients that use SABR are the same client on another device.
-                if (ClientType.TV_SABR.clientName.equals(urlClient)) {
-                    byte[] clientInfo = SabrRequestBody.buildClientInfo(ClientType.TV_SABR, getLocaleOverride());
-                    requestToStart = request.patch_withBodyAndHeaders(
-                            SabrRequestBody.replaceClientInfo(body, clientInfo), request.patch_getHeaders());
-                } else if (ClientType.MWEB.clientName.equals(urlClient)
-                        || ClientType.WEB.clientName.equals(urlClient)) {
-                    requestToStart = WebsiteStream.onMediaRequest(request, uri, body, callbacks, getLocaleOverride());
+                try {
+                    // The other TV clients that use SABR are the same client on another device.
+                    if (ClientType.TV_SABR.clientName.equals(urlClient)) {
+                        byte[] clientInfo = SabrRequestBody.buildClientInfo(ClientType.TV_SABR, getLocaleOverride());
+                        requestToStart = request.patch_withBodyAndHeaders(
+                                SabrRequestBody.replaceClientInfo(body, clientInfo), request.patch_getHeaders());
+                    } else if (ClientType.MWEB.clientName.equals(urlClient)
+                            || ClientType.WEB.clientName.equals(urlClient)) {
+                        requestToStart = WebsiteStream.onMediaRequest(request, uri, body, callbacks, getLocaleOverride());
+                    }
+                } catch (IOException ex) {
+                    // The request is started as the app made it.
+                    logUnreadableBody(urlClient, request, body, ex);
                 }
             }
 
@@ -777,6 +782,39 @@ public class SpoofVideoStreamsPatch {
         } catch (Exception ex) {
             Logger.printException(() -> "onMediaRequest failure", ex);
             return request;
+        }
+    }
+
+    /**
+     * If a media request body that could not be read was logged as an error.
+     * Later ones are only debug logged, since each request of the video would show a toast.
+     */
+    private static volatile boolean unreadableBodyLogged;
+
+    private static void logUnreadableBody(@Nullable String urlClient, MediaHttpRequest request,
+                                          byte[] body, IOException ex) {
+        StringBuilder builder = new StringBuilder("Could not read SABR request body, url client: ")
+                .append(urlClient).append(", headers:");
+        ArrayList<?> headers = request.patch_getHeaders();
+        if (headers != null) {
+            for (Object header : headers) {
+                MediaHttpHeader httpHeader = (MediaHttpHeader) header;
+                String name = httpHeader.patch_getName();
+                builder.append(' ').append(name);
+                // Only these values are logged, since other headers can have account data.
+                if ("content-type".equalsIgnoreCase(name) || "content-encoding".equalsIgnoreCase(name)) {
+                    builder.append('=').append(httpHeader.patch_getValue());
+                }
+            }
+        }
+        builder.append(", ").append(SabrRequestBody.describeFields(body));
+        String message = builder.toString();
+
+        if (unreadableBodyLogged) {
+            Logger.printDebug(() -> message);
+        } else {
+            unreadableBodyLogged = true;
+            Logger.printException(() -> message, ex);
         }
     }
 

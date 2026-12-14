@@ -23,7 +23,7 @@ public final class GboardClipboardWebFeatureSourceTest {
     @Test
     public void clipboardRootFeatureUsesFamilyOrGateAndWebClipboardSubpage() throws Exception {
         String clipboardFeatureSource = new String(
-                Files.readAllBytes(Path.of("src/main/java/dev/jason/gboardpatches/extension/clipboard/settings/"
+                Files.readAllBytes(Path.of("src/main/java/dev/jason/gboardpatches/extension/clipboard/"
                         + "GboardClipboardSettingsFeature.java")),
                 StandardCharsets.UTF_8);
 

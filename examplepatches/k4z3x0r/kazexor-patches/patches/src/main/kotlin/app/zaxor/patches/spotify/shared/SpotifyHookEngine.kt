@@ -417,14 +417,17 @@ private fun injectProtobufSectionFilter(
         0,
         """
             if-eqz p0, :zx_ret_orig
+            :zx_try_start
             invoke-static {}, $HOOKS_CLASS->$activePredicate()Z
             move-result v0
             if-eqz v0, :zx_ret_orig
             invoke-interface {p0}, Ljava/util/List;->size()I
             move-result v0
             if-lez v0, :zx_ret_orig
-            invoke-interface {p0, v0}, $listType->${mutableCopyMethod.name}(I)$listType
+            add-int/lit8 v5, v0, 0x1
+            invoke-interface {p0, v5}, $listType->${mutableCopyMethod.name}(I)$listType
             move-result-object v1
+            if-eqz v1, :zx_ret_orig
             add-int/lit8 v2, v0, -0x1
             :zx_loop
             if-ltz v2, :zx_ret_copy
@@ -442,6 +445,8 @@ private fun injectProtobufSectionFilter(
             add-int/lit8 v2, v2, -0x1
             goto :zx_loop
             :zx_ret_copy
+            :zx_try_end
+            .catchall {:zx_try_start .. :zx_try_end} :zx_ret_orig
             return-object v1
             :zx_ret_orig
             return-object p0

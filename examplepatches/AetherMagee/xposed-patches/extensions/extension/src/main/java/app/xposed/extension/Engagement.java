@@ -3,6 +3,8 @@ package app.xposed.extension;
 import android.util.Log;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -25,13 +27,14 @@ final class Engagement {
     ));
 
     private static Class<?> logClass, itemClass;
-    private static Field eventName, items, tweetDetails, authorId, itemId, itemType;
+    private static Field eventName, items, tweetDetails, authorId, itemId, itemType, itemTypeValue;
     private static volatile boolean ready, broken;
 
     private Engagement() {
     }
 
     /** True when the event only concerned filtered posts and should not be reported at all. */
+    @SuppressWarnings("unchecked")
     static boolean shouldDrop(Object event) {
         if (broken || event == null) return false;
         try {
@@ -39,14 +42,31 @@ final class Engagement {
             if (!logClass.isInstance(event)) return false;
             String name = (String) eventName.get(event);
             if (name == null || !isPassive(name)) return false;
-            List<?> list = (List<?>) items.get(event);
+            List<Object> list = (List<Object>) items.get(event);
             if (list == null || list.isEmpty()) return false;
             if (name.endsWith(":results")) countShown(list);
             if (!Settings.zeroEngagement() || !Filters.any()) return false;
             // Mixed events (e.g. a list of shown posts) keep their other items.
-            if (!list.removeIf(Engagement::isFilteredItem)) return false;
-            Log.d(Hooks.TAG, "Withheld " + name + (list.isEmpty() ? "" : " (partially)"));
-            return list.isEmpty();
+            List<Object> kept = null;
+            for (int i = 0, n = list.size(); i < n; i++) {
+                Object item = list.get(i);
+                if (isFilteredItem(item)) {
+                    if (kept == null) kept = new ArrayList<>(list.subList(0, i));
+                } else if (kept != null) {
+                    kept.add(item);
+                }
+            }
+            if (kept == null) return false;
+            Log.d(Hooks.TAG, "Withheld " + name + (kept.isEmpty() ? "" : " (partially)"));
+            if (kept.isEmpty()) return true;
+            try {
+                list.clear();
+                list.addAll(kept);
+            } catch (UnsupportedOperationException e) {
+                // NewX's LogEvent.items is often an immutable List from CollectionsKt.listOf.
+                items.set(event, kept);
+            }
+            return false;
         } catch (Exception e) {
             broken = true;
             Log.e(Hooks.TAG, "Client event fields are unavailable", e);
@@ -80,11 +100,13 @@ final class Engagement {
     /** "results" events list the posts that were on screen; count each post once. */
     private static void countShown(List<?> list) throws IllegalAccessException {
         for (Object item : list) {
-            if (!itemClass.isInstance(item) || itemType.getInt(item) != 0) continue; // 0 = post
+            if (!itemClass.isInstance(item) || !isTweetItem(item)) continue;
             Object details = tweetDetails.get(item);
             if (details == null) continue;
-            String handle = Users.handleFor(authorId.getLong(details));
-            Stats.postShown(itemId.getLong(item), handle == null ? null : Lookup.peek(handle));
+            long id = readLong(itemId, item);
+            if (id == 0) continue;
+            String handle = Users.handleFor(readLong(authorId, details));
+            Stats.postShown(id, handle == null ? null : Lookup.peek(handle));
         }
     }
 
@@ -93,11 +115,35 @@ final class Engagement {
         try {
             Object details = tweetDetails.get(item);
             if (details == null) return false;
-            String handle = Users.handleFor(authorId.getLong(details));
+            String handle = Users.handleFor(readLong(authorId, details));
             return handle != null && Filters.actionFor(Lookup.peek(handle)) != Filters.Action.NONE;
         } catch (IllegalAccessException e) {
             return false;
         }
+    }
+
+    /** Legacy X stores item_type as primitive int (0 = TWEET); NewX boxes Kotlin's inline ItemType(value = 0). */
+    private static boolean isTweetItem(Object item) throws IllegalAccessException {
+        if (itemType.getType() == int.class) return itemType.getInt(item) == 0;
+        Object boxed = itemType.get(item);
+        if (boxed == null) return false;
+        if (itemTypeValue == null) {
+            for (Field f : boxed.getClass().getDeclaredFields()) {
+                if (!Modifier.isStatic(f.getModifiers()) && f.getType() == int.class) {
+                    f.setAccessible(true);
+                    itemTypeValue = f;
+                    break;
+                }
+            }
+            if (itemTypeValue == null) return false;
+        }
+        return itemTypeValue.getInt(boxed) == 0;
+    }
+
+    private static long readLong(Field f, Object target) throws IllegalAccessException {
+        if (f.getType() == long.class) return f.getLong(target);
+        Object v = f.get(target);
+        return v instanceof Number ? ((Number) v).longValue() : 0;
     }
 
     /** "logClass|eventName|items|itemClass|tweetDetails|authorId|itemId|itemType" fields, from the patch. */

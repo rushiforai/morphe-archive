@@ -6,6 +6,7 @@ package app.morphe.patches.tiktok.interaction.live
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.misc.optimizer.isBranchTarget
@@ -15,6 +16,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -37,7 +40,7 @@ internal const val HIGH_SCORE_CONTROL_CFG_DECODER =
 
 /**
  * Where the high score rule is read off the wire (_HighScoreControlCfg_ProtoDecoder.LIZLLL on
- * 48.1.3), for every battle message and response that carries one: the battle info, the battle
+ * 48.2.1), for every battle message and response that carries one: the battle info, the battle
  * message and the supporters' (LinkMicBattleArmiesMessage). The supporters list is a Lynx page
  * handed those decoded messages whole, and it reads normal_control_applied itself, so the rule is
  * cleared here, before anything reads it (#552). The only writer of the field in the app.
@@ -96,9 +99,13 @@ internal data class BattleFlag(val index: Int, val register: Int)
 
 private fun Method.code() = implementation?.instructions?.toList() ?: emptyList()
 
-/** The type of the (capped, threshold) class the rule method builds with a (ZJ)V constructor. */
-internal fun battleScoreCapType(rule: Method): String {
-    val types = rule.code().mapNotNull { instruction ->
+/**
+ * The type of the (capped, threshold) class the rule method builds with a (ZJ)V constructor. 48.2.1
+ * builds it in a static helper the rule hands the rule to (X.1ADx.LJIIJ), so when the rule builds
+ * none itself, the static calls it makes with the rule as their first argument are read instead.
+ */
+internal fun battleScoreCapType(rule: Method, resolve: (MethodReference) -> Method? = { null }): String {
+    fun built(method: Method) = method.code().mapNotNull { instruction ->
         if (instruction.opcode != Opcode.INVOKE_DIRECT) return@mapNotNull null
         val call = (instruction as ReferenceInstruction).reference as MethodReference
         call.definingClass.takeIf {
@@ -106,6 +113,13 @@ internal fun battleScoreCapType(rule: Method): String {
                 call.parameterTypes.map(CharSequence::toString) == listOf("Z", "J")
         }
     }.distinct()
+    val types = built(rule).ifEmpty {
+        rule.code().mapNotNull { instruction ->
+            if (instruction.opcode != Opcode.INVOKE_STATIC) return@mapNotNull null
+            ((instruction as ReferenceInstruction).reference as MethodReference)
+                .takeIf { it.parameterTypes.firstOrNull()?.toString() == HIGH_SCORE_CONTROL_CFG }
+        }.distinct().mapNotNull(resolve).flatMap(::built).distinct()
+    }
     return types.singleOrNull()
         ?: throw PatchException("LIVE controls: expected one battle score cap in the high score rule, found ${types.size}")
 }
@@ -211,7 +225,10 @@ internal fun installBattleScoreHooks() {
     val decoder = HighScoreRuleDecodeFingerprint.originalMethod
     val decodedRule = highScoreRuleWrite(decoder)
     val rule = BattleHighScoreRuleFingerprint.originalMethod
-    val capType = battleScoreCapType(rule)
+    val capType = battleScoreCapType(rule) { call ->
+        classDefByOrNull(call.definingClass)?.methods?.firstOrNull { it.name == call.name &&
+            it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) && it.returnType == call.returnType }
+    }
     val cap = mutableClassDefBy(capType)
     val capInit = battleScoreCapInit(cap)
     val capStore = battleScoreCapStore(capInit)
@@ -229,4 +246,129 @@ internal fun installBattleScoreHooks() {
     BattleHighScoreNoticeFingerprint.method.hookBattleFlag(noticeRead, "battleScoreCap")
     BattleScoreTextFingerprint.method.hookBattleFlag(barWhole, "battleScoreWhole")
     CoHostScoreTextFingerprint.method.hookBattleFlag(coHostWhole, "battleScoreWhole")
+}
+
+/** One host's side of a battle as the wire sends it, with its hidden Enigma scores (#509). */
+internal const val BATTLE_USER_ARMIES = "Lcom/bytedance/android/livesdk/model/message/battle/BattleUserArmies;"
+
+/** One team's side of a team battle as the wire sends it, with its hidden Enigma total (#509). */
+internal const val BATTLE_TEAM_USER_ARMIES =
+    "Lcom/bytedance/android/livesdkapi/depend/model/live/match/BattleTeamUserArmies;"
+
+/** The start of the line a co-host window builds for TikTok's own log on each score update. */
+internal const val ENIGMA_REVEAL_LINE = "updateScoreTextViewValue overall: isValidToRevealEnigmaScore="
+
+/**
+ * The wire decoder of one host's side of a battle (_BattleUserArmies_ProtoDecoder.LIZLLL on
+ * 48.2.1), real-named like the side itself. Every battle message that carries supporters' scores
+ * decodes them through it, a team's side included.
+ */
+internal object BattleUserArmiesDecodeFingerprint : Fingerprint(
+    definingClass = "Lcom/bytedance/android/livesdk/model/message/battle/_BattleUserArmies_ProtoDecoder;",
+    returnType = BATTLE_USER_ARMIES,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    custom = { method, _ -> method.parameterTypes.size == 1 },
+)
+
+/** The wire decoder of one team's side of a team battle (_BattleTeamUserArmies_ProtoDecoder.LIZLLL on 48.2.1). */
+internal object BattleTeamUserArmiesDecodeFingerprint : Fingerprint(
+    definingClass = "Lcom/bytedance/android/livesdkapi/depend/model/live/match/_BattleTeamUserArmies_ProtoDecoder;",
+    returnType = BATTLE_TEAM_USER_ARMIES,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    custom = { method, _ -> method.parameterTypes.size == 1 },
+)
+
+/**
+ * A co-host window's score update (X.19vn.r2 on 48.2.1), given the score and the hidden Enigma
+ * score. It writes TikTok's own log a line saying whether the hidden score may be revealed, whether
+ * a periodic reveal runs and whether the viewer is an Enigma themselves.
+ */
+internal object CoHostEnigmaScoreFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("J", "J"),
+    strings = listOf(ENIGMA_REVEAL_LINE),
+)
+
+/** The decoder's one return: the hook goes right before it, on the decoded side's register. */
+internal fun decodedBattleSide(decoder: Method): BattleFlag {
+    if (decoder.implementation?.tryBlocks?.isNotEmpty() == true) {
+        throw PatchException("LIVE controls: ${decoder.definingClass} decodes inside a try block")
+    }
+    val code = decoder.code()
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+    val at = returns.singleOrNull()
+        ?: throw PatchException("LIVE controls: expected one return in ${decoder.definingClass}, found ${returns.size}")
+    return checked(decoder, BattleFlag(at, (code[at] as OneRegisterInstruction).registerA))
+}
+
+/**
+ * The co-host window's call that hands TikTok's log the reveal line: the hook goes right before
+ * it, on the line's register.
+ */
+internal fun enigmaRevealLog(update: Method): BattleFlag {
+    val code = update.code()
+    val line = code.indexOfFirst {
+        (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+            (it as ReferenceInstruction).reference.toString() == ENIGMA_REVEAL_LINE
+    }
+    if (line < 0) throw PatchException("LIVE controls: the co-host window builds no reveal line")
+    val log = (line + 1 until code.size).firstOrNull { index ->
+        code[index].opcode == Opcode.INVOKE_STATIC &&
+            ((code[index] as ReferenceInstruction).reference as MethodReference).let {
+                it.returnType == "V" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Ljava/lang/String;")
+            }
+    } ?: throw PatchException("LIVE controls: the co-host window never logs its reveal line")
+    return checked(update, BattleFlag(log, (code[log] as FiveRegisterInstruction).registerD))
+}
+
+/** The co-host window's update is an instance method taking (long, long) whose first instruction no branch lands on. */
+internal fun coHostEnigmaScoreEntry(update: Method): BattleFlag {
+    if (AccessFlags.STATIC.isSet(update.accessFlags)) {
+        throw PatchException("LIVE controls: the co-host window's score update is static")
+    }
+    // this is p0, the score p1 and p2, the hidden score p3 and p4.
+    return checked(update, BattleFlag(0, update.implementation!!.registerCount - 5 + 1))
+}
+
+/** Hands the value in [at]'s register, of [type], to the extension's [call], which only reads it. */
+internal fun MutableMethod.hookBattleLog(at: BattleFlag, call: String, type: String) {
+    addInstructions(
+        at.index,
+        "invoke-static/range {v${at.register} .. v${at.register}}, $BATTLE_SCORE_EXTENSION->$call($type)V",
+    )
+}
+
+/**
+ * What a LIVE battle says about its hidden Enigma scores, written only while Log diagnostics is on
+ * and changing nothing on screen (#509). Each host's and team's side is handed to the extension as
+ * it comes off the wire, and each co-host window's score update with its score, its hidden score
+ * and TikTok's own line on whether that may be revealed, so a capture can show whether TikTok has
+ * a hidden score before the battle reveals it. Everything is found and checked before anything is
+ * written.
+ */
+internal fun installBattleEnigmaLog() {
+    val side = decodedBattleSide(BattleUserArmiesDecodeFingerprint.originalMethod)
+    val team = decodedBattleSide(BattleTeamUserArmiesDecodeFingerprint.originalMethod)
+    val update = CoHostEnigmaScoreFingerprint.originalMethod
+    val entry = coHostEnigmaScoreEntry(update)
+    val reveal = enigmaRevealLog(update)
+
+    BattleUserArmiesDecodeFingerprint.method.hookBattleLog(side, "battleSideDecoded", "Ljava/lang/Object;")
+    BattleTeamUserArmiesDecodeFingerprint.method.hookBattleLog(team, "battleTeamDecoded", "Ljava/lang/Object;")
+    CoHostEnigmaScoreFingerprint.method.hookCoHostEnigmaScore(entry, reveal)
+}
+
+/**
+ * The co-host window's two log hooks: its reveal line before TikTok logs it, then its score and
+ * hidden score (the four registers from [entry]'s) first thing. The later site goes in first, so
+ * the entry's insert doesn't move it.
+ */
+internal fun MutableMethod.hookCoHostEnigmaScore(entry: BattleFlag, reveal: BattleFlag) {
+    hookBattleLog(reveal, "battleRevealLine", "Ljava/lang/String;")
+    addInstructions(
+        entry.index,
+        "invoke-static/range {v${entry.register} .. v${entry.register + 3}}, " +
+            "$BATTLE_SCORE_EXTENSION->battleWindowScore(JJ)V",
+    )
 }

@@ -28,4 +28,17 @@ public final class Settings {
             new StringSetting("liquid_glass_dock_frost", "20", NOT_REQUIRED);
     public static final StringSetting LIQUID_GLASS_DOCK_RIM =
             new StringSetting("liquid_glass_dock_rim", "0", NOT_REQUIRED);
+
+    public static final BooleanSetting PREVIEW_CHATS =
+            new BooleanSetting("preview_chats", true, NOT_REQUIRED);
+    public static final BooleanSetting PREVIEW_CHATS_REPLY =
+            new BooleanSetting("preview_chats_reply", true, NOT_REQUIRED);
+    public static final BooleanSetting PREVIEW_CHATS_MARK_READ =
+            new BooleanSetting("preview_chats_mark_read", true, NOT_REQUIRED);
+    public static final BooleanSetting PREVIEW_CHATS_TIMESTAMPS =
+            new BooleanSetting("preview_chats_timestamps", true, NOT_REQUIRED);
+    public static final BooleanSetting PREVIEW_CHATS_HIDE_ACTION_LOGS =
+            new BooleanSetting("preview_chats_hide_action_logs", true, NOT_REQUIRED);
+    public static final BooleanSetting PREVIEW_CHATS_MENU_PLACEMENT =
+            new BooleanSetting("preview_chats_menu_placement", true, NOT_REQUIRED);
 }

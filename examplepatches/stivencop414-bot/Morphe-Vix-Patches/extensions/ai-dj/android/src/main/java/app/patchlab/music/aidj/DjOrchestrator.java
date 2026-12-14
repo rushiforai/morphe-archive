@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -164,6 +165,7 @@ public final class DjOrchestrator {
     private ScheduledExecutorService timerPool;
     private volatile ScheduledFuture<?> pendingDebounceTask;
     private volatile ScheduledFuture<?> pendingSpeakTask;
+    private volatile Future<?> activeSpeakFuture;
     private volatile ScheduledFuture<?> pendingPrefetchTimer;
     private volatile ScheduledFuture<?> pendingPauseConfirmTask;
     private volatile ScheduledFuture<?> sessionMonitorTask;
@@ -1249,8 +1251,7 @@ public final class DjOrchestrator {
         if (freq == DjSettings.Frequency.SILENT || freq == DjSettings.Frequency.ON_DEMAND) return;
         final String nextKey = upcoming.identityKey();
         if (nextKey.equals(lastPrefetchedForKey) || nextKey.equals(preSpokenForNextKey)) return;
-        if (!ResourceCostManager.canConsumeBrainRequest()) return;
-        if (!hasConfiguredBrain()) return;
+        final boolean useBrain = hasConfiguredBrain() && ResourceCostManager.canConsumeBrainRequest();
         lastPrefetchedForKey = nextKey;
         long revision = mixRevision.get();
 
@@ -1265,46 +1266,58 @@ public final class DjOrchestrator {
 
         ensureBackgroundPool().execute(() -> {
             try {
-                DjDiagnostics.logEvent("Enviando petición anticipada al DJ para: " + upcoming.title);
-                String sysPrompt = DjBrainContract.resolveSystemPrompt(true, false, enrichedSnap.resolvedLang);
-                String userPrompt = DjBrainContract.buildUserContextPrompt(
-                        enrichedSnap, profileEngine, memoryEngine, feedbackEngine, null,
-                        "pre_transition_intro", true, DjSettings.getCustomSessionPrompt()
-                );
-                LlmProviderManager.LlmResult llmRes = llmManager.completeConfiguredBrain(
-                        sysPrompt, userPrompt, true, () -> !DjSettings.isEnabled() || mixRevision.get() != revision
-                );
-                DjDiagnostics.recordBrainCall(llmRes.providerUsed, llmRes.latencyMs, llmRes.ok, false);
-                if (!llmRes.ok) return;
-
-                DjBrainContract.BrainDecision dec = DjBrainContract.parseAndValidate(
-                        llmRes.text, null, memoryEngine.hasGreetedInSession()
-                );
-                if (!dec.valid) {
-                    DjBrainContract.BrainDecision salvaged = DjBrainContract.salvagePlainTextScript(llmRes.text);
-                    if (salvaged.valid) dec = salvaged;
-                }
-                if (!dec.valid || dec.script.isEmpty()) return;
-
-                if (!DjBrainContract.matchesRequestedLanguage(dec.script, enrichedSnap)) {
-                    DjDiagnostics.logEvent("Prefetch rechazado por idioma incorrecto — solicitando corrección");
-                    LlmProviderManager.LlmResult langFix = llmManager.completeConfiguredBrain(
-                            sysPrompt, DjBrainContract.buildLanguageRepairPrompt(dec.script, enrichedSnap.resolvedLang),
-                            true, () -> !DjSettings.isEnabled() || mixRevision.get() != revision
+                DjBrainContract.BrainDecision dec;
+                if (useBrain) {
+                    DjDiagnostics.logEvent("Enviando petición anticipada al DJ para: " + upcoming.title);
+                    String sysPrompt = DjBrainContract.resolveSystemPrompt(true, false, enrichedSnap.resolvedLang);
+                    String userPrompt = DjBrainContract.buildUserContextPrompt(
+                            enrichedSnap, profileEngine, memoryEngine, feedbackEngine, null,
+                            "pre_transition_intro", true, DjSettings.getCustomSessionPrompt()
                     );
-                    if (!langFix.ok) return;
-                    DjBrainContract.BrainDecision fixedDec = DjBrainContract.parseAndValidate(
-                            langFix.text, null, memoryEngine.hasGreetedInSession());
-                    if (!fixedDec.valid) fixedDec = DjBrainContract.salvagePlainTextScript(langFix.text);
-                    if (!fixedDec.valid || fixedDec.script.isEmpty()
-                            || !DjBrainContract.matchesRequestedLanguage(fixedDec.script, enrichedSnap)) {
-                        return;
-                    }
-                    dec = fixedDec;
-                }
+                    LlmProviderManager.LlmResult llmRes = llmManager.completeConfiguredBrain(
+                            sysPrompt, userPrompt, true, () -> !DjSettings.isEnabled() || mixRevision.get() != revision
+                    );
+                    DjDiagnostics.recordBrainCall(llmRes.providerUsed, llmRes.latencyMs, llmRes.ok, false);
+                    if (!llmRes.ok) return;
 
-                List<String> recent = memoryEngine.getRecentScripts(16);
-                if (!SemanticRepetitionDetector.evaluate(dec.script, recent).accepted) return;
+                    dec = DjBrainContract.parseAndValidate(
+                            llmRes.text, null, memoryEngine.hasGreetedInSession()
+                    );
+                    if (!dec.valid) {
+                        DjBrainContract.BrainDecision salvaged = DjBrainContract.salvagePlainTextScript(llmRes.text);
+                        if (salvaged.valid) dec = salvaged;
+                    }
+                    if (!dec.valid || dec.script.isEmpty()) return;
+
+                    if (!DjBrainContract.matchesRequestedLanguage(dec.script, enrichedSnap)) {
+                        DjDiagnostics.logEvent("Prefetch rechazado por idioma incorrecto — solicitando corrección");
+                        LlmProviderManager.LlmResult langFix = llmManager.completeConfiguredBrain(
+                                sysPrompt, DjBrainContract.buildLanguageRepairPrompt(dec.script, enrichedSnap.resolvedLang),
+                                true, () -> !DjSettings.isEnabled() || mixRevision.get() != revision
+                        );
+                        if (!langFix.ok) return;
+                        DjBrainContract.BrainDecision fixedDec = DjBrainContract.parseAndValidate(
+                                langFix.text, null, memoryEngine.hasGreetedInSession());
+                        if (!fixedDec.valid) fixedDec = DjBrainContract.salvagePlainTextScript(langFix.text);
+                        if (!fixedDec.valid || fixedDec.script.isEmpty()
+                                || !DjBrainContract.matchesRequestedLanguage(fixedDec.script, enrichedSnap)) {
+                            return;
+                        }
+                        dec = fixedDec;
+                    }
+
+                    List<String> recent = memoryEngine.getRecentScripts(16);
+                    if (!SemanticRepetitionDetector.evaluate(dec.script, recent).accepted) return;
+                } else {
+                    String localLine = buildLocalScript(enrichedSnap, "pre_transition_intro", upcoming);
+                    if (localLine.isEmpty()) return;
+                    DjDiagnostics.logEvent("Preparando transición anticipada local para: " + upcoming.title);
+                    dec = new DjBrainContract.BrainDecision(true, "", "speak",
+                            "local_pre_transition", DjSettings.getSessionMood().name().toLowerCase(java.util.Locale.ROOT),
+                            true, localLine, DjBrainContract.estimateDurationSeconds(localLine),
+                            "medium", "natural", "high", Collections.emptyList(), "between_tracks",
+                            DjSettings.getMusicDuckLevel(), 2, 1);
+                }
 
                 GeminiTtsClient.TtsResult tts = voiceManager.synthesize(
                         dec.script,
@@ -1339,6 +1352,9 @@ public final class DjOrchestrator {
     public void triggerOnDemandIntervention(DjCore.TextCallback cb) {
         if (!DjSettings.isEnabled()) {
             DjCore.get().setEnabled(true);
+        }
+        if (!sessionActive || sessionPaused) {
+            ensureAmbientActive(false);
         }
         cancelSpeechNow();
         final long token = activeRunToken.incrementAndGet();
@@ -1387,8 +1403,12 @@ public final class DjOrchestrator {
         ScheduledFuture<?> f = pendingSpeakTask;
         pendingSpeakTask = null;
         if (f != null) f.cancel(true);
+        Future<?> af = activeSpeakFuture;
+        activeSpeakFuture = null;
+        if (af != null) af.cancel(true);
         audioEngine.stopImmediately();
         audioMixer.restoreImmediately();
+        audioMixer.abandonTransientFocusDuck(appContext);
         activeSpeechScript = "";
         if (stateMachine.getState() != DjStateMachine.State.DISABLED) {
             stateMachine.transition(DjStateMachine.State.IDLE, "cancelled_" + token);
@@ -1438,12 +1458,12 @@ public final class DjOrchestrator {
         notifySessionListeners();
     }
 
-    private boolean hasConfiguredBrain() {
+    public boolean hasConfiguredBrain() {
         LlmProviderConfig config = DjSettings.getBrainPrimaryConfig();
         return !config.modelId.isEmpty()
                 && DjSecurity.validateEndpointUrl(config.resolvedEndpointUrl(),
                         config.allowLocalHttp || DjSettings.isAllowLocalHttp()) == null
-                && (!config.requiresApiKey || DjSecurity.hasSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY));
+                && (!config.requiresApiKey || DjSecurity.hasResolvedBrainKey(config, false));
     }
 
     private void runReplanBackgroundAsync(String triggerReason, DjCore.TextCallback callback) {
@@ -1602,7 +1622,12 @@ public final class DjOrchestrator {
                     DjBrainContract.BrainDecision regenDec = DjBrainContract.parseAndValidate(
                             regenRes.text, null, memoryEngine.hasGreetedInSession()
                     );
-                    if (regenDec.valid && !regenDec.script.isEmpty() && (regenDec.shouldSpeak || mustSpeak)) {
+                    if (!regenDec.valid && mustSpeak) {
+                        DjBrainContract.BrainDecision salvaged = DjBrainContract.salvagePlainTextScript(regenRes.text);
+                        if (salvaged.valid) regenDec = salvaged;
+                    }
+                    if (regenDec.valid && !regenDec.script.isEmpty() && (regenDec.shouldSpeak || mustSpeak)
+                            && DjBrainContract.matchesRequestedLanguage(regenDec.script, snap)) {
                         SemanticRepetitionDetector.Evaluation ev2 = SemanticRepetitionDetector.evaluate(regenDec.script, recentScripts);
                         if (ev2.accepted) {
                             willSpeak = true;
@@ -1617,6 +1642,11 @@ public final class DjOrchestrator {
         }
 
         if (activeRunToken.get() != token) return;
+
+        if ((!willSpeak || finalScript.isEmpty()) && "on_demand".equals(triggerReason)) {
+            speakFromTrackMetadata(token, snap, triggerReason, speechAllowed, callback);
+            return;
+        }
 
         if (willSpeak && !finalScript.isEmpty()) {
             boolean ok = synthesizeAndScheduleSpeech(token, finalScript, brainDecision, snap, isMidSong);
@@ -1642,79 +1672,213 @@ public final class DjOrchestrator {
                                         boolean allowed, DjCore.TextCallback callback) {
         stateMachine.transition(DjStateMachine.State.IDLE, "local_script");
         if (!allowed) return;
-        boolean english = snap != null && "en".equals(snap.resolvedLang);
         boolean isMidSong = "mid_song_ambient".equals(trigger);
-        DjContextEngine.TrackInfo track = snap != null ? snap.current : null;
-        int variant = fallbackLineCounter.getAndIncrement();
-        String title = (track != null && track.isValid()) ? DjBrainContract.cleanTrackTitleForSpeech(track.title) : "";
-        String artist = (track != null && !track.artist.isEmpty()) ? DjBrainContract.cleanArtistForSpeech(track.artist) : "";
-        DjSettings.Mood mood = DjSettings.getSessionMood();
-        boolean calmMood = (mood == DjSettings.Mood.RELAX || mood == DjSettings.Mood.NIGHT
-                || mood == DjSettings.Mood.FOCUS || DjSettings.getEnergyLevel() <= 36);
-
-        String script;
-        if ("session_start".equals(trigger)) {
-            String[] esLines = calmMood ? new String[] {
-                    "Ya estamos en cabina, baja el ritmo y deja que la música te acompañe.",
-                    "Todo listo por aquí, una mezcla suave para disfrutar sin afán."
-            } : new String[] {
-                    "Ya estamos al aire. Deja que corra la música y sube esa buena vibra.",
-                    "DJ en cabina. Ponle volumen que la mezcla apenas arranca.",
-                    "Todo listo por aquí, seguimos disfrutando tu sesión sin parar."
-            };
-            String[] enLines = calmMood ? new String[] {
-                    "We're live in the booth. Settle in and let this smooth mix carry you.",
-                    "Booth is open, taking it easy with the right soundtrack."
-            } : new String[] {
-                    "We're live in the booth. Let the music roll and feel the vibe.",
-                    "DJ on air. Turn it up and let the groove take over."
-            };
-            script = english ? enLines[variant % enLines.length] : esLines[variant % esLines.length];
-        } else if (isMidSong) {
-            String[] esMid = calmMood ? new String[] {
-                    !artist.isEmpty() ? ("Qué bien cae " + artist + " en este momento, pura calma.") : "Qué atmósfera tan agradable trae esta canción.",
-                    "Respirando buena música, déjala correr suave."
-            } : new String[] {
-                    !artist.isEmpty() ? ("Qué bien suena " + artist + " en este momento, súbele sin miedo.") : "Qué buen ritmo trae esta canción, disfrútalo.",
-                    "Así se siente un buen ambiente, seguimos vibrando con esta joya.",
-                    !title.isEmpty() ? ("Este momento de " + title + " está increíble, déjala correr.") : "Sube el ánimo que la música está en su punto.",
-                    "Buena energía por aquí, seguimos fluyendo con el ritmo."
-            };
-            String[] enMid = calmMood ? new String[] {
-                    !artist.isEmpty() ? (artist + " fits this moment effortlessly, just let it flow.") : "Such a smooth atmosphere on this one, enjoy it."
-            } : new String[] {
-                    !artist.isEmpty() ? (artist + " is hitting just right right now, keep it loud.") : "Loving the energy on this one, let it ride.",
-                    "Pure good vibes right here, let the groove carry you."
-            };
-            script = english ? enMid[variant % enMid.length] : esMid[variant % esMid.length];
-        } else if (!title.isEmpty()) {
-            String[] esTrack = calmMood ? new String[] {
-                    !artist.isEmpty() ? ("Seguimos suave con " + title + " de " + artist + ".") : ("Ahora suena " + title + ", ideal para este momento."),
-                    !artist.isEmpty() ? ("Qué buena transición hacia " + artist + " con " + title + ".") : ("Dejamos correr " + title + " con calma.")
-            } : new String[] {
-                    !artist.isEmpty() ? ("Entramos con " + title + " de " + artist + ", buenísima para seguir el ritmo.") : ("Ahora suena " + title + ", pura buena vibra."),
-                    !artist.isEmpty() ? ("Mira qué cambio tan sabroso: " + title + " con " + artist + ".") : ("Seguimos arriba con " + title + "."),
-                    !artist.isEmpty() ? ("Sube el volumen que llega " + artist + " con " + title + ".") : ("Aquí viene " + title + ", déjala sonar."),
-                    !artist.isEmpty() ? ("Conectamos directo con " + artist + " y este temazo, " + title + ".") : ("Sigue la mezcla con " + title + ".")
-            };
-            String[] enTrack = calmMood ? new String[] {
-                    !artist.isEmpty() ? ("Easing smoothly into " + title + " by " + artist + ".") : ("Up next, " + title + ", settling into the vibe.")
-            } : new String[] {
-                    !artist.isEmpty() ? ("Rolling right into " + title + " by " + artist + ", great vibe.") : ("Up now, " + title + ", keep the groove going."),
-                    !artist.isEmpty() ? ("Turn it up for " + artist + " with " + title + ".") : ("Here comes " + title + ", enjoy the flow.")
-            };
-            script = english ? enTrack[variant % enTrack.length] : esTrack[variant % esTrack.length];
-        } else {
+        String script = buildLocalScript(snap, trigger, null);
+        if (script.isEmpty()) {
+            boolean english = snap != null && "en".equals(snap.resolvedLang);
             script = english ? "Keeping the vibe alive right here." : "Manteniendo el buen ambiente por aquí.";
         }
 
         DjBrainContract.BrainDecision decision = new DjBrainContract.BrainDecision(true, "", "speak",
-                "ambient_local_script", "warm_flow", true, script, 5, "medium", "natural", "high",
+                "ambient_local_script", DjSettings.getSessionMood().name().toLowerCase(java.util.Locale.ROOT),
+                true, script, DjBrainContract.estimateDurationSeconds(script), "medium", "natural", "high",
                 Collections.emptyList(), isMidSong ? "mid_song_ambient" : "between_tracks",
                 DjSettings.getMusicDuckLevel(), 2, 1);
         boolean ok = synthesizeAndScheduleSpeech(token, script, decision, snap, isMidSong);
         if (callback != null) callback.onResult(ok,
                 ok ? "Locución lista: " + script : DjDiagnostics.getLastError());
+    }
+
+    /**
+     * Generates charismatic, mood-, time-of-day-, and context-aware local DJ scripts
+     * (including upcoming-track pre-transitions) when no LLM Brain is configured or as fallback.
+     */
+    String buildLocalScript(
+            DjContextEngine.ContextSnapshot snap,
+            String trigger,
+            DjContextEngine.TrackInfo upcomingOverride
+    ) {
+        boolean english = snap != null && "en".equals(snap.resolvedLang);
+        boolean isMidSong = "mid_song_ambient".equals(trigger);
+        boolean isPreTransition = "pre_transition_intro".equals(trigger);
+        DjContextEngine.TrackInfo track = snap != null ? snap.current : null;
+        DjContextEngine.TrackInfo upcoming = upcomingOverride != null ? upcomingOverride
+                : (snap != null ? snap.next : null);
+        int variant = Math.abs(fallbackLineCounter.getAndIncrement());
+        String title = (track != null && track.isValid()) ? DjBrainContract.cleanTrackTitleForSpeech(track.title) : "";
+        String artist = (track != null && !track.artist.isEmpty()) ? DjBrainContract.cleanArtistForSpeech(track.artist) : "";
+        String nextTitle = (upcoming != null && upcoming.isValid()) ? DjBrainContract.cleanTrackTitleForSpeech(upcoming.title) : "";
+        String nextArtist = (upcoming != null && !upcoming.artist.isEmpty()) ? DjBrainContract.cleanArtistForSpeech(upcoming.artist) : "";
+        String timeBucket = (snap != null && snap.timeBucket != null) ? snap.timeBucket : "";
+        DjSettings.Mood mood = DjSettings.getSessionMood();
+        boolean calmMood = (mood == DjSettings.Mood.RELAX || mood == DjSettings.Mood.NIGHT
+                || mood == DjSettings.Mood.FOCUS || DjSettings.getEnergyLevel() <= 36);
+        boolean hypeMood = (mood == DjSettings.Mood.PARTY || mood == DjSettings.Mood.WORKOUT
+                || DjSettings.getEnergyLevel() >= 76);
+
+        String listener = DjSettings.getListenerName();
+        String namePrefix = (!listener.isEmpty() && memoryEngine != null && memoryEngine.shouldMentionListenerNameNow())
+                ? (listener + ", ") : "";
+
+        if ("session_start".equals(trigger)) {
+            if (english) {
+                String[] lines;
+                if (calmMood || "late_night".equals(timeBucket)) {
+                    lines = new String[] {
+                            namePrefix + "booth is open. Settle in and let this smooth mix carry the night.",
+                            "Late-night cabin is live, taking it easy with the right soundtrack."
+                    };
+                } else if (hypeMood) {
+                    lines = new String[] {
+                            namePrefix + "we're live on air! Keep the energy high and let the music roll.",
+                            "DJ in the booth! Let's turn up the momentum right from track one."
+                    };
+                } else if ("morning".equals(timeBucket)) {
+                    lines = new String[] {
+                            namePrefix + "good energy to kick off the day. Let's get this mix rolling.",
+                            "Morning cabin is live, easing into a great soundtrack."
+                    };
+                } else {
+                    lines = new String[] {
+                            namePrefix + "we're live in the booth. Let the music roll and feel the vibe.",
+                            "DJ on air, ready to keep the groove moving smoothly."
+                    };
+                }
+                return lines[variant % lines.length];
+            }
+            String[] esLines;
+            if (calmMood || "late_night".equals(timeBucket)) {
+                esLines = new String[] {
+                        namePrefix + "ya estamos en cabina, baja el ritmo y deja que la música te acompañe suave.",
+                        "Cabina nocturna al aire, una mezcla tranquila para disfrutar sin afán."
+                };
+            } else if (hypeMood) {
+                esLines = new String[] {
+                        namePrefix + "¡ya estamos al aire! Energía arriba que esta sesión viene con todo.",
+                        "¡DJ en cabina! Deja correr el ritmo que esto apenas arranca."
+                };
+            } else if ("morning".equals(timeBucket)) {
+                esLines = new String[] {
+                        namePrefix + "qué buena energía para arrancar el día, deja que corra la música.",
+                        "Cabina encendida, arrancamos la jornada con el mejor ambiente."
+                };
+            } else {
+                esLines = new String[] {
+                        namePrefix + "ya estamos al aire, deja que corra la música y disfruta la vibra.",
+                        "DJ en cabina, todo listo para acompañar tu sesión sin parar.",
+                        "Todo encendido por aquí, seguimos fluyendo con buena música."
+                };
+            }
+            return esLines[variant % esLines.length];
+        }
+
+        if (isPreTransition && !nextTitle.isEmpty()) {
+            if (english) {
+                String[] enNext = calmMood ? new String[] {
+                        !nextArtist.isEmpty() ? ("Easing smoothly into " + nextTitle + " by " + nextArtist + " right after this.")
+                                : ("Gliding right into " + nextTitle + " up next."),
+                        !nextArtist.isEmpty() ? ("Coming up next, " + nextArtist + " keeps the mellow flow alive.")
+                                : ("Up next, " + nextTitle + " keeps the calm mood going.")
+                } : new String[] {
+                        !nextArtist.isEmpty() ? ("Coming right up next, " + nextArtist + " drops in with " + nextTitle + "!")
+                                : ("Stay with the groove, " + nextTitle + " is right around the corner!"),
+                        !nextArtist.isEmpty() ? ("Seamless handoff coming up: " + nextTitle + " by " + nextArtist + ".")
+                                : ("Next in the mix, " + nextTitle + " keeps the energy rolling.")
+                };
+                return enNext[variant % enNext.length];
+            }
+            String[] esNext = calmMood ? new String[] {
+                    !nextArtist.isEmpty() ? ("Y sin perder la calma, ya viene " + nextTitle + " de " + nextArtist + ".")
+                            : ("Seguimos suave, enseguida entra " + nextTitle + "."),
+                    !nextArtist.isEmpty() ? ("Preparando el relevo suave con " + nextArtist + " y " + nextTitle + ".")
+                            : ("A continuación dejamos correr " + nextTitle + " para mantener el ambiente.")
+            } : new String[] {
+                    !nextArtist.isEmpty() ? ("¡Y no bajes el ritmo que ya llega " + nextArtist + " con " + nextTitle + "!")
+                            : ("¡Atento que enseguida entra " + nextTitle + " para seguir arriba!"),
+                    !nextArtist.isEmpty() ? ("Qué buen relevo viene ahora: " + nextTitle + " de " + nextArtist + ".")
+                            : ("Seguimos enlazando temazos, ya viene " + nextTitle + "."),
+                    !nextArtist.isEmpty() ? ("A continuación conectamos directo con " + nextArtist + " en " + nextTitle + ".")
+                            : ("Lo que viene ahora encaja perfecto: " + nextTitle + ".")
+            };
+            return esNext[variant % esNext.length];
+        }
+
+        if (isMidSong) {
+            if (english) {
+                String[] enMid = calmMood ? new String[] {
+                        !artist.isEmpty() ? (artist + " fits this moment effortlessly, just let it flow.") : "Such a smooth atmosphere on this one, enjoy it.",
+                        "Pure calm right here, letting the melody breathe."
+                } : new String[] {
+                        !artist.isEmpty() ? (artist + " is hitting just right right now, feel that groove!") : "Loving the momentum on this track, let it ride!",
+                        !title.isEmpty() ? ("This pocket in " + title + " sounds so good right now.") : "Pure good vibes right here, let the beat carry you."
+                };
+                return enMid[variant % enMid.length];
+            }
+            String[] esMid;
+            if (calmMood) {
+                esMid = new String[] {
+                        !artist.isEmpty() ? ("Qué bien cae " + artist + " en este momento, pura calma.") : "Qué atmósfera tan agradable trae esta canción.",
+                        "Respirando buena música, déjala correr suave."
+                };
+            } else if (mood == DjSettings.Mood.WORKOUT) {
+                esMid = new String[] {
+                        !artist.isEmpty() ? ("¡Mantén ese paso con " + artist + ", ritmo firme y sin aflojar!") : "¡Buen ritmo, mantén la energía arriba!",
+                        "¡Excelente impulso, sigue firme con el beat!"
+                };
+            } else if (mood == DjSettings.Mood.TRAVEL) {
+                esMid = new String[] {
+                        !artist.isEmpty() ? ("Qué buena compañera de camino es " + artist + ", disfruta el trayecto.") : "Qué buen soundtrack para el camino, déjala sonar.",
+                        "Kilómetros y buena música, esta vibra está en su punto."
+                };
+            } else if (mood == DjSettings.Mood.NOSTALGIA) {
+                esMid = new String[] {
+                        !artist.isEmpty() ? ("De esas canciones de " + artist + " que nunca pierden su magia.") : "Qué buen recuerdo trae este sonido, disfrútalo.",
+                        "Clásico que siempre cae perfecto en la mezcla."
+                };
+            } else {
+                esMid = new String[] {
+                        !artist.isEmpty() ? ("¡Qué bien suena " + artist + " en este momento, pura buena vibra!") : "Qué buen ritmo trae esta canción, disfrútalo.",
+                        "Así se siente un buen ambiente, seguimos vibrando con esta joya.",
+                        !title.isEmpty() ? ("Este momento de " + title + " está increíble, déjala correr.") : "Buena energía por aquí, la música está en su punto.",
+                        "Seguimos fluyendo con el ritmo, qué buena sesión."
+                };
+            }
+            return esMid[variant % esMid.length];
+        }
+
+        if (!title.isEmpty()) {
+            if (english) {
+                String[] enTrack = calmMood ? new String[] {
+                        !artist.isEmpty() ? ("Easing smoothly into " + title + " by " + artist + ".") : ("Up now, " + title + ", settling into the vibe."),
+                        !artist.isEmpty() ? ("Warm transition right into " + artist + " with " + title + ".") : ("Letting " + title + " unfold gently.")
+                } : new String[] {
+                        !artist.isEmpty() ? ("Rolling right into " + title + " by " + artist + ", great energy!") : ("Up now, " + title + ", keep the groove going!"),
+                        !artist.isEmpty() ? ("Love this switch into " + artist + " with " + title + ".") : ("Here comes " + title + ", enjoy the flow.")
+                };
+                return enTrack[variant % enTrack.length];
+            }
+            String[] esTrack;
+            if (calmMood) {
+                esTrack = new String[] {
+                        !artist.isEmpty() ? ("Seguimos suave con " + title + " de " + artist + ".") : ("Ahora suena " + title + ", ideal para este momento."),
+                        !artist.isEmpty() ? ("Qué buena transición hacia " + artist + " con " + title + ".") : ("Dejamos correr " + title + " con calma.")
+                };
+            } else if (mood == DjSettings.Mood.NOSTALGIA) {
+                esTrack = new String[] {
+                        !artist.isEmpty() ? ("Volvemos a un gran favorito: " + title + " de " + artist + ".") : ("Qué joya vuelve a sonar: " + title + "."),
+                        !artist.isEmpty() ? ("Un clásico infaltable de " + artist + ", aquí tienes " + title + ".") : ("Directo al recuerdo con " + title + ".")
+                };
+            } else {
+                esTrack = new String[] {
+                        !artist.isEmpty() ? (namePrefix + "entramos con " + title + " de " + artist + ", buenísima para seguir el ritmo.") : ("Ahora suena " + title + ", pura buena vibra."),
+                        !artist.isEmpty() ? ("¡Mira qué cambio tan sabroso: " + title + " con " + artist + "!") : ("Seguimos arriba con " + title + "."),
+                        !artist.isEmpty() ? ("Conectamos directo con " + artist + " y este temazo, " + title + ".") : ("Aquí viene " + title + ", déjala sonar."),
+                        !artist.isEmpty() ? ("Sigue el ambiente encendido con " + artist + " en " + title + ".") : ("Sigue la mezcla con " + title + ".")
+                };
+            }
+            return esTrack[variant % esTrack.length];
+        }
+        return english ? "Keeping the vibe alive right here." : "Manteniendo el buen ambiente por aquí.";
     }
 
     private boolean synthesizeAndScheduleSpeech(
@@ -1828,7 +1992,7 @@ public final class DjOrchestrator {
         final String expectedTrackKey = (snap != null && snap.current != null) ? snap.current.identityKey() : "";
         final boolean isGreeting = !memoryEngine.hasGreetedInSession() && DjBrainContract.looksLikeGreeting(script);
 
-        pendingSpeakTask = ensureTimerPool().schedule(() -> {
+        final Runnable playTask = () -> {
             if (activeRunToken.get() != token || !DjSettings.isEnabled() || sessionPaused) {
                 activeSpeechScript = "";
                 audioMixer.restoreImmediately();
@@ -1848,7 +2012,9 @@ public final class DjOrchestrator {
             try {
                 activeSpeechScript = script != null ? script.trim() : "";
                 int linked = audioMixer.getActiveTrackCount();
-                DjDiagnostics.logEvent("Voz DJ sobre música: duck " + Math.round(duckLevel * 100) + "% (pistas: " + linked + ")");
+                boolean focusFallback = audioMixer.requestTransientFocusDuckIfUnbound(appContext);
+                DjDiagnostics.logEvent("Voz DJ sobre música: duck " + Math.round(duckLevel * 100) + "% (pistas: "
+                        + linked + (focusFallback ? " · focus" : "") + ")");
                 stateMachine.transition(DjStateMachine.State.DUCKING, "fade_in");
                 notifySessionListeners();
                 DjSettings.InterventionStyle st = DjSettings.getInterventionStyle();
@@ -1889,12 +2055,25 @@ public final class DjOrchestrator {
                 activeSpeechScript = "";
                 stateMachine.transition(DjStateMachine.State.RESTORING_VOLUME, "fade_out");
                 audioMixer.restoreAfterSpeech(DjSettings.getDuckFadeOutMs());
+                audioMixer.abandonTransientFocusDuck(appContext);
                 if (stateMachine.getState() != DjStateMachine.State.DISABLED) {
                     stateMachine.transition(DjStateMachine.State.IDLE, "done");
                 }
                 notifySessionListeners();
             }
-        }, delayMs, TimeUnit.MILLISECONDS);
+        };
+
+        // Dispatch blocking audio playback onto speechPool so single-threaded timerPool
+        // stays 100% free for monitorSessionTick(), smooth track cross-fades, and handoffs!
+        if (delayMs <= 0L) {
+            pendingSpeakTask = null;
+            activeSpeakFuture = ensureSpeechPool().submit(playTask);
+        } else {
+            pendingSpeakTask = ensureTimerPool().schedule(() -> {
+                if (activeRunToken.get() != token || !DjSettings.isEnabled() || sessionPaused) return;
+                activeSpeakFuture = ensureSpeechPool().submit(playTask);
+            }, delayMs, TimeUnit.MILLISECONDS);
+        }
     }
 
     private static long computeTransitionDelayMs(DjContextEngine.ContextSnapshot snap) {

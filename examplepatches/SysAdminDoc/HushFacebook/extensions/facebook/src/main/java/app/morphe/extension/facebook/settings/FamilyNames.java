@@ -50,6 +50,7 @@ public final class FamilyNames {
     public static final String STORY_AUTO_ADVANCE = "Stop Story auto-advance";
     public static final String STORY_SEEN = "View stories anonymously";
     public static final String STORY_UPLOAD_HD = "Upload Stories in HD";
+    public static final String PHOTO_UPLOAD_HD = "Upload photos in HD";
     public static final String STORY_MUSIC_LENGTH = "Longer music on photo stories";
     public static final String STORIES_TRAY_CIRCLES = "Round stories tray";
     public static final String STORY_TAPS = "Story viewer taps";
@@ -61,6 +62,7 @@ public final class FamilyNames {
     public static final String PROFILE_NOTES = "Hide profile notes";
     public static final String LOCAL_PROFILE_COUNTS = "Local profile counts";
     public static final String FRIEND_LIST = "Friends no longer on your list";
+    public static final String DELETE_OWN_POSTS = "Delete your posts";
     public static final String POST_ACTION_BUTTONS = "Post action buttons";
     public static final String SPONSORED_MARKETPLACE = "Hide sponsored Marketplace listings";
     public static final String AFFILIATE_LINKS = "Hide affiliate product links";
@@ -132,6 +134,7 @@ public final class FamilyNames {
     public static final String SEARCH_POSTS_TAB = "Search posts tab";
     public static final String SEARCH_SAVED_BUTTON = "Saved button in search";
     public static final String SEARCH_INSIDE_PROFILES = "Search inside profiles";
+    public static final String GROUP_SEARCH_ORDER = "Sort group search results";
     public static final String PROMO_NOTIFICATIONS = "Block promotional notifications";
     public static final String AD_PREFETCH = "Block background ad prefetch";
     public static final String AD_TELEMETRY = "Block ad telemetry";
@@ -141,6 +144,7 @@ public final class FamilyNames {
     public static final String LOCATION_PROMPTS = "Skip location prompts";
     public static final String TYPING_INDICATOR = "Hide typing indicator";
     public static final String READ_RECEIPTS = "Hide read receipts";
+    public static final String APPEAR_OFFLINE = "Appear offline";
     public static final String ORIGINAL_CHAT_MEDIA = "Send chat photos and videos at original quality";
     public static final String SHARE_TO_CHATS = "Share to Facebook chats";
     public static final String CHAT_BACKGROUND = "Chat background";

@@ -1,20 +1,24 @@
 package app.template.patches.football433.misc.telemetry
 
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_FOOTBALL433_EXPERIMENTAL
 import app.template.patches.shared.addInstructionChecked
-import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.addInstructionsWithLabelsChecked
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.w3c.dom.Element
 
 // Sentry Android's documented manifest kill switch. sentry_flutter starts the Android SDK from
@@ -31,6 +35,8 @@ internal const val SENTRY_ENABLED_KEY = "io.sentry.enabled"
 internal const val BRANCH_ATTRIBUTION_NONE = "NONE"
 
 private const val BRANCH_ATTRIBUTION_ARGUMENT = "branchAttributionLevel"
+
+private const val COPY_ON_WRITE_LIST = "Ljava/util/concurrent/CopyOnWriteArrayList;"
 
 /** Sets io.sentry.enabled=false under `<application>`. */
 private val disableSentryManifestPatch = resourcePatch {
@@ -62,6 +68,78 @@ private fun Instruction.methodRef(): MethodReference? =
 private fun Instruction.stringRef(): String? =
     ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
+private fun Instruction.fieldRef(): FieldReference? =
+    (this as? ReferenceInstruction)?.reference as? FieldReference
+
+private fun Instruction.typeRef(): String? =
+    ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
+
+/** What step 2 needs to repeat UXCam's "verification failed" dispatch inside addVerificationListener. */
+private class UxcamFailedDispatch(
+    val addListener: MutableMethod,
+    val listener: String,
+    val resultField: String,
+    val result: String,
+    val answer: String,
+    val answerOpcode: String,
+)
+
+/**
+ * UXCam.addVerificationListener(listener) adds the listener to a CopyOnWriteArrayList field. The
+ * SDK's failure dispatch is the one method that iterates that field and, per listener, runs
+ * check-cast <interface>; check-cast <impl>; iget-object <impl>-><field>:<Result>;
+ * sget-object Boolean.FALSE; invoke <Result>->success(Object) (the success dispatch answers TRUE).
+ */
+private fun BytecodePatchContext.uxcamVerificationFailedDispatch(): UxcamFailedDispatch {
+    val addListener = mutableClassDefBy(UXCAM).methods.singleOrNull {
+        it.name == "addVerificationListener" && it.returnType == "V" && it.parameterTypes.size == 1 &&
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
+    } ?: throw PatchException("Disable telemetry: no concrete static void $UXCAM->addVerificationListener(listener)")
+    val listenerInterface = addListener.parameterTypes[0].toString()
+
+    val addInsns = addListener.implementation!!.instructions.toList()
+    val add = addInsns.indexOfFirst {
+        it.methodRef()?.let { ref -> ref.definingClass == COPY_ON_WRITE_LIST && ref.name == "add" } == true
+    }
+    val listField = addInsns.take(add.coerceAtLeast(0)).lastOrNull { it.opcode == Opcode.IGET_OBJECT }?.fieldRef()
+    if (add < 0 || listField == null || listField.type != COPY_ON_WRITE_LIST) {
+        throw PatchException("Disable telemetry: $UXCAM->addVerificationListener does not add to a CopyOnWriteArrayList field")
+    }
+
+    val found = mutableListOf<Pair<String, UxcamFailedDispatch>>()
+    classDefForEach { classDef ->
+        classDef.methods.forEach methods@{ method ->
+            val insns = method.implementation?.instructions?.toList() ?: return@methods
+            if (insns.none { it.opcode == Opcode.IGET_OBJECT && it.fieldRef() == listField }) return@methods
+            for (i in 0 until insns.size - 4) {
+                val implType = insns[i + 1].typeRef()
+                val resultField = insns[i + 2].fieldRef()
+                val answer = insns[i + 4].methodRef()
+                if (insns[i].opcode != Opcode.CHECK_CAST || insns[i].typeRef() != listenerInterface ||
+                    insns[i + 1].opcode != Opcode.CHECK_CAST || implType == null ||
+                    insns[i + 2].opcode != Opcode.IGET_OBJECT || resultField?.definingClass != implType ||
+                    insns[i + 3].opcode != Opcode.SGET_OBJECT ||
+                    insns[i + 3].fieldRef()?.let { it.definingClass == "Ljava/lang/Boolean;" && it.name == "FALSE" } != true ||
+                    insns[i + 4].opcode !in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE) || answer == null ||
+                    answer.definingClass != resultField.type || answer.returnType != "V" ||
+                    answer.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/Object;")
+                ) continue
+                found += "${classDef.type}->${method.name}" to UxcamFailedDispatch(
+                    addListener,
+                    implType,
+                    resultField.name,
+                    resultField.type,
+                    answer.name,
+                    if (insns[i + 4].opcode == Opcode.INVOKE_VIRTUAL) "invoke-virtual" else "invoke-interface",
+                )
+            }
+        }
+    }
+    return found.singleOrNull()?.second ?: throw PatchException(
+        "Disable telemetry: expected one UXCam verification-failed dispatch over $listField, found ${found.map { it.first }}",
+    )
+}
+
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
@@ -73,25 +151,31 @@ val disableTelemetryPatch = bytecodePatch(
     dependsOn(disableSentryManifestPatch)
 
     execute {
-        // 2. UXCam: the plugin's startWithConfiguration handler answers false (its own failure
-        // answer) before it registers the verification listener or starts the SDK, so the Dart
-        // future completes and no session is recorded or uploaded.
-        val uxcamMatches = UxcamStartWithConfigurationFingerprint.matchAllOrNull().orEmpty()
-        val uxcamStart = uxcamMatches.singleOrNull()?.method ?: throw PatchException(
-            "Disable telemetry: expected one UXCam startWithConfiguration handler, found " +
-                uxcamMatches.map { "${it.classDef.type}->${it.method.name}" },
-        )
-        // Result.success(Object), as the handler's catch block calls it.
-        val success = uxcamStart.implementation!!.instructions.mapNotNull { it.methodRef() }.firstOrNull {
-            it.definingClass == METHOD_RESULT && it.returnType == "V" &&
-                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
-        } ?: throw PatchException("Disable telemetry: the UXCam handler never calls Result.success(Object)")
-        // p2 is the Result: an instance method with (Map, Result) parameters.
-        uxcamStart.addInstructionsChecked(
+        // 2. UXCam: addVerificationListener answers "verification failed" to the listener at once
+        // and does not register it. The flutter_uxcam plugin registers its listener on every
+        // start (startWithConfiguration, startWithKey) and the listener completes the Dart future,
+        // so Dart gets its failure answer (false) while step 3 keeps the SDK from starting.
+        // Since 2.3.674 R8 inlines the listener's callbacks into the SDK's dispatch (the
+        // OnVerificationListener interface has no methods left), so the hook repeats the SDK's
+        // own failure dispatch: cast the listener to its only implementation, read its Result,
+        // answer Boolean.FALSE.
+        val dispatch = uxcamVerificationFailedDispatch()
+        val addListener = dispatch.addListener
+        val locals = addListener.implementation!!.registerCount - 1
+        if (locals < 2) {
+            throw PatchException("Disable telemetry: $UXCAM->addVerificationListener has only $locals locals")
+        }
+        addListener.addInstructionsWithLabelsChecked(
             0,
             """
-                sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-                invoke-interface {p2, v0}, $METHOD_RESULT->${success.name}(Ljava/lang/Object;)V
+                instance-of v0, p0, ${dispatch.listener}
+                if-eqz v0, :done
+                move-object v0, p0
+                check-cast v0, ${dispatch.listener}
+                iget-object v0, v0, ${dispatch.listener}->${dispatch.resultField}:${dispatch.result}
+                sget-object v1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+                ${dispatch.answerOpcode} {v0, v1}, ${dispatch.result}->${dispatch.answer}(Ljava/lang/Object;)V
+                :done
                 return-void
             """.trimIndent(),
         )
@@ -119,42 +203,69 @@ val disableTelemetryPatch = bytecodePatch(
         } ?: throw PatchException("Disable telemetry: no $AIRSHIP_CONFIG_BUILDER->getAnalyticsEnabled()Z")
         analyticsGetter.returnEarly(false)
 
-        // 5. Branch: both readers of the Dart "branchAttributionLevel" argument get "NONE", so
-        // Branch disables tracking before the plugin lets the session start (notifyNativeToInit)
-        // and a later Dart call cannot raise the level again.
-        val branchReaders = BranchAttributionLevelFingerprint.matchAllOrNull().orEmpty()
-        if (branchReaders.size != 2) {
-            throw PatchException(
-                "Disable telemetry: expected 2 Branch \"$BRANCH_ATTRIBUTION_ARGUMENT\" readers (init and " +
-                    "setConsumerProtectionAttributionLevel), found ${branchReaders.map { "${it.classDef.type}->${it.method.name}" }}",
-            )
-        }
-        branchReaders.forEach { match ->
+        // 5. Branch: both reads of the Dart "branchAttributionLevel" argument (init and
+        // setConsumerProtectionAttributionLevel) get "NONE", so Branch disables tracking before
+        // the plugin lets the session start (notifyNativeToInit) and a later Dart call cannot
+        // raise the level again. Since 2.3.674 R8 inlines both readers into the plugin's
+        // onMethodCall, hoists the argument's key string and unboxes the BranchAttributionLevel
+        // enum, so a read is found as MethodCall.argument(String) -> move-result-object vR whose
+        // vR (after an optional check-cast to String) reaches the unboxed
+        // BranchAttributionLevel.valueOf(String)I in a straight line. "NONE" goes into vR right
+        // after the read, so an empty argument (init skips the level then) becomes NONE too.
+        val levelValueOf = BranchAttributionLevelValueOfFingerprint.method
+        val valueOfSignature = levelValueOf.definingClass to levelValueOf.name
+        val branchHandlers = BranchAttributionLevelFingerprint.matchAllOrNull().orEmpty()
+        val branchSites = branchHandlers.flatMap { match ->
             val method = match.method
             val insns = method.implementation!!.instructions.toList()
-            val sites = insns.indices.filter { insns[it].stringRef() == BRANCH_ATTRIBUTION_ARGUMENT }
-            val site = sites.singleOrNull() ?: throw PatchException(
-                "Disable telemetry: ${match.classDef.type}->${method.name} reads \"$BRANCH_ATTRIBUTION_ARGUMENT\" ${sites.size} times",
-            )
-            // const-string vK, "branchAttributionLevel"; invoke-virtual {call, vK}, MethodCall->argument(String)Object;
-            // move-result-object vR. "NONE" goes into vR right after.
-            val keyRegister = (insns[site] as OneRegisterInstruction).registerA
-            val call = insns.getOrNull(site + 1)
-            val ref = call?.methodRef()
-            val result = insns.getOrNull(site + 2)
-            if (call !is FiveRegisterInstruction || call.opcode != Opcode.INVOKE_VIRTUAL || ref == null ||
-                ref.definingClass != METHOD_CALL || ref.returnType != "Ljava/lang/Object;" ||
-                ref.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/String;") ||
-                call.registerCount != 2 || call.registerD != keyRegister ||
-                result?.opcode != Opcode.MOVE_RESULT_OBJECT
-            ) {
-                throw PatchException(
-                    "Disable telemetry: ${match.classDef.type}->${method.name} does not read \"$BRANCH_ATTRIBUTION_ARGUMENT\" " +
-                        "with MethodCall.argument(String) into a register; found ${call?.opcode} $ref, ${result?.opcode}",
-                )
+            insns.indices.filter { index ->
+                val ref = insns[index].methodRef()
+                insns[index].opcode == Opcode.INVOKE_STATIC && ref != null &&
+                    (ref.definingClass to ref.name) == valueOfSignature &&
+                    ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") && ref.returnType == "I"
+            }.map { valueOf ->
+                val describe = "${match.classDef.type}->${method.name} at $valueOf"
+                val argument = (insns[valueOf] as FiveRegisterInstruction).registerC
+                // Walk back to the instruction that last wrote the argument register (a
+                // check-cast to String keeps the value); the instructions walked past must be
+                // plain fall-through, checked below.
+                var read = valueOf - 1
+                while (read >= 0) {
+                    val insn = insns[read]
+                    val writes = insn is OneRegisterInstruction && insn.opcode.setsRegister() &&
+                        (insn.registerA == argument || (insn.opcode.setsWideRegister() && insn.registerA + 1 == argument))
+                    if (writes && !(insn.opcode == Opcode.CHECK_CAST && insn.typeRef() == "Ljava/lang/String;")) break
+                    read--
+                }
+                val result = insns.getOrNull(read)
+                val call = insns.getOrNull(read - 1)
+                val ref = call?.methodRef()
+                if (result?.opcode != Opcode.MOVE_RESULT_OBJECT || call?.opcode != Opcode.INVOKE_VIRTUAL || ref == null ||
+                    ref.definingClass != METHOD_CALL || ref.returnType != "Ljava/lang/Object;" ||
+                    ref.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/String;")
+                ) {
+                    throw PatchException(
+                        "Disable telemetry: $describe: the BranchAttributionLevel.valueOf argument v$argument does not come " +
+                            "from MethodCall.argument(String); found ${call?.opcode} $ref, ${result?.opcode}",
+                    )
+                }
+                val labelled = (read + 1..valueOf).filter { insns[it].location.labels.isNotEmpty() }
+                if (labelled.isNotEmpty()) {
+                    throw PatchException("Disable telemetry: $describe: branch targets $labelled lie between the read at $read and valueOf")
+                }
+                Triple(method, read + 1, argument)
             }
-            val valueRegister = (result as OneRegisterInstruction).registerA
-            method.addInstructionChecked(site + 3, "const-string v$valueRegister, \"$BRANCH_ATTRIBUTION_NONE\"")
+        }
+        if (branchSites.size != 2) {
+            throw PatchException(
+                "Disable telemetry: expected 2 Branch \"$BRANCH_ATTRIBUTION_ARGUMENT\" reads (init and " +
+                    "setConsumerProtectionAttributionLevel), found ${branchSites.size} in " +
+                    "${branchHandlers.map { "${it.classDef.type}->${it.method.name}" }}",
+            )
+        }
+        // Insert from the back, so the earlier indices stay valid.
+        branchSites.sortedByDescending { it.second }.forEach { (method, index, register) ->
+            method.addInstructionChecked(index, "const-string v$register, \"$BRANCH_ATTRIBUTION_NONE\"")
         }
     }
 }

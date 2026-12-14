@@ -118,6 +118,7 @@ import app.morphe.patches.shared.litho.addLithoFilter
 import app.morphe.patches.shared.litho.lithoFilterPatch
 import app.morphe.patches.shared.mainactivity.getMainActivityMethod
 import app.morphe.patches.shared.mapping.ResourceType
+import app.morphe.patches.shared.mapping.getResourceId
 import app.morphe.patches.shared.mapping.resourceLiteral
 import app.morphe.util.REGISTER_TEMPLATE_REPLACEMENT
 import app.morphe.util.Utils.printWarn
@@ -140,6 +141,7 @@ import app.morphe.util.getWalkerMethod
 import app.morphe.util.indexOfFirstInstruction
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
+import app.morphe.util.indexOfFirstLiteralInstruction
 import app.morphe.util.indexOfFirstLiteralInstructionOrThrow
 import app.morphe.util.indexOfFirstStringInstructionOrThrow
 import app.morphe.util.insertNode
@@ -815,11 +817,12 @@ val playerComponentsPatch = bytecodePatch(
 
         // endregion
 
-        // region patch for enable thick seek bar
+        // region patch for seekbar style and position
 
         var thickSeekBar = false
+        var seekBarPosition = false
 
-        fun MutableMethod.thickSeekBarHook(index: Int, methodName: String = "enableThickSeekBar") {
+        fun MutableMethod.hookSeekBarFlag(index: Int, methodName: String) {
             val register = getInstruction<OneRegisterInstruction>(index + 1).registerA
 
             addInstructions(
@@ -830,40 +833,69 @@ val playerComponentsPatch = bytecodePatch(
             )
         }
 
-        // YouTube Music 9.50 removed the feature flag that switches the thick seek bar.
-        if (is_7_25_or_greater && !thickSeekBarFeatureFlagFingerprint.resolvable()) {
-            printWarn("Thick seekbar and seekbar position options are unavailable: the feature flag is gone.")
-        } else if (is_7_25_or_greater) {
-            val thickSeekBarMethodCall = thickSeekBarFeatureFlagFingerprint.methodCall()
-            val filter: Instruction.() -> Boolean = {
-                opcode == Opcode.INVOKE_VIRTUAL &&
-                        getReference<MethodReference>()?.toString() == thickSeekBarMethodCall
-            }
+        if (is_7_25_or_greater) {
+            val inflateMethod = thickSeekBarInflateFingerprint.matchOrNull()?.method
+            val flagCall = thickSeekBarFeatureFlagFingerprint.matchOrNull()?.method?.methodCall()
 
-            thickSeekBarInflateFingerprint.methodOrThrow().apply {
-                val indexes = findInstructionIndicesReversed(filter)
+            if (inflateMethod != null && flagCall != null) {
+                val filter: Instruction.() -> Boolean = {
+                    opcode == Opcode.INVOKE_VIRTUAL &&
+                            getReference<MethodReference>()?.toString() == flagCall
+                }
+                val inflateCalls = inflateMethod.findInstructionIndicesReversed(filter)
 
-                if (indexes.size > 1) {
-                    thickSeekBarHook(indexes.first(), "changeSeekBarPosition")
-                    thickSeekBarHook(indexes.last())
-                } else if (indexes.isNotEmpty()) {
-                    thickSeekBarHook(indexes.first())
+                if (inflateCalls.size > 1) {
+                    inflateMethod.hookSeekBarFlag(inflateCalls.first(), "changeSeekBarPosition")
+                    seekBarPosition = true
+                }
+
+                val colorMethod = if (is_7_29_or_greater) {
+                    thickSeekBarColorFingerprint.matchOrNull()?.method
+                } else {
+                    null
+                }
+                val colorCalls = colorMethod?.findInstructionIndicesReversed(filter).orEmpty()
+
+                if (inflateCalls.isNotEmpty() && (!is_7_29_or_greater || colorCalls.isNotEmpty())) {
+                    inflateMethod.hookSeekBarFlag(inflateCalls.last(), "enableThickSeekBar")
+                    colorMethod?.let { method ->
+                        colorCalls.forEach { method.hookSeekBarFlag(it, "enableThickSeekBar") }
+                    }
+                    thickSeekBar = true
                 }
             }
 
-            if (is_7_29_or_greater) {
-                thickSeekBarColorFingerprint.methodOrThrow().apply {
-                    findInstructionIndicesReversed(filter).forEach { thickSeekBarHook(it) }
+            // Newer players no longer have the position branch, but still inflate both native layout anchors.
+            if (!seekBarPosition && inflateMethod != null) {
+                val timeBarId = getResourceId(ResourceType.ID, "time_bar")
+                val controlsId = getResourceId(ResourceType.ID, "controls_container")
+
+                val firstInstruction = inflateMethod.getInstruction(0)
+                if (firstInstruction.opcode == Opcode.INVOKE_SUPER &&
+                    firstInstruction.getReference<MethodReference>()?.name == "onFinishInflate" &&
+                    timeBarId >= 0 && controlsId >= 0 &&
+                    inflateMethod.indexOfFirstLiteralInstruction(timeBarId) >= 0 &&
+                    inflateMethod.indexOfFirstLiteralInstruction(controlsId) >= 0
+                ) {
+                    // Children are inflated already, and p0 is still the view receiver here.
+                    inflateMethod.addInstructions(
+                        1,
+                        "invoke-static/range {p0 .. p0}, " +
+                                "$PLAYER_CLASS_DESCRIPTOR->moveSeekBarBelowControls(Landroid/view/View;)V"
+                    )
+                    seekBarPosition = true
                 }
             }
 
-            addSwitchPreference(
-                CategoryType.PLAYER,
-                "revanced_change_seekbar_position",
-                "false"
-            )
+            if (seekBarPosition) {
+                addSwitchPreference(CategoryType.PLAYER, "revanced_change_seekbar_position", "false")
+            } else {
+                printWarn("Seekbar position option is unavailable: playback controls layout hooks are missing.")
+            }
 
-            thickSeekBar = true
+            if (!thickSeekBar) {
+                printWarn("Thick seekbar option is unavailable: native seekbar style hooks are missing.")
+            }
         }
 
         // endregion

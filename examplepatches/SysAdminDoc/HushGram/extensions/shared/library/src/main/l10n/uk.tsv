@@ -1,9 +1,9 @@
 # Ukrainian for HushGram, contributed by MANCrimSon in PR #978: the English key, a tab, the translation. One row per string.
 # After editing, run python scripts/gen-l10n.py from the repository root.
 %1$d MB	%1$d МБ
-%1$d account	%1$d обліковий запис
-%1$d accounts	%1$d облікових записів
-%1$d accounts|few	%1$d акаунта
+%1$d account	%1$d акаунт
+%1$d accounts	%1$d акаунта
+%1$d accounts|few	%1$d акаунти
 %1$d accounts|many	%1$d акаунтів
 %1$d dp	%1$d dp
 %1$d hidden in the last 24 hours, %2$d in all	%1$d приховано за останні 24 години, усього %2$d
@@ -157,6 +157,7 @@ A reel someone sent you as a link opens without the card naming them with a Foll
 A reel someone shares in a chat stays closed when you tap it. Photos, videos and shared posts still open.	Reels, яким поділилися в чаті, не відкривається під час натискання. Фото, відео та поширені дописи відкриваються як зазвичай.
 A reel stays black until its video starts, instead of showing its cover picture first. Works without Full screen Reels.	Reels залишається чорним до початку відтворення відео, замість того щоб спершу показувати обкладинку. Працює без параметра «Reels на весь екран».
 A reel that doesn't fill the screen shows a blurred copy of itself above and below it instead of black bars, and the strip under the tab bar and the band behind the clock show the reel blurred too. The copy shows only where a reel leaves room, as with Show the whole reel on. Open Reels again after a change.	Reels, який не заповнює весь екран, показує свою розмиту копію зверху та знизу замість чорних смуг, а смужка під панеллю вкладок і область за годинником теж показують розмите відео. Копія з'являється лише там, де залишається вільне місце, наприклад коли ввімкнено «Показувати Reels цілком». Повторно відкрийте Reels після зміни параметра.
+A reel you open from Likes swipes through the reels you liked, in the order Likes shows them, instead of ones Instagram picks, and stops at the last one it has loaded.	Reels, відкритий із розділу «Вподобання», гортає вподобані вами Reels у тому порядку, у якому їх там показано, замість підбірки Instagram і зупиняється на останньому завантаженому.
 A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	Reels, відкритий із Пошуку або Цікавого, відтворюється з панеллю вкладок унизу, а смуга перемотування розташовується над нею.
 A reel you open from a post on Home, a suggested reels row or a message plays on its own. Swiping, pulling down and auto scroll won't move on to another reel, so it plays again when it ends. The Reels tab scrolls as usual. With Swipe through a chat's reels on, a chat's reels still swipe.	Reels, відкритий із допису на Головній, із рядка рекомендованих Reels або з повідомлення, відтворюється окремо. Змахування, потягування вниз та автопрокрутка не переходять до іншого Reels, тож він повторюється після завершення. Вкладка Reels гортається як зазвичай. Якщо ввімкнено «Гортання Reels із чату», Reels у чаті все ще можна гортати.
 A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	Reels, відкритий із вкладки Reels, профілю, чату чи допису на Головній, відтворюється зі звуком, а після повернення на Головну звук знову вимикається. Налаштування дзвінка й гучності телефона все одно враховуються.
@@ -1758,7 +1759,8 @@ Pick a picture to show at the top of Home, in place of Instagram's logo or your 
 Pick a picture, GIF or short video from your phone to show behind the messages in every chat.	Виберіть зображення, GIF або коротке відео з телефона для показу за повідомленнями в кожному чаті.
 Pick a picture, GIF or short video just for %1$s. It shows there in place of the one for every chat.	Виберіть зображення, GIF або коротке відео лише для %1$s. Воно відображатиметься там замість спільного фону для всіх чатів.
 Pick a picture, frame it and add it to your home screen as a shortcut to Instagram.	Виберіть зображення, оформіть його в рамку й додайте на головний екран як ярлик для Instagram.
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	Виберіть очікування від 1 до 72 годин. Коли заблоковано, тут нічого не змінюється, доки ви не попросите розблокувати й не мине час очікування.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	Виберіть очікування від 1 до 72 годин, блокування телефона або PIN-код HushGram. Коли заблоковано, тут нічого не змінюється, доки ви не розблокуєте ці налаштування.
 Pick an animation. Until you do, the heart stays Instagram's.	Виберіть анімацію. Доки не виберете, серце залишається стандартним.
 Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	Виберіть кнопки у верхній панелі чату, щоб перенести їх до одного меню з трьома крапками у власному порядку. Зараз усі вони залишаються на панелі.
 Pick friends	Вибрати друзів
@@ -2374,6 +2376,7 @@ Swipe past a carousel post's last page to go back to its first, or back from the
 Swipe right on Home opens	Свайп праворуч на «Головній» відкриває
 Swipe through a chat's photos and posts	Гортання фото й дописів у чаті
 Swipe through a chat's reels	Гортання Reels у чаті
+Swipe through liked reels	Гортати вподобані Reels
 Swipe through saved reels	Гортати збережені Reels
 Swiping left on Home opens Messages, like Instagram used to. Carousels and the stories row still slide as before.	Свайп ліворуч на «Головній» відкриває Повідомлення, як раніше в Instagram. Каруселі та рядок історій гортаються як звичайно.
 Swiping through a chat's reels skips the ones you sent there, so it only goes through the reels the other person shared. Works with Swipe through a chat's reels on.	Під час гортання Reels у чаті пропускаються надіслані вами відео, тож показуються лише ті Reels, якими поділився співрозмовник. Працює, коли ввімкнено «Гортання Reels у чаті».

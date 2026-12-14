@@ -116,6 +116,7 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
     private boolean dropEnabled = true;
     private boolean dragEnabled = true;
     private boolean pressLift = true;
+    private boolean hideTabLabels = false;
 
     private float appliedLift = -1f;
 
@@ -215,7 +216,14 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         setDropEnabled(config.drop);
         setDragEnabled(config.drag);
         setPressLift(config.press);
+        setHideTabLabels(config.hideTabLabels);
         drop.invalidate();
+        pill.postInvalidateOnAnimation();
+    }
+
+    void setHideTabLabels(boolean hide) {
+        if (hideTabLabels == hide) return;
+        hideTabLabels = hide;
         pill.postInvalidateOnAnimation();
     }
 
@@ -417,14 +425,14 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
 
     private void step() {
         LinearLayout row = tabsRow(tabBar);
-        if (row == null || pill.getVisibility() != View.VISIBLE || host.getHeight() <= 0) return;
+        if (row == null || pill.getVisibility() != View.VISIBLE) return;
         int count = row.getChildCount();
         if (count == 0) return;
 
         scaleSelectedIcons(row);
         updateDockIcons(row);
 
-        if (!dropEnabled) return;
+        if (!dropEnabled || host.getHeight() <= 0) return;
 
         boolean compact = isIconOnlyDock(row);
         float slotWidth = row.getWidth() / (float) count;
@@ -598,9 +606,20 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
             }
             resolveDockFieldsOnce(tab);
             View label = resolveTabLabel(tab, unreadId);
-            if (label != null) {
-                if (label.getAlpha() != 0f) label.setAlpha(0f);
-                label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            if (hideTabLabels) {
+                if (label != null) {
+                    if (label.getAlpha() != 0f) label.setAlpha(0f);
+                    if (label.getVisibility() != View.GONE) label.setVisibility(View.GONE);
+                    label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                }
+                LiquidGlassNav.applyTabLabelVisibility(tab, true);
+            } else if (dropEnabled) {
+                if (label != null) {
+                    if (label.getAlpha() != 0f) label.setAlpha(0f);
+                    label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                }
+            } else if (label != null) {
+                if (label.getAlpha() == 0f) label.setAlpha(1f);
             }
             View iconGroup = resolveTabIconGroup(tab);
             View icon = iconId != 0 ? tab.findViewById(iconId) : null;

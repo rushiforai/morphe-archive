@@ -155,7 +155,86 @@ public final class DjSecurity {
     public static String getMaskedApiKey() { return getMaskedSecret(SLOT_VOICE_KEY); }
 
     public static String resolveBrainApiKey(LlmProviderConfig cfg, boolean isFallback) {
-        return getSecretInternal(isFallback ? SLOT_BRAIN_FALLBACK_KEY : SLOT_BRAIN_PRIMARY_KEY);
+        String direct = getSecretInternal(isFallback ? SLOT_BRAIN_FALLBACK_KEY : SLOT_BRAIN_PRIMARY_KEY);
+        if (direct != null && !direct.trim().isEmpty()) return direct;
+        if (!isFallback && DjSettings.isShareBrainKeyForVoice() && cfg != null) {
+            if (cfg.protocol == LlmProviderConfig.Protocol.GOOGLE_GEMINI) {
+                return getSecretInternal(SLOT_VOICE_KEY);
+            }
+            if ((cfg.protocol == LlmProviderConfig.Protocol.OPENAI_CHAT
+                    || cfg.protocol == LlmProviderConfig.Protocol.OPENAI_RESPONSES)
+                    && sameEndpointOrigin(cfg.resolvedEndpointUrl(), DjSettings.DEFAULT_OPENAI_TTS_ENDPOINT)) {
+                String voiceEp = DjSettings.getVoiceEndpoint();
+                if (voiceEp.isEmpty() || sameEndpointOrigin(voiceEp, DjSettings.DEFAULT_OPENAI_TTS_ENDPOINT)) {
+                    return getSecretInternal(SLOT_CUSTOM_VOICE_KEY);
+                }
+            }
+        }
+        return null;
+    }
+
+    public static boolean hasResolvedBrainKey(LlmProviderConfig cfg, boolean isFallback) {
+        String key = resolveBrainApiKey(cfg, isFallback);
+        return key != null && !key.trim().isEmpty();
+    }
+
+    /**
+     * Resolves the API key for a voice provider, honoring `share_brain_key_voice` strictly
+     * when the Brain uses the same vendor/origin (never leaks keys across different hosts).
+     */
+    public static String resolveVoiceApiKey(DjSettings.VoiceProvider provider) {
+        if (provider == null) return null;
+        switch (provider) {
+            case GOOGLE_GEMINI: {
+                String direct = getSecretInternal(SLOT_VOICE_KEY);
+                if (direct != null && !direct.trim().isEmpty()) return direct;
+                if (DjSettings.isShareBrainKeyForVoice()) {
+                    LlmProviderConfig brain = DjSettings.getBrainPrimaryConfig();
+                    if (brain != null && brain.protocol == LlmProviderConfig.Protocol.GOOGLE_GEMINI) {
+                        return getSecretInternal(SLOT_BRAIN_PRIMARY_KEY);
+                    }
+                }
+                return null;
+            }
+            case ELEVENLABS:
+                return getSecretInternal(SLOT_ELEVENLABS_VOICE_KEY);
+            case DEEPGRAM:
+                return getSecretInternal(SLOT_DEEPGRAM_VOICE_KEY);
+            case OPENAI_COMPATIBLE_TTS: {
+                String direct = getSecretInternal(SLOT_CUSTOM_VOICE_KEY);
+                if (direct != null && !direct.trim().isEmpty()) return direct;
+                if (DjSettings.isShareBrainKeyForVoice()) {
+                    LlmProviderConfig brain = DjSettings.getBrainPrimaryConfig();
+                    String voiceEp = DjSettings.getVoiceEndpoint();
+                    if (voiceEp.isEmpty()) voiceEp = DjSettings.DEFAULT_OPENAI_TTS_ENDPOINT;
+                    if (brain != null
+                            && brain.protocol != LlmProviderConfig.Protocol.GOOGLE_GEMINI
+                            && brain.protocol != LlmProviderConfig.Protocol.ANTHROPIC_MESSAGES
+                            && sameEndpointOrigin(voiceEp, brain.resolvedEndpointUrl())) {
+                        return getSecretInternal(SLOT_BRAIN_PRIMARY_KEY);
+                    }
+                }
+                return null;
+            }
+            case ANDROID_LOCAL:
+            default:
+                return null;
+        }
+    }
+
+    public static boolean hasResolvedVoiceKey(DjSettings.VoiceProvider provider) {
+        String k = resolveVoiceApiKey(provider);
+        return k != null && !k.trim().isEmpty();
+    }
+
+    public static boolean isVoiceUsingSharedBrainKey(DjSettings.VoiceProvider provider) {
+        if (provider == DjSettings.VoiceProvider.GOOGLE_GEMINI) {
+            return !hasSecret(SLOT_VOICE_KEY) && hasResolvedVoiceKey(provider);
+        }
+        if (provider == DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS) {
+            return !hasSecret(SLOT_CUSTOM_VOICE_KEY) && hasResolvedVoiceKey(provider);
+        }
+        return false;
     }
 
     /**

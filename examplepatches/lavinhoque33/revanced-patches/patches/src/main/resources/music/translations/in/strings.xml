@@ -853,9 +853,7 @@ Keterbatasan:
 Terdapat batasan struktural pada patch ini, karena Aktivitas seperti Pencarian dan Pengaturan di YouTube Music tidak bersifat publik
 
 Masalah yang diketahui:
-• Saat Aktivitas yang diganti seperti Pencarian dan Pengaturan ditutup, halaman awal akan terbuka
-
-Klik untuk membuka pengaturan ‘Ubah halaman awal’"</string>
+• Saat Aktivitas yang diganti seperti Pencarian dan Pengaturan ditutup, halaman awal akan terbuka"</string>
     <string name="revanced_replace_navigation_button_about_title">Tentang tombol ganti</string>
     <string name="revanced_replace_navigation_samples_button_summary">Menggantikan tombol Sampel dengan tombol Pencarian</string>
     <string name="revanced_replace_navigation_samples_button_title">Ganti tombol Sampel</string>

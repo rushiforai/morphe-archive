@@ -1,6 +1,6 @@
 # 日本語化の方針と範囲（ayufa-patches-jp）
 
-いずれも「本家をクローンし、言語だけを日本語にする」方式で、翻訳済みソースのコピーを保持します（X 側: `sources/piko/`、Twitch 側: `sources/twitch/`）。
+いずれも「本家をクローンし、言語だけを日本語にする」方式で、翻訳済みソースのコピーを保持します（X 側: `sources/piko/`、Lurk 側: `sources/lurk/`）。
 
 **恒久ルール: パッチ名（タイトル）は絶対に翻訳しません。** Morphe のパッチャーはパッチを名前の文字列順に実行するため、名前を変えると実行順序が本家と入れ替わり、本家で成功する構成でも失敗します（X 12.39.0-prod.01 で実証済み。詳細は `docs/UPSTREAM.md` の「既知の問題」）。両アプリとも、パッチ宣言の `name` は本家の英語名のまま保持し、日本語化するのは `description` とアプリ内 UI 文字列だけです。本家が新しいパッチを追加した場合も同じです。
 
@@ -39,33 +39,26 @@ v1.2.0 からは Twitch 側と同じくソースのコピーを保持する方�
 - Piko / NewX / Grok などの固有名詞は英語のまま
 - `translatable="false"` の文字列は英語版をそのまま保持
 
-## Twitch 側: ソース直接翻訳方式
+## Lurk 側（Twitch・Kick・Rumble）: 翻訳リソース追加＋説明直接翻訳方式
 
-本家 `ryykitty/twitch-patched` のパッチには Android の文字列リソース
-（strings.xml）の仕組みが無く、表示文字列はすべてソースコード内に直接
-書かれています。そのためオーバーレイはできず、**コピー側リポジトリ
-（`sources/twitch/`）で文字列を直接翻訳する** 方式を取ります。
-本家の更新を取り込むたびに、翻訳行で競合が起きる可能性があります
-（対処は `docs/UPSTREAM.md`）。
+本家 `jordanwoodson/lurk-morphe-patches` にはアプリ内設定 UI・トースト・ラベル用の多言語 JSON リソースの仕組み（`patches/src/main/resources/lurk/strings/<tag>.json`）がありますが、日本語訳は存在しません。また、Morphe のパッチ一覧に表示される説明は英語で直書きされています。そのため、`sources/lurk/` にソースのコピーを保持し、日本語リソースの追加とパッチ説明の翻訳を行います。
 
-翻訳するもの（ユーザーに見える表示文字列のみ）:
+翻訳するもの:
 
-- パッチ設定画面（拡張機能の Java コード）: 設定項目名と説明、セクション名10件、検索まわり、ツールバー、お気に入りの追加・削除ラベル、削除済みメッセージのラベル「（削除済み）」など。
-- Morphe のパッチ選択画面（パッチ定義の Kotlin コード）: 全13パッチの説明、対応バージョンの説明、Twitch 本体の設定一覧に出る入口名「パッチ設定」。パッチ名は本家の英語名のままです（上記の恒久ルール）。
-- React Native 側の表示文字列: お気に入り、再読み込みのトーストとラベル、エモート種別ラベル、UI 設定への入口。
+- Lurk 設定 UI・トースト・ラベル 全650件（`screen` 156件＋`settings` 494件）: `sources/lurk/patches/src/main/resources/lurk/strings/ja.json` を追加し、`Translations.kt` の `LANGUAGES` に `"ja"` を追加しています。端末／アプリの言語が日本語のときに自動で日本語表示になり、Lurk 設定の **詳細 › 言語** からも選択できます。
+- Morphe のパッチ一覧に表示される説明: パッチ宣言（Kotlin ソース）の `description` 全156件（Twitch 67件・Kick 44件・Rumble 45件）および Kick 共通の `OTA_UPDATES_OFF` 文字列を日本語に書き換えています。`name` は本家の英語名のままです（上記の恒久ルール）。
 
 翻訳しないもの:
 
-- 設定キー、SharedPreferences のキー、URL スキームなどの内部識別子（互換性のため絶対に変えない）
-- ブランド名・サービス名・プロバイダー名: Twitch、BTTV、7TV、FrankerFaceZ、Twitch Turbo など（ハイプトレイン等、カタカナ表記が自然なものは訳す）
-- 例外メッセージ、ログ、内部エラー文字列（診断用で、コード側で参照される場合もあるため）
-- テストコード内のダミー文字列
+- パッチのオプション（`stringOption` / `booleanOption`）のラベル・説明（英語のまま）。
+- 設定キーなどの内部識別子、エクスポート設定・バグ報告・ログ・例外メッセージ。
+- ブランド名・サービス名・プロバイダー名: Lurk、Twitch、Kick、Rumble、7TV、BetterTTV、FrankerFaceZ、Chatterino、ExoPlayer、KICKs、Rants、Drops、Turbo など。
 
-翻訳済み文字列を検証するテスト（`UiFeatureRegistryTest`、`SettingsSearchTest`、`scripts/tests/` の React Native 系）は、期待値を日本語に合わせて更新しています。対象ファイルの詳細な対応表は `sources/twitch/docs/LOCALIZATION.md` に保持しています。
+検証には本家付属の `python3 sources/lurk/tests/shared/test_strings.py` を使い、未訳キー・余剰キー・プレースホルダ（`%s`, `%d`, `%1$s`）・改行の一致を自動チェックしています。
 
-### Ayufa 独自パッチ（Twitch 側のみ）
+### 旧 Twitch 側（ryykitty/twitch-patched）: Lurk へ置き換え（2026-12-14）
 
-Twitch 側には、本家に無い Ayufa の独自パッチ「Ayufa: Startup tab」（v1.3.0 追加）が1件だけ含まれます。日本語化ではなく新機能（起動時に開くタブの選択）なので、文字列は最初から日本語で書き、パッチ名だけは恒久ルールに従って英語のままにします。初期状態は未選択（おすすめに含めない）です。詳細は `docs/UPSTREAM.md` の Twitch 側の例外注記を参照してください。
+従来の `sources/twitch/`（`ryykitty/twitch-patched`、Twitch 31.8.0 系・13件＋Ayufa独自1件）は、`jordanwoodson/lurk-morphe-patches`（Twitch 32.4.0・67件＋Kick・Rumble）と対象アプリおよびパッチ名が競合するため、Lurk へ置き換えて削除しました。
 
 ## LINE 側: 収録終了（2026-11-26）
 

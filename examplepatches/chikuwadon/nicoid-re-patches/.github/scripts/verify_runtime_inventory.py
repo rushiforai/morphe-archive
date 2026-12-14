@@ -77,7 +77,7 @@ def requires_profile(version):
     return version in {'2.4.1-dev.1', '2.4.1-dev.2', '2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1', '2.4.2-dev.1', '2.4.2-dev.2', '2.4.2-dev.3', '2.4.2-dev.4', '2.4.2-dev.5', '2.4.2-dev.6', '2.4.2-dev.7', '2.4.2-dev.8', '2.4.2-dev.9', '2.4.2'} or (m is not None and int(m[1]) >= 13) or version == '2.3.3' or version.startswith('2.3.3-rc.') or version.startswith('2.4.0-rc.') or version == '2.4.0'
 
 
-def dex_inventory(data, *, forbid_unrelocated_cast_types=False):
+def dex_inventory(data, *, forbid_unrelocated_cast_types=False, forbid_test_classes=False):
     require(len(data) >= 112 and data[:4] == b'dex\n' and data[7] == 0, 'Invalid DEX')
     def u32(offset):
         require(0 <= offset <= len(data)-4, 'DEX offset outside file')
@@ -116,6 +116,8 @@ def dex_inventory(data, *, forbid_unrelocated_cast_types=False):
     for i in range(nc):
         descriptor = read_type(u32(classes+i*32))
         require(descriptor.startswith('L') and descriptor.endswith(';'), 'Invalid class descriptor')
+        if forbid_test_classes:
+            require(not descriptor.startswith(('Ljunit/', 'Lorg/junit/', 'Lorg/opentest4j/', 'Lorg/apiguardian/')), 'Test library class in delivery: ' + descriptor)
         names.append(descriptor)
     require(len(set(names)) == nc, 'Duplicate DEX class descriptor')
     return nc, digest(('\n'.join(sorted(names))+'\n').encode('ascii'))

@@ -22,6 +22,20 @@ public static class RunLog
         TestContext.Current.TestOutputHelper?.WriteLine(line);
     }
 
+    /// <summary>
+    /// Notes how the scenario swiped <paramref name="what"/>, <paramref name="style"/>, and whether it moved between
+    /// being found, at <paramref name="found"/>, and being swiped, at <paramref name="swiped"/>: the recording's ring
+    /// shows where it was found.
+    /// </summary>
+    public static void Swiped(string what, SwipeStyle style, System.Drawing.Rectangle found, System.Drawing.Rectangle swiped)
+    {
+        var line = found == swiped
+            ? $"swiped: {what}, {style}, at {found}"
+            : $"swiped: {what}, {style}, MOVED from {found} to {swiped} before the swipe";
+        TestContext.Current.SendDiagnosticMessage($"{TestContext.Current.TestMethod?.MethodName}: {line}");
+        TestContext.Current.TestOutputHelper?.WriteLine(line);
+    }
+
     /// <summary>Notes that the scenario sent <paramref name="apk"/> to the phone and installed it, in <paramref name="took"/>.</summary>
     public static void Installed(string apk, TimeSpan took)
     {

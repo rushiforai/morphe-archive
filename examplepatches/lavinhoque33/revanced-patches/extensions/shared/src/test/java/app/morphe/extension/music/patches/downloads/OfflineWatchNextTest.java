@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-08.
@@ -103,12 +104,14 @@ public class OfflineWatchNextTest {
         assertEquals(3, ProtoFields.varint(captured, 3));
         assertEquals(0, ProtoFields.varint(track(captured, 0), 6));
         assertEquals(1, ProtoFields.varint(track(captured, 3), 6));
+        assertEquals("1", texts(ProtoFields.one(track(captured, 0), 5)));
+        assertEquals("3", texts(ProtoFields.one(track(captured, 3), 5)));
         assertArrayEquals(ProtoFields.one(first, 3), ProtoFields.one(track(captured, 0), 3));
         byte[] selectedImage = ProtoFields.one(ProtoFields.one(track(captured, 3), 3), 1);
         assertEquals(artwork, ProtoFields.string(selectedImage, 1));
         assertArrayEquals(endpoint, ProtoFields.one(track(captured, 3), 7));
         assertArrayEquals(endpoint, ProtoFields.one(response, 9));
-        assertEquals(2, OfflineReplayLogic.offlineWatchOf(endpoint).index());
+        assertEquals(saved.get(0).videoId(), OfflineReplayLogic.onlineWatchOf(endpoint).videoId());
     }
 
     @Test public void theResponseHoldsTheQueueAndTheCurrentEndpointOnly() throws Exception {
@@ -148,9 +151,8 @@ public class OfflineWatchNextTest {
             byte[] row = track(shuffledPanel, index);
             assertArrayEquals(track(plainPanel, index), row);
             assertEquals(withDuplicate.get(index).videoId(), ProtoFields.string(row, 10));
-            byte[] endpoint = ProtoFields.one(ProtoFields.one(row, 7), 57_703_777);
-            assertEquals(index, ProtoFields.varint(endpoint, 3));
-            assertFalse(ProtoFields.has(ProtoFields.one(endpoint, 10), 3));
+            byte[] endpoint = ProtoFields.one(row, 7);
+            assertEquals(withDuplicate.get(index).videoId(), OfflineReplayLogic.onlineWatchOf(endpoint).videoId());
         }
     }
 
@@ -271,14 +273,33 @@ public class OfflineWatchNextTest {
         assertEquals("", ProtoFields.string(ProtoFields.one(track, 12), 4));
     }
 
-    @Test public void everyTrackEndpointIsItsOfflineWatchCommand() throws Exception {
+    @Test public void everyTrackEndpointIsItsOwnWatchCommand() throws Exception {
         byte[] panel = panel(OfflineWatchNext.build(PLAYLIST, items(), 0));
         List<Item> items = items();
 
         for (int index = 0; index < items.size(); index++) {
-            assertArrayEquals(OfflineWatchCommand.build(items.get(index).videoId(), PLAYLIST, index),
-                    ProtoFields.one(track(panel, index), 7));
+            byte[] endpoint = ProtoFields.one(track(panel, index), 7);
+            assertEquals(items.get(index).videoId(), OfflineReplayLogic.onlineWatchOf(endpoint).videoId());
         }
+    }
+
+    @Test public void reconnectUsesAPositionlessOnlineWatchOnlyForTheSavedQueueRows() throws Exception {
+        byte[] response = OfflineWatchNext.build(PLAYLIST, itemsShowingTheVideoOfTheSecond(), 1);
+        byte[] current = ProtoFields.one(response, 9);
+        byte[] savedRow = ProtoFields.one(track(panel(response), 1), 7);
+        assertTrue(OnlineWatchCommand.isSavedQueueItem(savedRow));
+        assertNull(OfflineReplayLogic.offlineWatchOf(savedRow));
+        byte[] watch = ProtoFields.one(savedRow, CommandRewrite.WATCH_ENDPOINT_FIELD);
+        assertEquals("VVVVVVVVVVV", ProtoFields.string(watch, CommandRewrite.VIDEO_ID_FIELD));
+        assertFalse(ProtoFields.has(watch, OnlineWatchCommand.PLAYLIST_ID_FIELD));
+        assertFalse(ProtoFields.has(watch, OnlineWatchCommand.INDEX_FIELD));
+        byte[] config = ProtoFields.one(watch, CommandRewrite.SUPPORTED_CONFIG_FIELD);
+        assertEquals(CommandRewrite.TYPE_OMV,
+                ProtoFields.varint(ProtoFields.one(config, CommandRewrite.MUSIC_CONFIG_FIELD),
+                        CommandRewrite.MUSIC_VIDEO_TYPE_FIELD));
+
+        assertFalse(OnlineWatchCommand.isSavedQueueItem(current));
+        assertFalse(OnlineWatchCommand.isSavedQueueItem(OnlineWatchCommand.build("VVVVVVVVVVV", PLAYLIST, 1)));
     }
 
     @Test public void theResponseCurrentEndpointIsTheCurrentTracksCommand() throws Exception {
@@ -337,8 +358,10 @@ public class OfflineWatchNextTest {
     }
 
     private static long typeOf(byte[] track) throws Exception {
-        byte[] endpoint = ProtoFields.one(ProtoFields.one(track, 7), 57_703_777);
-        return ProtoFields.varint(ProtoFields.one(endpoint, 10), 6);
+        byte[] endpoint = ProtoFields.one(ProtoFields.one(track, 7), CommandRewrite.WATCH_ENDPOINT_FIELD);
+        byte[] config = ProtoFields.one(endpoint, CommandRewrite.SUPPORTED_CONFIG_FIELD);
+        return ProtoFields.varint(ProtoFields.one(config, CommandRewrite.MUSIC_CONFIG_FIELD),
+                CommandRewrite.MUSIC_VIDEO_TYPE_FIELD);
     }
 
     private static List<Item> itemsShowingTheVideoOfTheSecond() {
@@ -352,7 +375,7 @@ public class OfflineWatchNextTest {
 
         assertEquals("VVVVVVVVVVV", ProtoFields.string(video, 10));
         assertEquals(2, typeOf(video));
-        assertArrayEquals(OfflineWatchCommand.build("VVVVVVVVVVV", PLAYLIST, 1, 2), ProtoFields.one(video, 7));
+        assertEquals("VVVVVVVVVVV", OfflineReplayLogic.onlineWatchOf(ProtoFields.one(video, 7)).videoId());
         assertEquals("Second", ProtoFields.string(ProtoFields.one(video, 1), 4));
         assertEquals("2", texts(ProtoFields.one(video, 5)));
         assertEquals(1, typeOf(track(panel, 0)));

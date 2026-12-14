@@ -42,6 +42,7 @@ val hideMessageAdsPatch = patch(
         registerApplied(PatchId.HIDE_ADS_IN_MESSAGES)
         var adRowClass: String? = null
         classDefForEach { classDef ->
+            if (classDef.isExtensionClass()) return@classDefForEach
             if (classDef.superclass != "Ljava/lang/Object;" && classDef.type != "Ljava/lang/Object;") {
                 val hasStableAdId = classDef.methods.any { method ->
                     method.returnType == "Ljava/lang/String;" &&
@@ -60,6 +61,7 @@ val hideMessageAdsPatch = patch(
         val matches = mutableListOf<MessageAdsMatch>()
 
         classDefForEach { classDef ->
+            if (classDef.isExtensionClass()) return@classDefForEach
             classDef.methods
                 .filter { method ->
                     method.accessFlags and AccessFlags.ABSTRACT.value == 0 &&

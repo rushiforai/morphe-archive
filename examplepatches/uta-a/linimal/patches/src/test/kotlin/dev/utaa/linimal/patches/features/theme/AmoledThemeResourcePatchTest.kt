@@ -113,9 +113,20 @@ class AmoledThemeResourcePatchTest {
     @Test
     fun `runtime は AssetsProvider コールバックを使わず loadFromApk で読み込む`() {
         val source = extensionSource(RUNTIME_HOOKS_PATH).readText()
-        assertTrue("ResourcesProvider.loadFromApk(" in source)
+        assertTrue(Regex("""ResourcesProvider\.loadFromApk\(\s*descriptor\s*\)""").containsMatchIn(source))
         assertFalse("implements AssetsProvider" in source)
         assertFalse("ResourcesProvider.loadFromTable(" in source)
+    }
+
+    @Test
+    fun `Application には登録せず Activity 作成前の判定を通る箇所にだけ loader を追加する`() {
+        val source = extensionSource(RUNTIME_HOOKS_PATH).readText()
+            .replace(Regex("""//[^\n]*|/\*[\s\S]*?\*/"""), "")
+        val addLoaders = Regex("""\.\s*addLoaders\s*\(""")
+        val callback = source.substringAfter("onActivityPreCreated", "").substringBefore("@Override")
+        assertFalse(addLoaders.containsMatchIn(source.substringBefore("onActivityPreCreated")))
+        assertFalse(Regex("""getResources\(\)\s*\.\s*addLoaders""").containsMatchIn(source))
+        assertTrue("shouldApplyToActivity" in callback && addLoaders.containsMatchIn(callback))
     }
 
     private fun runtimeList(source: String, declaration: String): List<String> {

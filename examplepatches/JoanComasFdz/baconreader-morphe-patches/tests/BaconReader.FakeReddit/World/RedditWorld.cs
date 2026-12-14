@@ -41,6 +41,7 @@ public sealed class RedditWorld
         Bluesky = new Bluesky(this);
         Imgflip = new Imgflip(this);
         Chat = new ChatPage(this);
+        Wiki = new Wiki(this);
         Reset();
     }
 
@@ -68,6 +69,9 @@ public sealed class RedditWorld
     /// <summary>Reddit's chat, which the fake answers with a plain page of its own: its links.</summary>
     public ChatPage Chat { get; }
 
+    /// <summary>Subreddits' wikis, which the fake answers with plain pages of its own: their lines and links.</summary>
+    public Wiki Wiki { get; }
+
     /// <summary>Guards the world: the server answers on its own threads while a test builds.</summary>
     internal object Sync { get; } = new();
 
@@ -89,6 +93,13 @@ public sealed class RedditWorld
     /// threads still answer.
     /// </summary>
     public bool BlocksMoreChildren { get; set; }
+
+    /// <summary>
+    /// How many levels deep Reddit sends a comment thread, a post's or a comment's, counted from its top (null, the
+    /// default: every level). Below the last level, Reddit cuts the thread with "continue this thread": a <c>more</c>
+    /// with no children under the last comment it sends.
+    /// </summary>
+    public int? ThreadDepth { get; set; }
 
     /// <summary>The accounts, in the order they were made.</summary>
     public ImmutableArray<Account> Accounts => Read(() => accounts.ToImmutableArray());
@@ -140,6 +151,7 @@ public sealed class RedditWorld
             Bluesky.Reset();
             Imgflip.Reset();
             Chat.Reset();
+            Wiki.Reset();
             LoginPage = new LoginPageOptions();
             loginAtStart = null;
             accountsBeforeScenario = 0;
@@ -150,6 +162,7 @@ public sealed class RedditWorld
             setupWordsRead = 0;
             BlocksLoggedOut = true;
             BlocksMoreChildren = false;
+            ThreadDepth = null;
             // Reddit's ids are base 36; starting at 36^4 makes them five characters, like an old post's.
             nextId = 36L * 36 * 36 * 36;
             nextOrder = 0;

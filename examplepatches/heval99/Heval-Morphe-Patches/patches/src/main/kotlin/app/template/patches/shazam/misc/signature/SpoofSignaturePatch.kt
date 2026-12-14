@@ -20,6 +20,6 @@ val spoofSignaturePatch = spoofSignaturePatch(
     certificateBase64 = SHAZAM_CERTIFICATE,
     compatibility = COMPATIBILITY_SHAZAM,
     default = true,
-    description = "Fixes Google features and the Spotify connection.",
+    description = "Fixes sign-in, Google features and the Spotify connection.",
     dependencies = setOf(spotifyLoginPatch),
 )

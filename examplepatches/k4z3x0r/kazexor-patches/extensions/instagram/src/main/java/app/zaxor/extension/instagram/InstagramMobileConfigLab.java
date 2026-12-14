@@ -86,7 +86,133 @@ public final class InstagramMobileConfigLab {
                             "Prefer Hardware AV1/HEVC Video Decode",
                             "Giảm nóng máy và tiết kiệm pin khi lướt Reels dài",
                             "Prefers hardware AV1/HEVC video decoding for cooler Reels playback",
-                            AuroraFlagLabStore.ValueKind.BOOL, "true", "playback")
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "playback"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_hide_meta_verified_upsells",
+                            "Ẩn lời mời mua tích xanh Meta Verified",
+                            "Suppress Meta Verified Subscription Upsells",
+                            "Ẩn các biểu ngữ & lời nhắc đăng ký gói trả phí Meta Verified phía client",
+                            "Suppresses client-side Meta Verified subscription banners and prompts",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "clean"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_hide_creator_subscriptions_upsells",
+                            "Ẩn bảng mời đăng ký Hội viên trả phí",
+                            "Suppress Creator Subscription Upsells",
+                            "Ẩn các thẻ mời mua gói hội viên trả phí xuất hiện trong trang cá nhân & bảng tin",
+                            "Hides client-side paid creator subscription upsell cards in profile and feed",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "clean"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_employee_internal_settings_menu",
+                            "Mở Menu Cài Đặt Nhân Viên Meta (Internal)",
+                            "Unlock Meta Employee Internal Settings Menu",
+                            "Mở khóa lối vào menu cài đặt nội bộ và bảng công cụ gỡ lỗi nhân viên",
+                            "Unlocks internal employee settings menu and developer diagnostics panels",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "dev"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_dm_scheduled_messages",
+                            "Hẹn giờ gửi tin nhắn DM",
+                            "DM Scheduled Messages",
+                            "Cho phép nhấn giữ nút gửi trong DM để hẹn ngày giờ tự động gửi tin nhắn",
+                            "Enables long-press send button scheduling for Direct Messages",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "dm"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_dm_nicknames_and_custom_themes",
+                            "Biệt danh & Chủ đề chat DM nâng cao",
+                            "DM Nicknames & Custom Chat Themes",
+                            "Mở khóa đặt biệt danh riêng trong đoạn chat và bộ chủ đề DM mới nhất",
+                            "Unlocks custom conversation nicknames and experimental DM themes",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "dm"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_dm_voice_transcription",
+                            "Tự động chép lời tin nhắn thoại DM",
+                            "DM Voice Note Auto-Transcription",
+                            "Hiển thị phụ đề văn bản ngay dưới tin nhắn thoại trong khung chat DM",
+                            "Shows inline text transcriptions beneath Direct Message voice notes",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "dm"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_dm_uncompressed_audio_notes",
+                            "Tin nhắn thoại DM chất lượng cao",
+                            "High-Bitrate DM Voice Notes",
+                            "Giảm nén âm thanh khi ghi âm và gửi tin nhắn thoại trong DM",
+                            "Raises audio bitrate for crisper Direct Message voice recordings",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "dm"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_profile_grid_reordering",
+                            "Sắp xếp lại vị trí lưới bài đăng Profile",
+                            "Profile Grid Reordering",
+                            "Mở khóa kéo thả thay đổi thứ tự bài viết trên lưới trang cá nhân",
+                            "Enables drag-and-drop post reordering on your profile grid",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "profile"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_reels_trial_mode_enabled",
+                            "Chế độ đăng thử nghiệm Trial Reels",
+                            "Trial Reels Creator Mode",
+                            "Cho phép đăng Reels thử nghiệm tới người chưa theo dõi trước khi công khai",
+                            "Unlocks Trial Reels publishing to test clips with non-followers first",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "media"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_reels_60fps_hdr_upload",
+                            "Đăng Reels & Story 60fps HDR",
+                            "60fps HDR Video Upload Pipeline",
+                            "Ưu tiên giữ tốc độ khung hình 60fps và dải màu HDR khi đăng video",
+                            "Preserves 60fps frame rate and HDR color metadata during uploads",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "media"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_photo_1440p_full_res_upload",
+                            "Đăng ảnh 1440p độ phân giải gốc",
+                            "1440p Full-Res Photo Upload",
+                            "Nâng giới hạn chiều ngang ảnh tải lên từ 1080p lên 1440p sắc nét hơn",
+                            "Raises client photo upload width cap to 1440p for sharper posts",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "media"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_blend_shared_reels_feed",
+                            "Bảng tin Reels chung Blend với bạn bè",
+                            "Shared Blend Reels Feed",
+                            "Mở khóa tạo bảng tin Reels chung đồng bộ gu xem với bạn bè trong DM",
+                            "Enables invite-only shared Blend Reels feeds inside DM threads",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "feed"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_notes_on_reels_and_feed",
+                            "Ghi chú Notes trên bài đăng & Reels",
+                            "Notes on Feed Posts & Reels",
+                            "Cho phép gắn bong bóng ghi chú ngắn trực tiếp lên bài viết và Reels",
+                            "Unlocks attaching short friend Notes directly onto posts and Reels",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "feed"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_repost_to_profile_tab",
+                            "Nút Repost & Tab bài đã đăng lại",
+                            "Repost Button & Profile Reposts Tab",
+                            "Mở khóa nút đăng lại bài viết/Reels và hiển thị tab Reposts trên Profile",
+                            "Enables native Repost action and dedicated Reposts profile tab",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "feed"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_story_frames_and_reveal_stickers",
+                            "Nhãn dán Khung ảnh & Tiết lộ Story",
+                            "Story Frames & Reveal Stickers",
+                            "Mở khóa nhãn dán khung Polaroid lắc để hiện ảnh và nhãn dán bí mật trên Story",
+                            "Unlocks interactive Polaroid Frame and Reveal stickers in Stories",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "media"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_profile_hd_avatar_expand",
+                            "Mở rộng xem ảnh đại diện HD trên Profile",
+                            "HD Profile Avatar Expansion",
+                            "Cho phép chạm phóng to xem ảnh đại diện chất lượng cao trên trang cá nhân",
+                            "Enables full-size HD profile picture expansion on profile headers",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "profile"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_comment_polls_and_gifs",
+                            "Bình chọn & GIF nâng cao trong bình luận",
+                            "Comment Polls & Rich GIFs",
+                            "Mở khóa tạo bình chọn (Poll) ngay trong phần bình luận bài viết",
+                            "Unlocks interactive poll creation inside post and Reel comments",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "feed"),
+                    new AuroraFlagLabStore.FlagPreset(
+                            "ig_disable_client_ad_prefetch",
+                            "Tắt tải trước quảng cáo chạy nền",
+                            "Disable Background Ad Prefetch",
+                            "Ngăn ứng dụng tải trước video quảng cáo khi cuộn Feed giúp tiết kiệm 4G/pin",
+                            "Stops background sponsored video prefetching to save data and battery",
+                            AuroraFlagLabStore.ValueKind.BOOL, "true", "clean")
             ));
 
     private InstagramMobileConfigLab() {
@@ -125,6 +251,14 @@ public final class InstagramMobileConfigLab {
         return AuroraFlagLabStore.resolveBoolean(null, APP_ID, "mc:0x" + Long.toHexString(paramId), original, "mobileconfig");
     }
 
+    /** Bytecode hook bridge for Meta MobileConfig `(J)J` / `(JJ)J` getters. */
+    public static long onLongIdLongFlag(long paramId, long original) {
+        if (!isLabActive()) {
+            return original;
+        }
+        return AuroraFlagLabStore.resolveLong(null, APP_ID, "mc:0x" + Long.toHexString(paramId), original, "mobileconfig");
+    }
+
     /** Bytecode hook bridge for Meta MobileConfig `(J)Ljava/lang/String;` getters. */
     public static String onLongIdStringFlag(long paramId, String original) {
         if (!isLabActive()) {
@@ -139,6 +273,22 @@ public final class InstagramMobileConfigLab {
             return original;
         }
         return AuroraFlagLabStore.resolveBoolean(null, APP_ID, key, original, "mobileconfig");
+    }
+
+    /** Bytecode hook bridge for named `(Ljava/lang/String;I)I` config/QE getters. */
+    public static int onNamedIntFlag(String key, int original) {
+        if (!isLabActive() || key == null) {
+            return original;
+        }
+        return (int) AuroraFlagLabStore.resolveLong(null, APP_ID, key, original, "mobileconfig");
+    }
+
+    /** Bytecode hook bridge for named `(Ljava/lang/String;J)J` config/QE getters. */
+    public static long onNamedLongFlag(String key, long original) {
+        if (!isLabActive() || key == null) {
+            return original;
+        }
+        return AuroraFlagLabStore.resolveLong(null, APP_ID, key, original, "mobileconfig");
     }
 
     /** Bytecode hook bridge for named `(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;` config/QE getters. */

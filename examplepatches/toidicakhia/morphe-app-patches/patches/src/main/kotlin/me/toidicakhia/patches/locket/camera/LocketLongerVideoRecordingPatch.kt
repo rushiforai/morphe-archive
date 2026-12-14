@@ -14,24 +14,24 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-// Locket 2.2.3 parses android_camera_video_recording durations in tk5.D0 and
+// Locket 2.4.1 parses android_camera_video_recording durations in mpg.D0 and
 // rejects anything outside 500..10000 ms, falling back to the compiled
-// defaults (standard 2500 ms, gold 10000 ms, also baked into the z56
+// defaults (standard 2500 ms, gold 10000 ms, also baked into the ep6
 // no-argument constructor). Raising the accepted bound and the gold
 // defaults lets the Remote Config overlay values supplied by the Record
 // video patch (30 s standard / 60 s gold) actually take effect.
 private val videoDurationParserFingerprint = Fingerprint(
-    definingClass = "Ltk5;",
-    name = "D0",
-    parameters = listOf("Lpq4;", "Ljava/lang/String;", "J"),
+    definingClass = "Lmpg;",
+    name = "m0",
+    parameters = listOf("Lq85;", "Ljava/lang/String;", "J"),
     returnType = "J"
 )
 
 private val goldAccessBuilderFingerprint = Fingerprint(
-    definingClass = "Ltk5;",
-    name = "V",
-    parameters = listOf("Lpq4;", "Lu66;"),
-    returnType = "Lz56;"
+    definingClass = "Lmpg;",
+    name = "S",
+    parameters = listOf("Lq85;", "Lzp6;"),
+    returnType = "Lep6;"
 )
 
 private fun replaceWideConstant(
@@ -64,7 +64,7 @@ private fun replaceWideConstant(
 }
 
 /**
- * Raises the 2.2.3 video-duration acceptance bound and gold defaults from
+ * Raises the 2.4.1 video-duration acceptance bound and gold defaults from
  * 10 seconds to 60 seconds so longer Remote Config durations are honored.
  * The standard default stays at 2.5 seconds. Fails closed if any expected
  * constant is missing or duplicated unexpectedly.
@@ -72,7 +72,7 @@ private fun replaceWideConstant(
 @Suppress("unused")
 val locketLongerVideoRecordingPatch = bytecodePatch(
     name = "Longer video recording",
-    description = "Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.2.3 instead of capping recordings at 10 seconds.",
+    description = "Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.4.1 instead of capping recordings at 10 seconds.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -101,7 +101,7 @@ val locketLongerVideoRecordingPatch = bytecodePatch(
             throw PatchException("Expected 1 gold duration default in the GoldAccess builder, found $goldDefaultCount.")
         }
 
-        val goldModelClass = mutableClassDefBy("Lz56;")
+        val goldModelClass = mutableClassDefBy("Lep6;")
         val constructor = goldModelClass.methods.firstOrNull { method ->
             method.name == "<init>" && method.parameterTypes.isEmpty()
         } ?: throw PatchException("Could not locate the no-argument GoldAccess constructor.")

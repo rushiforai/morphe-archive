@@ -12,5 +12,5 @@ import app.morphe.patcher.Fingerprint
 internal object BottomNavigationBuilderFingerprint : Fingerprint(
     returnType = "Lcom/fenchtose/reflog/widgets/bottomnavigation/BottomNavigationBar;",
     parameters = listOf(),
-    strings = listOf("premium", "base_activity"),
+    strings = listOf("base_activity"),
 )

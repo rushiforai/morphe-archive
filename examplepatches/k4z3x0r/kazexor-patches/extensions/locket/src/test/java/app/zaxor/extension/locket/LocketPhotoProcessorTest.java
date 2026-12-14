@@ -17,8 +17,13 @@ public class LocketPhotoProcessorTest {
 
     @Test
     public void filterCycleCoversAllSixteenPresetsAndWrapsCleanly() {
-        assertEquals(16, LocketPhotoProcessor.FILTER_ORDER.length);
+        assertEquals(21, LocketPhotoProcessor.FILTER_ORDER.length);
         assertNull(LocketPhotoProcessor.getFilterColorMatrix(LocketPhotoProcessor.FILTER_NONE));
+        assertNotNull(LocketPhotoProcessor.getFilterColorMatrix(LocketPhotoProcessor.FILTER_CCD_2005));
+        assertNotNull(LocketPhotoProcessor.getFilterColorMatrix(LocketPhotoProcessor.FILTER_CANON_IXUS));
+        assertNotNull(LocketPhotoProcessor.getFilterColorMatrix(LocketPhotoProcessor.FILTER_SONY_CYBERSHOT));
+        assertNotNull(LocketPhotoProcessor.getFilterColorMatrix(LocketPhotoProcessor.FILTER_OLYMPUS_U));
+        assertNotNull(LocketPhotoProcessor.getFilterColorMatrix(LocketPhotoProcessor.FILTER_RICOH_GR_POS));
 
         String cur = LocketPhotoProcessor.FILTER_NONE;
         for (int i = 0; i < LocketPhotoProcessor.FILTER_ORDER.length; i++) {

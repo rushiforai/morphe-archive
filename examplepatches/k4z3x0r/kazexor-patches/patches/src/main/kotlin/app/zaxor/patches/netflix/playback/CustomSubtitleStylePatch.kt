@@ -96,6 +96,10 @@ val customSubtitleStylePatch = patch(
 
     execute {
         markNetflixFeatureApplied(NetflixFeatureId.CUSTOM_SUBTITLE_STYLE)
+        markNetflixFeatureApplied(NetflixFeatureId.NF_HIGH_CONTRAST_SUBTITLE_BOX)
+        markNetflixFeatureApplied(NetflixFeatureId.AI_SUB_TRANSLATOR)
+        markNetflixFeatureApplied(NetflixFeatureId.STUDY_AUTO_PAUSE)
+        markNetflixFeatureApplied(NetflixFeatureId.INLINE_WORD_LOOKUP)
         applyNetflixDefault("nf_sub_color", defaultColor ?: "white")
         applyNetflixDefault("nf_sub_size_pct", (defaultSizePercent ?: 125).toString())
         applyNetflixDefault("nf_sub_bottom_margin_pct", (defaultBottomMarginPct ?: 8).toString())

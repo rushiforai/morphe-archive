@@ -139,6 +139,22 @@ public final class PhotosRuntime {
         }, 2500L);
     }
 
+    public static void triggerPhenotypeAndMddSyncNow(Context ctx) {
+        if (ctx == null) return;
+        try {
+            Context appCtx = ctx.getApplicationContext();
+            if (appCtx == null) appCtx = ctx;
+            Intent update = new Intent("com.google.android.gms.phenotype.UPDATE");
+            update.setPackage(appCtx.getPackageName());
+            update.putExtra("com.google.android.gms.phenotype.PACKAGE_NAME", "com.google.android.apps.photos");
+            appCtx.sendBroadcast(update);
+            PhotosHooks.recordHit("proactive_ai_prefetch");
+            PhotosLogger.info("Triggered immediate Phenotype & MDD model sync broadcast");
+        } catch (Throwable e) {
+            PhotosLogger.warn("Immediate Phenotype/MDD sync broadcast failed", e);
+        }
+    }
+
     public static void onActivityNewIntent(Activity activity, Intent intent) {
         if (activity == null) return;
         handleHubLaunchIntentIfPresent(activity, intent);

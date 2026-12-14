@@ -21,11 +21,15 @@ public sealed class CommentTree
     private readonly HashSet<Comment>? shown;
     private readonly Func<IEnumerable<Comment>, IEnumerable<Comment>> order;
 
-    private CommentTree(HashSet<Comment>? shown, bool flat, Func<IEnumerable<Comment>, IEnumerable<Comment>>? order = null)
+    // The depth of the first level cut with "continue this thread", or null.
+    private readonly int? cut;
+
+    private CommentTree(HashSet<Comment>? shown, bool flat, Func<IEnumerable<Comment>, IEnumerable<Comment>>? order = null, int? cut = null)
     {
         this.shown = shown;
         IsFlat = flat;
         this.order = order ?? (comments => comments);
+        this.cut = cut;
     }
 
     /// <summary>Every comment: a comment as a test builds it, or a thread a link to one comment shows.</summary>
@@ -66,6 +70,15 @@ public sealed class CommentTree
 
         return new CommentTree(shown, flat: false, order);
     }
+
+    /// <summary>
+    /// This tree, cut with "continue this thread" <paramref name="levels"/> levels below a thread's top, at
+    /// <paramref name="top"/> (null: not cut), as Reddit cuts a deep thread.
+    /// </summary>
+    public CommentTree CutBelow(int top, int? levels) => new(shown, IsFlat, order, levels is { } cutLevels ? top + cutLevels : null);
+
+    /// <summary>Whether comments at <paramref name="depth"/> are cut, behind "continue this thread".</summary>
+    public bool Cuts(int depth) => depth >= cut;
 
     /// <summary>The comments of one parent in the tree's order: the sort the request asked for.</summary>
     public IEnumerable<Comment> InOrder(IEnumerable<Comment> comments) => order(comments);

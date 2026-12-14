@@ -23,7 +23,7 @@ import org.w3c.dom.Element
 
 @Suppress("unused")
 val x0rFreeLandscapePatch = patch(
-    name = "X0R Free landscape rotation",
+    name = "Full-sensor landscape rotation",
     description = "Unlocks full-sensor landscape rotation on Messenger activities via manifest orientation unlock and safe ActivityLifecycleCallbacks. [Toggle in Settings: Live]",
     default = true,
 ) {

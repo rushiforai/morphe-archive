@@ -56,4 +56,20 @@
     <string name="gboard_patches_whats_new_key_effects">Athari za kuona mtindo wa Samsung Keys Cafe: athari 8 za chini ya vitufe + athari 6 za rangi ya kitufe, zikiwa na paleti huru za rangi, kichagua rangi cha HSV na muonekano hai.</string>
     <string name="gboard_patches_whats_new_custom_sounds">Sauti maalum za vitufe mtindo wa Keys Cafe: ingiza vifurushi vya .zip vyenye sauti tofauti za vitufe, futa na vitendo, kiwango chake cha sauti, kuzima sauti ya asili na kuhifadhi nakala.</string>
     <string name="gboard_patches_whats_new_suggestion_ui">Studio ya Uhuishaji wa Mapendekezo na uboreshaji wa UI: mitindo 6 ya Keys Cafe yenye muonekano hai, kitufe cha kufuta kinacholingana na upau wa juu, nafasi zaidi chini ya vitelezi na historia ya matoleo.</string>
+    <string name="gboard_edit_ap_autocorrect">Usahihishaji kiotomatiki washa/zima</string>
+    <string name="gboard_edit_ap_label_autocorrect">Usahihishaji kiotomatiki</string>
+    <string name="gboard_edit_ap_autocorrect_on">Usahihishaji kiotomatiki umewashwa</string>
+    <string name="gboard_edit_ap_autocorrect_off">Usahihishaji kiotomatiki umezimwa</string>
+    <string name="gboard_edit_ap_label_select_all">Chagua zote</string>
+    <string name="gboard_edit_ap_label_copy">Nakili</string>
+    <string name="gboard_edit_ap_label_cut">Kata</string>
+    <string name="gboard_edit_ap_label_paste">Bandika</string>
+    <string name="gboard_edit_ap_label_forward_delete">Futa mbele</string>
+    <string name="gboard_edit_ap_label_paste_plain_text">Bandika maandishi tupu</string>
+    <string name="gboard_edit_ap_label_home">Mwanzo</string>
+    <string name="gboard_edit_ap_label_end">Mwisho</string>
+    <string name="gboard_edit_ap_label_arrow_left">Kushoto</string>
+    <string name="gboard_edit_ap_label_arrow_right">Kulia</string>
+    <string name="gboard_edit_ap_label_arrow_up">Juu</string>
+    <string name="gboard_edit_ap_label_arrow_down">Chini</string>
 </resources>

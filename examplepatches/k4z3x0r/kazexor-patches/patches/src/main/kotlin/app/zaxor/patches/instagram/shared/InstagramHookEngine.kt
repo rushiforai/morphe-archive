@@ -12,6 +12,7 @@
 package app.zaxor.patches.instagram.shared
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -21,12 +22,19 @@ import app.zaxor.patches.instagram.shared.InstagramConstants.HOOKS_CLASS
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val BOOTSTRAP_HELPER_NAME = "zaxorIgBootstrap"
+private const val TIGON_BUILDER_TYPE = "Lcom/facebook/tigon/iface/TigonRequestBuilder;"
+private const val LOCATION_PLUGIN_TYPE = "Lcom/instagram/location/impl/LocationPluginImpl;"
+private const val SYSTEM_CHAT_ENGINE_CLASS = "${InstagramConstants.EXTENSION_PREFIX}InstagramSystemAndChatEngine;"
+private const val RECALLED_DM_KEEPER_CLASS = "${InstagramConstants.EXTENSION_PREFIX}InstagramRecalledDmKeeper;"
+private const val SQLITE_DB_TYPE = "Landroid/database/sqlite/SQLiteDatabase;"
 
 /**
  * Ensures a register-isolated {@code private static zaxorIgBootstrap(Context)V} helper exists on
@@ -89,4 +97,142 @@ internal fun BytecodePatchContext.markInstagramFeatureApplied(featureId: String)
             invoke-static {v0}, $HOOKS_CLASS->markApplied(Ljava/lang/String;)V
         """.trimIndent(),
     )
+}
+
+/**
+ * Hooks {@code com.facebook.tigon.iface.TigonRequestBuilder.<init>(String, String)} once so all
+ * outbound Instagram REST/Tigon requests pass through {@code InstagramHooks.filterTigonUrl(String)}.
+ */
+internal fun BytecodePatchContext.ensureInstagramTigonFilterHook() {
+    val builderDef = classDefByOrNull(TIGON_BUILDER_TYPE) ?: return
+    val mutCls = mutableClassDefBy(builderDef.type)
+    val ctor = mutCls.methods.firstOrNull {
+        it.name == "<init>" &&
+            it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;", "Ljava/lang/String;") &&
+            it.returnType == "V" &&
+            it.implementation != null
+    } ?: return
+
+    val alreadyHooked = ctor.implementation?.instructions?.any { ins ->
+        ins is ReferenceInstruction &&
+            (ins.reference as? MethodReference)?.let { ref ->
+                ref.definingClass == HOOKS_CLASS && ref.name == "filterTigonUrl"
+            } == true
+    } == true
+    if (alreadyHooked) return
+
+    val regCount = ctor.implementation!!.registerCount
+    val urlReg = regCount - 1
+    if (urlReg < 0 || urlReg >= 256) return
+
+    ctor.addInstructions(
+        0,
+        """
+            invoke-static/range {p2 .. p2}, $HOOKS_CLASS->filterTigonUrl(Ljava/lang/String;)Ljava/lang/String;
+            move-result-object p2
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Hooks all {@code getLastLocation(...)Landroid/location/Location;} overloads on
+ * {@code com.instagram.location.impl.LocationPluginImpl} (zero hardcoded R8 names) so
+ * {@code Instagram Virtual GPS Location Spoofer} returns a genuine spoofed Location when active.
+ */
+internal fun BytecodePatchContext.ensureInstagramLocationSpoofHook() {
+    val pluginDef = classDefByOrNull(LOCATION_PLUGIN_TYPE) ?: return
+    val mutCls = mutableClassDefBy(pluginDef.type)
+    val targets = mutCls.methods.filter {
+        it.name == "getLastLocation" &&
+            it.returnType == "Landroid/location/Location;" &&
+            it.implementation != null
+    }
+    for (m in targets) {
+        val impl = m.implementation ?: continue
+        val alreadyHooked = impl.instructions.any { ins ->
+            ins is ReferenceInstruction &&
+                (ins.reference as? MethodReference)?.let { ref ->
+                    ref.definingClass == SYSTEM_CHAT_ENGINE_CLASS && ref.name == "getSpoofedLocationOrNull"
+                } == true
+        }
+        if (alreadyHooked) continue
+        val paramRegs = 1 + m.parameterTypes.sumOf { p ->
+            val t = p.toString()
+            if (t == "J" || t == "D") 2 else 1
+        }
+        if (impl.registerCount - paramRegs < 1) continue
+        m.addInstructions(
+            0,
+            """
+                invoke-static {}, $SYSTEM_CHAT_ENGINE_CLASS->getSpoofedLocationOrNull()Landroid/location/Location;
+                move-result-object v0
+                if-eqz v0, :kazexor_real_loc
+                return-object v0
+                :kazexor_real_loc
+                nop
+            """.trimIndent(),
+        )
+    }
+}
+
+/**
+ * Intercepts {@code SQLiteDatabase.delete(String, String, String[])I} calls inside
+ * {@code com.instagram.direct.*} (zero hardcoded R8 names) and routes them through
+ * {@code InstagramRecalledDmKeeper.guardedSqliteDelete(...)} so single-message unsends
+ * remain preserved in SQLite and render inline with {@code [Đã thu hồi • HH:mm]}.
+ */
+internal fun BytecodePatchContext.ensureInstagramRecalledDmSqliteHook() {
+    val targetClasses = mutableListOf<String>()
+    classDefForEach { cls ->
+        if (!cls.type.startsWith("Lcom/instagram/direct/")) return@classDefForEach
+        val hasDelete = cls.methods.any { m ->
+            m.implementation?.instructions?.any { ins ->
+                (ins.opcode == Opcode.INVOKE_VIRTUAL || ins.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                    ins is ReferenceInstruction &&
+                    (ins.reference as? MethodReference)?.let { ref ->
+                        ref.definingClass == SQLITE_DB_TYPE &&
+                            ref.name == "delete" &&
+                            ref.parameterTypes.map { it.toString() } ==
+                            listOf("Ljava/lang/String;", "Ljava/lang/String;", "[Ljava/lang/String;") &&
+                            ref.returnType == "I"
+                    } == true
+            } == true
+        }
+        if (hasDelete) targetClasses += cls.type
+    }
+
+    for (clsType in targetClasses) {
+        val mutCls = mutableClassDefBy(clsType)
+        for (m in mutCls.methods) {
+            val insns = m.implementation?.instructions?.toList() ?: continue
+            for (idx in insns.indices) {
+                val ins = insns[idx]
+                if (ins !is ReferenceInstruction) continue
+                val ref = ins.reference as? MethodReference ?: continue
+                if (ref.definingClass != SQLITE_DB_TYPE ||
+                    ref.name != "delete" ||
+                    ref.returnType != "I" ||
+                    ref.parameterTypes.map { it.toString() } !=
+                    listOf("Ljava/lang/String;", "Ljava/lang/String;", "[Ljava/lang/String;")
+                ) {
+                    continue
+                }
+                val sig = "$RECALLED_DM_KEEPER_CLASS->guardedSqliteDelete($SQLITE_DB_TYPE" +
+                    "Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I"
+                if (ins.opcode == Opcode.INVOKE_VIRTUAL && ins is FiveRegisterInstruction) {
+                    m.replaceInstruction(
+                        idx,
+                        "invoke-static {v${ins.registerC}, v${ins.registerD}, v${ins.registerE}, v${ins.registerF}}, $sig",
+                    )
+                } else if (ins.opcode == Opcode.INVOKE_VIRTUAL_RANGE && ins is RegisterRangeInstruction) {
+                    val start = ins.startRegister
+                    val end = start + ins.registerCount - 1
+                    m.replaceInstruction(
+                        idx,
+                        "invoke-static/range {v$start .. v$end}, $sig",
+                    )
+                }
+            }
+        }
+    }
 }

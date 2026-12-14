@@ -2447,6 +2447,7 @@ The thin line along the top of the comment box goes away.	La línea fina en la p
 Show Comment when comments are off	Mostrar Comentar cuando los comentarios están desactivados
 Show the post date on reels	Mostrar la fecha de publicación en los reels
 Shows when a reel or a video you open full screen was posted, under the name of who posted it. A change shows from the next reel.	Muestra cuándo se publicó un reel o un video que abres en pantalla completa, bajo el nombre de quien lo publicó. El cambio se ve desde el siguiente reel.
+Shows when a reel or a video you open full screen was posted, at the end of its caption. A change shows from the next reel.	Muestra cuándo se publicó un reel o un video que abres en pantalla completa, al final de su descripción. El cambio se ve desde el siguiente reel.
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	Mantiene el botón Comentar en los reels con los comentarios desactivados, para que puedas seguir leyendo los que ya hay. El cambio se ve desde el siguiente reel.
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	Botones laterales en videos largos
@@ -3037,7 +3038,7 @@ A story you scrolled past in the Stories tray leaves it the next time you open F
 # context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
 Gray out watched stories	Poner en gris las historias vistas
 # context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
-Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	Las historias que ya viste aparecen atenuadas y en gris en las historias de Inicio, para que las nuevas destaquen. También funciona con Ver historias de forma anónima. Se aplica la próxima vez que Inicio cargue sus historias.
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.	Las historias que ya viste aparecen atenuadas y en gris en las historias de Inicio, para que las nuevas destaquen. También funciona con Ver historias de forma anónima, y entonces el anillo de una foto de perfil o en la búsqueda también se pone gris cuando ya viste todas las historias de esa persona o página. Las historias de Inicio cambian la próxima vez que Inicio cargue sus historias.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Usar el logo de Hushfacebook
 # context: summary under Use the Hushfacebook logo
@@ -3073,7 +3074,11 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	Opciones del menú de tres puntos que ocultar
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	Ocultar de los menús de tres puntos de publicaciones y reels
+Hide from the 3-dot menus of posts, reels and stories	Ocultar de los menús de tres puntos de publicaciones, reels e historias
+Stories: %1$s	Historias: %1$s
+Mute	Silenciar
+Save photo or video	Guardar foto o vídeo
+Create a story	Crear historia
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	Tu lista de opciones del menú de tres puntos que ocultar quedará vacía.
 # context: import preview and toast, one 3-dot menu row will be in that list after the import
@@ -3298,7 +3303,7 @@ A tap on a post's text no longer opens its comments. The Comment button still do
 Settings language	Idioma de los ajustes
 Same as Facebook	El mismo que Facebook
 Show feed reels uncropped	Mostrar los reels del feed sin recortar
-Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. Reels drawn after a change pick it up.	Los reels de tu feed muestran la imagen completa con su propia forma, en lugar de recortarse al marco de Facebook. Los reels que aparecen después de un cambio ya lo aplican.
+Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up. A reel or video shared into a story shows whole too, when its shape is far from the story's.	Los reels de tu feed muestran la imagen completa con su propia forma, en lugar de recortarse al marco de Facebook. Un reel que abres desde el feed queda centrado entre la barra de estado y el cuadro de comentarios. Los reels que aparecen después de un cambio ya lo aplican. Un reel o video compartido en una historia también se muestra completo cuando su forma es muy distinta a la de la historia.
 Remix this reel	Hacer un remix de este reel
 Hold the profile tab for Activity log	Mantén pulsada la pestaña del perfil para el registro de actividad
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Mantén pulsada la pestaña del perfil para abrir tu registro de actividad en lugar de cambiar de cuenta. En las cuentas que tienen la pestaña Menú en su lugar, lo hace esa pestaña. Puedes seguir cambiando de cuenta desde el Menú.
@@ -3572,8 +3577,8 @@ Takes the "Show your support" label off reels and Watch videos, under the captio
 Setting name copied	Nombre del ajuste copiado
 # context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
 View-only comments	Comentarios solo para leer
-# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
-Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Los comentarios son solo para leer. Me gusta, Responder y el pulgar hacia abajo salen de la fila bajo cada comentario, el cuadro de comentario desaparece y al mantener pulsado un comentario ya no se ofrecen reacciones ni Responder. Copiar y Compartir se quedan.
+# context: summary of that switch; Like, Reply and Copy are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.	Los comentarios son solo para leer. Me gusta, Responder y el pulgar hacia abajo salen de la fila bajo cada comentario, el cuadro de comentario desaparece y al mantener pulsado un comentario ya no se ofrecen reacciones ni Responder. Copiar se queda.
 # context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
 App icon in recent apps	Icono de la app en apps recientes
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
@@ -3675,3 +3680,127 @@ Download, Save photo, Search photo and Open in another app	Descargar, Guardar fo
 Your 3-dot menus will keep Facebook's order.	Tus menús de tres puntos mantendrán el orden de Facebook.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	Tus menús de tres puntos pondrán arriba las opciones que elegiste.
+Hide photo posts in Reels	Ocultar publicaciones de fotos en Reels
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	La pestaña Reels omite las publicaciones de fotos fijas que Facebook mezcla entre los videos, a partir del siguiente lote que cargue Facebook. Desactivado de forma predeterminada.
+Upload photos in HD	Subir fotos en HD
+Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Las fotos que publicas en tu feed se suben con la subida HD del propio Facebook, hasta 6144 píxeles en el lado largo en lugar de 2048. Se aplica a la siguiente foto que publiques.
+Appear offline	Aparecer sin conexión
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Tus amigos no te ven activo mientras usas Facebook, y tú sigues viendo quién está activo. Se aplica la próxima vez que Facebook pase a segundo plano o vuelva.
+Show them	Mostrarlos
+Turn them all off	Desactivarlos todos
+None of them are on.	Ninguno está activado.
+Switches Meta can see are off.	Los interruptores que Meta puede ver están desactivados.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	Personas, páginas y sitios en grupos
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	También oculta publicaciones en el feed de un grupo y en la pestaña Grupos de personas, páginas o sitios de tu lista, incluidas las que se comparten. Un grupo de la lista desaparece de la pestaña Grupos, pero sigue mostrando sus publicaciones cuando lo abres.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	Ocultar en grupos lo compartido de páginas que no sigues
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	En el feed de un grupo y en la pestaña Grupos, oculta una publicación que comparte la de una página que no sigues. Lo compartido de páginas que sigues se queda, y también aquello cuya página no se puede saber. Apagado por defecto, porque aún no se ha probado en un feed real.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	Tus palabras en imágenes
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	También compara tus palabras con el texto dentro de las fotos, tal como lo recogen las descripciones de fotos de Facebook, así que el texto de un anuncio con imagen también cuenta. Solo lee lo que Facebook ya envió y nada sale del teléfono. Apagado por defecto, porque aún no se ha probado en un feed real.
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	Seleccionar texto que Facebook no copia
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	Mantener pulsado un texto con el que Facebook no hace nada, como la presentación de un perfil, lo abre en un cuadro donde puedes seleccionar y copiar una parte, como hace Seleccionar parte del texto de una publicación. Si Facebook usa esa pulsación para algo, se queda en Facebook. Apagado por defecto, porque aún no se ha probado en un teléfono real.
+Hide the Reels title in the feed	Ocultar el título Reels en el feed
+Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.	Quita la palabra Reels y su icono de la parte de arriba de una fila de reels en tu feed. El menú de tres puntos se queda. Ocultar el título Reels se encarga de la pestaña Reels. Un cambio se ve en las filas que se muestran después.
+# context: switch title under Search; puts the groups with the most members first in search results (#683)
+Biggest groups first	Primero los grupos más grandes
+# context: summary of the Biggest groups first switch under Search (#683)
+Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	Los resultados de búsqueda muestran primero los grupos con más miembros y ordenan los resultados cargados hasta ahora tanda por tanda, a medida que Facebook los envía. Un grupo que no muestra su número de miembros se queda en su lugar.
+# context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
+Search tab	Pestaña de búsqueda
+# context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
+Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Pone la pestaña de búsqueda propia de Facebook en la barra de pestañas, antes de la última, y quita el botón de búsqueda de la barra superior. Algunas cuentas ya reciben esta pestaña de Facebook. Reinicia Facebook para ver el cambio.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	Abrir Ver más en el menú
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	El menú de Facebook muestra todos los mosaicos, como si hubieras tocado Ver más, y la fila Ver más desaparece.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	Mosaicos del menú antes de Ver más
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Cuántos mosaicos muestra el menú de Facebook antes de Ver más, de %1$s a %2$s. Déjalo en blanco para que Facebook decida. Abrir Ver más en el menú los muestra todos.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Los que Facebook decida.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	Mosaicos antes de Ver más: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	Orden de los mosaicos del menú
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Como lo tiene Facebook. Toca para elegir los mosaicos que van primero, en el orden que quieras.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	Primero, en este orden: %1$s. Los demás mosaicos mantienen el orden de Facebook.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	Toca un mosaico para ponerlo primero. Tócalo otra vez para subirlo.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	Los mosaicos del menú mantendrán el orden de Facebook.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	Tu menú pondrá primero los mosaicos que elegiste.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	Bloquear en el menú de una publicación
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	El menú de una publicación recibe Bloquear y el nombre de quien la publicó. Un toque abre la pantalla de bloqueo de Facebook para esa persona.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	Bloquear a %1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	Desliza hacia abajo para fijar un reel en 2x
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	Con «Mantener pulsado un reel para 2x» activado, desliza hacia abajo mientras mantienes un reel y suelta para dejarlo en 2x. Toca el reel para volver. Pasar a otro reel también devuelve la velocidad.
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	Borrar tus publicaciones en bloque
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Guarda una lista de tus publicaciones que muestra tu propio perfil mientras te desplazas, para que elijas algunas y las borres. No se borra nada hasta que tocas Borrar debajo de la lista.
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	Borrados al día
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
+The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	El máximo de publicaciones borradas en un día, de %1$s a %2$s. Déjalo en blanco para %3$s.
+# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
+Up to %1$s posts a day, one every 3 seconds.	Hasta %1$s publicaciones al día, una cada 3 segundos.
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	Tus publicaciones para borrar
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	Elige tus publicaciones por tipo y fecha, revisa la lista y luego bórralas.
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	Publicaciones
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	Publicaciones compartidas
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	Publicación
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	Publicación compartida
+# context: label before the start date button over the Your posts to delete list (#635)
+From	Desde
+# context: label before the end date button over the Your posts to delete list (#635)
+To	Hasta
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	Cualquier fecha
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	Seleccionar todo
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	Borrar %1$d
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	Detener
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	%1$d encontradas. Desplázate por tu propio perfil para encontrar más.
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	Esta versión no puede borrar publicaciones desde aquí.
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	%1$d seleccionadas
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	Borradas %1$d de %2$d, %3$d fallaron
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	Publicaciones borradas: %1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	Detenido. Publicaciones borradas: %1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	Límite diario alcanzado. Borradas: %1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	Aún no hay nada. Con «Borrar tus publicaciones en bloque» activado, desplázate por tu propio perfil y cada publicación tuya que muestre se sumará a esta lista.
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	Una publicación sin texto
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	Una publicación compartida sin texto

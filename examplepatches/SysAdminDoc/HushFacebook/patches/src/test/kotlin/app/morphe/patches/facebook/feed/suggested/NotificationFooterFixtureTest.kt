@@ -33,6 +33,11 @@ import org.junit.Test
 class NotificationFooterFixtureTest {
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
+    /** [opcode], with a goto of any width read as GOTO: the hooks push one of 590's gotos past a plain goto's reach. */
+    private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
+
+    private fun List<Instruction>.unpadded() = filter { it.opcode != Opcode.NOP }
+
     private fun Instruction.called() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     @Test
@@ -56,18 +61,22 @@ class NotificationFooterFixtureTest {
                 assertNotNull("$name: the flag isn't set from a boolean answer", answers)
                 // 582 sets it once per query variant, two boxed and one raw.
                 assertEquals("$name: places the flag is set", 3, answers!!.size)
-                val code = method.code()
-                val boxed = answers.count { code[it + 1].called()?.toString() == "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;" }
+                val stock = method.code()
+                val boxed = answers.count { stock[it + 1].called()?.toString() == "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;" }
                 assertEquals("$name: boxed before the name", 2, boxed)
 
+                // The nops padding a payload can change as the method grows (590's switch gains one), so
+                // the places are counted without them.
+                val code = stock.unpadded()
+                val places = answers.map { answer -> answer - stock.take(answer).count { it.opcode == Opcode.NOP } }
                 context.hookNotificationFooter()
                 val patched = context.mutableClassDefBy(method.definingClass).methods
                     .single { patchedMethod ->
                         patchedMethod.name == method.name &&
                             patchedMethod.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
-                    }.code()
-                assertEquals("$name: two instructions a place", code.size + 2 * answers.size, patched.size)
-                answers.forEachIndexed { done, answer ->
+                    }.code().unpadded()
+                assertEquals("$name: two instructions a place", code.size + 2 * places.size, patched.size)
+                places.forEachIndexed { done, answer ->
                     val at = answer + 1 + 2 * done
                     val register = (code[answer] as OneRegisterInstruction).registerA
                     val ask = patched[at]
@@ -83,9 +92,9 @@ class NotificationFooterFixtureTest {
                         listOf(patched[at - 1].opcode, (patched[at - 1] as OneRegisterInstruction).registerA))
                 }
                 val asked = patched.withIndex().filterNot { (index, _) ->
-                    answers.indices.any { done -> index - (answers[done] + 1 + 2 * done) in 0..1 }
-                }.map { it.value.opcode }
-                assertEquals("$name: the rest is Facebook's", code.map { it.opcode }, asked)
+                    places.indices.any { done -> index - (places[done] + 1 + 2 * done) in 0..1 }
+                }.map { kind(it.value.opcode) }
+                assertEquals("$name: the rest is Facebook's", code.map { kind(it.opcode) }, asked)
                 assertEquals("$name: the name is still set three times", 3, patched.count {
                     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == NOTIFICATION_FOOTER_FLAG
                 })

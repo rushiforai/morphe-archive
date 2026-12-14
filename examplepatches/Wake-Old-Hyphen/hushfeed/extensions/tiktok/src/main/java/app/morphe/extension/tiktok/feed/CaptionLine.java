@@ -8,6 +8,7 @@ package app.morphe.extension.tiktok.feed;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
@@ -54,6 +55,12 @@ public final class CaptionLine {
 
     /** Marks a line as one of these, wherever TikTok's tree keeps it. */
     static final class Line extends TextView {
+        /** Backdrop behind video text, the band the name and post date get (#652). */
+        final FeedTextStyle.Band band = new FeedTextStyle.Band();
+        /** What the line says, kept so a tap can fold or open the country right away. */
+        String country;
+        String date;
+
         Line(Context context) {
             super(context);
         }
@@ -123,9 +130,10 @@ public final class CaptionLine {
         Line line = lineAfter(host, holder);
         keepGapOf(line, holder);
         style(line, postTime != null ? postTime : caption instanceof TextView ? (TextView) caption : null, name);
-        if (!text.contentEquals(line.getText())) {
-            line.setText(text);
-        }
+        line.country = country;
+        line.date = date;
+        tapToFold(line, country != null && date != null);
+        write(line, roomIn(host, line));
         if (line.getVisibility() != View.VISIBLE) {
             line.setVisibility(View.VISIBLE);
         }
@@ -232,6 +240,95 @@ public final class CaptionLine {
     private static String join(String country, String date) {
         if (country == null) return date;
         return date == null ? country : country + AuthorRegion.SEPARATOR + date;
+    }
+
+    private static final String ELLIPSIS = String.valueOf((char) 0x2026);
+
+    /** The dot a folded country shows as (#652). */
+    static final String FOLDED = String.valueOf((char) 0x2022);
+
+    /** Puts the line's text in: the country as a dot while it's folded, otherwise both in {@code width}. */
+    private static void write(Line line, int width) {
+        String text = folded(line) ? FOLDED + " " + line.date : fit(line, width, line.country, line.date);
+        if (text != null && !text.contentEquals(line.getText())) {
+            line.setText(text);
+        }
+    }
+
+    private static boolean folded(Line line) {
+        return line.country != null && line.date != null && Settings.COUNTRY_DATE_FOLD_COUNTRY.get()
+                && !Settings.COUNTRY_DATE_COUNTRY_OPENED.get();
+    }
+
+    /**
+     * With Fold the country into a dot on, a tap on the line opens the country or folds it back,
+     * and the next videos keep that choice (#652). Off, or with only the country or only the date
+     * to show, the line takes no taps, so they reach the video under it.
+     */
+    private static void tapToFold(Line line, boolean both) {
+        boolean tappable = both && Settings.COUNTRY_DATE_FOLD_COUNTRY.get();
+        if (tappable == line.hasOnClickListeners()) return;
+        if (tappable) {
+            line.setOnClickListener(view -> {
+                Settings.COUNTRY_DATE_COUNTRY_OPENED.save(!Settings.COUNTRY_DATE_COUNTRY_OPENED.get());
+                Line tapped = (Line) view;
+                ViewParent parent = tapped.getParent();
+                write(tapped, parent instanceof LinearLayout ? roomIn((LinearLayout) parent, tapped) : 0);
+            });
+        } else {
+            line.setOnClickListener(null);
+            line.setClickable(false);
+        }
+    }
+
+    /**
+     * The line's text in {@code width} pixels. Too long for it, the country is cut short and the
+     * date stays whole: the line used to end in an ellipsis, so a long country name took the date
+     * off it (#652). With no room for even a letter of the country, the date shows alone. A width
+     * of 0 or less, the column not laid out yet, keeps the whole text.
+     */
+    static String fit(TextView line, int width, String country, String date) {
+        String whole = join(country, date);
+        if (country == null || date == null || width <= 0) return whole;
+        TextPaint paint = line.getPaint();
+        if (fits(paint, whole, width)) return whole;
+        String tail = AuthorRegion.SEPARATOR + date;
+        for (int end = country.length(); end > 0; ) {
+            end = country.offsetByCodePoints(end, -1);
+            String cut = country.substring(0, end).trim();
+            if (cut.isEmpty()) break;
+            if (halfFlag(cut)) continue;
+            if (fits(paint, cut + ELLIPSIS + tail, width)) return cut + ELLIPSIS + tail;
+        }
+        return date;
+    }
+
+    /** Whether {@code text} ends in half a flag: a flag is two regional letters, and one alone draws a box. */
+    private static boolean halfFlag(String text) {
+        int letters = 0;
+        for (int i = text.length(); i > 0; ) {
+            int point = text.codePointBefore(i);
+            if (point < 0x1F1E6 || point > 0x1F1FF) break;
+            letters++;
+            i -= Character.charCount(point);
+        }
+        return letters % 2 == 1;
+    }
+
+    private static boolean fits(TextPaint paint, String text, int width) {
+        return Math.ceil(paint.measureText(text)) <= width;
+    }
+
+    /** The width the line can have in {@code host}, from the host's last layout; 0 before it has one. */
+    private static int roomIn(LinearLayout host, TextView line) {
+        if (host.getWidth() <= 0) return 0;
+        int width = host.getWidth() - host.getPaddingLeft() - host.getPaddingRight()
+                - line.getCompoundPaddingLeft() - line.getCompoundPaddingRight();
+        ViewGroup.LayoutParams params = line.getLayoutParams();
+        if (params instanceof ViewGroup.MarginLayoutParams) {
+            width -= ((ViewGroup.MarginLayoutParams) params).leftMargin + ((ViewGroup.MarginLayoutParams) params).rightMargin;
+        }
+        return Math.max(width, 1);
     }
 
     /**
@@ -362,6 +459,7 @@ public final class CaptionLine {
             shadow(line, source.getShadowRadius(), source.getShadowDx(), source.getShadowDy(),
                     faded(source.getShadowColor(), opacity));
         }
+        line.band.apply(line);
     }
 
     /**

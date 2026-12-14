@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2269
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -27,6 +28,7 @@ import java.util.regex.Pattern;
 
 import app.morphe.extension.music.patches.lyrics.requests.LyricsRequests;
 import app.morphe.extension.music.patches.lyrics.requests.CharactersConverter;
+import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.utils.Logger;
 
 /**
@@ -304,7 +306,7 @@ public final class MetadataCleaner {
 
     @NonNull
     private static String download(String urlStr) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+        HttpURLConnection conn = Requester.openDirectConnection(new URL(urlStr));
         conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
         conn.setReadTimeout(READ_TIMEOUT_MS);
         conn.setRequestProperty("User-Agent", "MorpheMusic/1.0");

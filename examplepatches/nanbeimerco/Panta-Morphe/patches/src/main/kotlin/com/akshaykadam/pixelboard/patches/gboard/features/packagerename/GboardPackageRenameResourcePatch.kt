@@ -22,6 +22,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.applySpellCheckerXmlOver
 import com.akshaykadam.pixelboard.patches.gboard.shared.applyPixelboardStringsOverride
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_PACKAGE_NAME
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_PATCHED_PACKAGE_NAME
+import com.akshaykadam.pixelboard.patches.shared.PatchBuildInfo
 import java.io.File
 import org.w3c.dom.Attr
 import org.w3c.dom.Document
@@ -666,7 +667,7 @@ private data class SettingsIdentity(
     val targetPackages: List<Attr>,
 )
 
-private const val DOUBLE_PREFIX =
-    "dev.mozkey.panta.dev.mozkey.panta.gboard"
+private val DOUBLE_PREFIX =
+    if (PatchBuildInfo.DEBUG) "dev.mozkey.dev.mozkey.pixelboard" else "dev.mozkey.panta.dev.mozkey.panta.gboard"
 
 private const val REQUIRED_SPLITS_METADATA = "com.android.vending.splits.required"

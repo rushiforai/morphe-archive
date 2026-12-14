@@ -13,16 +13,23 @@ final class WordIndex {
         String display;
         int count;
         long last;
+        /** When the word was first added to the learned words. */
+        long first;
 
-        Entry(String key, String display, int count, long last) {
+        Entry(String key, String display, int count, long last, long first) {
             this.key = key;
             this.display = display;
             this.count = count;
             this.last = last;
+            this.first = first;
+        }
+
+        Entry(String key, String display, int count, long last) {
+            this(key, display, count, last, last);
         }
 
         Entry copy() {
-            return new Entry(key, display, count, last);
+            return new Entry(key, display, count, last, first);
         }
     }
 
@@ -53,7 +60,7 @@ final class WordIndex {
         String display = WordText.displayForm(word);
         Entry entry = map.get(key);
         if (entry == null) {
-            entry = new Entry(key, display, 0, now);
+            entry = new Entry(key, display, 0, now, now);
             map.put(key, entry);
         } else if (WordText.hasInternalUppercase(entry.display)
                 && !WordText.hasInternalUppercase(display)
@@ -70,13 +77,14 @@ final class WordIndex {
     }
 
     /**
-     * Merges one imported word: keeps the higher count and the newer time, so importing the same
-     * backup twice changes nothing. Returns a copy of the entry when it was added or changed.
+     * Merges one imported word: keeps the higher count, the newer last-use time and the older
+     * first-added time, so importing the same backup twice changes nothing. Returns a copy of the
+     * entry when it was added or changed.
      */
-    Entry merge(String key, String display, int count, long last, List<String> evicted) {
+    Entry merge(String key, String display, int count, long last, long first, List<String> evicted) {
         Entry entry = map.get(key);
         if (entry == null) {
-            entry = new Entry(key, display, count, last);
+            entry = new Entry(key, display, count, last, first);
             map.put(key, entry);
         } else {
             boolean changed = false;
@@ -86,6 +94,10 @@ final class WordIndex {
             }
             if (last > entry.last) {
                 entry.last = last;
+                changed = true;
+            }
+            if (first > 0 && (entry.first <= 0 || first < entry.first)) {
+                entry.first = first;
                 changed = true;
             }
             if (!changed) {

@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-30.
  */
 
@@ -31,6 +32,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 
+import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.utils.PatchStatus;
@@ -196,7 +198,7 @@ final class OfflineVoiceOver {
     private static File download(Context context, OfflineDownloader.Task task, String audioUrl) throws IOException {
         String location = audioUrl;
         for (int redirect = 0; redirect <= MAX_REDIRECTS; redirect++) {
-            HttpURLConnection connection = (HttpURLConnection) new URL(location).openConnection();
+            HttpURLConnection connection = Requester.openDirectConnection(new URL(location));
             try {
                 connection.setConnectTimeout(15_000);
                 connection.setReadTimeout(60_000);
@@ -292,23 +294,23 @@ final class OfflineVoiceOver {
 
         byte[] body = frames.toByteArray();
         ByteArrayOutputStream tag = new ByteArrayOutputStream(10 + body.length);
-        tag.writeBytes(ID3_MAGIC);
+        tag.write(ID3_MAGIC, 0, ID3_MAGIC.length);
         tag.write(4); // Version 2.4.0.
         tag.write(0);
         tag.write(0); // No flags.
-        tag.writeBytes(synchsafe(body.length));
-        tag.writeBytes(body);
+        tag.write(synchsafe(body.length), 0, 4);
+        tag.write(body, 0, body.length);
         return tag.toByteArray();
     }
 
     private static void writeTextFrame(ByteArrayOutputStream frames, String id, String text) {
         byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
-        frames.writeBytes(id.getBytes(StandardCharsets.US_ASCII));
-        frames.writeBytes(synchsafe(utf8.length + 1));
+        frames.write(id.getBytes(StandardCharsets.US_ASCII), 0, 4);
+        frames.write(synchsafe(utf8.length + 1), 0, 4);
         frames.write(0);
         frames.write(0); // No flags.
         frames.write(3); // Text encoding: UTF-8.
-        frames.writeBytes(utf8);
+        frames.write(utf8, 0, utf8.length);
     }
 
     /** Four bytes of seven bits each, the size format of ID3v2.4. */

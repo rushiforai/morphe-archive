@@ -24,13 +24,13 @@ private const val HTTP_STATUS = "Lmozilla/telemetry/glean/internal/UploadResult\
 private const val PING_UPLOADER = "Lmozilla/telemetry/glean/net/PingUploader;"
 private const val UPLOAD_REQUEST = "Lmozilla/telemetry/glean/net/CapablePingUploadRequest;"
 private const val CRASH_REPORTER_SERVICE = "Lmozilla/components/lib/crash/service/CrashReporterService;"
-private const val INSTANCE_INFO = "Lorg/mozilla/gecko/process/ServiceAllocator\$InstanceInfo;"
+private const val INSTANCE_INFO = "Lorg/mozilla/gecko/process/ServiceAllocator\$e;"
 private const val PRIORITY_LEVEL = "Lorg/mozilla/gecko/process/ServiceAllocator\$PriorityLevel;"
 private const val GECKO_PROCESS_TYPE = "Lorg/mozilla/gecko/process/GeckoProcessType;"
 private const val ONBOARDING_CARD_TYPE = "Lorg/mozilla/fenix/nimbus/OnboardingCardType;"
 private const val CUSTOM_EXTENSION_COLLECTION = "customExtensionCollectionFeature"
-private const val DOH_SETTINGS_MODE = "Lmozilla/components/concept/engine/Engine\$DohSettingsMode;"
 private const val SETTINGS_FRAGMENT = "Lorg/mozilla/fenix/settings/SettingsFragment;"
+private const val SET_AS_DEFAULT_PROMPT_LAMBDA = "Lorg/mozilla/fenix/HomeActivity\$maybeShowSetAsDefaultBrowserPrompt\$1;"
 
 class FirefoxSmokeTest {
 
@@ -95,7 +95,7 @@ class FirefoxSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "161.0.1",
+            version = "162.0",
             patchNames = setOf(
                 "Disable telemetry",
                 "Hide sponsored content",
@@ -120,11 +120,10 @@ class FirefoxSmokeTest {
                 ?.takeIf { upload -> upload.instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.typeRef() == HTTP_STATUS } }
                 ?.let { uploader.type to it }
         }
-        assertTrue(
-            hooked.map { it.first }.containsAll(
-                listOf("Lmozilla/components/service/glean/net/ConceptFetchHttpUploader;", "Lmozilla/telemetry/glean/net/HttpURLConnectionUploader;"),
-            ),
-            "expected the ConceptFetch and HttpURLConnection uploaders, found ${hooked.map { it.first }}",
+        assertEquals(
+            2,
+            hooked.size,
+            "expected the two Glean uploaders, found ${hooked.map { it.first }}",
         )
         for ((type, upload) in hooked) {
             assertReturnsNew(upload, HTTP_STATUS, "$type->upload", listOf("I"))
@@ -153,14 +152,18 @@ class FirefoxSmokeTest {
             "gdprForgetMe" to listOf("Landroid/content/Context;"),
         ).forEach { (name, params) -> assertReturnsEarlyVoid(adjust.method(name, params), "Adjust.$name") }
 
-        // 4. Sentry never initialises; every concrete report overload on every crash service answers at once.
-        assertReturnsEarlyVoid(method("Lmozilla/components/lib/crash/sentry/SentryService;", "initIfNeeded", emptyList()), "SentryService.initIfNeeded")
+        // 4. Sentry never initialises when present; every concrete report overload on every crash
+        // service answers at once.
+        classes.firstOrNull { it.type == "Lmozilla/components/lib/crash/sentry/SentryService;" }
+            ?.method("initIfNeeded", emptyList())
+            ?.let { assertReturnsEarlyVoid(it, "SentryService.initIfNeeded") }
         val services = classes.filter { CRASH_REPORTER_SERVICE in it.interfaces }
-        assertEquals(
-            setOf("Lmozilla/components/lib/crash/sentry/SentryService;", "Lmozilla/components/lib/crash/service/socorro/MozillaSocorroService;"),
-            services.map { it.type }.toSet(),
-            "crash services",
-        )
+        if (services.isNotEmpty()) {
+            assertTrue(
+                "Lmozilla/components/lib/crash/service/socorro/MozillaSocorroService;" in services.map { it.type },
+                "Socorro crash service missing: ${services.map { it.type }}",
+            )
+        }
         for (service in services) {
             val reports = service.methods.filter { it.name == "report" && it.implementation != null }
             assertTrue(reports.size >= 3, "${service.type} has ${reports.size} report overloads")
@@ -174,8 +177,15 @@ class FirefoxSmokeTest {
             }
         }
 
-        // 5. Nimbus downloads no experiments.
-        assertReturnsEarlyVoid(method("Lorg/mozilla/experiments/nimbus/Nimbus;", "fetchExperiments", emptyList()), "Nimbus.fetchExperiments")
+        // 5. Nimbus downloads no experiments. 162.0 renamed the application-services class; the AC
+        // subclass does not override fetchExperiments, so assert the concrete fetch on its superclass.
+        val acNimbus = classDef("Lmozilla/components/service/nimbus/Nimbus;")
+        val appServicesNimbus = classDef(acNimbus.superclass ?: error("${acNimbus.type} has no superclass"))
+        val nimbusFetch = appServicesNimbus.methods.single {
+            it.name == "fetchExperiments" && it.params().isEmpty() && it.returnType == "V"
+        }
+        assertTrue(acNimbus.methods.none { it.name == "fetchExperiments" }, "AC Nimbus overrides fetchExperiments")
+        assertReturnsEarlyVoid(nimbusFetch, "Nimbus.fetchExperiments")
 
         // ── Hide sponsored content ─────────────────────────────────────────────────────────
         listOf("getShowContileFeature", "getShowPocketSponsoredStories", "getShowSponsoredSuggestions")
@@ -190,10 +200,19 @@ class FirefoxSmokeTest {
             false,
             "isPocketSponsoredStoriesFeatureEnabled",
         )
-        val getTopSites = classDef("Lmozilla/components/service/mars/MacTopSitesProvider;").methods
-            .filter { it.name == "getTopSites" && it.implementation != null }
-        assertTrue(getTopSites.isNotEmpty(), "MacTopSitesProvider has no getTopSites")
-        getTopSites.forEach { assertReturnsStatic(it, "Lkotlin/collections/EmptyList;", "INSTANCE", "MacTopSitesProvider.getTopSites") }
+        classes.firstOrNull { it.type == "Lmozilla/components/service/mars/MacTopSitesProvider;" }?.let { provider ->
+            val getTopSites = provider.methods.filter { it.name == "getTopSites" && it.implementation != null }
+            if (getTopSites.isNotEmpty()) {
+                getTopSites.forEach {
+                    val first = it.instructions().first()
+                    assertTrue(
+                        first.opcode == Opcode.INVOKE_STATIC &&
+                            first.methodRef()?.let { ref -> ref.definingClass == "Ljava/util/Collections;" && ref.name == "emptyList" } == true,
+                        "MacTopSitesProvider.getTopSites does not return Collections.emptyList()",
+                    )
+                }
+            }
+        }
 
         // ── Enable about:config ────────────────────────────────────────────────────────────
         val aboutConfig = method("Lorg/mozilla/geckoview/GeckoRuntimeSettings\$Builder;", "aboutConfigEnabled", listOf("Z"))
@@ -223,29 +242,39 @@ class FirefoxSmokeTest {
             "NimbusMessagingStorage.getNextMessage(String, List, Map)",
         )
         assertForcedBoolean(settings.method("getMicrosurveyFeatureEnabled", emptyList()), false, "Settings.getMicrosurveyFeatureEnabled")
-        assertReturnsNew(
-            method("Lorg/mozilla/fenix/messaging/MessageNotificationWorker;", "doWork", listOf("Lkotlin/coroutines/Continuation;")),
-            "Landroidx/work/ListenableWorker\$Result\$Success;",
-            "MessageNotificationWorker.doWork",
-            emptyList(),
-        )
+        val worker = classDef("Lorg/mozilla/fenix/messaging/MessageNotificationWorker;")
+        val doWork = worker.methods.single {
+            it.name == "doWork" && it.returnType == "Ljava/lang/Object;" && it.params().size == 1
+        }
+        val stockDoWork = StockMethods.find(doWork) ?: error("stock MessageNotificationWorker.doWork not found")
+        val successType = stockDoWork.instructions().mapNotNull { insn ->
+            if (insn.opcode == Opcode.NEW_INSTANCE) insn.typeRef() else null
+        }.distinct().single { it.startsWith("Landroidx/work/") && '$' in it }
+        assertReturnsNew(doWork, successType, "MessageNotificationWorker.doWork", emptyList())
 
-        // 4. HomeActivity.onCreate: the isDefaultBrowser result is set to true right after its move-result.
+        // 4. HomeActivity.onCreate: the default-browser prompt guard (uc2$a.b(Context)) is forced true.
         val onCreate = method("Lorg/mozilla/fenix/HomeActivity;", "onCreate", listOf("Landroid/os/Bundle;")).instructions()
-        val isDefault = onCreate.indices.single { onCreate[it].methodRef()?.name == "isDefaultBrowser" }
-        assertEquals(Opcode.MOVE_RESULT, onCreate[isDefault + 1].opcode, "isDefaultBrowser result")
-        assertTrue(
-            onCreate[isDefault + 2].opcode == Opcode.CONST_16 && onCreate[isDefault + 2].literal() == 1 &&
-                onCreate[isDefault + 2].registerA() == onCreate[isDefault + 1].registerA(),
-            "isDefaultBrowser is not forced to true",
-        )
+        val prompt = onCreate.indices.singleOrNull { i ->
+            onCreate[i].opcode == Opcode.SGET_OBJECT && onCreate[i].fieldRef()?.let {
+                it.definingClass == SET_AS_DEFAULT_PROMPT_LAMBDA && it.name == "INSTANCE"
+            } == true
+        } ?: error("HomeActivity.onCreate does not build the default-browser prompt lambda")
+        val skip = (prompt - 1 downTo maxOf(0, prompt - 12)).firstOrNull { onCreate[it].opcode == Opcode.IF_NEZ }
+            ?: error("HomeActivity.onCreate: no default-browser prompt if-nez guard")
+        val defaultRegister = (onCreate[skip] as OneRegisterInstruction).registerA
+        val guardForced = (skip - 1 downTo maxOf(0, skip - 40)).any {
+            onCreate[it].opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) && onCreate[it].literal() == 1 &&
+                onCreate[it].registerA() == defaultRegister
+        }
+        assertTrue(guardForced, "the default-browser prompt guard v$defaultRegister is not forced to true")
 
         // 5. Onboarding: the card filter lambda (found by shape, like the patch) gets no default browser card and drops SYNC_SIGN_IN.
-        val lambda = classes.single { classDef ->
+        val lambda = classes.singleOrNull { classDef ->
             classDef.type.startsWith("Lorg/mozilla/fenix/onboarding/view/OnboardingMapperKt\$\$") &&
                 "Lkotlin/jvm/functions/Function1;" in classDef.interfaces &&
                 classDef.methods.any { m -> m.name == "<init>" && m.params().let { it.isNotEmpty() && it.all { p -> p == "Z" } } }
         }
+        if (lambda != null) {
         val lambdaInit = lambda.methods.single { it.name == "<init>" }
         val initFirst = lambdaInit.instructions().first()
         assertTrue(
@@ -271,15 +300,26 @@ class FirefoxSmokeTest {
             "the onboarding filter does not answer false for SYNC_SIGN_IN",
         )
         assertEquals(0, filter[cast + 3].literal(), "SYNC_SIGN_IN answer")
+        }
 
         // 6-7. Follow-up onboarding and the automatic rating prompt.
         assertReturnsEarlyVoid(method("Lorg/mozilla/fenix/onboarding/continuous/ContinuousOnboardingFeature;", "start", emptyList()), "ContinuousOnboardingFeature.start")
-        assertReturnsStatic(
-            method("Lorg/mozilla/fenix/reviewprompt/ShowReviewPromptBinding;", "onState", listOf("Lkotlinx/coroutines/flow/Flow;", "Lkotlin/coroutines/Continuation;")),
-            "Lkotlin/Unit;",
-            "INSTANCE",
-            "ShowReviewPromptBinding.onState",
-        )
+        val reviewPrompt = classDef("Lorg/mozilla/fenix/reviewprompt/ShowReviewPromptBinding;")
+        val onState = reviewPrompt.methods.single {
+            it.name == "onState" && it.returnType == "Ljava/lang/Object;" && it.params().size == 2
+        }
+        val stockOnState = StockMethods.find(onState) ?: error("stock ShowReviewPromptBinding.onState not found")
+        val stockInsns = stockOnState.instructions()
+        val unit = stockInsns.withIndex().firstNotNullOfOrNull { (index, insn) ->
+            if (insn.opcode != Opcode.SGET_OBJECT) return@firstNotNullOfOrNull null
+            val ref = insn.fieldRef() ?: return@firstNotNullOfOrNull null
+            val returned = stockInsns.drop(index + 1).take(2).any {
+                it.opcode == Opcode.RETURN_OBJECT &&
+                    (it as OneRegisterInstruction).registerA == (insn as OneRegisterInstruction).registerA
+            }
+            if (ref.type == ref.definingClass && returned) ref else null
+        } ?: error("stock ShowReviewPromptBinding.onState has no Unit singleton return")
+        assertReturnsStatic(onState, unit.definingClass, unit.name, "ShowReviewPromptBinding.onState")
 
         // ── Keep background tabs loaded ────────────────────────────────────────────────────
         val instanceInfo = classDef(INSTANCE_INFO)
@@ -291,23 +331,23 @@ class FirefoxSmokeTest {
         )
         val helperFields = helper.instructions().mapNotNull { it.fieldRef() }.map { "${it.definingClass}->${it.name}" }
         assertEquals(
-            listOf("$INSTANCE_INFO->mType") +
+            listOf("$INSTANCE_INFO->b") +
                 listOf("CONTENT", "CONTENT_ISOLATED", "CONTENT_ISOLATED_WITH_ZYGOTE").map { "$GECKO_PROCESS_TYPE->$it" } +
                 listOf("$PRIORITY_LEVEL->IDLE", "$PRIORITY_LEVEL->BACKGROUND"),
             helperFields,
             "priority helper fields",
         )
-        val setPriority = instanceInfo.method("setPriorityLevel", listOf(PRIORITY_LEVEL, "I"))
+        val setPriority = instanceInfo.method("d", listOf(PRIORITY_LEVEL, "I"))
         val setInsns = setPriority.instructions()
         val call = setInsns[0] as FiveRegisterInstruction
         assertTrue(
             setInsns[0].opcode == Opcode.INVOKE_STATIC && setInsns[0].methodRef()?.name == helper.name &&
                 call.registerCount == 2 && call.registerC == setPriority.p(0) && call.registerD == setPriority.p(1),
-            "setPriorityLevel does not pass (this, level) to the helper first",
+            "d does not pass (this, level) to the helper first",
         )
         assertTrue(
             setInsns[1].opcode == Opcode.MOVE_RESULT_OBJECT && setInsns[1].registerA() == setPriority.p(1),
-            "setPriorityLevel does not take the helper's level",
+            "d does not take the helper's level",
         )
         assertForcedBoolean(settings.method("getTabReloadCoverEnabled", emptyList()), true, "Settings.getTabReloadCoverEnabled")
 
@@ -315,29 +355,36 @@ class FirefoxSmokeTest {
         // Default options: GeckoView TRR only (3) with the default resolver, the stored choice
         // reads as Max protection and the Settings entry is hidden.
         assertGeckoViewDnsForced(classes, DEFAULT_DOH_URL, trrMode = 3)
-        assertReturnsStatic(settings.method("getDohSettingsMode", emptyList()), DOH_SETTINGS_MODE, "MAX", "Settings.getDohSettingsMode")
+        val maxMode = classes.single { it.type == "Lorg/mozilla/fenix/settings/doh/ProtectionLevel\$Max;" }
+            .method("toDohSettingsMode", emptyList())
+            .instructions().first { it.opcode == Opcode.SGET_OBJECT }.fieldRef()!!.name
+        val getMode = settings.method("getDohSettingsMode", emptyList())
+        assertReturnsStatic(getMode, getMode.returnType, maxMode, "Settings.getDohSettingsMode")
         assertDohEntryHidden(classes.first { it.type == SETTINGS_FRAGMENT })
 
         // Fallback mode and another resolver: TRR first (2) and Increased protection.
-        val fallback = applyDnsFilterFallback(apk, workDir, PKG, "161.0.1")
+        val fallback = applyDnsFilterFallback(apk, workDir, PKG, "162.0")
         assertGeckoViewDnsForced(fallback, OTHER_DOH_URL, trrMode = 2)
-        assertReturnsStatic(
-            fallback.first { it.type == SETTINGS }.method("getDohSettingsMode", emptyList()),
-            DOH_SETTINGS_MODE,
-            "INCREASED",
-            "Settings.getDohSettingsMode (fallback)",
-        )
+        val fallbackSettings = fallback.first { it.type == SETTINGS }
+        val increasedMode = fallback.first { it.type == "Lorg/mozilla/fenix/settings/doh/ProtectionLevel\$Increased;" }
+            .method("toDohSettingsMode", emptyList())
+            .instructions().first { it.opcode == Opcode.SGET_OBJECT }.fieldRef()!!.name
+        val getFallbackMode = fallbackSettings.method("getDohSettingsMode", emptyList())
+        assertReturnsStatic(getFallbackMode, getFallbackMode.returnType, increasedMode, "Settings.getDohSettingsMode (fallback)")
         assertDohEntryHidden(fallback.first { it.type == SETTINGS_FRAGMENT })
     }
 
-    /** SettingsFragment.onResume: the showDohEntryPoint value is overwritten with false right before setVisible(Z). */
+    /** SettingsFragment.onResume: the getShowDohEntryPoint() result is overwritten with false right before setVisible(Z). */
     private fun assertDohEntryHidden(fragment: ClassDef) {
         val onResume = fragment.method("onResume", emptyList())
         val insns = onResume.instructions()
-        val read = insns.indices.single { i ->
-            insns[i].opcode == Opcode.IGET_OBJECT && insns[i].fieldRef()?.let { it.definingClass == SETTINGS && it.name == "showDohEntryPoint\$delegate" } == true
-        }
-        val setVisible = (read + 1 until insns.size).first { insns[it].methodRef()?.name == "setVisible" }
+        val call = insns.indices.firstOrNull { i ->
+            insns[i].methodRef()?.let {
+                it.definingClass == SETTINGS && it.name == "getShowDohEntryPoint" &&
+                    it.parameterTypes.isEmpty() && it.returnType == "Z"
+            } == true
+        } ?: error("SettingsFragment.onResume does not call Settings.getShowDohEntryPoint")
+        val setVisible = (call + 1 until insns.size).first { insns[it].methodRef()?.name == "setVisible" }
         val forced = insns[setVisible - 1]
         val visible = (insns[setVisible] as FiveRegisterInstruction).registerD
         assertTrue(

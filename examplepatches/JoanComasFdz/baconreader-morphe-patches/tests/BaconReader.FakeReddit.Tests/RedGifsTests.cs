@@ -10,7 +10,7 @@ namespace BaconReader.FakeReddit.Tests;
 
 /// <summary>
 /// RedGIFs, where "E2E fake Reddit" moves RedGIFs' API (<c>/_redgifs/v2/…</c>), its videos and images under
-/// <c>/_media/media.redgifs.com/…</c>: answered as RedGIFs answered on 2026-11-03.
+/// <c>/_media/media.redgifs.com/…</c>: answered as RedGIFs answered on 2026-11-03, and a refused token as on 2026-11-30.
 /// </summary>
 public sealed class RedGifsTests(FakeRedditFixture fixture) : FakeRedditTest(fixture)
 {
@@ -51,11 +51,12 @@ public sealed class RedGifsTests(FakeRedditFixture fixture) : FakeRedditTest(fix
         using var video = await SendAsync(HttpMethod.Get, new Uri(gif.Hd).PathAndQuery);
         Assert.Equal(HttpStatusCode.OK, video.StatusCode);
         var lookup = World.RedGifs.Requests[^1];
-        Assert.Equal(new RedGifsRequest(RedGifsRequestKind.Gif, gif.Id, UserAgent, token, 200), lookup);
+        Assert.Equal((RedGifsRequestKind.Gif, gif.Id, UserAgent, token, 200), (lookup.Kind, lookup.GifId, lookup.UserAgent, lookup.Token, lookup.Status));
+        Assert.Equal(World.RedGifs.Requests[^2].Connection, lookup.Connection);
     }
 
     [Fact]
-    public async Task A_token_with_another_User_Agent_or_after_the_tokens_are_forgotten_is_401_WrongSender()
+    public async Task A_token_with_another_User_Agent_or_after_the_tokens_are_forgotten_is_401_Unauthorized()
     {
         var gif = World.RedGifs.AddGif();
         var token = await TemporaryTokenAsync();
@@ -66,9 +67,30 @@ public sealed class RedGifsTests(FakeRedditFixture fixture) : FakeRedditTest(fix
         var newToken = await TemporaryTokenAsync();
         using var renewed = await SendRedGifsAsync($"/_redgifs/v2/gifs/{gif.Id}", newToken, UserAgent);
 
-        await AssertErrorAsync(otherAgent, HttpStatusCode.Unauthorized, "WrongSender");
-        await AssertErrorAsync(forgotten, HttpStatusCode.Unauthorized, "WrongSender");
+        await AssertErrorAsync(otherAgent, HttpStatusCode.Unauthorized, "Unauthorized");
+        await AssertErrorAsync(forgotten, HttpStatusCode.Unauthorized, "Unauthorized");
+        var refused = (await ReadJsonAsync(forgotten)).GetProperty("error").GetProperty("description").GetString();
+        Assert.Equal("Could not authenticate your request.", refused);
         Assert.Equal(HttpStatusCode.OK, renewed.StatusCode);
+    }
+
+    [Fact]
+    public async Task While_each_connection_has_its_own_address_a_token_works_only_on_the_connection_it_was_given_on()
+    {
+        var gif = World.RedGifs.AddGif();
+        var before = await TemporaryTokenAsync();
+        using var first = NewConnection();
+        using var second = NewConnection();
+
+        World.RedGifs.GiveEachConnectionItsOwnAddress();
+        using var forgotten = await SendRedGifsAsync($"/_redgifs/v2/gifs/{gif.Id}", before, UserAgent, first);
+        var token = await TemporaryTokenAsync(first);
+        using var sameConnection = await SendRedGifsAsync($"/_redgifs/v2/gifs/{gif.Id}", token, UserAgent, first);
+        using var otherConnection = await SendRedGifsAsync($"/_redgifs/v2/gifs/{gif.Id}", token, UserAgent, second);
+
+        await AssertErrorAsync(forgotten, HttpStatusCode.Unauthorized, "Unauthorized");
+        Assert.Equal(HttpStatusCode.OK, sameConnection.StatusCode);
+        await AssertErrorAsync(otherConnection, HttpStatusCode.Unauthorized, "Unauthorized");
     }
 
     [Fact]
@@ -140,14 +162,18 @@ public sealed class RedGifsTests(FakeRedditFixture fixture) : FakeRedditTest(fix
         return await Client.PostAsync("/_redgifs/v2/oauth/client", content, TestContext.Current.CancellationToken);
     }
 
-    private async Task<string> TemporaryTokenAsync()
+    private async Task<string> TemporaryTokenAsync(HttpClient? client = null)
     {
-        using var response = await SendRedGifsAsync("/_redgifs/v2/auth/temporary", null, UserAgent);
+        using var response = await SendRedGifsAsync("/_redgifs/v2/auth/temporary", null, UserAgent, client);
         return (await ReadJsonAsync(response)).GetProperty("token").GetString()!;
     }
 
+    // A client with one connection of its own to the fake, which it keeps for each of its requests.
+    private HttpClient NewConnection() =>
+        new(new SocketsHttpHandler { MaxConnectionsPerServer = 1 }) { BaseAddress = new Uri(Server.Url) };
+
     // A request as the patch sends RedGIFs one: its token, if any, as a Bearer, and its User-Agent.
-    private async Task<HttpResponseMessage> SendRedGifsAsync(string path, string? token, string userAgent)
+    private async Task<HttpResponseMessage> SendRedGifsAsync(string path, string? token, string userAgent, HttpClient? client = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
         request.Headers.TryAddWithoutValidation("User-Agent", userAgent);
@@ -156,7 +182,7 @@ public sealed class RedGifsTests(FakeRedditFixture fixture) : FakeRedditTest(fix
             request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
         }
 
-        return await Client.SendAsync(request, TestContext.Current.CancellationToken);
+        return await (client ?? Client).SendAsync(request, TestContext.Current.CancellationToken);
     }
 
     private static async Task AssertErrorAsync(HttpResponseMessage response, HttpStatusCode status, string code)

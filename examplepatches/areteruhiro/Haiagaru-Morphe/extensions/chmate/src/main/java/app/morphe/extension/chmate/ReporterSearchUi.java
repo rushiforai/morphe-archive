@@ -15,6 +15,7 @@ import java.util.concurrent.*;
 final class ReporterSearchUi {
     static final String ENABLED = "reporterSearchEnabled";
     static final String ACTION = "エッヂ:記者ID/スレ名から過去スレを検索";
+    static final String SEARCH_WORDS = "エッヂの記者IDから検索 記者IDから検索 記者ID検索 スレ名から検索";
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     static boolean enabled() { return FeatureSwitches.enabled(ENABLED, true); }
 

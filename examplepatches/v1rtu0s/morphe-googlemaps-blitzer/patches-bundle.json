@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-12T03:16:23",
-  "description": "## [2.9.9-blitzer.11] (2026-12-12)\n\nLive Blitzer.de speed cameras, route-preview & turn-by-turn warnings, Watcher Mode, plus full Ungoogled Maps & microG-RE patches for Google Maps.",
-  "download_url": "https://github.com/v1rtu0s/morphe-googlemaps-blitzer/releases/download/v2.9.9-blitzer.11/patches-2.9.9-blitzer.11.mpp",
+  "created_at": "2026-12-14T03:08:23",
+  "description": "## [2.9.9-blitzer.13] (2026-12-14)\n\nLive Blitzer.de speed cameras, route-preview & turn-by-turn warnings, Watcher Mode, plus full Ungoogled Maps & microG-RE patches for Google Maps.",
+  "download_url": "https://github.com/v1rtu0s/morphe-googlemaps-blitzer/releases/download/v2.9.9-blitzer.13/patches-2.9.9-blitzer.13.mpp",
   "signature_download_url": "",
-  "version": "2.9.9-blitzer.11"
+  "version": "2.9.9-blitzer.13"
 }

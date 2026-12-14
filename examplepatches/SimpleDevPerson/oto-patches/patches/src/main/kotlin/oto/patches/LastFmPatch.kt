@@ -26,6 +26,7 @@ val lastFmPatch = patch(
     default = false,
 ) {
     compatibleWith(otoTarget)
+    dependsOn(settingsDialogs)
     extendWith("extensions/lastfm.mpe")
     execute {
         verifyTarget()
@@ -70,9 +71,11 @@ val lastFmPatch = patch(
             invoke-static {v$receiver, p0}, $UI->addLastFmSection(Landroid/widget/LinearLayout;Ljava/lang/Object;)V
         """, ExternalLabel("after_audio", afterRender))
 
-        val items = settings.reference("caricamento opzioni Audio", SUB_SETTINGS_ITEMS)
-        val nativeItems = settings.implementation!!.instructions[items]
-        settings.addInstructions(items, """
+        // The lyrics patch can jump directly to the native item call when its page is inactive.
+        // Put this check after that call and its move-result so both page checks run.
+        val afterItems = settings.reference("caricamento opzioni Audio", SUB_SETTINGS_ITEMS) + 2
+        val nativeItems = settings.implementation!!.instructions[afterItems]
+        settings.addInstructions(afterItems, """
             instance-of v0, p0, $AUDIO_SETTINGS
             if-eqz v0, :native_audio
             invoke-virtual {p0}, $FRAGMENT_ARGS

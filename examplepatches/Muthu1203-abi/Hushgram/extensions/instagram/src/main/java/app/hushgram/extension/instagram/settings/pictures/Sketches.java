@@ -133,6 +133,10 @@ public final class Sketches {
         toggle("hushgram_hide_highlight_rings", Sketches::hideHighlightRings);
         choice("hushgram_story_buttons_place", Sketches::storyButtonsPlace,
                 () -> L10n.t("In the header"), () -> L10n.t("In the story menu"));
+        toggle("hushgram_story_scrubber", Sketches::storyScrubber);
+        toggle("hushgram_story_highlight_cover", Sketches::storyHighlightCover);
+        // Profiles.
+        toggle("hushgram_likes_shortcut", Sketches::likesShortcut);
         // Layout.
         toggle("hushgram_accent_color", Sketches::accentColor);
         toggle("hushgram_accent_badges", Sketches::accentBadges);
@@ -155,6 +159,8 @@ public final class Sketches {
         // Reels: how a reel fits the screen.
         toggle("hushgram_fill_reel_screen", ReelSketches::fillTheScreen);
         toggle("hushgram_fit_reel_screen", ReelSketches::showWholeReel);
+        choice("hushgram_reel_tab_bar_gap", ReelSketches::spaceAboveTabBar,
+                () -> L10n.f("%1$d dp", 0), () -> L10n.f("%1$d dp", 60));
         // Reels: the seek bar's looks and the comment bar.
         toggle("hushgram_reel_seek_line_up", ReelSketches::lineUpSeekBar);
         toggle("hushgram_reel_seek_thumb", Sketches::roundSeekHandle);
@@ -759,10 +765,94 @@ public final class Sketches {
         p.navigationBar(false);
     }
 
+    /**
+     * Someone's story with its progress bar in four parts, the name and the reply box, then the same story with a
+     * row of its four items along the bottom above the reply box, the one showing outlined in the accent.
+     */
+    private static void storyScrubber(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION - 13;
+        p.rect(2, STATUS + 1, WIDTH - 2, bottom, 3, p.block);
+        p.statusBar(false);
+        float part = (WIDTH - 8 - 3 * 1.5f) / 4;
+        for (int item = 0; item < 4; item++) {
+            float left = 4 + item * (part + 1.5f);
+            p.rect(left, STATUS + 3, left + part, STATUS + 4, 0.5f, p.line);
+        }
+        p.circle(9, STATUS + 11, 3, p.line);
+        p.text(15, STATUS + 11, 20, p.line);
+        if (on) {
+            float top = bottom - 24;
+            for (int item = 0; item < 4; item++) {
+                float left = 12 + item * 16;
+                p.rect(left, top, left + 12, top + 19, 1.5f, p.bar);
+                if (item == 1) p.outline(left - 1, top - 1, left + 13, top + 20, 2, 1.2f, p.accent);
+            }
+        }
+        p.outline(4, bottom + 3, WIDTH - 22, bottom + 11, 4, 0.7f, p.line);
+        p.circle(WIDTH - 15, bottom + 7, 2.2f, p.line);
+        p.circle(WIDTH - 7, bottom + 7, 2.2f, p.line);
+        p.navigationBar(false);
+    }
+
+    /**
+     * A highlight with the Download arrow beside the three dots in its header and the list a press and hold opens
+     * under it, Download and Save all, then the same list with View the cover in the accent and three greyed lines
+     * under it, what Instagram sent with the highlight.
+     */
+    private static void storyHighlightCover(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION;
+        p.rect(0, 0, WIDTH, bottom, 0, p.block);
+        p.statusBar(false);
+        p.rect(4, STATUS + 2, WIDTH - 4, STATUS + 3, 0.5f, p.line);
+        float header = STATUS + 10;
+        p.circle(9, header, 3.2f, p.line);
+        p.text(15, header, 18, p.line);
+        for (int dot = 0; dot < 3; dot++) p.circle(78, header - 3 + dot * 3, 0.9f, p.line);
+        p.rect(69.4f, header - 3, 70.6f, header + 1, 0.5f, p.accent);
+        p.rect(67, header + 2.2f, 73, header + 3.2f, 0.5f, p.accent);
+        float top = header + 7;
+        int rows = on ? 6 : 2;
+        p.rect(34, top, WIDTH - 3, top + 4 + rows * 8, 3, p.bar);
+        p.text(38, top + 6, 20, p.line);
+        p.text(38, top + 14, 16, p.line);
+        if (on) {
+            p.text(38, top + 22, 28, p.accent);
+            for (int row = 3; row < 6; row++) p.text(38, top + 6 + row * 8, 30 - row * 3, p.soft);
+        }
+        p.navigationBar(false);
+    }
+
     /** An eye: a ring with its pupil. */
     private static void eye(Phone p, float centerX, float centerY, int color) {
         p.ring(centerX, centerY, 3, 1, color);
         p.circle(centerX, centerY, 1.1f, color);
+    }
+
+    // Profiles.
+
+    /**
+     * Settings and activity, which the three lines on your profile open: its title, a search box and rows of an
+     * icon and a label. On, a Likes row with a heart sits at the top above a line, and the rest moves down.
+     */
+    private static void likesShortcut(Phone p, boolean on) {
+        p.statusBar(false);
+        p.text(14, STATUS + 6, 30, p.line);
+        float top = STATUS + 12;
+        if (on) {
+            float middle = top + 6;
+            p.circle(8.5f, middle - 1, 1.7f, p.accent);
+            p.circle(11.5f, middle - 1, 1.7f, p.accent);
+            p.chevronDown(10, middle + 3, p.accent);
+            p.text(18, middle, 16, p.accent);
+            p.rect(0, top + 12, WIDTH, top + 12.4f, 0, p.block);
+            top += 13;
+        }
+        p.searchBox(top);
+        for (float row = top + 16; row < HEIGHT - NAVIGATION - 4; row += 12) {
+            p.circle(10, row, 2.5f, p.block);
+            p.text(18, row, 34, p.line);
+        }
+        p.navigationBar(false);
     }
 
     // Layout.

@@ -42,7 +42,8 @@ public final class MicroGLoginActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQUEST_CHOOSE_ACCOUNT || resultCode != RESULT_OK || data == null) {
-            finish(); // Picker dismissed: leave the login screen as it is.
+            MicroGAuth.onPickerDismissed(); // Show Google's page instead of a blank screen.
+            finish();
             return;
         }
 
@@ -76,6 +77,7 @@ public final class MicroGLoginActivity extends Activity {
             }
 
             if (url != null && url.startsWith("http") && !url.contains("WILL_NOT_SIGN_IN")) {
+                AccountMemory.rememberAccount(account.name); // used by "Automatic re-login"
                 MicroGAuth.onWebLoginUrl(url);
                 finish();
             } else {

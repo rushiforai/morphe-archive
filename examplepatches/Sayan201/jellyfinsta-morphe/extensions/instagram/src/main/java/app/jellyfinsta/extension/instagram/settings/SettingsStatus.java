@@ -15,6 +15,7 @@ public final class SettingsStatus {
 
     public static boolean addSettings = false;
     public static boolean liquidGlassDock = false;
+    public static boolean previewChats = false;
 
     private SettingsStatus() {}
 
@@ -26,10 +27,15 @@ public final class SettingsStatus {
         liquidGlassDock = true;
     }
 
+    public static void previewChats() {
+        previewChats = true;
+    }
+
     public static void loadStatusMap() {
         FLAGS.clear();
         FLAGS.put(str("jellyfinsta_title_settings"), addSettings);
         FLAGS.put(str("jellyfinsta_liquid_glass_dock"), liquidGlassDock);
+        FLAGS.put(str("jellyfinsta_preview_chats"), previewChats);
     }
 
     public static void load() {

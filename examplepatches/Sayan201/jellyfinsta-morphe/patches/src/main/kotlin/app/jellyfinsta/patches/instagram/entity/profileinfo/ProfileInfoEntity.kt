@@ -22,10 +22,7 @@ val profileInfoEntity =
                     val profileRelatedDetailsFieldName = fields.last { it.type == profileRelatedDetailsClass.type }.name
                     GetProfileRelatedDetailsExtensionFingerprint.changeFirstString(profileRelatedDetailsFieldName)
 
-                    val isSelfProfileFieldName =
-                        profileRelatedDetailsClass.fields
-                            .last { it.type == "Z" }
-                            .name
+                    val isSelfProfileFieldName = ProfileRelatedDetailsFingerprint.instructionMatches.first().fieldReference.name
                     IsSelfProfileExtensionFingerprint.changeFirstString(isSelfProfileFieldName)
                 }
             }

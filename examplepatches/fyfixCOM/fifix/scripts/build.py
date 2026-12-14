@@ -760,7 +760,14 @@ public final class DefaultConstructorMarker {{
     return dex_dir
 
 
-def stamp_build_identity(sources):
+def count_source_patches(sources):
+    """Count public named Morphe patches declared across Kotlin patch sources."""
+    import re
+    pattern = re.compile(r"^\s*val\s+\w+\s*=\s*(?:bundledPlugin|bytecodePatch|rawResourcePatch|resourcePatch)\s*\(", re.M)
+    return sum(len(pattern.findall(s.read_text(encoding="utf-8"))) for s in sources)
+
+
+def stamp_build_identity(sources, override_count=None):
     """Replace the build-identity constants in DiscordPatches.kt with this build's commit and time.
 
     The patcher writes the values into assets/fifix/build.json, so a patched APK can name the exact commit that made
@@ -778,8 +785,7 @@ def stamp_build_identity(sources):
                            capture_output=True, text=True).stdout.strip()
     commit += "+dirty" if dirty and not os.environ.get("GITHUB_SHA") else ""
     built = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    count = len(json.loads((ROOT / "patches-list.json").read_text(encoding="utf-8"))["patches"]) \
-        if (ROOT / "patches-list.json").is_file() else 0
+    count = override_count if override_count is not None else count_source_patches(sources)
     stamped = []
     for source in sources:
         text = source.read_text(encoding="utf-8")
@@ -834,7 +840,9 @@ def build():
     check_premium_gates()
     check_risk_tiers()
     classes = BUILD / "classes.jar"
-    app_sources = stamp_build_identity(sorted((ROOT / "patches/src/main/kotlin/app").rglob("*.kt")))
+    raw_sources = sorted((ROOT / "patches/src/main/kotlin/app").rglob("*.kt"))
+    stamped_count = count_source_patches(raw_sources)
+    app_sources = stamp_build_identity(raw_sources, override_count=stamped_count)
     kotlinc("-no-stdlib", "-no-reflect",
         "-jvm-target", "11", "-Xlambdas=class", "-cp", TOOLS / 'morphe.jar',
         *app_sources, "-d", classes)
@@ -901,6 +909,9 @@ def build():
     check_mpp_dex_linkage(bundle)
     run("java", "-Xmx256m", "-cp", cp(patch_list_gen, bundle, TOOLS / 'morphe.jar', TOOLS / 'gson.jar'),
         "util.PatchListGeneratorKt", bundle, cwd=ROOT / "patches")
+    generated_count = len(json.loads((ROOT / "patches-list.json").read_text(encoding="utf-8"))["patches"])
+    if generated_count != stamped_count:
+        raise SystemExit(f"Build identity patch count mismatch: stamped {stamped_count}, generated {generated_count}")
     generate_patches_markdown()
     run("node", ROOT / "tests/badge_engine.cjs", cwd=ROOT)
     sign_bundle_artifact(bundle)
@@ -1165,7 +1176,7 @@ def check_module_map():
     addressed at stale numbers is measured instead of assumed. data/modmap.json is the port's own resolution table
     (352.17 id -> this build's id, and how sure it is); tests/module_map.cjs fails if it disagrees with the runtime.
     """
-    import re
+    import gzip, re
     runtime = ROOT / "patches/src/main/resources/fifix/bootstrap.js"
     source = runtime.read_text(encoding="utf-8")
     start = source.index("function activatePlugins(id, exports) {")
@@ -1183,7 +1194,21 @@ def check_module_map():
     path = ROOT / "data/modmap.json"
     if path.is_file():
         table = {int(k): v for k, v in json.loads(path.read_text(encoding="utf-8")).items()}
-    stale = [mid for mid in dispatched if mid in table and int(table[mid]["to"]) != mid]
+    idx355_paths = {}
+    idx355_file = ROOT / "data/module_index_355.10.json.gz"
+    if idx355_file.is_file():
+        idx355_paths = json.loads(gzip.open(idx355_file, "rt", encoding="utf-8").read()).get("paths", {})
+    boot_paths = {int(m.group(1)): m.group(2)
+                  for m in re.finditer(r"\(\s*(\d+),\s*'([^']+)'",
+                                       (ROOT / "scripts/hbc/port_check.py").read_text(encoding="utf-8"))}
+
+    def is_verified_355_collision(mid):
+        row = table.get(mid)
+        p355 = idx355_paths.get(str(mid))
+        return bool(row and p355 and p355 != row.get("path") and boot_paths.get(mid) == p355)
+
+    stale = [mid for mid in dispatched if mid in table and int(table[mid]["to"]) != mid
+             and not is_verified_355_collision(mid)]
     fixed = [mid for mid in (15865, 11240, 16013, 11192) if mid not in dispatched]
     print(f"Module hooks: {len(dispatched)} dispatched, settings chain pinned, "
           f"{len(fixed)} renumbered ids updated, {len(stale)} still on a 352.17 number", flush=True)

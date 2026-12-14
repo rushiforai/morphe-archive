@@ -226,10 +226,18 @@ public final class LocalLanFtpDocumentStore implements LanFtpDocumentStore {
             String[] segments = ftpPath.substring(1).split("/");
             for (String segment : segments) {
                 File absolute = new File(current, segment).getAbsoluteFile();
+                // getCanonicalFile() returns the link path unchanged for a directory symlink on
+                // Windows, so it cannot be the only guard: a linked segment is rejected by name
+                // first, and the canonical check below stays as the second line of defence.
+                if (Files.isSymbolicLink(absolute.toPath())) {
+                    throw new IOException("Local FTP path is a symbolic link and escapes the export"
+                            + " root: " + ftpPath);
+                }
                 File canonical = absolute.getCanonicalFile();
                 requireContained(canonical);
                 if (!samePath(absolute.getPath(), canonical.getPath())) {
-                    throw new IOException("Local FTP path contains a symbolic link: " + ftpPath);
+                    throw new IOException("Local FTP path is a symbolic link and escapes the export"
+                            + " root: " + ftpPath);
                 }
                 current = canonical;
             }

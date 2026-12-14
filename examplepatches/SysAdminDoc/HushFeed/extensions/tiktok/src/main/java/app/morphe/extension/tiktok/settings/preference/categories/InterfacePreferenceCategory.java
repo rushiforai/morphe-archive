@@ -24,6 +24,7 @@ import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.ChoicePreference;
+import app.morphe.extension.tiktok.settings.preference.CountHistoryExportPreference;
 import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
 import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
 import app.morphe.extension.tiktok.settings.preference.PopupLabelChecklistPreference;
@@ -528,7 +529,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     addPreference(new TogglePreference(
                             context,
                             "Search Liked and Favorites grids",
-                            "Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it.",
+                            "Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it. Each collection in Favorites gets one too, which searches only that collection.",
                             Settings.GRID_SEARCH
                     ));
                 }
@@ -612,6 +613,12 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             ));
             addPreference(new TogglePreference(
                     context,
+                    "Fold the country into a dot",
+                    "The line under the caption shows a dot in place of the country, so the date has room. Tap the line to show the country or fold it back, and it stays that way for the next videos.",
+                    Settings.COUNTRY_DATE_FOLD_COUNTRY
+            ));
+            addPreference(new TogglePreference(
+                    context,
                     "Show the handle instead of the name",
                     "Show @username beside a video instead of the display name the creator chose.",
                     Settings.SHOW_AUTHOR_HANDLE
@@ -640,6 +647,15 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Hide the track name beside the caption.",
                     Settings.HIDE_FEED_MUSIC
             ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Let the music line use the free width",
+                    "The track name runs on across the room beside the caption before it's cut off, rather than stopping at TikTok's shorter width.",
+                    Settings.WIDE_FEED_MUSIC
+            ));
+            addPreference(new NumberInputPreference(context, "Raise the caption and buttons",
+                    "Lifts the caption, the music line and the buttons on the right this many dp on the main feed, away from the progress bar and the tabs. Videos you open from a profile or search keep their spot.",
+                    Settings.FEED_TEXT_RAISE, "%1$s dp", "%1$s dp").zeroMeans("Off"));
         }
     }
 
@@ -855,7 +871,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             addPreference(new TogglePreference(
                     context,
                     "Hide inserted cards",
-                    "Hide the friend recommendation card and the other cards TikTok slots between videos.",
+                    "Hide the People you may know card and the other cards TikTok slots between videos.",
                     Settings.HIDE_INSERTED_CARDS
             ));
         }
@@ -888,6 +904,16 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             ));
         }
         if (SettingsStatus.popupLabelsEnabled) {
+            // One switch for the lot, the ones TikTok hasn't shown yet too (#647).
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide every pop-up",
+                    "Hides every prompt and promo sheet TikTok's pop-up layer tries to show, new ones "
+                            + "included, so you don't have to tick them one by one below. Sign-in, "
+                            + "CAPTCHA, verification, age, privacy and ban prompts still show. If "
+                            + "something you tap stops opening, turn this off.",
+                    Settings.HIDE_EVERY_POPUP
+            ));
             addPreference(new PopupLabelChecklistPreference(context));
             addPreference(new TogglePreference(
                     context,
@@ -1095,6 +1121,13 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Pages under the bar",
                     "Lets Home's Community grid and other pages that stop above the tabs run on under the see-through bar, so they show through it in place of the black or white band. Their last row still scrolls up clear of the tabs. Needs See-through bottom bar.",
                     Settings.PAGES_UNDER_BOTTOM_BAR
+            ));
+            // #582: the iPhone's way, where only a picture that fills the screen runs under the bars.
+            addPreference(new TogglePreference(
+                    context,
+                    "Only videos that fill the screen go under the bars",
+                    "A video shorter than the screen stays between the status bar and the tabs on the main feed, the way TikTok shows it on an iPhone. A taller one still runs on under them. Needs See-through bottom bar.",
+                    Settings.ONLY_FULL_VIDEOS_UNDER_BARS
             ));
             addPreference(new TogglePreference(
                     context,
@@ -1427,7 +1460,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                             TapConfirmation.CONFIRM_WINDOW_SECONDS),
                     Settings.CONFIRM_STORY_LIKE));
             addPreference(new TogglePreference(context, "Confirm before a quick repost",
-                    L10n.f(context, "Tap Repost on the bar under a video twice within %1$d seconds. A repost with a note is left alone.",
+                    L10n.f(context, "Tap Repost on the bar under a video twice within %1$d seconds. Where holding Like reposts, hold it twice. A repost with a note is left alone.",
                             TapConfirmation.CONFIRM_WINDOW_SECONDS),
                     Settings.CONFIRM_QUICK_REPOST));
             // #639: one switch for a short "are you sure" sheet before the actions that are hard to undo.
@@ -1452,17 +1485,54 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     .withNote("A reminder you set for yourself, not one from TikTok. The note after each follow "
                             + "says when you're close to it and when you've reached it, and the follow still goes "
                             + "through. It needs Count my likes and follows on."));
+            // #686: a burst is what TikTok reacts to, so each kind can warn per hour as well.
+            addPreference(new ChoicePreference(context, "Hourly like limit", Settings.HOURLY_LIKE_LIMIT,
+                    countLabels(context, HOUR_VALUES, Unit.LIKES_AN_HOUR), HOUR_VALUES)
+                    .withNote("The note after a like warns you once this many went out in the last hour, "
+                            + "since quick bursts are what TikTok reacts to. The like still goes through. "
+                            + "It needs Count my likes and follows on."));
+            addPreference(new ChoicePreference(context, "Hourly follow limit", Settings.HOURLY_FOLLOW_LIMIT,
+                    countLabels(context, HOUR_VALUES, Unit.FOLLOWS_AN_HOUR), HOUR_VALUES)
+                    .withNote("The note after a follow warns you once this many went out in the last hour, "
+                            + "since quick bursts are what TikTok reacts to. The follow still goes through. "
+                            + "It needs Count my likes and follows on."));
             addPreference(new ChoicePreference(context, "Wait between likes and follows", Settings.LIKE_FOLLOW_WAIT,
                     new String[]{"Off", "1 second", "2 seconds", "3 seconds", "5 seconds"},
                     new String[]{"0", "1", "2", "3", "5"})
                     .withNote("A like from the heart or a double tap, or a tap on Follow, that comes sooner than "
                             + "this after your last like or follow doesn't go through, and a note asks you to wait. "
                             + "Unlikes and unfollows aren't held."));
+            // #686: comments get a count and limits of their own.
+            addPreference(new TogglePreference(context, "Count my comments",
+                    "After each comment or reply you send, a short note says how many you've sent today. "
+                            + "The count stays on this phone.",
+                    Settings.COUNT_COMMENTS));
+            addPreference(new ChoicePreference(context, "Daily comment limit", Settings.DAILY_COMMENT_LIMIT,
+                    countLabels(context, COMMENT_LIMIT_VALUES, Unit.COMMENTS_A_DAY), COMMENT_LIMIT_VALUES)
+                    .withNote("A reminder you set for yourself, not one from TikTok. The note after each comment "
+                            + "says when you're close to it and when you've reached it, and the comment still goes "
+                            + "through. It needs Count my comments on."));
+            addPreference(new ChoicePreference(context, "Hourly comment limit", Settings.HOURLY_COMMENT_LIMIT,
+                    countLabels(context, HOUR_VALUES, Unit.COMMENTS_AN_HOUR), HOUR_VALUES)
+                    .withNote("The note after a comment warns you once this many went out in the last hour. "
+                            + "The comment still goes through. It needs Count my comments on."));
+            addPreference(new ChoicePreference(context, "Counts start over", Settings.COUNT_RESET,
+                    new String[]{"After 24 hours", "At midnight"}, new String[]{"rolling", "midnight"})
+                    .withNote("After 24 hours counts what you sent in the last 24 hours. At midnight starts "
+                            + "the counts at 0 when your day starts. The history keeps each day either way."));
+            addPreference(new CountHistoryExportPreference(context));
         }
     }
 
     /** The daily limits' values, "0" for none; Count my likes and follows reads them. */
     private static final String[] LIMIT_VALUES = {"0", "100", "200", "300", "500", "1000"};
+    /** The daily comment limit's values (#686). */
+    private static final String[] COMMENT_LIMIT_VALUES = {"0", "20", "50", "100", "200", "500"};
+    /** The hourly warnings' values (#686). */
+    private static final String[] HOUR_VALUES = {"0", "10", "20", "30", "50", "100"};
+
+    /** How a count's choice is worded. */
+    private enum Unit { COMMENTS_A_DAY, LIKES_AN_HOUR, FOLLOWS_AN_HOUR, COMMENTS_AN_HOUR }
 
     /** Each daily limit's choices: Off, then each count worded for likes or for follows. */
     private static String[] limitLabels(Context context, boolean likes) {
@@ -1472,6 +1542,29 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             int count = Integer.parseInt(LIMIT_VALUES[index]);
             labels[index] = likes ? L10n.f(context, "%1$d likes a day", count)
                     : L10n.f(context, "%1$d follows a day", count);
+        }
+        return labels;
+    }
+
+    /** A count's choices: Off, then each value worded for its unit. */
+    private static String[] countLabels(Context context, String[] values, Unit unit) {
+        String[] labels = new String[values.length];
+        labels[0] = "Off";
+        for (int index = 1; index < values.length; index++) {
+            int count = Integer.parseInt(values[index]);
+            switch (unit) {
+                case COMMENTS_A_DAY:
+                    labels[index] = L10n.f(context, "%1$d comments a day", count);
+                    break;
+                case LIKES_AN_HOUR:
+                    labels[index] = L10n.f(context, "%1$d likes an hour", count);
+                    break;
+                case FOLLOWS_AN_HOUR:
+                    labels[index] = L10n.f(context, "%1$d follows an hour", count);
+                    break;
+                default:
+                    labels[index] = L10n.f(context, "%1$d comments an hour", count);
+            }
         }
         return labels;
     }

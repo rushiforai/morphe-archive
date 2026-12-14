@@ -39,8 +39,8 @@ import org.w3c.dom.Element
 
 @Suppress("unused")
 val mapsLiveCockpitHudPatch = patch(
-    name = "Live GPS Cockpit HUD & Altitude/Slope Meter",
-    description = "Floating real-time GPS speedometer & heading HUD (km/h or mph) with EMA-smoothed altitude, road grade %, and steep mountain pass warnings (>= 8%).",
+    name = "Live GPS Cockpit HUD, Speed Alert & Fatigue Guard",
+    description = "Floating real-time GPS speedometer & heading HUD (km/h or mph) with EMA-smoothed altitude, road grade %, personal speed-limit warnings, and long-drive fatigue break reminders.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -50,24 +50,7 @@ val mapsLiveCockpitHudPatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
-        markMapsPatched("liveHudPatched")
-    }
-}
-
-@Suppress("unused")
-val mapsSpeedLimitDrivingGuardPatch = patch(
-    name = "Personal Speed Limit Alert & Driving Fatigue Guard",
-    description = "Adds configurable personal speed-limit visual/audio warnings and long-drive fatigue break reminder prompts.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_MAPS)
-    category(CATEGORY_COCKPIT)
-    dependsOn(mapsAuroraHubSuitePatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        ensureMapsLifecycleHooked()
-        markMapsPatched("speedLimitAlertPatched", "drivingGuardPatched")
+        markMapsPatched("liveHudPatched", "speedLimitAlertPatched", "drivingGuardPatched")
     }
 }
 
@@ -90,8 +73,8 @@ val mapsFuelRangeTripStudioSuitePatch = patch(
 
 @Suppress("unused")
 val mapsParkedCarSaverPatch = patch(
-    name = "Offline Parked-Car Saver & Meter Countdown",
-    description = "Saves your exact parked vehicle GPS pin 100% offline with optional parking-meter expiration countdown alerts.",
+    name = "Offline Parked-Car Saver, Meter & Digital Compass Radar",
+    description = "Saves your exact parked vehicle GPS pin 100% offline with parking-meter countdown alerts and a sensor-driven magnetic compass & bearing/distance radar.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -101,48 +84,14 @@ val mapsParkedCarSaverPatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
-        markMapsPatched("parkingSpotPatched")
-    }
-}
-
-@Suppress("unused")
-val mapsDigitalCompassRadarPatch = patch(
-    name = "Live Digital Compass & Parked-Car Radar",
-    description = "Sensor-driven digital magnetic compass and straight-line distance/bearing radar pointing directly back to your saved parking spot.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_MAPS)
-    category(CATEGORY_COCKPIT)
-    dependsOn(mapsAuroraHubSuitePatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        ensureMapsLifecycleHooked()
-        markMapsPatched("compassRadarPatched")
-    }
-}
-
-@Suppress("unused")
-val mapsEmergencySosCardPatch = patch(
-    name = "1-Tap Emergency SOS GPS Location Card",
-    description = "Displays an instant shareable Emergency SOS card with live GPS coordinates, accuracy, and 1-tap emergency message export.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_MAPS)
-    category(CATEGORY_COCKPIT)
-    dependsOn(mapsAuroraHubSuitePatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        ensureMapsLifecycleHooked()
-        markMapsPatched("emergencySosPatched")
+        markMapsPatched("parkingSpotPatched", "compassRadarPatched")
     }
 }
 
 @Suppress("unused")
 val mapsOfflineGpxRecorderImporterPatch = patch(
-    name = "Offline GPX Trip Recorder & Waypoint Importer",
-    description = "Records GPS tracks to standard GPX 1.1 files offline with a coordinate converter toolkit and imports external GPX waypoints for direct route launch.",
+    name = "Offline GPX Recorder, Importer & Waypoint Notes Vault",
+    description = "Records GPS tracks to GPX 1.1 offline, imports external GPX waypoints, and stores private categorized waypoint & route stop notes completely offline.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -152,24 +101,7 @@ val mapsOfflineGpxRecorderImporterPatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
-        markMapsPatched("gpxRecorderPatched", "gpxWaypointImporterPatched")
-    }
-}
-
-@Suppress("unused")
-val mapsOfflineWaypointNotesVaultPatch = patch(
-    name = "On-Device Waypoint Notes & Offline Trip Notes Vault",
-    description = "Stores private categorized waypoint notes (Pin/Fuel/Parking/Hazard/Favorite) and route stop checklists completely offline.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_MAPS)
-    category(CATEGORY_COCKPIT)
-    dependsOn(mapsAuroraHubSuitePatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        ensureMapsLifecycleHooked()
-        markMapsPatched("quickNotesPatched", "offlineTripNotesPatched")
+        markMapsPatched("gpxRecorderPatched", "gpxWaypointImporterPatched", "quickNotesPatched", "offlineTripNotesPatched")
     }
 }
 
@@ -211,8 +143,8 @@ val mapsVietmapCompanionSuitePatch = patch(
 
 @Suppress("unused")
 val mapsLocalPlacesVaultSuitePatch = patch(
-    name = "Local Saved Places Vault, Home/Work & Diacritic Search",
-    description = "100% on-device Saved Places Vault (Home/Work/Favorites), Vietnamese diacritic-insensitive instant search, KML/GPX/GeoJSON/Takeout importer, and opt-in local visit timeline.",
+    name = "Local Saved Places Vault, Multi-Stop Optimizer & Arrival Alarm",
+    description = "100% on-device Saved Places Vault (Home/Work/Favorites), Vietnamese diacritic search, 25-stop TSP 2-Opt route optimizer, and offline proximity arrival wake alarm.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -222,31 +154,14 @@ val mapsLocalPlacesVaultSuitePatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
-        markMapsPatched("localPlacesVaultPatched")
-    }
-}
-
-@Suppress("unused")
-val mapsSpeedCameraRadarSuitePatch = patch(
-    name = "Offline Speed Camera Radar, ALPR & Multi-Alert Chime",
-    description = "Offline OSM Speed Camera & ALPR radar (JSON/CSV/GPX up to 10,000 nodes), spherical ±45° heading-cone filter, Waze-style approach chimes, and external road-alert bridge.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_MAPS)
-    category(CATEGORY_COCKPIT)
-    dependsOn(mapsAuroraHubSuitePatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        ensureMapsLifecycleHooked()
-        markMapsPatched("speedCameraRadarPatched")
+        markMapsPatched("localPlacesVaultPatched", "routeOptimizerAlarmPatched")
     }
 }
 
 @Suppress("unused")
 val mapsGForceLeanSprintImpactSuitePatch = patch(
-    name = "G-Force Friction Circle, Lean-Angle, Sprint & Impact Guard",
-    description = "Live accelerometer G-Force Friction Circle, motorbike/car lean-angle meter with mount calibration, Eco smoothness score, 0–60/0–100 km/h sprint stopwatch, and >= 2.8g impact auto-SOS countdown.",
+    name = "G-Force Telemetry, Impact Guard & 1-Tap Emergency SOS",
+    description = "Live accelerometer G-Force Friction Circle, lean-angle meter, 0–100 km/h sprint stopwatch, >= 2.8g impact auto-SOS, and instant shareable Emergency SOS GPS card.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -256,24 +171,7 @@ val mapsGForceLeanSprintImpactSuitePatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
-        markMapsPatched("gForceTelemetryPatched")
-    }
-}
-
-@Suppress("unused")
-val mapsRouteOptimizerGeoAlarmSuitePatch = patch(
-    name = "Offline Multi-Stop Route Optimizer (TSP 2-Opt) & Arrival Alarm",
-    description = "Offline TSP 2-Opt route optimizer (up to 25 stops in < 2ms, open/loop, GPX 1.1 export) plus offline proximity geo-fence commuter arrival wake alarm (PCM siren + vibration + TTS).",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_MAPS)
-    category(CATEGORY_COCKPIT)
-    dependsOn(mapsAuroraHubSuitePatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        ensureMapsLifecycleHooked()
-        markMapsPatched("routeOptimizerAlarmPatched")
+        markMapsPatched("gForceTelemetryPatched", "emergencySosPatched")
     }
 }
 
@@ -300,25 +198,8 @@ val mapsGnssSkyplotTunnelDrSuitePatch = patch(
 
 @Suppress("unused")
 val mapsHighRefreshKeepAwakePatch = patch(
-    name = "120Hz Refresh Rate Lock & Keep Screen Awake",
-    description = "Unlocks maximum 120Hz/144Hz map panning smoothness and keeps the display awake while mounted on bikes or car dashboards.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_MAPS)
-    category(CATEGORY_DISPLAY)
-    dependsOn(mapsAuroraHubSuitePatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        ensureMapsLifecycleHooked()
-        markMapsPatched("highRefreshPatched", "keepAwakePatched")
-    }
-}
-
-@Suppress("unused")
-val mapsCockpitNightVisionDimmerPatch = patch(
-    name = "Cockpit Night-Vision, Auto Dimmer & OLED Comfort Veil",
-    description = "Adds scheduled auto night dimming, cockpit night-vision red/amber tint, tunnel auto-dimmer, brightness boost, and a touch-passthrough OLED glare veil.",
+    name = "120Hz Refresh Rate, Keep Awake & Cockpit Night-Vision",
+    description = "Unlocks 120Hz/144Hz panning smoothness, keeps display awake while driving, and adds scheduled night dimmer, cockpit red/amber tint, tunnel auto-dimmer, and OLED glare veil.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -329,6 +210,8 @@ val mapsCockpitNightVisionDimmerPatch = patch(
     execute {
         ensureMapsLifecycleHooked()
         markMapsPatched(
+            "highRefreshPatched",
+            "keepAwakePatched",
             "screenComfortPatched",
             "autoNightDimmerPatched",
             "cockpitNightVisionPatched",
@@ -339,8 +222,8 @@ val mapsCockpitNightVisionDimmerPatch = patch(
 
 @Suppress("unused")
 val mapsHighContrastOrientationImmersivePatch = patch(
-    name = "High-Contrast Turn Cards & Orientation/Immersive Lock",
-    description = "Boosts turn-by-turn navigation card contrast to WCAG AAA under direct sunlight and adds screen orientation lock & fullscreen immersive mode.",
+    name = "High-Contrast Turn Cards, Orientation & Font/DPI Tuner",
+    description = "Boosts turn-by-turn card contrast to WCAG AAA, locks orientation & fullscreen immersive mode, and fine-tunes Maps font scale & display DPI density.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -350,24 +233,7 @@ val mapsHighContrastOrientationImmersivePatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
-        markMapsPatched("highContrastTurnCardsPatched", "displayControlPatched")
-    }
-}
-
-@Suppress("unused")
-val mapsFontScaleDpiTunerPatch = patch(
-    name = "Custom Map UI Font Scale & DPI Density Tuner",
-    description = "Fine-tunes Google Maps typography scaling and display DPI density independently of system settings for larger dashboard readability.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_MAPS)
-    category(CATEGORY_DISPLAY)
-    dependsOn(mapsAuroraHubSuitePatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        ensureMapsLifecycleHooked()
-        markMapsPatched("fontScalePatched", "customDensityPatched")
+        markMapsPatched("highContrastTurnCardsPatched", "displayControlPatched", "fontScalePatched", "customDensityPatched")
     }
 }
 
@@ -916,8 +782,8 @@ val mapsAmoledAndMonoPowerThemePatch = patch(
 
 @Suppress("unused")
 val mapsRectangleShapesPatch = patch(
-    name = "Crisp Rectangular Card Corners",
-    description = "Converts overly rounded material cards and overlays into crisp 3dp rectangular surfaces.",
+    name = "Crisp Rectangular Card Corners & Blue Pin Reticle",
+    description = "Converts overly rounded material cards into crisp 3dp rectangular surfaces and adds an optional Blue Pin precision center reticle.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -927,31 +793,14 @@ val mapsRectangleShapesPatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
-        markMapsPatched("rectangleShapesPatched")
-    }
-}
-
-@Suppress("unused")
-val mapsBluePinReticlePatch = patch(
-    name = "Blue Pin Precision Center Reticle",
-    description = "Displays an optional crisp Blue Pin precision reticle at the center of the map viewport.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_MAPS)
-    category(CATEGORY_DISPLAY)
-    dependsOn(mapsAuroraHubSuitePatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        ensureMapsLifecycleHooked()
-        markMapsPatched("bluePinPatched")
+        markMapsPatched("rectangleShapesPatched", "bluePinPatched")
     }
 }
 
 @Suppress("unused")
 val mapsWazeLiveAlertsAndFlockDetourPatch = patch(
-    name = "Waze-Format Live Alerts & Flock Camera Detour",
-    description = "Fetches & parses Waze-compatible live community alerts (police, hazards, jams) and computes corridor detour routes avoiding Flock/ALPR cameras.",
+    name = "Offline Speed Camera Radar, Waze Alerts & Flock Detour",
+    description = "Offline OSM speed-camera & ALPR radar with ±45° heading-cone filter and speeding chime, Waze-format live community alerts, and Flock camera corridor detours.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -961,7 +810,7 @@ val mapsWazeLiveAlertsAndFlockDetourPatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
-        markMapsPatched("communityAlertsPatched")
+        markMapsPatched("speedCameraRadarPatched", "communityAlertsPatched")
     }
 }
 

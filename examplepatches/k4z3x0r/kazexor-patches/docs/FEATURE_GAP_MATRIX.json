@@ -233,7 +233,7 @@
     "com.google.android.apps.photos": {
       "app_name": "Google Photos",
       "package_name": "com.google.android.apps.photos",
-      "our_patch_count": 37,
+      "our_patch_count": 35,
       "external_providers_count": 13,
       "external_providers": [
         {
@@ -496,7 +496,7 @@
           ],
           "target_versions": [],
           "kazexor_patch_names": [
-            "Hide Google One & storage upsell banners"
+            "Hide Google One, storage & print store promos"
           ],
           "rationale": "Equivalent Google One storage warning suppression already implemented"
         },
@@ -524,7 +524,7 @@
             "7.98.0.1001971222"
           ],
           "kazexor_patch_names": [
-            "Per-folder DCIM backup switches & classification"
+            "DCIM Camera roll & per-folder backup control"
           ],
           "rationale": "Consolidated into unified DCIM & camera backup control patch with live per-subfolder toggles."
         },
@@ -547,7 +547,7 @@
             "7.98.0.1001971222"
           ],
           "kazexor_patch_names": [
-            "Per-folder DCIM backup switches & classification"
+            "DCIM Camera roll & per-folder backup control"
           ],
           "rationale": "Consolidated into unified DCIM & camera backup control patch with live classification toggle."
         },
@@ -652,9 +652,9 @@
             "8.1.0.1016919706"
           ],
           "kazexor_patch_names": [
-            "Hide Google One & storage upsell banners",
+            "Hide Google One, storage & print store promos",
             "Hide Memories nags & top stories carousel",
-            "Hide print & photo-book store offers"
+            "Hide Google One, storage & print store promos"
           ],
           "rationale": "Equivalent Google One, Memories & print promo hiding consolidated into Hide promos, upsells & nags"
         },
@@ -670,7 +670,7 @@
           ],
           "target_versions": [],
           "kazexor_patch_names": [
-            "Independent local media scanner"
+            "Local, SD card & USB OTG media scanner"
           ],
           "rationale": "Equivalent independent local media scanner already implemented"
         },
@@ -729,7 +729,7 @@
             "8.2.1.1030356022"
           ],
           "kazexor_patch_names": [
-            "Only DCIM/Camera counts as Camera roll"
+            "DCIM Camera roll & per-folder backup control"
           ],
           "rationale": "Equivalent DCIM/Camera classification fix consolidated into DCIM & camera backup control"
         },
@@ -2838,7 +2838,7 @@
     "com.netflix.mediaclient": {
       "app_name": "Netflix",
       "package_name": "com.netflix.mediaclient",
-      "our_patch_count": 72,
+      "our_patch_count": 50,
       "external_providers_count": 1,
       "external_providers": [
         {
@@ -3013,7 +3013,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Preserve System Screen Brightness"
+            "Keep Screen Awake, Brightness & Controls Timeout"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Netflix patches-list.json."
         },
@@ -3073,7 +3073,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Respect System Rotation Lock"
+            "Player Orientation & System Rotation Lock"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Netflix patches-list.json."
         },
@@ -5150,7 +5150,7 @@
     "com.google.android.apps.maps": {
       "app_name": "Google Maps",
       "package_name": "com.google.android.apps.maps",
-      "our_patch_count": 49,
+      "our_patch_count": 50,
       "external_providers_count": 0,
       "external_providers": [],
       "candidates": [],

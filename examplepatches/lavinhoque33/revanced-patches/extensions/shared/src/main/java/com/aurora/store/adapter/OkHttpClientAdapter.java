@@ -35,16 +35,16 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import app.morphe.extension.shared.utils.Logger;
-import okhttp3.Cookie;
-import okhttp3.CookieJar;
-import okhttp3.FormBody;
-import okhttp3.Headers;
-import okhttp3.HttpUrl;
-import okhttp3.MediaType;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
-import okhttp3.Response;
+import rvx.http.okhttp3.Cookie;
+import rvx.http.okhttp3.CookieJar;
+import rvx.http.okhttp3.FormBody;
+import rvx.http.okhttp3.Headers;
+import rvx.http.okhttp3.HttpUrl;
+import rvx.http.okhttp3.MediaType;
+import rvx.http.okhttp3.OkHttpClient;
+import rvx.http.okhttp3.Request;
+import rvx.http.okhttp3.RequestBody;
+import rvx.http.okhttp3.Response;
 
 public class OkHttpClientAdapter extends HttpClientAdapter {
 

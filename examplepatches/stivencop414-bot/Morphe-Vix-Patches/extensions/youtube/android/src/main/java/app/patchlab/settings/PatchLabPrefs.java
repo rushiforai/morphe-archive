@@ -505,22 +505,22 @@ public final class PatchLabPrefs {
     public static String getHostAppVersion(Context ctx) {
         try {
             Context c = ctx != null ? ctx : getAppContext();
-            if (c == null) return "21.49.124";
+            if (c == null) return "21.49.128";
             PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
             return pi.versionName + " (" + pi.getLongVersionCode() + ")";
         } catch (Throwable t) {
-            return "21.49.124";
+            return "21.49.128";
         }
     }
 
     public static String getHostAppShortVersion(Context ctx) {
         try {
             Context c = ctx != null ? ctx : getAppContext();
-            if (c == null) return "21.49.124";
+            if (c == null) return "21.49.128";
             PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
-            return pi.versionName != null ? pi.versionName : "21.49.124";
+            return pi.versionName != null ? pi.versionName : "21.49.128";
         } catch (Throwable t) {
-            return "21.49.124";
+            return "21.49.128";
         }
     }
 

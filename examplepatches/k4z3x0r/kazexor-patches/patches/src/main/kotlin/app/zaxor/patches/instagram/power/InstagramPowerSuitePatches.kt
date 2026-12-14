@@ -19,6 +19,7 @@ import app.zaxor.patches.instagram.shared.InstagramConstants.CATEGORY_STUDIOS
 import app.zaxor.patches.instagram.shared.InstagramConstants.COMPATIBILITY_INSTAGRAM
 import app.zaxor.patches.instagram.shared.InstagramConstants.EXTENSION_FILE
 import app.zaxor.patches.instagram.shared.InstagramFeatureId
+import app.zaxor.patches.instagram.shared.ensureInstagramRecalledDmSqliteHook
 import app.zaxor.patches.instagram.shared.markInstagramFeatureApplied
 
 @Suppress("unused")
@@ -83,5 +84,8 @@ val instagramRecalledDmViewOnceVaultPatch = bytecodePatch(
     category(CATEGORY_PRIVACY)
     dependsOn(instagramSettingsHubPatch)
     extendWith(EXTENSION_FILE)
-    execute { markInstagramFeatureApplied(InstagramFeatureId.RECALLED_DM_VIEWONCE_VAULT) }
+    execute {
+        markInstagramFeatureApplied(InstagramFeatureId.RECALLED_DM_VIEWONCE_VAULT)
+        ensureInstagramRecalledDmSqliteHook()
+    }
 }

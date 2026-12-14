@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (C) 2026 lavin33
+    Licensed under the GNU General Public License v3.0.
+    Written by lavin33, 2026-12-13
+    Modified by lavin33, 2026-12-04
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.lavin33.rvx.runtime"
+    android:versionCode="10100"
+    android:versionName="1.1.0">
+    <queries>
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="app.morphe.jam.companion" />
+        <package android:name="com.discord" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application android:allowBackup="false" android:label="RVX Runtime">
+        <service android:name=".DiscordService" android:exported="true" />
+        <service android:name=".MusicTargetService" android:exported="true" />
+        <service android:name=".GhostService" android:exported="true" />
+        <provider
+            android:name=".GhostShareProvider"
+            android:authorities="com.lavin33.rvx.runtime.ghost"
+            android:exported="true" />
+        <service android:name=".LocalBrokerService" android:exported="true" />
+        <provider
+            android:name=".LocalProvider"
+            android:authorities="com.lavin33.rvx.runtime.localprovider"
+            android:exported="true" />
+        <activity
+            android:name=".GhostShareActivity"
+            android:label="Ghost mode · RVX"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:enabled="false"
+            android:excludeFromRecents="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".AutomationActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Material.Dialog.NoActionBar" />
+        <receiver android:name=".AutomationReceiver" android:exported="true" />
+        <activity
+            android:name=".JamActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service android:name=".JamRelayService" android:exported="true" />
+        <service
+            android:name="app.morphe.extension.music.patches.jam.JamBridgeService"
+            android:exported="true" />
+        <service
+            android:name="com.lavin33.rvx.runtime.RuntimeService"
+            android:exported="true" />
+        <receiver
+            android:name="com.lavin33.rvx.runtime.VideoDelayReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
+            android:name="com.lavin33.rvx.runtime.VisibilityReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <provider
+            android:name="com.lavin33.rvx.runtime.ProtocolProvider"
+            android:authorities="com.lavin33.rvx.runtime.protocol"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

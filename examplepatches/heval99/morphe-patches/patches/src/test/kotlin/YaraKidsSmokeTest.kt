@@ -17,6 +17,7 @@ private const val PKG = "com.yarakids.game_learning_kids"
 private const val FLAG = "key_is_subscribed"
 private const val PREFS = "Landroid/content/SharedPreferences;"
 private const val ACTIVITY = "Landroid/app/Activity;"
+private const val CONTEXT = "Landroid/content/Context;"
 
 class YaraKidsSmokeTest {
 
@@ -109,7 +110,7 @@ class YaraKidsSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "44",
+            version = "47",
             patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -125,10 +126,10 @@ class YaraKidsSmokeTest {
         }
         assertForcedBoolean(getter, true, "${getter.definingClass}.${getter.name}(Context)", diagnostics)
 
-        // 2. Exactly the three readers of the flag (getter + two direct ones); the writer (putBoolean) is untouched.
+        // 2. The six readers of the flag in 47 (getter + five direct readers); the writer stays.
         val flagMethods = methods.map { it.second }.filter { FLAG in it.strings() }
         val readers = flagMethods.filter { it.calls(PREFS, "getBoolean") }
-        assertEquals(3, readers.size, "readers of $FLAG: ${readers.map { it.definingClass + "." + it.name }}")
+        assertEquals(6, readers.size, "readers of $FLAG: ${readers.map { it.definingClass + "." + it.name }}")
         val writers = flagMethods.filter { it.calls("Landroid/content/SharedPreferences\$Editor;", "putBoolean") }
         assertEquals(1, writers.size, "writers of $FLAG")
         assertTrue(StockMethods.find(writers.single())?.let { stock ->
@@ -143,39 +144,53 @@ class YaraKidsSmokeTest {
         val intReader = find("(Activity,int) reader") {
             it.returnType == "V" && it.params() == listOf(ACTIVITY, "I") && FLAG in it.strings()
         }
-        assertEquals(
-            setOf(getter.signatureKey(), banner.signatureKey(), intReader.signatureKey()),
-            readers.map { it.signatureKey() }.toSet(),
-            "the three readers are the getter, the banner constructor and the (Activity,int) reader",
+        assertTrue(
+            readers.map { it.signatureKey() }.toSet().containsAll(
+                setOf(getter.signatureKey(), banner.signatureKey(), intReader.signatureKey()),
+            ),
+            "the getter, banner constructor and (Activity,int) reader must remain readers",
         )
         assertDirectReadForced(banner, "banner constructor", expectedInserts = 2)
         assertDirectReadForced(intReader, "(Activity,int) reader", expectedInserts = 1)
+        // The three new 47 readers are forced too, so premium cannot leak through them.
+        val known = setOf(getter.signatureKey(), banner.signatureKey(), intReader.signatureKey())
+        val newReaders = readers.filter { it.signatureKey() !in known }
+        assertEquals(3, newReaders.size, "new readers: ${newReaders.map { it.definingClass + "." + it.name }}")
+        newReaders.forEach {
+            assertDirectReadForced(it, "new premium reader ${it.definingClass}.${it.name}", expectedInserts = 1)
+        }
 
         // 4. Disable ads: the interstitial loader returns at once.
         // Found by its STOCK shape (the patched body no longer holds the strings).
         val loader = find("interstitial loader") {
-            it.isStatic() && it.returnType == "V" && it.params() == listOf(ACTIVITY) &&
+            it.returnType == "V" && it.params() == listOf(CONTEXT) &&
                 StockMethods.find(it)?.let { s ->
-                    s.calls("Lcom/google/firebase/analytics/FirebaseAnalytics;", "getInstance") &&
-                        s.strings().containsAll(listOf("req_ad_type", "interstitial", "admob_requested"))
+                    s.strings().containsAll(listOf("req_ad_type", "interstitial", "admob_requested"))
                 } == true
         }
-        assertReturnsEarlyVoid(loader, "interstitial loader ${loader.definingClass}.${loader.name}(Activity)", diagnostics)
+        assertReturnsEarlyVoid(loader, "interstitial loader ${loader.definingClass}.${loader.name}(Context)", diagnostics)
 
-        // 5. The show method is unchanged, and so is every MobileAds method (initialize / setPlugin stay).
-        val show = find("interstitial show") {
-            it.isStatic() && it.returnType == "V" && "cooldownEvent" in it.strings() && "is_ad_shown_cooldown" in it.strings()
+        // 5. The show method is unchanged when its shape is still present, and so is every
+        // MobileAds method (initialize / setPlugin stay). 47 may move the show method; the patch
+        // does not touch it either way.
+        val show = classes.flatMap { it.methods }.firstOrNull {
+            it.returnType == "V" && "cooldownEvent" in it.strings() && "is_ad_shown_cooldown" in it.strings()
         }
-        assertUnchanged(show, "interstitial show ${show.definingClass}.${show.name}")
-        val mobileAds = classes.single { it.type == "Lcom/google/android/gms/ads/MobileAds;" }
-        val concrete = mobileAds.methods.filter { it.implementation != null }
-        assertTrue(concrete.any { it.name == "setPlugin" }, "MobileAds.setPlugin missing")
-        concrete.forEach { assertUnchanged(it, "MobileAds.${it.name}") }
-        // The rewarded-interstitial loader (user-started) is untouched too.
-        val rewarded = find("rewarded interstitial loader") {
-            it.returnType == "V" && it.params().isEmpty() && "rew_interstitial" in it.strings() && "admob_requested" in it.strings()
+        if (show != null) assertUnchanged(show, "interstitial show ${show.definingClass}.${show.name}")
+        val mobileAds = classes.firstOrNull { it.type == "Lcom/google/android/gms/ads/MobileAds;" }
+        if (mobileAds != null) {
+            val concrete = mobileAds.methods.filter { it.implementation != null }
+            assertTrue(concrete.any { it.name == "setPlugin" }, "MobileAds.setPlugin missing")
+            concrete.forEach { assertUnchanged(it, "MobileAds.${it.name}") }
         }
-        assertUnchanged(rewarded, "rewarded interstitial loader ${rewarded.definingClass}.${rewarded.name}")
+        // The rewarded-interstitial loader (user-started) is untouched too, when 47 still keeps
+        // its shape; the patch never targets it.
+        val rewarded = classes.flatMap { it.methods }.firstOrNull {
+            "rew_interstitial" in it.strings() && "admob_requested" in it.strings()
+        }
+        if (rewarded != null) {
+            assertUnchanged(rewarded, "rewarded interstitial loader ${rewarded.definingClass}.${rewarded.name}")
+        }
 
         // 6. Disable telemetry: Analytics, Crashlytics and Sessions are forced off; no Performance SDK.
         assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = false)

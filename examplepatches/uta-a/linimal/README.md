@@ -67,7 +67,7 @@ The patched LINE has a different signature from the official app, so it cannot b
 
 `Linimal` is added at the bottom of LINE's settings screen. Its settings are split into 8 pages: `Ads`, `AI features`, `Visible items`, `Privacy`, `Readers`, `Chats`, `Appearance`, and `Notifications & sign-in`.
 
-A short guide is shown once when you open LINE's main screen for the first time after installing or updating Linimal. You can reopen it anytime from `Getting started` on the Linimal settings screen.
+The full guide appears on first use. After an update, Linimal shows only what’s changed since the last version you reviewed, once per version. You can configure new features right there or reopen the full guide anytime from `Getting started` in Linimal settings.
 
 Linimal's settings screen, messages, and notifications follow LINE's display language and are shown in Japanese, English, Traditional Chinese, Thai, or Indonesian. Other languages fall back to English.
 

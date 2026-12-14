@@ -95,6 +95,7 @@ private val flashscoreControlsEntryPatch = bytecodePatch(
 internal val flashscoreControls = hevalControlsPatch(
     COMPATIBILITY_FLASHSCORE,
     dependencies = setOf(flashscoreControlsEntryPatch, flashscoreControlsRowPatch),
+    mountHost = "com.facebook.CustomTabMainActivity",
 )
 
 // Expose the host patch, so Manager lists "Patch settings".

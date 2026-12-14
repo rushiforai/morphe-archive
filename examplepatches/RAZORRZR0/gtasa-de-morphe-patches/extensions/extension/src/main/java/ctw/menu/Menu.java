@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * GTA: Chinatown Wars mod menu ("Add mod menu" patch): a MOD button at the top of the screen opens an HTML panel
+ * GTA: Chinatown Wars mod menu (CTW Menu patch): a MOD button at the top of the screen opens an HTML panel
  * (WebView) on the left, over the running game. A dialog would pause the game; this panel does not. The page talks to
  * this class through prompt(): onJsPrompt runs the action and answers with the new state. Game actions go to the
  * natives registered by libctwmenu.so (AML mod), which run them on the game thread.
@@ -196,7 +196,7 @@ public final class Menu {
         row(teleport, "b", "tps", "Save this spot");
         row(teleport, "b", "tpl", "Go to saved spot");
         m.put("Player", player).put("Vehicle", vehicle).put("Weapons", weapons).put("World", world).put("Teleport", teleport);
-        if (Packs.loaderPresent(attached)) {  // "Load texture and radio packs" patch
+        if (Packs.loaderPresent(attached)) {  // CTW Packs patch
             JSONArray packs = new JSONArray();
             row(packs, "b", "radioZip", "Import radio (.zip)");
             row(packs, "b", "radioFolder", "Import radio folder");

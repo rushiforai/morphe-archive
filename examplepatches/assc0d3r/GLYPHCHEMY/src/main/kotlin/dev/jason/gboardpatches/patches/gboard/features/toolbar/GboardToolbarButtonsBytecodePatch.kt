@@ -3,6 +3,7 @@ package dev.jason.gboardpatches.patches.gboard.features.toolbar
 import app.morphe.patcher.patch.bytecodePatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_1
 
 internal const val TEXT_ACTION_SELECT_ALL = 0
 internal const val TEXT_ACTION_COPY = 1
@@ -16,7 +17,7 @@ internal val gboardToolbarButtonsBytecodePatch = bytecodePatch(
     description = "Add Select all, Copy and Paste buttons to the toolbar.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(gboardCompatibility18_8_1())
     dependsOn(gboardPatchesExtensionCarrierPatch)
     dependsOn(gboardToolbarIdAdmissionPatch)
     // The buttons' actions work on the live InputConnection, which they reach through ImeService;

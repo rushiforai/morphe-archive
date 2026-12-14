@@ -72,7 +72,7 @@ class ViaplaySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.47.0",
+            version = "26.49.0",
             patchNames = setOf("Disable telemetry", "Skip ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -122,10 +122,11 @@ class ViaplaySmokeTest {
             "${reader.label()}: the read is not overwritten with Boolean.TRUE; got ${readInsns.drop(keyIndex).take(4).map { it.opcode }}",
         )
 
-        // 4. NPAW: the "Viaplay Android Mobile" initializer, the only NpawPluginProvider.initialize
-        // caller, returns at entry.
+        // 4. NPAW: the AnalyticsOptions/NpawPluginProvider initializer returns at entry. 26.49.0
+        // reads the app name from the d9k model, so find it by the setAppName + initialize calls.
         val npawInit = methods.single("NPAW initializers") {
-            it.returnType == "V" && "Viaplay Android Mobile" in it.strings() && it.calls("Lcom/npaw/NpawPluginProvider;")
+            it.returnType == "V" && it.calls("Lcom/npaw/core/options/AnalyticsOptions;", "setAppName") &&
+                it.calls("Lcom/npaw/NpawPluginProvider;")
         }
         assertReturnsEarlyVoid(npawInit, "NPAW initializer ${npawInit.label()}", diagnostics)
         val npawCallers = methods.filter { !it.definingClass.startsWith("Lcom/npaw/") }

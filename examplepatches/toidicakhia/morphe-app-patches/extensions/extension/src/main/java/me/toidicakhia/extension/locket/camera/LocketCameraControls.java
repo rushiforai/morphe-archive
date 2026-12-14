@@ -12,7 +12,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
  * Shared camera-control state for the extension overlays embedded in the
  * capture preview (microphone toggle, zoom button).
  *
- * <p>Called from the camera-control visibility animator (`ck1.a`) on every
+ * <p>Called from the camera-control visibility animator (`e02.a`) on every
  * composition of the flash and zoom buttons. Only the flash button's
  * content updates the mirrored state; anything unrecognized leaves the
  * previous state untouched. The flash lambda also captures the capture UI
@@ -27,17 +27,17 @@ public final class LocketCameraControls {
     /**
      * Compose source-group key of the flash button's content lambda in
      * 2.2.3 (the zoom button uses a different key). Read back from the
-     * remembered-lambda wrapper (`ku2.a`) the visibility animator receives.
+     * remembered-lambda wrapper (`wa3.a`) the visibility animator receives.
      */
-    private static final int FLASH_CONTENT_KEY = 312737230;
+    private static final int FLASH_CONTENT_KEY = 1392318011;
 
     /**
-     * R8 name of CameraX's PreviewView in 2.2.3 (`q4b`, the FrameLayout host
+     * R8 name of CameraX's PreviewView in 2.4.1 (`bpb`, the FrameLayout host
      * the camera session keeps its capture surface in). Matching it keeps
      * overlays off the History review player, whose surface host has a
      * different name.
      */
-    private static final String PREVIEW_HOST_CLASS = "q4b";
+    private static final String PREVIEW_HOST_CLASS = "bpb";
 
     /** Last visibility state reported for the flash camera control. */
     private static volatile boolean controlsVisible = true;
@@ -110,7 +110,7 @@ public final class LocketCameraControls {
     }
 
     /**
-     * Called from the camera-control visibility animator (`ck1.a`) on every
+     * Called from the camera-control visibility animator (`e02.a`) on every
      * composition of the flash and zoom buttons.
      */
     public static void onCameraControlVisibility(boolean visible, Object content) {
@@ -139,7 +139,7 @@ public final class LocketCameraControls {
     /** Returns the flash button's lambda instance, or null for other controls. */
     private static Object flashLambda(Object content) throws Exception {
         Object lambda = content;
-        if ("ku2".equals(content.getClass().getSimpleName())) {
+        if ("wa3".equals(content.getClass().getSimpleName())) {
             Field key = contentKeyField(content.getClass());
             if (key != null && key.getType() == int.class
                     && key.getInt(content) != FLASH_CONTENT_KEY) {
@@ -155,7 +155,7 @@ public final class LocketCameraControls {
     }
 
     private static boolean isFlashLambda(Object lambda) throws Exception {
-        if (!"k22".equals(lambda.getClass().getSimpleName())) {
+        if (!"jj2".equals(lambda.getClass().getSimpleName())) {
             return false;
         }
         Field tag = lambdaTagField(lambda.getClass());
@@ -166,7 +166,7 @@ public final class LocketCameraControls {
     private static Object captureUiState(Object lambda) throws Exception {
         Field uiField = lambdaUiStateField(lambda.getClass());
         Object uiState = uiField != null ? uiField.get(lambda) : null;
-        return uiState != null && "n42".equals(uiState.getClass().getSimpleName())
+        return uiState != null && "gl2".equals(uiState.getClass().getSimpleName())
                 ? uiState
                 : null;
     }
@@ -260,7 +260,7 @@ public final class LocketCameraControls {
 
     private static Field uiStateFrontFacingField(Class<?> cls) {
         if (!uiStateFrontFacingResolved) {
-            uiStateFrontFacingField = findField(cls, "G");
+            uiStateFrontFacingField = findField(cls, "E");
             uiStateFrontFacingResolved = true;
         }
         return uiStateFrontFacingField;
@@ -268,7 +268,7 @@ public final class LocketCameraControls {
 
     private static Field uiStateZoomField(Class<?> cls) {
         if (!uiStateZoomResolved) {
-            uiStateZoomField = findField(cls, "D");
+            uiStateZoomField = findField(cls, "B");
             uiStateZoomResolved = true;
         }
         return uiStateZoomField;

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-14.
@@ -236,7 +237,8 @@ public final class PlayerFallback {
     private record Recovery(Navigator owner, int index, long itemId, String videoId, Selection previous, int remaining,
                             boolean resume, long generation) { }
 
-    private record QueueTap(Navigator owner, OfflineQueueActions.Selection selected, long navigationGeneration) { }
+    private record QueueTap(Navigator owner, OfflineQueueActions.Selection selected, long navigationGeneration,
+                            boolean connected) { }
 
     private static volatile Selection selection;
     @Nullable private static volatile WatchJoin watchJoin;
@@ -1001,14 +1003,14 @@ public final class PlayerFallback {
     }
 
     /** Starts the stock index navigation with the clicked row's request, not its standalone Watch endpoint. */
-    static boolean playEditedQueueRow(Object owner, OfflineQueueActions.Selection selected) {
+    static boolean playEditedQueueRow(Object owner, OfflineQueueActions.Selection selected, boolean connected) {
         if (!(owner instanceof Navigator nativeOwner)) return false;
         Object command = nativeOwner.rvxJump(selected.occurrence(), false);
         if (!(command instanceof Navigation navigation)) return false;
 
         captureNavigator(nativeOwner);
         retireWatchRunner();
-        navigation.rvxRecovery(new QueueTap(nativeOwner, selected, ++navigationGeneration));
+        navigation.rvxRecovery(new QueueTap(nativeOwner, selected, ++navigationGeneration, connected));
         invalidateWatch();
         Logger.printDebug(() -> "OfflineQueueActions: native Up Next selection index=" + selected.index());
         nativeOwner.rvxDispatch(command);
@@ -1028,8 +1030,12 @@ public final class PlayerFallback {
         OfflineQueueActions.Selection editedTap = null;
         if (token instanceof QueueTap tap) {
             navigation.rvxRecovery(null);
-            if (tap.owner() != nativeOwner || tap.navigationGeneration() != navigationGeneration
-                    || !OfflineQueueActions.ownsSelectedOccurrence(nativeOwner, tap.selected())) return -1;
+            if (tap.owner() != nativeOwner || tap.navigationGeneration() != navigationGeneration) return -1;
+
+            boolean ownsTap = tap.connected()
+                    ? OfflineQueueActions.ownsLiveOccurrence(nativeOwner, tap.selected())
+                    : OfflineQueueActions.ownsSelectedOccurrence(nativeOwner, tap.selected());
+            if (!ownsTap) return -1;
             editedTap = tap.selected();
             target = editedTap.index();
         }

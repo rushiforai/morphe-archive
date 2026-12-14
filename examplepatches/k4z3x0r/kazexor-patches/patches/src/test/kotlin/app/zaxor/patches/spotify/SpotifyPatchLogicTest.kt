@@ -11,13 +11,17 @@
 
 package app.zaxor.patches.spotify
 
+import app.zaxor.patches.spotify.ads.AD_DISMISS_AND_STOP_FLAG_KEYS
 import app.zaxor.patches.spotify.ads.PLAYER_UPSELL_FLAG_KEYS
+import app.zaxor.patches.spotify.ads.PLAYLIST_AD_AND_TRACKER_FLAG_KEYS
 import app.zaxor.patches.spotify.ads.VIDEO_AD_CACHE_FLAG_KEYS
 import app.zaxor.patches.spotify.ads.blockInAppMessagesPatch
+import app.zaxor.patches.spotify.ads.blockPlaylistAdsAndTrackersPatch
 import app.zaxor.patches.spotify.ads.esperantoGetAdsPatch
 import app.zaxor.patches.spotify.ads.isGetAdsClient
 import app.zaxor.patches.spotify.ads.isPresentationApply
 import app.zaxor.patches.spotify.ads.isResponseParser
+import app.zaxor.patches.spotify.ads.smartAudioAdAutoMutePatch
 import app.zaxor.patches.spotify.appearance.CANVAS_FLAG_KEYS
 import app.zaxor.patches.spotify.appearance.HEART_HAPTIC_FLAG_KEYS
 import app.zaxor.patches.spotify.audio.isCapturePolicyHelper
@@ -30,8 +34,38 @@ import app.zaxor.patches.spotify.lyrics.ENHANCED_LYRICS_FLAG_KEYS
 import app.zaxor.patches.spotify.premium.hidePremiumTabPatch
 import app.zaxor.patches.spotify.premium.isPremiumConfigClass
 import app.zaxor.patches.spotify.privacy.AD_ID_INFO_CLASS
+import app.zaxor.patches.spotify.pro.COIL_IMAGE_VIEW_TARGET
+import app.zaxor.patches.spotify.pro.androidAutoCarBridgePatch
+import app.zaxor.patches.spotify.pro.audiophileDacLoopShuffleSkipperSuitePatch
+import app.zaxor.patches.spotify.pro.customAccentVinylRoundySuitePatch
+import app.zaxor.patches.spotify.pro.isAndroidAutoAllowlistMethod
+import app.zaxor.patches.spotify.pro.lanSonglinkPomodoroSaverSuitePatch
+import app.zaxor.patches.spotify.pro.nowPlayingControlGesturesSuitePatch
+import app.zaxor.patches.spotify.pro.ultraLiteImageBlockerPatch
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_AUTOMIX_CROSSFADE_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_BEAT_QUEUE_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_CURATOR_COMMENTS_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_DIRECT_CHAT_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_DJ_CAR_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_DJ_MIXING_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_IMPORT_BLENDS_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_INTERNAL_DEBUG_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_JAM_SOCIAL_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_KARAOKE_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_LYRICS_PRO_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_MUSIC_VIDEOS_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_PLAYBACK_UX_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_SMART_GLASSES_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_SNAKE_GESTURES_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_TRANSCRIPT_PIP_FLAGS
+import app.zaxor.patches.spotify.settings.SPOTIFY_LAB_VISUAL_ICONS_FLAGS
+import app.zaxor.patches.spotify.settings.spotifyPlaybackAutoMixHiddenLabSuite
 import app.zaxor.patches.spotify.settings.spotifySettingsMenuPatch
+import app.zaxor.patches.spotify.settings.spotifySocialChatAiHiddenLabSuite
+import app.zaxor.patches.spotify.settings.spotifyVideoLyricsHiddenLabSuite
+import app.zaxor.patches.spotify.settings.spotifyVisualSnakeImportDebugHiddenLabSuite
 import app.zaxor.patches.spotify.setup.WIDGET_ACCESS_FLAG_KEYS
+import app.zaxor.patches.spotify.setup.spoofSpotifySignaturePatch
 import app.zaxor.patches.spotify.setup.authorityToClone
 import app.zaxor.patches.spotify.setup.customSpotifyAppNamePatch
 import app.zaxor.patches.spotify.setup.isValidClonePackage
@@ -90,11 +124,24 @@ class SpotifyPatchLogicTest {
     @Test fun repoRuleDefaults() {
         // Runtime-toggleable patches default true; packaging/static-irreversible/experimental stay opt-in (false).
         assertTrue(spotifySettingsMenuPatch.default)
+        assertTrue(spotifyPlaybackAutoMixHiddenLabSuite.default)
+        assertTrue(spotifyVideoLyricsHiddenLabSuite.default)
+        assertTrue(spotifySocialChatAiHiddenLabSuite.default)
+        assertTrue(spotifyVisualSnakeImportDebugHiddenLabSuite.default)
         assertTrue(hidePremiumTabPatch.default)
         assertTrue(blockInAppMessagesPatch.default)
         assertTrue(raisePinLimitPatch.default)
         assertTrue(sanitizeShareLinksPatch.default)
-        assertTrue(!esperantoGetAdsPatch.default)
+        assertTrue(esperantoGetAdsPatch.default)
+        assertTrue(blockPlaylistAdsAndTrackersPatch.default)
+        assertTrue(smartAudioAdAutoMutePatch.default)
+        assertTrue(spoofSpotifySignaturePatch.default)
+        assertTrue(androidAutoCarBridgePatch.default)
+        assertTrue(ultraLiteImageBlockerPatch.default)
+        assertTrue(nowPlayingControlGesturesSuitePatch.default)
+        assertTrue(audiophileDacLoopShuffleSkipperSuitePatch.default)
+        assertTrue(customAccentVinylRoundySuitePatch.default)
+        assertTrue(lanSonglinkPomodoroSaverSuitePatch.default)
         assertTrue(!oledThemePatch.default)
         assertTrue(!spotifyClonePackagePatch.default)
         assertTrue(!customSpotifyAppNamePatch.default)
@@ -108,7 +155,7 @@ class SpotifyPatchLogicTest {
             .filter { it.type == String::class.java }
             .map { it.get(null) as String }
             .toSet()
-        assertEquals(43, ktIds.size, "Expected 43 Spotify feature IDs")
+        assertEquals(94, ktIds.size, "Expected 94 Spotify feature IDs")
         assertEquals(ktIds, javaIds, "SpotifyFeatureId and SpotifyPatchFeature enum must match 1:1")
 
         val matrixText = File(root, "docs/FEATURE_GAP_MATRIX.json").readText(Charsets.UTF_8)
@@ -126,8 +173,8 @@ class SpotifyPatchLogicTest {
                 if (n.lowercase() in externalNames) collisions += "$n (${f.name})"
             }
         }
-        assertEquals(43, names.size, "Expected 43 Spotify patches")
-        assertEquals(43, names.toSet().size, "Duplicate Spotify patch names found")
+        assertEquals(48, names.size, "Expected 48 consolidated Spotify patches")
+        assertEquals(48, names.toSet().size, "Duplicate Spotify patch names found")
         assertEquals(emptyList(), collisions, "Spotify patch name collision with external matrix: $collisions")
 
         // Also confirm ZERO raw reflection in extensions/spotify
@@ -153,6 +200,8 @@ class SpotifyPatchLogicTest {
         assertEquals(1, classes.count { cd -> cd.methods.any(::isCapturePolicyHelper) }, "Capture policy helper must match uniquely")
 
         assertNotNull(classes.firstOrNull { it.type == AD_ID_INFO_CLASS })
+        assertNotNull(classes.firstOrNull { it.type == COIL_IMAGE_VIEW_TARGET })
+        assertTrue(classes.any { cd -> cd.methods.any(::isAndroidAutoAllowlistMethod) }, "Android Auto allowlist method must match in real DEX")
         assertNotNull(classes.firstOrNull { it.type == "Lcom/spotify/casita/v1/resolved/HomeStructure;" })
         assertNotNull(classes.firstOrNull { it.type == "Lcom/spotify/browsita/v1/resolved/BrowseStructure;" })
 
@@ -168,6 +217,25 @@ class SpotifyPatchLogicTest {
             HEART_HAPTIC_FLAG_KEYS to 1,
             ENHANCED_LYRICS_FLAG_KEYS to 2,
             WIDGET_ACCESS_FLAG_KEYS to 1,
+            SPOTIFY_LAB_KARAOKE_FLAGS to 1,
+            SPOTIFY_LAB_TRANSCRIPT_PIP_FLAGS to 4,
+            SPOTIFY_LAB_PLAYBACK_UX_FLAGS to 5,
+            SPOTIFY_LAB_DJ_CAR_FLAGS to 2,
+            PLAYLIST_AD_AND_TRACKER_FLAG_KEYS to 10,
+            SPOTIFY_LAB_AUTOMIX_CROSSFADE_FLAGS to 4,
+            SPOTIFY_LAB_MUSIC_VIDEOS_FLAGS to 5,
+            SPOTIFY_LAB_LYRICS_PRO_FLAGS to 5,
+            SPOTIFY_LAB_JAM_SOCIAL_FLAGS to 4,
+            AD_DISMISS_AND_STOP_FLAG_KEYS to 1,
+            SPOTIFY_LAB_DIRECT_CHAT_FLAGS to 6,
+            SPOTIFY_LAB_DJ_MIXING_FLAGS to 6,
+            SPOTIFY_LAB_SNAKE_GESTURES_FLAGS to 5,
+            SPOTIFY_LAB_CURATOR_COMMENTS_FLAGS to 6,
+            SPOTIFY_LAB_VISUAL_ICONS_FLAGS to 4,
+            SPOTIFY_LAB_BEAT_QUEUE_FLAGS to 4,
+            SPOTIFY_LAB_IMPORT_BLENDS_FLAGS to 6,
+            SPOTIFY_LAB_SMART_GLASSES_FLAGS to 2,
+            SPOTIFY_LAB_INTERNAL_DEBUG_FLAGS to 4,
         )
         for ((keys, minCount) in flagGroups) {
             var resolved = 0

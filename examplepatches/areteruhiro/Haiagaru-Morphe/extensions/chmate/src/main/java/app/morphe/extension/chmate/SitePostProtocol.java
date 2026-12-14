@@ -104,6 +104,7 @@ final class SitePostProtocol {
     static Plan reply(SiteBoardProtocol.Board board,String thread,String html,String name,String email,String body,String password)throws IOException{
         if(body==null||body.trim().isEmpty()||body.length()>20000||body.indexOf('\0')>=0)throw new IOException("本文を入力してください（2万文字以内）");
         String normalized=body.replace("\r\n","\n").replace('\r','\n');
+        if(board.kind.equals(TanukiProtocol.KIND))return TanukiProtocol.reply(board,thread,html,name,email,normalized);
         if(board.kind.equals("animanch")){
             AnimanchProtocol.replyForm(thread,name,body);
             LinkedHashMap<String,String> fields=new LinkedHashMap<>();fields.put("thread",thread);fields.put("name",name);fields.put("text",normalized);
@@ -157,6 +158,7 @@ final class SitePostProtocol {
     }
     static boolean success(SiteBoardProtocol.Board board,String thread,int status,String location,String body){
         if(status<200||status>=400)return false;
+        if(board.kind.equals(TanukiProtocol.KIND)&&status==200)return TanukiProtocol.postSucceeded(status,body);
         if(board.kind.equals("animanch"))try{return status==200&&AnimanchProtocol.postedReply(body,thread)>0;}catch(IOException failed){return false;}
         if(status==302||status==303){String target=SiteBoardProtocol.resolve(board.threadUrl(thread),location);return thread.equals(SiteBoardProtocol.threadIn(board,target));}
         if(status!=200)return false;

@@ -26,7 +26,6 @@ object NativeSettingsPage {
     private val detailsGroup = SettingsGroup("設定の詳細表示", "Detailed settings",
         "", "", SettingsArea.APP, DETAILS)
     private val details = WeakHashMap<Any, NativeSettingsCategory>()
-    private val indexes = WeakHashMap<Any, NativeSettingsIndex>()
     private val nativeHosts = WeakHashMap<Activity, Unit>()
     private val searchCleanup = WeakHashMap<Activity, Application.ActivityLifecycleCallbacks>()
 
@@ -109,7 +108,6 @@ object NativeSettingsPage {
         try {
             val category = selected(host)
             if (category != null) {
-                indexes.remove(fragment)
                 val en = english(host)
                 val context = fragment.javaClass.getMethod("getContext").invoke(fragment) as? Context ?: host
                 val detail = NativeSettingsCategory(host, context, screen, version, fragment, category.source,
@@ -191,15 +189,13 @@ object NativeSettingsPage {
                 if (en) "Open the FAQ in the app" else "GitHubのFAQをアプリ内で開きます") {
                 host.startActivity(SettingsSupport.faqIntent(host))
             }
-            for (area in SettingsArea.entries) row(area.name, if (en) area.en else area.ja)
-            for (entry in settingsGroups()) {
-                row(entry.source, entry.title(en), if (en) entry.enSummary else entry.summary,
-                    categoryIntent(host, entry.source, ""))
-            }
-            row("more", if (en) "Detailed settings" else "設定の詳細表示",
-                if (en) "Descriptions, setting search and hierarchy copy" else "説明付きの設定一覧、画面内検索、階層コピー",
-                categoryIntent(host, DETAILS, ""))
-            indexes[fragment] = NativeSettingsIndex(host, fragment, screen, version)
+            if (SettingsAppearance.usesHaiagaru(host)) return
+            val context = fragment.javaClass.getMethod("getContext").invoke(fragment) as? Context ?: host
+            val detail = NativeSettingsCategory(host, context, screen, version, fragment, DETAILS, "", en,
+                rootPage = true)
+            detail.bind(if (en) "Haiagaru settings" else "Haiagaru設定")
+            details[fragment] = detail
+            nativeHosts[host] = Unit
         } catch (error: ReflectiveOperationException) {
             Log.e("Haiagaru", "Could not bind the native settings page", error)
         } catch (error: IllegalStateException) {
@@ -208,8 +204,11 @@ object NativeSettingsPage {
     }
 
     private fun showHaiagaruFromIndex(host: Activity) {
-        SettingsAppearance.openHaiagaru(host)
+        // On 191, leaving the native page can finish its host. Launch the
+        // replacement first so the host can safely remove the old index.
+        SettingsAppearance.openHaiagaru(host, replacingNativeIndex = true)
         if (host.intent.getIntExtra("preferenceXml", 0) == indexResource(host)) host.finish()
+        else host.onBackPressed()
     }
 
     /** Handle ChMate's action-bar Up button on our embedded search/category pages. */
@@ -272,22 +271,25 @@ object NativeSettingsPage {
     fun attach(fragment: Any, view: View) {
         val host = activity(view.context) ?: return
         if (!ownsPage(fragment, host) || view !is ViewGroup) return
+        val root = selected(host) == null && !host.intent.getBooleanExtra(CONTENT, false)
+        // A restored native route can reach this hook without a header click.
+        // Hide that page until the separate settings screen takes over.
+        val redirect = root && SettingsAppearance.usesHaiagaru(host)
+        if (redirect) view.visibility = View.INVISIBLE
         view.post {
             if (!view.isAttachedToWindow || host.isFinishing) return@post
             val detail = details.remove(fragment)
+            if (root && SettingsAppearance.usesHaiagaru(host)) {
+                showHaiagaruFromIndex(host)
+                return@post
+            }
+            if (redirect) view.visibility = View.VISIBLE
             if (detail != null) {
                 detail.attach(view)
-                bindNavigation(host, view, { host.finish() }, { detail.scrollEdge(view, false) },
-                    { detail.scrollEdge(view, true) }) { detail.detach(view) }
-            } else if (host.intent.getBooleanExtra(CONTENT, false)) {
-                if (host.window.decorView.findViewWithTag<View>(PREFIX + "editor") == null) mountEditor(host, view)
-            } else {
-                val index = indexes.remove(fragment)
-                if (index != null) {
-                    if (SettingsAppearance.usesHaiagaru(host)) {
-                        showHaiagaruFromIndex(host)
-                        return@post
-                    }
+                bindNavigation(host, view, { if (root) host.onBackPressed() else host.finish() },
+                    { detail.scrollEdge(view, false) }, { detail.scrollEdge(view, true) },
+                    detail::touch) { detail.detach(view) }
+                if (root) {
                     if (!SettingsAppearance.chosen(host)) {
                         SettingsAppearance.choose(host) {
                             if (SettingsAppearance.usesHaiagaru(host)) showHaiagaruFromIndex(host)
@@ -295,11 +297,9 @@ object NativeSettingsPage {
                         }
                     } else offerIntroductions(host)
                 }
-                if (index != null) {
-                    index.attach(view)
-                    bindNavigation(host, view, { host.onBackPressed() }, closed = { index.detach() })
-                } else bindNavigation(host, view, { host.onBackPressed() })
-            }
+            } else if (host.intent.getBooleanExtra(CONTENT, false)) {
+                if (host.window.decorView.findViewWithTag<View>(PREFIX + "editor") == null) mountEditor(host, view)
+            } else bindNavigation(host, view, { host.onBackPressed() })
         }
     }
 
@@ -311,10 +311,11 @@ object NativeSettingsPage {
 
     private fun bindNavigation(host: Activity, view: View, back: () -> Unit,
         top: () -> Unit = { NativeSettingsNavigation.edge(view, false) },
-        bottom: () -> Unit = { NativeSettingsNavigation.edge(view, true) }, closed: () -> Unit = {}) {
+        bottom: () -> Unit = { NativeSettingsNavigation.edge(view, true) },
+        longPress: ((android.view.MotionEvent) -> Boolean)? = null, closed: () -> Unit = {}) {
         val detach = NativeSettingsNavigation.gestures(host, view, {
             view.post { if (view.isAttachedToWindow && !host.isFinishing) back() }
-        }, top, bottom)
+        }, top, bottom, longPress)
         view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = Unit
             override fun onViewDetachedFromWindow(view: View) {

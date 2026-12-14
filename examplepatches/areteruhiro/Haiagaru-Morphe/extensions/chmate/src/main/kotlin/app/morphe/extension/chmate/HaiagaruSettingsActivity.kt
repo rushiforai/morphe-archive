@@ -186,7 +186,17 @@ internal class SettingsScreenController(
         }
         // Snapshot native toggle values on every preference refresh, even while the
         // asynchronous search index is being rebuilt. Keep the same controls/listeners.
-        val visibleMatches = if (indexedScope == selected) matches.map { (group, option) -> group to option.refreshed() } else emptyList()
+        val visibleMatches = if (indexedScope == selected) matches.filter { (_, option) ->
+            option.control.visibility == android.view.View.VISIBLE && option.available()
+        }.map { (group, option) -> group to option.refreshed() } else emptyList()
+        val homeSearchActions = remember(activity, english, embedded) {
+            settingsHomeSearchActions(activity, english) {
+                if (embedded) SettingsImportActivity.chooseFile(activity) else SettingsProfiles.open(activity)
+            }
+        }
+        val homeMatches = if (selected < 0 && searchQuery.isNotBlank()) homeSearchActions
+            .mapNotNull { action -> action.searchRank(searchQuery)?.let { it to action } }
+            .sortedBy { it.first }.map { it.second } else emptyList()
         val update: () -> Unit = { revision++ }
         val appearanceTitle = if (english) "Settings interface" else "設定画面の表示方式"
         val appearanceResult = !embedded && selected < 0 && searchQuery.isNotBlank() &&
@@ -237,23 +247,15 @@ internal class SettingsScreenController(
         LaunchedEffect(searchQuery, selected, invalidation) {
             if (searchQuery.isBlank()) { matches = emptyList(); searching = false; return@LaunchedEffect }
             if (searchQuery != indexedQuery || selected != indexedScope) { searching = true; delay(200) }
-            val exact = mutableListOf<Pair<SettingsGroup, BoundSetting>>()
-            val related = mutableListOf<Pair<SettingsGroup, BoundSetting>>()
+            val results = List(3) { mutableListOf<Pair<SettingsGroup, BoundSetting>>() }
             val searchGroups = currentCategory?.let { listOf(it) } ?: groups
             for (group in searchGroups) {
                 flattenedSettingsRows(body(group.source)).forEach {
-                    val control = it.control
-                    val actionable = control is android.widget.CompoundButton ||
-                        control is android.widget.Button || control is android.widget.EditText ||
-                        control is android.widget.Spinner || control.hasOnClickListeners()
-                    if (!actionable) return@forEach
-                    if (SettingsSections.matches(it.label, searchQuery)) exact.add(group to it)
-                    else if (SettingsSections.matches(it.searchableLabel, searchQuery))
-                        related.add(group to it)
+                    it.searchRank(searchQuery)?.let { rank -> results[rank].add(group to it) }
                 }
                 withFrameNanos { }
             }
-            matches = exact + related; indexedQuery = searchQuery; indexedScope = selected; searching = false
+            matches = results.flatten(); indexedQuery = searchQuery; indexedScope = selected; searching = false
         }
         Scaffold(topBar = {
             if (selected < 0) TopAppBar(expandedHeight = 64.dp, title = {
@@ -348,16 +350,19 @@ internal class SettingsScreenController(
                             }
                         }
                 } else if (searchQuery.isNotBlank()) {
-                        val matchCount = visibleMatches.size + if (appearanceResult) 1 else 0
+                        val matchCount = visibleMatches.size + homeMatches.size + if (appearanceResult) 1 else 0
                         item { Text(if (searching || indexedScope != selected) (if (english) "Searching…" else "検索中…") else if (matchCount == 0)
                             (if (english) "No settings found. Try a shorter word." else "見つかりませんでした。短い言葉で探してみてください。")
                             else if (english) "$matchCount settings" else "${matchCount}件の設定") }
                         if (appearanceResult) item("settings-appearance") {
                             SettingsFrame { SettingsHomeAction(appearanceTitle, onClick = chooseAppearance) }
                         }
+                        items(homeMatches, key = { "home-action:${it.label}" }) { action ->
+                            SettingsFrame(padded = false) { BoundSettingRow(action, update) }
+                        }
                         if (visibleMatches.isNotEmpty()) item {
                             Text(if (english) "Change settings here. Changes are saved automatically."
-                                else "検索結果のスイッチでオン／オフできます。長押しすると設定一覧を開き、該当項目が青く点滅します。",
+                                else "スイッチはその場で切り替えられます。ボタンをタップすると対応する画面が開きます。設定項目の長押しで元の場所を確認できます。",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         items(visibleMatches, key = { (group, option) -> "${group.source}:${System.identityHashCode(option.control)}" }) { match ->
@@ -439,8 +444,12 @@ internal fun settingsGroups() = listOf(
     SettingsGroup("ID・ワッチョイ検索", "ID and Wacchoi search", "必死チェッカー、ワッチョイ検索", "ID checker and Wacchoi search", SettingsArea.TOOLS, "CHECKER"),
     SettingsGroup("履歴・コピーした文章", "History and copied text", "閲覧・書き込み・検索の履歴", "Browsing, posting and search history", SettingsArea.TOOLS, "HISTORY"),
     SettingsGroup("バックアップ・機種変更", "Backup and transfer", "バックアップ、復元、MEGA同期", "Backups, restore and MEGA sync", SettingsArea.TOOLS, "BACKUP"),
-    SettingsGroup("アプリの基本設定", "App basics", "言語、広告、設定リンク、追加画面のタブ", "Language, ads, setting links and tool tabs", SettingsArea.APP, "GENERAL"),
-    SettingsGroup("通信・外部板", "Network and external boards", "外部板の認証、接続、取得間隔", "Board sign-in, connections and refresh intervals", SettingsArea.APP, "ADVANCED"),
+    SettingsGroup("基本設定", "App basics", "広告、設定リンク、保存容量", "Ads, setting links and storage", SettingsArea.APP, "GENERAL"),
+    SettingsGroup("言語", "Language", "設定画面の表示言語", "Settings display language", SettingsArea.APP, "LANGUAGE"),
+    SettingsGroup("タブレット", "Tablet", "画面の切り替え、タブとグループ化", "Layout switching, tabs and groups", SettingsArea.APP, "TABLET"),
+    SettingsGroup("通知", "Notifications", "新着通知、スレの監視、通知音", "New replies, watched threads and sounds", SettingsArea.APP, "NOTIFICATIONS"),
+    SettingsGroup("外部板", "External boards", "外部板一覧、サイト別の利用・認証設定", "Board list, site options and sign-in", SettingsArea.APP, "EXTERNAL"),
+    SettingsGroup("通信", "Network", "接続、Cookie、取得間隔", "Connections, cookies and refresh intervals", SettingsArea.APP, "ADVANCED"),
     SettingsGroup("テーマ", "Themes", "昼・夜テーマとAMOLEDブラック", "Day, night and AMOLED black themes", SettingsArea.APP, "THEME"),
     SettingsGroup("エキスパート設定", "Expert settings", "実験的な機能と詳しい動作設定", "Experimental features and advanced behavior", SettingsArea.APP, "EXPERT"),
 )

@@ -87,15 +87,17 @@ public final class HevalControlsActivity extends Activity {
     /** Row descriptions are cut after this many lines; the spoken description has the full text. */
     static final int DESCRIPTION_LINES = 2;
 
-    /** Opens the screen; for in-app menu hooks. Never throws. */
+    /**
+     * Whether {@link #open(Context)} can show the screen: registered in the manifest, or hosted under a
+     * stock activity's name on a Root Mount install (see {@link MountHost}). Never throws.
+     */
+    public static boolean canOpen(Context context) {
+        return MountHost.canOpen(context);
+    }
+
+    /** Opens the screen; for in-app menu hooks. Registered or hosted, see {@link MountHost}. Never throws. */
     public static void open(Context context) {
-        try {
-            Intent intent = new Intent(context, HevalControlsActivity.class);
-            if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(intent);
-        } catch (Throwable failure) {
-            android.util.Log.e("HevalControls", "Cannot open Patch settings: " + failure.getClass().getName());
-        }
+        MountHost.open(context);
     }
 
     private Palette palette;
@@ -125,11 +127,13 @@ public final class HevalControlsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // Normally done by the init provider; repeated here in case the provider never ran.
-        HevalSettings.init(this);
+        HevalSettings.initFromScreen(this);
         palette = Palette.resolve(this, HevalSettings.theme());
         setTheme(palette.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
         super.onCreate(savedInstanceState);
         setTitle(TITLE);
+        // Hosted under a stock activity's name (Root Mount): recents would show that activity's label.
+        if (Build.VERSION.SDK_INT >= 28 && MountHost.isHosted(getIntent())) nameTask();
         views = new Views(this, palette);
 
         root = views.column();
@@ -169,6 +173,16 @@ public final class HevalControlsActivity extends Activity {
         if (picker != null) {
             outState.putString(STATE_PICKER, picker.feature.id);
             outState.putString(STATE_QUERY, picker.query());
+        }
+    }
+
+    /** Gives the task our name in recents; the host's manifest label would show otherwise. */
+    @SuppressWarnings("deprecation")
+    private void nameTask() {
+        try {
+            setTaskDescription(new android.app.ActivityManager.TaskDescription(TITLE));
+        } catch (Throwable failure) {
+            // Cosmetic only.
         }
     }
 

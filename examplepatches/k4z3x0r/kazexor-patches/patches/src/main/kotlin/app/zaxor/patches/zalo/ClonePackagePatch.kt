@@ -150,7 +150,7 @@ val clonePackagePatch = patch(
     default = false,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Setup & Coexistence")
+    category("09 · Setup & Coexistence")
     dependsOn(nativeSignaturePatch, clonePackageResources)
     clonePackageOption()
     cloneNameOption()

@@ -4,16 +4,20 @@
  */
 package app.morphe.extension.tiktok.live;
 
+import android.app.Activity;
 import android.content.Context;
+import android.os.Build;
 import android.os.SystemClock;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.SignedInUser;
 import app.morphe.extension.tiktok.blockauthor.CurrentVideoAuthor;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.download.ExternalDownloader;
 import app.morphe.extension.tiktok.download.OriginalPhotos;
 import app.morphe.extension.tiktok.playback.PictureInPicture;
+import app.morphe.extension.tiktok.privacy.HostFollow;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.share.ShareUrlSanitizer;
@@ -33,11 +37,11 @@ import java.util.Set;
  * What the menu a LIVE's small window opens holds, and what each of its rows does (#413). The
  * window plays on while it's open, so it saves going back to full screen for the things TikTok's
  * own share sheet there holds: the room's stream qualities (a tap switches the playing stream,
- * the way TikTok's picker ends up doing), Record or Stop, the host's username, Share, and the
- * quality recordings are saved at. Nothing goes to TikTok: the switch is the player's own, and
- * the rest stays on the phone. A video's small window opens the same menu with its own rows
- * ({@link #feedRows}), and so does a full-screen LIVE Ghost mode watches unseen
- * ({@link #screenRows}). Main thread only.
+ * the way TikTok's picker ends up doing), Record or Stop, Mute or Unmute, the host's username,
+ * Share, and the quality recordings are saved at. Nothing goes to TikTok: the switch and the mute
+ * are the player's own, and the rest stays on the phone. A video's small window opens the same
+ * menu with its own rows ({@link #feedRows}), and so does a full-screen LIVE Ghost mode watches
+ * unseen ({@link #screenRows}). Main thread only.
  */
 final class LiveWindowMenu {
     private LiveWindowMenu() {
@@ -59,6 +63,29 @@ final class LiveWindowMenu {
     static final int AUTO = 11;
     /** The LIVE above, in a window too narrow for its own Previous button (#413). */
     static final int LIVE_PREVIOUS = 12;
+    /** The playing LIVE's sound, off or back on (#413). */
+    static final int MUTE = 13;
+    /** Follow the room's host, who the reader doesn't follow yet (#413, #554). */
+    static final int FOLLOW = 14;
+
+    /** The hosts followed from this menu since TikTok started, by id: the room's own model still says no. */
+    private static final Set<String> FOLLOWED = Collections.synchronizedSet(new HashSet<>());
+    /** Stand-in for a test: whether a follow can go out, or null to ask {@link HostFollow}. */
+    static volatile Boolean canFollowForTests;
+
+    /**
+     * TikTok's service registry and its LIVE service, by their own names (#413). The service's one
+     * getter whose answer declares {@link #MUTE_CALL} leads to the call TikTok's shop pages quiet a
+     * LIVE with: it takes the route {@link #player} does, asks the player its tag and mutes by it.
+     */
+    static final String SERVICE_MANAGER = "com.ss.android.ugc.aweme.framework.services.ServiceManager";
+    static final String LIVE_SERVICE = "com.ss.android.ugc.aweme.live.ILiveOuterService";
+    static final String MUTE_CALL = "setCurrentPlayerMute";
+
+    /** The registry's and the service's class names the tests hand in, in place of TikTok's. */
+    static String[] muteRouteForTests;
+    /** A small window's Mute silenced its LIVE, so the room gets its sound back when the window goes. */
+    private static boolean mutedInWindow;
 
     /** The quality key TikTok's player names while it picks the quality itself. */
     static final String AUTO_KEY = "auto";
@@ -124,7 +151,9 @@ final class LiveWindowMenu {
      * marked, after an Auto row marked while the player picks the quality itself (#413). Auto
      * stays there once another quality is picked, in a room that played on Auto or whose quality
      * list offers it, and a tap goes back to it (#554). Then Record (only while the room
-     * can be recorded from its stream), Copy username and Share (only when the room's host is
+     * can be recorded from its stream), Mute or Unmute (only while the player says whether its
+     * sound is off), Follow (only for a host you don't follow, see {@link #followable}), Copy
+     * username and Share (only when the room's host is
      * known), Previous LIVE while the window's buttons left it to the menu, and last the
      * recording quality, the setting's own choices with the saved one marked.
      */
@@ -152,6 +181,11 @@ final class LiveWindowMenu {
         }
         boolean records = state != LivePipRecord.HIDDEN;
         if (records && !recording) rows.add(recordRow(state));
+        Boolean muted = canSwitch ? muted(player()) : null;
+        if (muted != null) {
+            rows.add(new Row(MUTE, muted ? L10n.t("Unmute") : L10n.t("Mute"), null, null, false, true));
+        }
+        if (followable(room)) rows.add(new Row(FOLLOW, L10n.t("Follow"), null, null, false, true));
         String username = LivePipRecord.hostUsername(room);
         if (username != null && !username.isEmpty()) {
             rows.add(new Row(COPY, L10n.t("Copy username"), "@" + username, username, false, true));
@@ -251,9 +285,12 @@ final class LiveWindowMenu {
         return null;
     }
 
-    /** Forgets the rooms seen on Auto, between tests. */
+    /** Forgets the rooms seen on Auto and a mute the window made, between tests. */
     static void resetForTests() {
         AUTO_ROOMS.clear();
+        mutedInWindow = false;
+        FOLLOWED.clear();
+        canFollowForTests = null;
     }
 
     private static Row recordRow(int state) {
@@ -456,6 +493,92 @@ final class LiveWindowMenu {
         }
     }
 
+    /** Whether {@code player} says its sound is off, or null when it doesn't say. */
+    static Boolean muted(Object player) {
+        Object muted = Reflect.invoke(player, "isMute");
+        return muted instanceof Boolean ? (Boolean) muted : null;
+    }
+
+    /**
+     * Turns the playing LIVE's sound off or back on by TikTok's own call (#413), then says how it
+     * went from what the player reads back. A mute made from the small window is remembered, so
+     * {@link #windowLeft} can undo it.
+     */
+    static void setMuted(boolean mute) {
+        Object player = player();
+        boolean asked = player != null && askMute(mute);
+        Boolean now = muted(player);
+        if (!asked || now == null || now != mute) {
+            Logger.printInfo(() -> "LIVE window menu: asked for the sound " + (mute ? "off" : "on") + ", "
+                    + (asked ? "and the player reads back muted=" + now : "and TikTok's call wasn't reached"));
+            Utils.showToastShort(L10n.t("Couldn't change the sound. Reopen the LIVE."));
+            return;
+        }
+        mutedInWindow = mute && inSmallWindow();
+        Utils.showToastShort(mute ? L10n.t("LIVE muted") : L10n.t("LIVE unmuted"));
+    }
+
+    private static boolean inSmallWindow() {
+        Activity window = LivePipRecord.windowActivity();
+        return window != null && Build.VERSION.SDK_INT >= 24 && window.isInPictureInPictureMode();
+    }
+
+    /**
+     * TikTok's small window grew back into its room or closed (#413). A LIVE the window's Mute
+     * silenced gets its sound back: full screen has no Unmute unless the share panel's Hushfeed
+     * menu is on, so the room would stay silent with nothing on screen saying why. Never throws.
+     */
+    static void windowLeft() {
+        if (!mutedInWindow) return;
+        mutedInWindow = false;
+        try {
+            if (!Boolean.TRUE.equals(muted(player()))) return;
+            boolean asked = askMute(false);
+            Logger.printDebug(() -> "LIVE window menu: the window left, sound back on " + (asked ? "asked" : "not reached"));
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Could not turn the LIVE's sound back on", failure);
+        }
+    }
+
+    /**
+     * Asks TikTok to mute or unmute its current LIVE player. The registry hands out the LIVE
+     * service, and the service's one no-argument getter whose answer declares
+     * {@link #MUTE_CALL} gives the object to call it on. False when a step is missing or throws.
+     */
+    private static boolean askMute(boolean mute) {
+        String[] route = muteRouteForTests != null ? muteRouteForTests : new String[]{SERVICE_MANAGER, LIVE_SERVICE};
+        try {
+            Class<?> manager = Class.forName(route[0]);
+            Class<?> service = Class.forName(route[1]);
+            Object registry = manager.getMethod("get").invoke(null);
+            Object live = manager.getMethod("getService", Class.class).invoke(registry, service);
+            if (live == null) {
+                Logger.printInfo(() -> "LIVE window menu: TikTok handed out no LIVE service");
+                return false;
+            }
+            for (Method getter : service.getMethods()) {
+                if (getter.getParameterTypes().length != 0) continue;
+                Method call;
+                try {
+                    call = getter.getReturnType().getMethod(MUTE_CALL, boolean.class);
+                } catch (NoSuchMethodException | LinkageError other) {
+                    continue;
+                }
+                getter.setAccessible(true);
+                Object holder = getter.invoke(live);
+                if (holder == null) return false;
+                call.setAccessible(true);
+                call.invoke(holder, mute);
+                return true;
+            }
+            Logger.printInfo(() -> "LIVE window menu: TikTok's LIVE service has no " + MUTE_CALL);
+            return false;
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Could not change the LIVE's sound", failure);
+            return false;
+        }
+    }
+
     /** What the menu calls {@code key} in {@code room}: TikTok's name for it, else Hushfeed's. */
     private static String nameOf(Object room, String key) {
         if (isAuto(key)) return L10n.t("Auto");
@@ -474,6 +597,13 @@ final class LiveWindowMenu {
                 break;
             case RECORD:
                 LiveRecordChip.onPipButton();
+                break;
+            case MUTE:
+                // Read again as it's tapped: the row's label is as old as the menu.
+                setMuted(!Boolean.TRUE.equals(muted(player())));
+                break;
+            case FOLLOW:
+                follow(room);
                 break;
             case COPY:
                 copy(context, row.value);
@@ -528,6 +658,54 @@ final class LiveWindowMenu {
             default:
                 break;
         }
+    }
+
+    /**
+     * Whether the menu offers Follow for {@code room}'s host (#413, #554): a host the room names
+     * by id, who isn't the reader, whom the room's model says the reader doesn't follow and who
+     * wasn't followed from this menu since, in a build whose follow request can go out.
+     */
+    static boolean followable(Object room) {
+        Object owner = room == null ? null : Reflect.readField(room, "owner");
+        String[] ids = hostIds(owner);
+        if (ids == null || FOLLOWED.contains(ids[0]) || following(owner)) return false;
+        if (ids[0].equals(SignedInUser.id())) return false;
+        Boolean canFollow = canFollowForTests;
+        return canFollow != null ? canFollow : HostFollow.available();
+    }
+
+    /** The host's id and secure id (null when the model has none), or null when it names no id. */
+    private static String[] hostIds(Object owner) {
+        if (owner == null) return null;
+        Object idStr = Reflect.readField(owner, "idStr");
+        String uid = idStr instanceof String && !((String) idStr).isEmpty() ? (String) idStr : null;
+        if (uid == null) {
+            Object id = Reflect.readField(owner, "id");
+            if (id instanceof Long && (Long) id > 0L) uid = String.valueOf(id);
+        }
+        if (uid == null) return null;
+        Object secUid = Reflect.readField(owner, "secUid");
+        return new String[] {uid, secUid instanceof String && !((String) secUid).isEmpty() ? (String) secUid : null};
+    }
+
+    /** Whether the room's model says the reader follows its host already, by any of its three marks. */
+    private static boolean following(Object owner) {
+        if (Boolean.TRUE.equals(Reflect.readField(owner, "isFollowing"))) return true;
+        Object status = Reflect.readField(owner, "followStatus");
+        if (status instanceof Number && ((Number) status).longValue() != 0L) return true;
+        Object info = Reflect.readField(owner, "followInfo");
+        Object infoStatus = info == null ? null : Reflect.readField(info, "followStatus");
+        return infoStatus instanceof Number && ((Number) infoStatus).longValue() != 0L;
+    }
+
+    /** Follows the room's host, read again as the row is tapped; the menu stops offering it once TikTok says yes. */
+    private static void follow(Object room) {
+        String[] ids = hostIds(room == null ? null : Reflect.readField(room, "owner"));
+        if (ids == null) {
+            Logger.printInfo(() -> "LIVE window menu: the room names no host to follow");
+            return;
+        }
+        HostFollow.follow(ids[0], ids[1], () -> FOLLOWED.add(ids[0]));
     }
 
     private static void copy(Context context, String username) {

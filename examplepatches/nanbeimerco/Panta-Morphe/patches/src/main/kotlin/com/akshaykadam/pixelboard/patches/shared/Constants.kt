@@ -4,7 +4,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.generated.GboardTargetAd
 
 internal object Constants {
     const val GBOARD_PACKAGE_NAME = "com.google.android.inputmethod.latin"
-    const val GBOARD_PATCHED_PACKAGE_NAME = "dev.mozkey.panta.gboard"
+    const val GBOARD_PATCHED_PACKAGE_NAME = PatchBuildInfo.PATCHED_PACKAGE_NAME
     const val GBOARD_PATCH_AUTHOR = "Panta / Akshay Kadam"
     const val GBOARD_PATCH_AUTHOR_URL = "https://github.com/nanbeimerco/Panta-Morphe"
     const val GBOARD_PATCH_REPOSITORY_URL = "https://github.com/nanbeimerco/Panta-Morphe"

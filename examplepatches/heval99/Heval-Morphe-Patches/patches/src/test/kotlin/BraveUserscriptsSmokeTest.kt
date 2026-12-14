@@ -60,7 +60,7 @@ class BraveUserscriptsSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.100.59",
+            version = "1.101.63",
             patchNames = setOf("Userscripts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             onPatchedApk = { patchedApk = File(workDir, "kept.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
@@ -125,8 +125,13 @@ class BraveUserscriptsSmokeTest {
         val builder = menuBuilder(methods)
         val stockBuilder = menuBuilder(stock)
         val insns = builder.instructions()
-        val factoryCalls = insns.filter { it.opcode == Opcode.INVOKE_STATIC_RANGE }
-        val factory = factoryCalls.last().methodRef()!!
+        // Row factory calls only: the clone's titleId lookup is an invoke-static/range too (its argument may be
+        // above v15).
+        val factory = insns.last { it.opcode == Opcode.INVOKE_STATIC_RANGE }.methodRef()!!
+        val factoryCalls = insns.filter {
+            it.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                it.methodRef()?.let { r -> r.definingClass == factory.definingClass && r.name == factory.name } == true
+        }
         fun List<Instruction>.rowCalls() = count {
             it.opcode == Opcode.INVOKE_STATIC_RANGE && it.methodRef()?.let { r ->
                 r.definingClass == factory.definingClass && r.name == factory.name
@@ -152,9 +157,18 @@ class BraveUserscriptsSmokeTest {
             insns.indexOf(idConsts.single()) in (insns.indexOf(factoryCalls[factoryCalls.size - 3]) + 1) until ours,
             "the Userscripts row is not placed between the Settings and Exit rows",
         )
+        // titleId gets the row's Context: the factory's first range register.
+        val title = insns.single { it.methodRef()?.definingClass == EXT && it.methodRef()?.name == "titleId" }
+        val titleArgs = when (title) {
+            is RegisterRangeInstruction -> (title.startRegister until title.startRegister + title.registerCount).toList()
+            is FiveRegisterInstruction -> listOf(title.registerC).take(title.registerCount)
+            else -> emptyList()
+        }
+        assertEquals(listOf((factoryCalls[factoryCalls.size - 2] as RegisterRangeInstruction).startRegister), titleArgs,
+            "titleId does not get the row's Context")
 
         // The clone uses the registers of the stock Exit row: new row, factory arguments, result,
-        // init and list-add operands, and the iget (register A/B and field) all match.
+        // init and list-add operands, and the menu model (its range register, source object and field) all match.
         fun rowRegs(list: List<Instruction>, call: Instruction): List<Any> {
             val at = list.indexOf(call)
             val start = (0 until at).last { list[it].opcode == Opcode.NEW_INSTANCE }
@@ -164,13 +178,19 @@ class BraveUserscriptsSmokeTest {
             val iget = block.single { it.opcode == Opcode.IGET_OBJECT } as TwoRegisterInstruction
             val init = block.single { it.opcode == Opcode.INVOKE_DIRECT } as FiveRegisterInstruction
             val add = list[end] as FiveRegisterInstruction
+            // Where the menu model ends up: the iget target, or (1.101.63 stock) the copy of it into the range.
+            val move = block.singleOrNull { it.opcode == Opcode.MOVE_OBJECT || it.opcode == Opcode.MOVE_OBJECT_FROM16 }
+                as TwoRegisterInstruction?
+            if (move != null) assertEquals(iget.registerA, move.registerB, "the copied register is not the iget result")
+            val model = move?.registerA ?: iget.registerA
             return listOf(
                 (block.first() as OneRegisterInstruction).registerA,
                 range.startRegister, range.registerCount,
                 (block.single { it.opcode == Opcode.MOVE_RESULT_OBJECT } as OneRegisterInstruction).registerA,
                 init.registerCount, init.registerC, init.registerD, init.registerE,
                 add.registerCount, add.registerC, add.registerD,
-                iget.registerA, iget.registerB, ((iget as ReferenceInstruction).reference as FieldReference).let { "${it.definingClass}->${it.name}:${it.type}" },
+                // The iget target too: with a copy it is a temporary the clone must share with the stock row.
+                model, iget.registerA, iget.registerB, ((iget as ReferenceInstruction).reference as FieldReference).let { "${it.definingClass}->${it.name}:${it.type}" },
             )
         }
         val stockInsns = stockBuilder.instructions()

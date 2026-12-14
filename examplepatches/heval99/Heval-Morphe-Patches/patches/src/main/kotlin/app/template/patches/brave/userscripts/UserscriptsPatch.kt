@@ -157,6 +157,7 @@ val userscriptsPatch = bytecodePatch(
 
         var created: Pair<Int, TypeReference>? = null
         var iget: TwoRegisterInstruction? = null
+        var move: TwoRegisterInstruction? = null
         var moveResult = -1
         var init: FiveRegisterInstruction? = null
         var add: FiveRegisterInstruction? = null
@@ -168,6 +169,8 @@ val userscriptsPatch = bytecodePatch(
                     created = (insn as OneRegisterInstruction).registerA to (insn.ref() as TypeReference)
                 Opcode.CONST -> consts += (insn as OneRegisterInstruction).registerA
                 Opcode.IGET_OBJECT -> iget = insn as TwoRegisterInstruction
+                // 1.101.63: the menu model is read into a temporary and copied into the range.
+                Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16 -> move = insn as TwoRegisterInstruction
                 Opcode.INVOKE_STATIC_RANGE -> Unit
                 Opcode.MOVE_RESULT_OBJECT -> moveResult = (insn as OneRegisterInstruction).registerA
                 Opcode.INVOKE_DIRECT -> init = insn as FiveRegisterInstruction
@@ -177,9 +180,12 @@ val userscriptsPatch = bytecodePatch(
         }
         val call = menuInsns[loadIndex] as RegisterRangeInstruction
         val first = call.startRegister
+        // The model reaches the factory's second argument either directly or through one copy of the iget result.
+        val modelReaches = move?.let {
+            it.registerA == first + 1 && it.registerB == (iget as TwoRegisterInstruction?)?.registerA
+        } ?: ((iget as TwoRegisterInstruction?)?.registerA == first + 1)
         if (call.registerCount != 6 || created == null || iget == null || moveResult < 0 || init == null ||
-            add == null || consts != setOf(first + 2, first + 3, first + 4) ||
-            (iget as TwoRegisterInstruction).registerA != first + 1
+            add == null || consts != setOf(first + 2, first + 3, first + 4) || !modelReaches
         ) {
             throw PatchException("${menu.name}: the Exit row no longer has the expected shape")
         }
@@ -196,15 +202,28 @@ val userscriptsPatch = bytecodePatch(
             (menuInsns[loadIndex + 1] as? OneRegisterInstruction)?.registerA == moveResult &&
             menuInsns[loadIndex + 1].opcode == Opcode.MOVE_RESULT_OBJECT
         if (!ok) throw PatchException("${menu.name}: the Exit row registers do not relate as the clone assumes")
+        // With a copy, the clone reads the model into the same temporary as the stock row (iget-object only takes
+        // v0-v15) before copying it into the range; the temporary is overwritten by the stock row right after and
+        // must be neither a register the clone reads later nor one it has already filled.
+        val igetTarget = (iget as TwoRegisterInstruction).registerA
+        val keep = setOf(created.first, first, first + 2, first + 3, first + 4, first + 5, init.registerE, add.registerC, iget.registerB)
+        if (move != null && (igetTarget >= 16 || igetTarget in keep)) {
+            throw PatchException("${menu.name}: the Exit row model temporary v$igetTarget cannot be reused")
+        }
+        val modelLoad = if (move == null) {
+            "iget-object v${first + 1}, v${iget.registerB}, ${ReferenceUtil.getReferenceString((iget as Instruction).ref()!!)}"
+        } else {
+            "iget-object v$igetTarget, v${iget.registerB}, ${ReferenceUtil.getReferenceString((iget as Instruction).ref()!!)}\n            " +
+                "move-object/from16 v${first + 1}, v$igetTarget"
+        }
         val newReg = created.first
-        val igetRef = (iget as Instruction).ref()
         val row = """
             new-instance v$newReg, ${ReferenceUtil.getReferenceString(created.second)}
             const v${first + 2}, 0x${menuId.toString(16)}
-            invoke-static {v$first}, $EXTENSION->titleId(Landroid/content/Context;)I
+            invoke-static/range {v$first .. v$first}, $EXTENSION->titleId(Landroid/content/Context;)I
             move-result v${first + 3}
             const/16 v${first + 4}, 0x0
-            iget-object v${first + 1}, v${iget.registerB}, ${ReferenceUtil.getReferenceString(igetRef!!)}
+            $modelLoad
             invoke-static/range {v$first .. v${first + 5}}, ${ReferenceUtil.getReferenceString(menuInsns[loadIndex].ref()!!)}
             move-result-object v$moveResult
             invoke-direct {v$newReg, v$moveResult, v${init.registerE}}, ${ReferenceUtil.getReferenceString(init.ref()!!)}

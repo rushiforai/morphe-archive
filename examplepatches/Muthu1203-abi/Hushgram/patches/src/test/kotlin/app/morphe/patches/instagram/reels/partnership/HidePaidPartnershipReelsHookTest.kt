@@ -12,7 +12,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.reels.ailabel.AI_PAGE_FILTER
 import app.morphe.patches.instagram.reels.captionwords.CAPTION_PAGE_FILTER
 import app.morphe.patches.instagram.reels.suggested.TO_CLIPS_ITEM
@@ -280,6 +280,7 @@ class HidePaidPartnershipReelsHookTest {
             Fixtures.otherBuilds()
         var checked = 0
         for (bundle in bundles) {
+            val MEDIA = FixtureDex.models(bundle).media
             val converterClasses = FixtureDex.classesHolding(bundle, TO_CLIPS_ITEM)
             val converterMethod = converterClasses.flatMap { it.methods }.single { method -> method.code().any { it.string() == TO_CLIPS_ITEM } }
             val itemType = converterMethod.returnType
@@ -364,7 +365,7 @@ class HidePaidPartnershipReelsHookTest {
             assertHookAtJoin(bundle.name, hooked.single(), sites, pageName)
             assertEquals("${bundle.name}: the field the fetcher fills from getModuleName", moduleFieldOf(fetch, callbackClass, providers), sites.moduleField)
             assertEquals("${bundle.name}: the item", itemType, sites.itemType)
-            assertStubsFilled(bundle.name, context, itemType, sites.mediaField, sites.partnershipGetter.name, sites.boostedGetter.name)
+            assertStubsFilled(bundle.name, context, itemType, sites.mediaField, sites.partnershipGetter.name, sites.boostedGetter.name, MEDIA)
             assertTrue("${bundle.name}: the partnership getter's field", sites.partnershipGetter.loads(PAID_PARTNERSHIP_FIELD.hashCode()))
             assertTrue("${bundle.name}: the boost getter's field", sites.boostedGetter.loads(BOOSTED_STATUS_FIELD.hashCode()))
 
@@ -383,7 +384,7 @@ class HidePaidPartnershipReelsHookTest {
             }
 
             val values = sourceValues(FixtureDex.classes(bundle, setOf(VIEWER_SOURCE)).values.single())
-            // The lane enum: the enum besides the viewer's sources whose setup names a lane FRIENDLY_COMMENTS.
+            // The lane enum: the enum besides the viewer's sources whose setup names the lane LANE_NAME.
             val lane = loadersOf(LANE_NAME).single { method ->
                 method.name == "<clinit>" && method.definingClass != VIEWER_SOURCE
             }
@@ -404,8 +405,11 @@ class HidePaidPartnershipReelsHookTest {
             // 453's builds don't all offer the same lanes (some have no blend lane), so the list may name
             // a lane this build doesn't offer, as long as it's one of the viewer's sources here.
             assertEquals("${bundle.name}: the Reels tab's module names", lanes + container, tabModules.intersect(lanes + container))
+            // An extra is a viewer's source, or on 458, which renamed the social debug lane's source to
+            // reserved_social_debug, a module name the build still tests a viewer's name against (0Jk4.A00).
             for (extra in tabModules - lanes - container) {
-                assertTrue("${bundle.name}: $extra is a viewer's source", extra.removePrefix("clips_viewer_") in values.values)
+                assertTrue("${bundle.name}: $extra is a viewer's source",
+                    extra.removePrefix("clips_viewer_") in values.values || loadersOf(extra).isNotEmpty())
             }
             for (chosen in listOf(
                 "clips_profile", "self_clips_profile", "serp_top_clips_unit", "audio_page", "feed_hashtag",
@@ -553,8 +557,14 @@ class HidePaidPartnershipReelsHookTest {
         return values
     }
 
-    /** The media stub answers the item's post for an item, null otherwise, and the two getter stubs read the post's fields. */
-    private fun assertStubsFilled(what: String, context: BytecodePatchContext, itemType: String, field: String, partnership: String, boosted: String) {
+    /**
+     * The media stub answers the item's post for an item, null otherwise, and the two getter stubs read the post's fields.
+     * [mediaType] is the post's class: the stand-ins' Media, or the build's own (LX/05uN; on 458).
+     */
+    private fun assertStubsFilled(
+        what: String, context: BytecodePatchContext, itemType: String, field: String, partnership: String, boosted: String,
+        mediaType: String = MEDIA,
+    ) {
         val methods = context.mutableClassDefBy(PAID_PARTNERSHIP_REELS).methods
         val media = methods.single { it.name == "media" }
         assertEquals("$what: the media stub's registers", 2, media.implementation!!.registerCount)
@@ -562,7 +572,7 @@ class HidePaidPartnershipReelsHookTest {
             "$what: the media stub",
             listOf(
                 "instance-of $itemType", "if-nez", "const/4", "return-object", "check-cast $itemType",
-                "iget-object $itemType->$field:$MEDIA", "return-object",
+                "iget-object $itemType->$field:$mediaType", "return-object",
             ),
             media.code().map { listOfNotNull(it.opcode.name, it.referenceText()).joinToString(" ") },
         )
@@ -574,7 +584,7 @@ class HidePaidPartnershipReelsHookTest {
             assertEquals("$what: the $stub stub's registers", 1, method.implementation!!.registerCount)
             assertEquals(
                 "$what: the $stub stub",
-                listOf("check-cast $MEDIA", "invoke-virtual $MEDIA->$getter()$returns", "move-result-object", "return-object"),
+                listOf("check-cast $mediaType", "invoke-virtual $mediaType->$getter()$returns", "move-result-object", "return-object"),
                 method.code().map { listOfNotNull(it.opcode.name, it.referenceText()).joinToString(" ") },
             )
         }
@@ -874,8 +884,11 @@ class HidePaidPartnershipReelsHookTest {
     private fun Method.loads(value: Int): Boolean = code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == value }
 
     private companion object {
-        /** A lane's name, which only the lane enum's static setup loads exactly. */
-        const val LANE_NAME = "FRIENDLY_COMMENTS"
+        /**
+         * A lane's name, which only the lane enum's static setup loads exactly. 458 dropped the
+         * FRIENDLY_COMMENTS lane this used to name; the closed captions lane is in 457 and 458 (088m on 386421780).
+         */
+        const val LANE_NAME = "TRANSLATED_CLOSED_CAPTIONS"
 
         /** The connected tab's module name, which the Reels tab's container getter answers among For you's. */
         const val CONNECTED_MODULE = "clips_viewer_clips_connected"

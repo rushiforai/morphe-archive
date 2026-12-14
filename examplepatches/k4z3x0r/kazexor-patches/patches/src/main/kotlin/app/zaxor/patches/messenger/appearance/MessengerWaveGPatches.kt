@@ -50,7 +50,7 @@ import java.io.File
 
 @Suppress("unused")
 val x0rCustomAppIconPatch = resourcePatch(
-    name = "X0R Custom launcher app icon",
+    name = "Custom Messenger launcher icon",
     description = "Replaces Messenger's launcher icon with a custom PNG icon path on your device for personalization or home-screen disguise. [Packaging option: static]",
     default = false,
 ) {
@@ -85,7 +85,7 @@ val x0rCustomAppIconPatch = resourcePatch(
 
 @Suppress("unused")
 val x0rCustomAppNamePatch = resourcePatch(
-    name = "X0R Custom app name (Standard or Clone)",
+    name = "Custom Messenger app name (Standard or Clone)",
     description = "Renames Messenger's home-screen launcher label independently (e.g., Notes, Work Chat, Messenger X0R) even without cloning the package. [Packaging option: static]",
     default = false,
 ) {
@@ -112,7 +112,7 @@ val x0rCustomAppNamePatch = resourcePatch(
 
 @Suppress("unused")
 val x0rCustomAccentColorPatch = bytecodePatch(
-    name = "X0R Liquid Glass custom accent color studio",
+    name = "Liquid Glass accent color studio",
     description = "Customizes X0R Liquid Glass borders, glow badges, and controls live using 8 luxury palettes or any custom #RRGGBB hex code. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -128,7 +128,7 @@ val x0rCustomAccentColorPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rHideReelsTabBadgePatch = bytecodePatch(
-    name = "X0R Hide Reels & Watch tab badges",
+    name = "Suppress Reels & Watch tab badges",
     description = "Suppresses Reels and Watch promotional badges and notification dots across navigation tabs and inbox surfaces. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -144,7 +144,7 @@ val x0rHideReelsTabBadgePatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rCompactInboxDensityPatch = bytecodePatch(
-    name = "X0R Compact inbox row density",
+    name = "Compact inbox row density",
     description = "Reduces excess vertical row padding in the chat list so more conversations fit comfortably on screen at once. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -160,7 +160,7 @@ val x0rCompactInboxDensityPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rHideChatAvatarsPrivacyPatch = bytecodePatch(
-    name = "X0R Stealth hide contact avatars",
+    name = "Stealth contact avatar privacy mask",
     description = "Hides contact profile pictures in the inbox and chat headers for public-space privacy or clean screen recordings. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -176,7 +176,7 @@ val x0rHideChatAvatarsPrivacyPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rOledStatusNavBarsPatch = bytecodePatch(
-    name = "X0R True OLED black system bars",
+    name = "Pure OLED black system bars",
     description = "Applies pure #000000 status and navigation bars on Messenger windows for seamless AMOLED and Liquid Glass immersion. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -199,7 +199,7 @@ val x0rOledStatusNavBarsPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rMetaOneAppIconsPatch = bytecodePatch(
-    name = "X0R Unlock Meta One app icons",
+    name = "Meta One custom app icons switcher",
     description = "Unlocks all 7 built-in Meta One custom launcher icons (Classic Blue, Vaporwave, Fab, Chill, Lovely, Fierce, Dreamy) plus Default, blocks background auto-revert, and adds a live switcher in X0R Settings. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -379,7 +379,7 @@ val x0rMetaOneAppIconsPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rUnlockHiddenFeaturesPatch = bytecodePatch(
-    name = "X0R Unlock all hidden & Meta One features",
+    name = "Meta One & hidden features unlocker",
     description = "Unlocks hidden Messenger features and Meta One paywall surfaces (Branded Chat Themes, native Accent Color, per-chat Fonts, Early Access, Quicksnap, Third-Party Chats, Custom Reactions, Status Pog) with quick-launchers in X0R Hub. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -413,7 +413,7 @@ val x0rUnlockHiddenFeaturesPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rQuicksnapDailyVaultPatch = bytecodePatch(
-    name = "X0R Quicksnap photo saver & Daily Replay Vault",
+    name = "Quicksnap Daily Replay Vault & saver",
     description = "Automatically archives every received/viewed Quicksnap photo into a per-day vault (YYYY-MM-DD) so you can replay all photos from today or any past day and export them to Gallery. [Toggle in Settings: Live]",
     default = true,
 ) {

@@ -1,8 +1,15 @@
+/*
+ * Copyright (C) 2026 lavin33
+ * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
+ */
+
 package app.morphe.extension.youtube.patches.shorts;
 
 import static app.morphe.extension.shared.utils.Utils.hideViewUnderCondition;
 import static app.morphe.extension.shared.utils.Utils.validateValue;
 
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewStub;
@@ -202,11 +209,39 @@ public class ShortsPatch {
         return !Settings.RESTORE_SHORTS_OLD_PLAYER_LAYOUT.get();
     }
 
+    private record EffectsReload(String videoId, long expiresAt) {}
+
+    private static EffectsReload pendingEffectsReload;
+
+    /** Keep an effect reload in the reel that was already playing, even if Back changes the selected tab. */
+    public static synchronized void keepEffectsReloadInShorts(String videoId) {
+        if (Settings.SHORTS_PLAYER_TYPE.get() != ShortsPlayerType.SHORTS_PLAYER) {
+            // The VIEW intent is delivered asynchronously; don't exempt later links if it fails to arrive.
+            pendingEffectsReload = new EffectsReload(videoId, SystemClock.elapsedRealtime() + 5_000);
+        }
+    }
+
+    private static synchronized boolean consumeEffectsReload(String videoId) {
+        EffectsReload reload = pendingEffectsReload;
+        if (reload == null) {
+            return false;
+        }
+        if (SystemClock.elapsedRealtime() >= reload.expiresAt()) {
+            pendingEffectsReload = null;
+            return false;
+        }
+        if (reload.videoId().equals(videoId)) {
+            pendingEffectsReload = null;
+            return true;
+        }
+        return false;
+    }
+
     public static boolean openShortInRegularPlayer(String videoId) {
         try {
             ShortsPlayerType shortsPlayerType = Settings.SHORTS_PLAYER_TYPE.get();
-            if (shortsPlayerType == ShortsPlayerType.SHORTS_PLAYER) {
-                return false; // Default unpatched behavior.
+            if (shortsPlayerType == ShortsPlayerType.SHORTS_PLAYER || consumeEffectsReload(videoId)) {
+                return false;
             }
 
             if (videoId.isEmpty()) {

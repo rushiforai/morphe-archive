@@ -3,12 +3,16 @@ name: Release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
 
 jobs:
   release:
     name: Release
     permissions:
       contents: write
+      issues: read
+      pull-requests: read
       packages: write
       id-token: write
       attestations: write
@@ -37,8 +41,23 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Configure GitHub Packages credentials
+        env:
+          GPR_USER: ${{ secrets.GPR_USER }}
+          GPR_KEY: ${{ secrets.GPR_KEY }}
+        run: |
+          umask 077
+          mkdir -p "$HOME/.gradle"
+          {
+            printf 'gpr.user='
+            printf '%s' "$GPR_USER"
+            printf '\ngpr.key='
+            printf '%s' "$GPR_KEY"
+            printf '\n'
+          } > "$HOME/.gradle/gradle.properties"
+
       # Semantic release runs its own Gradle build command.
-      # Only dev and main branch will generate a release as specified by .releaserc
+      # Push runs only on main. Dispatch manually on dev to create prereleases.
       - name: Release
         uses: cycjimmy/semantic-release-action@v8
         id: release
@@ -47,7 +66,7 @@ jobs:
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
 
       - name: Attest
-        if: steps.release.outputs.new_release_published == 'true'
+        if: steps.release.outputs.new_release_published == 'true' && !github.event.repository.private
         uses: actions/attest-build-provenance@v4
         with:
           subject-name: 'Adebisi Patches ${{ steps.release.outputs.new_release_git_tag }}'

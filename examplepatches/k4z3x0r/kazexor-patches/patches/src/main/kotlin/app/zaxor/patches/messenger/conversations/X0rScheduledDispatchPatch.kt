@@ -21,7 +21,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rScheduledDispatchPatch = patch(
-    name = "X0R Scheduled message dispatch queue",
+    name = "Scheduled message dispatch queue",
     description = "Queues timed local message dispatches with automatic clipboard staging and high-priority send reminders at your chosen time. [Toggle in Settings: Live]",
     default = true,
 ) {

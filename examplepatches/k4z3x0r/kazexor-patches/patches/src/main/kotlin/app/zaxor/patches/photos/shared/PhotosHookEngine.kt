@@ -38,6 +38,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -45,6 +46,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.util.WeakHashMap
@@ -68,6 +70,7 @@ internal class PhotosRunState {
     var cloneAltPkgMethod: String? = null
     var microgRouteTable: PhotosPatchKernel.MicroGRouteTable? = null
     var googleCertsGuarded = false
+    var playProtectGuarded = false
     var publicIds: Map<Pair<String, String>, Int>? = null
     val appliedFeatures = mutableSetOf<String>()
     val appliedDefaults = mutableSetOf<String>()
@@ -803,4 +806,196 @@ internal fun applyPhotosDefault(key: String, value: String) {
             invoke-static { v0, v1 }, $SETTINGS_CLASS->setBuildDefault(Ljava/lang/String;Ljava/lang/String;)V
         """.trimIndent(),
     )
+}
+
+/**
+ * 3-Layer Clean-Room Play Protect / GmsDeviceCompliance Guard for Google Photos (Fixes Issue #173):
+ * 1. Neutralizes GmsDeviceCompliance status objects (ENFORCE / DO_NOT_ENFORCE) to DO_NOT_ENFORCE.
+ * 2. Guards startActivity & follow-up finish* inside methods referencing UncertifiedDeviceActivity.
+ * 3. Short-circuits UncertifiedDeviceActivity.onCreate(Bundle) right after super.onCreate.
+ */
+internal fun ensurePhotosPlayProtectGuardInstalled(): Int {
+    val state = currentPhotosState()
+    if (state.playProtectGuarded) return 0
+
+    val complianceStatusClasses = mutableListOf<String>()
+    val uncertifiedActivityClasses = mutableListOf<String>()
+    val uncertifiedLauncherClasses = mutableListOf<String>()
+
+    fun Instruction.photosTypeRef(): String? =
+        ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
+
+    fun methodRefsUncertified(m: Method): Boolean {
+        val insns = m.implementation?.instructions ?: return false
+        return insns.any { insn ->
+            (insn.opcode == Opcode.CONST_CLASS && insn.photosTypeRef()?.endsWith("/UncertifiedDeviceActivity;") == true) ||
+                ((insn.opcode == Opcode.CONST_STRING || insn.opcode == Opcode.CONST_STRING_JUMBO) &&
+                    insn.photosStringRef()?.endsWith(".UncertifiedDeviceActivity") == true)
+        }
+    }
+
+    classDefForEach { cls ->
+        if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        if (cls.type.endsWith("/UncertifiedDeviceActivity;") &&
+            cls.methods.any {
+                it.name == "onCreate" && it.returnType == "V" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;") &&
+                    it.implementation != null
+            }
+        ) {
+            uncertifiedActivityClasses += cls.type
+        }
+        val toStringMethod = cls.methods.firstOrNull {
+            it.name == "toString" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
+        }
+        if (toStringMethod != null) {
+            val strs = toStringMethod.implementation?.instructions?.mapNotNull { it.photosStringRef() }?.toSet().orEmpty()
+            if ("ENFORCE" in strs && "DO_NOT_ENFORCE" in strs && "NOT_SET" in strs && "UNKNOWN" in strs) {
+                complianceStatusClasses += cls.type
+            }
+        }
+        if (cls.methods.any { methodRefsUncertified(it) }) {
+            uncertifiedLauncherClasses += cls.type
+        }
+    }
+
+    var patched = 0
+
+    // Layer 1: Neutralize GmsDeviceCompliance status objects
+    for (clsType in complianceStatusClasses) {
+        val mutCls = mutableClassDefBy(clsType)
+        val toStringInsns = mutCls.methods.firstOrNull {
+            it.name == "toString" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
+        }?.implementation?.instructions?.toList().orEmpty()
+
+        val codeOffsetByIdx = IntArray(toStringInsns.size)
+        val idxByCodeOffset = HashMap<Int, Int>(toStringInsns.size * 2)
+        var off = 0
+        for (i in toStringInsns.indices) {
+            codeOffsetByIdx[i] = off
+            idxByCodeOffset[off] = i
+            off += toStringInsns[i].codeUnits
+        }
+        var enforceVal: Int? = null
+        var doNotEnforceVal: Int? = null
+        for (i in 1 until toStringInsns.size) {
+            val br = toStringInsns[i]
+            if (br.opcode != Opcode.IF_EQ && br.opcode != Opcode.IF_NE) continue
+            val lit = toStringInsns[i - 1].photosIntLiteral() ?: continue
+            val targetOffset = codeOffsetByIdx[i] + (br as OffsetInstruction).codeOffset
+            val targetIdx = idxByCodeOffset[targetOffset] ?: continue
+            val label = toStringInsns[targetIdx].photosStringRef()
+            if (br.opcode == Opcode.IF_EQ) {
+                when (label) {
+                    "ENFORCE" -> enforceVal = lit
+                    "DO_NOT_ENFORCE" -> doNotEnforceVal = lit
+                }
+            }
+        }
+
+        if (doNotEnforceVal != null) {
+            for (ctor in mutCls.methods) {
+                if (ctor.name == "<init>" && ctor.returnType == "V" &&
+                    ctor.parameterTypes.map(CharSequence::toString) == listOf("I") &&
+                    ctor.implementation != null
+                ) {
+                    val p1Reg = ctor.photosLocalRegisterCount() + 1
+                    val op = if (p1Reg < 16 && doNotEnforceVal in -8..7) {
+                        "const/4 p1, $doNotEnforceVal"
+                    } else {
+                        "const/16 p1, $doNotEnforceVal"
+                    }
+                    ctor.addInstructions(0, op)
+                    patched++
+                }
+            }
+        }
+
+        for (m in mutCls.methods) {
+            if (m.parameterTypes.isEmpty() && m.returnType == "Z" && m.implementation != null) {
+                val insns = m.implementation!!.instructions.toList()
+                val cmpLit = insns.firstNotNullOfOrNull { it.photosIntLiteral()?.takeIf { lit -> lit != 0 } }
+                val safeBool = when {
+                    doNotEnforceVal != null && cmpLit == doNotEnforceVal -> 1
+                    enforceVal != null && cmpLit == enforceVal -> 0
+                    else -> 0
+                }
+                if (m.photosLocalRegisterCount() >= 1) {
+                    m.addInstructions(0, "const/4 v0, $safeBool\nreturn v0")
+                    patched++
+                }
+            }
+        }
+    }
+
+    // Layer 2: Guard startActivity & finish* inside methods referencing UncertifiedDeviceActivity
+    for (clsType in uncertifiedLauncherClasses) {
+        val mutCls = mutableClassDefBy(clsType)
+        for (mutMethod in mutCls.methods) {
+            if (!methodRefsUncertified(mutMethod)) continue
+            val insns = mutMethod.implementation?.instructions?.toList() ?: continue
+            for (i in insns.indices.reversed()) {
+                val insn = insns[i]
+                if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
+                val ref = insn.photosMethodRef() ?: continue
+                val params = ref.parameterTypes.map(CharSequence::toString)
+                val bridge = when {
+                    ref.name == "startActivity" && ref.returnType == "V" && params == listOf("Landroid/content/Intent;") ->
+                        "$HOOKS_CLASS->guardedStartActivity(Landroid/content/Context;Landroid/content/Intent;)V"
+                    ref.name == "startActivity" && ref.returnType == "V" && params == listOf("Landroid/content/Intent;", "Landroid/os/Bundle;") ->
+                        "$HOOKS_CLASS->guardedStartActivityWithOptions(Landroid/content/Context;Landroid/content/Intent;Landroid/os/Bundle;)V"
+                    ref.name == "finish" && ref.returnType == "V" && params.isEmpty() ->
+                        "$HOOKS_CLASS->guardedFinish(Landroid/app/Activity;)V"
+                    ref.name == "finishAffinity" && ref.returnType == "V" && params.isEmpty() ->
+                        "$HOOKS_CLASS->guardedFinishAffinity(Landroid/app/Activity;)V"
+                    ref.name == "finishAndRemoveTask" && ref.returnType == "V" && params.isEmpty() ->
+                        "$HOOKS_CLASS->guardedFinishAndRemoveTask(Landroid/app/Activity;)V"
+                    else -> null
+                } ?: continue
+                val replacement = when (insn) {
+                    is FiveRegisterInstruction -> {
+                        val regs = listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
+                            .take(insn.registerCount)
+                            .joinToString(", ") { "v$it" }
+                        "invoke-static { $regs }, $bridge"
+                    }
+                    is RegisterRangeInstruction -> {
+                        val end = insn.startRegister + insn.registerCount - 1
+                        "invoke-static/range { v${insn.startRegister} .. v$end }, $bridge"
+                    }
+                    else -> null
+                } ?: continue
+                mutMethod.replaceInstruction(i, replacement)
+                patched++
+            }
+        }
+    }
+
+    // Layer 3: Short-circuit UncertifiedDeviceActivity.onCreate(Bundle)
+    for (clsType in uncertifiedActivityClasses) {
+        val mutCls = mutableClassDefBy(clsType)
+        val onCreate = mutCls.methods.firstOrNull {
+            it.name == "onCreate" && it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;") &&
+                it.implementation != null
+        } ?: continue
+        val insns = onCreate.implementation!!.instructions.toList()
+        val superIdx = insns.indexOfFirst { insn ->
+            (insn.opcode == Opcode.INVOKE_SUPER || insn.opcode == Opcode.INVOKE_SUPER_RANGE) &&
+                insn.photosMethodRef()?.name == "onCreate"
+        }
+        if (superIdx >= 0) {
+            onCreate.addInstructions(
+                superIdx + 1,
+                """
+                    invoke-virtual/range { p0 .. p0 }, Landroid/app/Activity;->finish()V
+                    return-void
+                """.trimIndent(),
+            )
+            patched++
+        }
+    }
+
+    state.playProtectGuarded = true
+    return patched
 }

@@ -32,7 +32,7 @@ val google178018Sa = google177814.copy(
             "Lgwtd;->o:Lhkpo;", "Lgwtd;->i:Z"
         ),
         HookId.GEMINI_NATIVE_UI to TargetSpec(
-            expectedMatches = 23,
+            expectedMatches = 27,
             values = mapOf(
                 "45753285" to "Lxqt;->mv()Z",
                 "45755070" to "Lxqt;->mq()Z",
@@ -42,8 +42,11 @@ val google178018Sa = google177814.copy(
                 "45773888" to "Lxqt;->mx()Z",
                 "45778998" to "Lxqs;->cq()Z",
                 "45795017" to "Lxql;->me()Z",
+                "45800160" to "Lxpy;->jM()Z",
+                "45806255" to "Lhvvu;->x(Lxol;)Z",
                 "45806994" to "Lxql;->dZ()Z",
                 "45807599" to "Lxpy;->jy()Z",
+                "45808993" to "Lxtr;->l()Lbzzf;",
                 "45819415" to "Lxqt;->og()Z",
                 "45828457" to "Lhvvu;->Q(Lxol;)Z",
                 "45832874" to "Lxqs;->cs()Z",
@@ -52,6 +55,7 @@ val google178018Sa = google177814.copy(
                 "45848502" to "Lhvvu;->bc(Lxol;)Z",
                 "45849928" to "Lxqt;->kU()Z",
                 "45851158" to "Lxqt;->nx()Z",
+                "45851975" to "Lxpy;->jx()Z",
                 "45857032" to "Lxqt;->lN()Z",
                 "45877583" to "Lxlk;->ew()Lbfmp;",
                 "45877723" to "Lxlk;->ew()Lbfmp;",
@@ -113,11 +117,9 @@ val google178018Sa = google177814.copy(
             ),
             description = "Merge Task conversations through the signed-in account’s native list request."
         ),
-        HookId.GEMINI_TASK_SWITCH to TargetSpec(
-            className = "Lbheo;", methodName = "aq", methodDescriptor = "()V",
-            fieldName = "i", fieldType = "Z", values = mapOf("controller" to "Lbhjm;"),
-            description = "Select the native Chat / Task switch renderer without changing account availability."
-        ),
+        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget("Lbaun;", "c", "d", "Lbauo;"),
+        HookId.GEMINI_PRIMARY_LOCALE to primaryLocaleTarget("Lapza;", "d", "(Ljava/util/Locale;Lhzcu;)Ljava/lang/Object;", "e", "f"),
+        HookId.GEMINI_TASK_SWITCH to taskSwitchTarget("Lhvvc;->cq()Z", 4),
         HookId.CONVERSATION_UPDATE_WARNING to conversationUpdateTarget(
             "Lavdd;", "Lhxbm;", "Lgwbz;", "Lgwan;", "Lgyvp;",
             listOf("Laoqr;"), warningFields = listOf("c", "d", "h")

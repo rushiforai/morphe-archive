@@ -282,6 +282,18 @@ public final class RamblerWritingToolsTest {
 
         Object dummyFlag = new Object();
         assertEquals(
+                Boolean.TRUE,
+                RamblerFlagRuntime.applyFlagByName(
+                        dummyFlag,
+                        RamblerFlagRuntime.WRITING_TOOLS_ENABLE_V2_FLAG,
+                        Boolean.FALSE));
+        assertEquals(
+                Boolean.TRUE,
+                RamblerFlagRuntime.applyFlagByName(
+                        dummyFlag,
+                        RamblerFlagRuntime.WRITING_TOOLS_ENABLE_V2_ON_TOOLBAR_FLAG,
+                        Boolean.FALSE));
+        assertEquals(
                 "v10",
                 RamblerFlagRuntime.applyFlagByName(
                         dummyFlag,
@@ -296,6 +308,18 @@ public final class RamblerWritingToolsTest {
 
         // Disabled toggle restores stock value
         RamblerFlagRuntime.setWritingToolsPromptFixOverrideForTesting(Boolean.FALSE);
+        assertEquals(
+                Boolean.FALSE,
+                RamblerFlagRuntime.applyFlagByName(
+                        dummyFlag,
+                        RamblerFlagRuntime.WRITING_TOOLS_ENABLE_V2_FLAG,
+                        Boolean.FALSE));
+        assertEquals(
+                Boolean.FALSE,
+                RamblerFlagRuntime.applyFlagByName(
+                        dummyFlag,
+                        RamblerFlagRuntime.WRITING_TOOLS_ENABLE_V2_ON_TOOLBAR_FLAG,
+                        Boolean.FALSE));
         assertEquals(
                 "v9",
                 RamblerFlagRuntime.applyFlagByName(

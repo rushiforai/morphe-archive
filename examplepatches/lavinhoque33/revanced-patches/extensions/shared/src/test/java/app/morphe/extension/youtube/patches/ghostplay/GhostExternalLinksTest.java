@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33.
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.ghostplay;
@@ -21,6 +22,7 @@ import org.robolectric.annotation.Config;
 
 import java.lang.reflect.Field;
 
+import app.morphe.extension.shared.runtime.GhostProtocol;
 import app.morphe.extension.shared.utils.Utils;
 
 /**
@@ -161,6 +163,48 @@ public class GhostExternalLinksTest {
         // Only the first few links are looked at.
         String filler = "https://example.com/a ".repeat(9);
         assertNull(GhostExternalLinks.findSharedLink(filler + "https://youtu.be/" + ID));
+    }
+
+    @Test
+    public void mountedShareRebuildsOnlyTheSelectedDestination() {
+        String raw = "http://M.YOUTUBE.COM/watch?v=" + ID
+                + "&si=tracking&list=PLabc123&index=3&v=abcdefghijk#t=1m7s";
+        String canonical = "https://www.youtube.com/watch?v=" + ID + "&t=1m7s&list=PLabc123&index=3";
+        assertEquals(canonical, GhostProtocol.findSharedLink("Watch (" + raw + ").", true));
+        assertEquals(canonical, GhostProtocol.sanitizeSharedLink(canonical));
+        assertEquals("https://www.youtube.com/shorts/" + ID + "?t=8",
+                GhostProtocol.sanitizeSharedLink("https://youtube.com/shorts/" + ID + "?start=8&si=token"));
+        assertEquals("https://www.youtube.com/watch?v=" + ID + "&t=7",
+                GhostProtocol.sanitizeVideoLink("vnd.youtube://" + ID + "?t=7"));
+        assertEquals("https://www.youtube.com/playlist?list=PLabc123",
+                GhostProtocol.sanitizeSharedLink("https://youtube.com/playlist?list=PLabc123&si=token"));
+    }
+
+    @Test
+    public void mountedShareRejectsAmbiguousOrRedirectingDestinations() {
+        for (String raw : new String[]{
+                "https://example.com/https://youtu.be/" + ID,
+                "https://anything@www.youtube.com/watch?v=" + ID,
+                "https://www.youtube.com:8443/watch?v=" + ID,
+                "https://www.youtube.com/redirect?q=https://example.com/",
+                "https://www.youtube.com/attribution_link?u=/watch?v=" + ID,
+                "https://www.youtube.com/c/..",
+                "https://youtu.be/" + ID + "/extra",
+                "https://youtu.be/%2f" + ID,
+                "https://www.youtube.com/watch?v=notvalid&v=" + ID
+        }) {
+            assertNull(raw, GhostProtocol.findSharedLink(raw, true));
+        }
+        assertEquals("https://www.youtube.com/@handle",
+                GhostProtocol.findSharedLink("https://evil.com/redirect https://youtube.com/@handle?si=token", true));
+    }
+
+    @Test
+    public void mountedShareCannotTurnATruncatedTokenIntoAValidVideo() {
+        String link = "https://youtu.be/" + ID;
+        assertNull(GhostProtocol.findSharedLink(" ".repeat(4096 - link.length()) + link + "x", true));
+        assertEquals("https://www.youtube.com/watch?v=" + ID,
+                GhostProtocol.findSharedLink(" ".repeat(4096 - link.length()) + link + " caption", true));
     }
 
     @Test

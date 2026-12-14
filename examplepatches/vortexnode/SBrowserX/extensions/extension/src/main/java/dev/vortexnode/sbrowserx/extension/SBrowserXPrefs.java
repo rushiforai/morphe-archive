@@ -31,6 +31,7 @@ public final class SBrowserXPrefs {
     public static final String KEY_EXT_POPUP_TRANSPARENCY = "extensions_popup_transparency_percent";
     public static final String KEY_COMPACT_AI_BUTTON = "compact_ai_slot_button";
     public static final String KEY_HOME_LONG_PRESS_CLOSE_BG = "home_long_press_close_bg";
+    public static final String KEY_TABS_LONG_PRESS_CLOSE_BG = "tabs_long_press_close_bg";
     public static final String KEY_AUTO_HIGH_CONTRAST_DARK = "auto_high_contrast_dark";
     public static final String KEY_START_PAGE_ADDRESS_BAR_SHORTCUTS = "sp_address_bar_shortcuts";
     public static final String KEY_UNLIMITED_TABS = "unlimited_tabs_enabled";
@@ -132,6 +133,8 @@ public final class SBrowserXPrefs {
     public static final String FEATURE_DEBUG_LOGS = "feat_debug_logs_160";
     public static final String FEATURE_VA_EXPERIMENTAL_PIP = "feat_va_exp_pip_160";
     public static final String FEATURE_VA_PILL_TIMEOUT = "feat_va_pill_timeout_160";
+    public static final String FEATURE_TABS_LONG_PRESS = "feat_tabs_long_press_161";
+    public static final String FEATURE_VA_PIP_IGNORE_AUDIO_FOCUS = "feat_va_pip_ignore_audio_161";
 
     private static final String[] ALL_FEATURES = new String[] {
             FEATURE_WEBRTC,
@@ -155,7 +158,9 @@ public final class SBrowserXPrefs {
             FEATURE_ONLINE_WP_GALLERY,
             FEATURE_DEBUG_LOGS,
             FEATURE_VA_EXPERIMENTAL_PIP,
-            FEATURE_VA_PILL_TIMEOUT
+            FEATURE_VA_PILL_TIMEOUT,
+            FEATURE_TABS_LONG_PRESS,
+            FEATURE_VA_PIP_IGNORE_AUDIO_FOCUS
     };
 
     private static final String[] HUB_FEATURES = new String[] {
@@ -175,7 +180,8 @@ public final class SBrowserXPrefs {
             FEATURE_MORE_MENU_BLUR,
             FEATURE_EXT_POPUP_BLUR,
             FEATURE_ONLINE_WP_GALLERY,
-            FEATURE_DEBUG_LOGS
+            FEATURE_DEBUG_LOGS,
+            FEATURE_TABS_LONG_PRESS
     };
 
     private static volatile Context sAppContext;
@@ -967,6 +973,16 @@ public final class SBrowserXPrefs {
         prefs(context).edit().putBoolean(KEY_HOME_LONG_PRESS_CLOSE_BG, enabled).apply();
     }
 
+    public static boolean isTabsLongPressCloseBgEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_TABS_LONG_PRESS_CLOSE_BG, false);
+    }
+
+    public static void setTabsLongPressCloseBgEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_TABS_LONG_PRESS_CLOSE_BG, enabled).apply();
+        markFeatureViewed(context, FEATURE_TABS_LONG_PRESS);
+    }
+
+
     public static boolean isAutoHighContrastInDarkEnabled(Context context) {
         return context != null && prefs(context).getBoolean(KEY_AUTO_HIGH_CONTRAST_DARK, false);
     }
@@ -1081,6 +1097,9 @@ public final class SBrowserXPrefs {
     public static final String KEY_PENDING_CRASH_DIALOG = "sbrowserx_pending_crash_dialog";
     public static final String KEY_VA_REMEMBER_BRIGHTNESS = "sbrowserx_va_remember_brightness";
     public static final String KEY_VA_EXPERIMENTAL_PIP = "sbrowserx_va_experimental_pip";
+    public static final String KEY_VA_PIP_IGNORE_AUDIO_FOCUS = "sbrowserx_va_pip_ignore_audio_focus";
+    public static final String KEY_UPDATE_CHECK_LAST_MS = "sbrowserx_update_check_last_ms";
+    public static final String KEY_UPDATE_DISMISSED_TAG = "sbrowserx_update_dismissed_tag";
     public static final String KEY_VA_SAVED_BRIGHTNESS = "sbrowserx_va_saved_brightness";
 
     public static boolean isVaShowMutedEnabled(Context context) {
@@ -1171,6 +1190,36 @@ public final class SBrowserXPrefs {
         if (context == null) return;
         prefs(context).edit().putBoolean(KEY_VA_EXPERIMENTAL_PIP, enabled).apply();
         markFeatureViewed(context, FEATURE_VA_EXPERIMENTAL_PIP);
+    }
+
+    public static boolean isVaPipIgnoreAudioFocusEnabled(Context context) {
+        return context != null && prefs(context).getBoolean(KEY_VA_PIP_IGNORE_AUDIO_FOCUS, false);
+    }
+
+    public static void setVaPipIgnoreAudioFocusEnabled(Context context, boolean enabled) {
+        if (context == null) return;
+        prefs(context).edit().putBoolean(KEY_VA_PIP_IGNORE_AUDIO_FOCUS, enabled).apply();
+        markFeatureViewed(context, FEATURE_VA_PIP_IGNORE_AUDIO_FOCUS);
+    }
+
+    public static long getUpdateCheckLastMs(Context context) {
+        if (context == null) return 0L;
+        return prefs(context).getLong(KEY_UPDATE_CHECK_LAST_MS, 0L);
+    }
+
+    public static void setUpdateCheckLastMs(Context context, long ms) {
+        if (context == null) return;
+        prefs(context).edit().putLong(KEY_UPDATE_CHECK_LAST_MS, ms).apply();
+    }
+
+    public static String getUpdateDismissedTag(Context context) {
+        if (context == null) return "";
+        return prefs(context).getString(KEY_UPDATE_DISMISSED_TAG, "");
+    }
+
+    public static void setUpdateDismissedTag(Context context, String tag) {
+        if (context == null) return;
+        prefs(context).edit().putString(KEY_UPDATE_DISMISSED_TAG, tag != null ? tag : "").apply();
     }
 
     public static int getVaSavedBrightness(Context context) {

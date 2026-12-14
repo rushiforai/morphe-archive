@@ -1,6 +1,67 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.136.0** (`main`) · **515 patches** across **8 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.146.0** (`main`) · **809 patches** across **9 apps** · back to [README](README.md)
+
+---
+
+## Facebook Lite (com.facebook.lite)
+
+<img src="https://publicmetadata.co.uk/com.facebook.lite" width="48" height="48" alt="">
+
+**Supported versions:** `542.0.0.7.103`
+
+| Patch | Details |
+|---|---|
+| **Facebook Lite Anti-Phishing Punycode Guard** | Detects xn-- Punycode homograph and lookalike phishing domains before opening external links. |
+| **Facebook Lite Anti-Unsend And Recalled Message Vault** | Neutralizes msg.action.msyslite.GlobalMessageDelete inside unpacked Superpack secondary DEX files and captures visible chat messages into an offline 200-entry ring buffer viewable in Aurora Hub. |
+| **Facebook Lite Aurora Control Hub** | Installs the exclusive Aurora v6.0 Settings Hub entry, dynamic launcher shortcut, and opt-in floating quick-access pill (default OFF) with Safe Mode and strictly isApplied-gated controls. |
+| **Facebook Lite Auto Cache Eco Cleaner** | Automatically trims temporary cache files on background when exceeding your MB threshold and adds 1-tap cache cleanup in the Hub. |
+| **Facebook Lite Badge And Promo Notif Killer** | Disables launcher badge presence, empty-app reminders, balance simulation notifications, and campaign promo receivers. |
+| **Facebook Lite Biometric App Lock** | Adds a live-toggleable local PIN lock screen when returning to Facebook Lite from the background. |
+| **Facebook Lite C2PA GenAI Provenance Stripper** | Reversibly neutralizes com.meta.genai.c2pa.ProvenanceSignerFactory and C2paJni inside unpacked Superpack secondary DEX files. |
+| **Facebook Lite Call Confirmation Shield** | Prompts for explicit confirmation before connecting outgoing RTC voice or video calls to prevent accidental taps. |
+| **Facebook Lite Cold-Start Developer Lab** | Exposes a live inspector for Facebook Lite primary_dex_features cold-start flags and Hook Health telemetry inside the Aurora Hub. |
+| **Facebook Lite Custom Launcher Label** | Changes Facebook Lite's launcher display name to a custom label. |
+| **Facebook Lite Custom Typography Scale** | Scales Facebook Lite font size independently (75%-140%) without changing Android system font settings. |
+| **Facebook Lite Direct Creator Profile Router** | Bypasses standalone or empty creator Reels shells and routes directly to the creator's main profile. |
+| **Facebook Lite Doomscroll Focus Guard** | Tracks continuous foreground browsing duration and triggers a gentle break reminder when your focus limit is reached. |
+| **Facebook Lite Double-Back Exit Guard** | Requires pressing Back twice within 2 seconds to prevent accidental exits from Facebook Lite. |
+| **Facebook Lite Ear Safety Volume Ceiling** | Caps media volume to a user-configured maximum percentage (35%-100%) on resume. |
+| **Facebook Lite Exclusive Text Copy Studio** | Unlocks native text selection and clipboard copying across news feed posts and comment threads. |
+| **Facebook Lite External Browser Redirect** | Intercepts BrowserLiteProxyActivity and FBLiteBrowserLiteActivity to open external links directly in your default browser. |
+| **Facebook Lite Flip-to-Hide Panic Shield** | Detects placing your phone face-down and immediately hides Facebook Lite to Home while engaging App Lock. |
+| **Facebook Lite Force SDR Anti-HDR Brightness** | Locks window color mode to SDR and prevents HDR Reels videos from spiking screen brightness at night. |
+| **Facebook Lite High Refresh Rate Lock** | Requests the highest supported display refresh rate mode (90Hz/120Hz/144Hz) for fluid scrolling. |
+| **Facebook Lite Keep Screen Awake** | Prevents the screen from dimming or sleeping while browsing media, Reels, or active calls. |
+| **Facebook Lite Keyword Content Filter** | Filters out feed cards matching custom comma-separated keywords configured inside the Aurora Hub. |
+| **Facebook Lite Link Tracking Stripper** | Unwraps l.facebook.com/l.php redirects and removes fbclid, utm_*, __cft__, and __tn__ parameters from launched URLs and clipboard links. |
+| **Facebook Lite Media Downloader And Auto-Advance** | Adds an HD/SD quality video download picker (Downloads/FacebookLiteX0R/) and optional auto-advance to the next Reel. |
+| **Facebook Lite Meta AI Surface Purge** | Hides Meta AI, Ask Meta AI, and Imagine prompt surfaces across Feed and Search. |
+| **Facebook Lite Meta Ecosystem Coexistence** | Namespaces shared Meta signature permissions so re-signed Facebook Lite installs cleanly alongside stock Facebook, Messenger, Instagram, and WhatsApp without duplicate-permission errors. |
+| **Facebook Lite Native System Font Override** | Blocks downloaded Meta fonts (Optimistic, Instagram Sans) and renders news feed posts and comments using Android's native system typeface. |
+| **Facebook Lite Navigation Bar Declutter** | Hides unwanted Reels, Marketplace, or Video tabs from the navigation bar based on your live Aurora Hub configuration. |
+| **Facebook Lite Night Bedtime Dimmer** | Overlays a touch-transparent dimming veil (5%-70%) for comfortable low-light reading. |
+| **Facebook Lite PYMK And Suggestions Hider** | Hides People You May Know and Suggested for you shelves from the active view tree. |
+| **Facebook Lite Play Store Update Shield** | Sets android:versionCode to 2147483647 so Google Play Store does not overwrite your patched Facebook Lite. |
+| **Facebook Lite Protocol Ghost Read And Typing Shield** | Reversibly neutralizes msg.action.msyslite.MarkThreadAsRead and SendTypingIndication inside unpacked Superpack secondary DEX files before ART loads them (100% non-root, Android 14+ DCL read-only safe). |
+| **Facebook Lite Protocol Impression Telemetry Shield** | Reversibly neutralizes FBLiteSafetyNoticeImpressionReportMutation and UpdateSharedLinkMetaDataMutation inside unpacked Superpack secondary DEX files. |
+| **Facebook Lite Protocol Meta AI Consent Blocker** | Reversibly neutralizes FBLiteGenAINuxConsentStatusQuery and FBLiteGenAIWriteConsentMutation inside unpacked Superpack secondary DEX files. |
+| **Facebook Lite Protocol PYMK And Upsell Blocker** | Reversibly neutralizes FBLitePYMKQuery and FBLiteEncryptedBackupsAutoEBUpsellQuery inside unpacked Superpack secondary DEX files. |
+| **Facebook Lite Protocol Reels And Feed Ad Shield** | Reversibly neutralizes FB_FEED_ADS_DELIVERY and Reels VPV ad actions inside unpacked Superpack secondary DEX files. |
+| **Facebook Lite Pure Black OLED Surface** | Applies true #000000 OLED black decor, status bar, and navigation bar colors. |
+| **Facebook Lite Recents Privacy Veil** | Applies FLAG_SECURE to mask Facebook Lite previews in Android Recent Apps and prevent background screen capture. |
+| **Facebook Lite Reels And Video Auto-Mute** | Mutes media volume once at session entry so Reels and autoplay videos never blare unexpectedly. |
+| **Facebook Lite Reels Double-Tap Time Skip** | Double-tap the left or right half of any video or Reel to seek backward or forward by 5s/10s/15s with an on-screen HUD. |
+| **Facebook Lite Screencast Reporter Guard** | Disables Facebook Lite's built-in ScreencastActivity and ScreencastService screen-recording bug-reporter components. |
+| **Facebook Lite Short Video Scrubber Bar** | Overlays a compact seek bar and quick skip buttons on Reels and short videos whenever native playback controls are hidden. |
+| **Facebook Lite Side-by-Side Clone Package** | Renames package &amp; authorities to com.facebook.lite.x0r ('Facebook Lite X0R') so you can install alongside stock Facebook Lite. |
+| **Facebook Lite Sponsored Surface Filter** | Live-toggleable view-tree filter that hides Sponsored, Paid partnership, and Promoted cards. |
+| **Facebook Lite Stories And Reels Shelf Hider** | Hides top Stories and Reels shelves from the news feed for a distraction-free reading layout. |
+| **Facebook Lite Strict Permission Stripper** | Strips Contacts, Calendar, Fine/Coarse Location, Phone State, and Call-Answer permissions from AndroidManifest.xml for minimal-footprint browsing. |
+| **Facebook Lite Telemetry And Oxygen Shield** | Disables Analytics2, MemoryDump, GraphQLExposeWorker, FirstPartyMessagingAppsDetectionService, Oxygen updater services, LastUsedTimestampProvider, and strips AD_ID/GET_TASKS/READ_CALL_LOG permissions. |
+| **Facebook Lite Update And Consent Silencer** | Disables PlayCore update prompts, age-consent wrappers, and background app-update download receivers. |
+| **Facebook Lite Upsell And Backup Nudge Blocker** | Hides Encrypted Backups upsell prompts and cross-app Messenger/Facebook install banners. |
+| **Facebook Lite Zero-Rated And Silent Guard** | Blocks background OpenZeroRatedCheckoutActivity and SilentAppActivity popups from interrupting your session. |
 
 ---
 
@@ -12,27 +73,28 @@
 
 | Patch | Details |
 |---|---|
-| **1-Tap Emergency SOS GPS Location Card** | Displays an instant shareable Emergency SOS card with live GPS coordinates, accuracy, and 1-tap emergency message export. |
-| **120Hz Refresh Rate Lock &amp; Keep Screen Awake** | Unlocks maximum 120Hz/144Hz map panning smoothness and keeps the display awake while mounted on bikes or car dashboards. |
+| **120Hz Refresh Rate, Keep Awake &amp; Cockpit Night-Vision** | Unlocks 120Hz/144Hz panning smoothness, keeps display awake while driving, and adds scheduled night dimmer, cockpit red/amber tint, tunnel auto-dimmer, and OLED glare veil. |
 | **AMOLED Black, Light Map &amp; Mono Power-Saving Filter** | True-black #000000 AMOLED with live Material 3 dynamic surface remapping (geo_sys/gm3/m3 tokens + OLED system bars), forced light map day mode, or monochrome 2D power-saving OLED dim filter. |
 | **Ad, Ask Maps &amp; Sign-In Prompt Declutter + Debug Export** | Cleanly hides sponsored ad cards, Ask Maps promo chips, sign-in nags, and redundant account items, plus 1-tap runtime diagnostic snapshot export. |
+| **Android Auto Two-Wheeler, C5 Display &amp; BYD DiLink EV Suite** | Declares Car App Library metadata, unlocks Two-Wheeler &amp; all travel modes on Android Auto, broadcasts live Turn-by-Turn to C5 displays, tracks Auto-Catcher stats, and embeds BYD EV range, GPS anti-flicker &amp; nav voice volume. |
 | **Any Android Auto / Open Car Host &amp; EV Telemetry** | Unlocks Android Auto &amp; open-source Car Host manifest metadata for Clone &amp; non-GMS builds and reads BYD/AAOS EV battery telemetry. |
+| **Average Speed Section Control, Weather &amp; Sun-Glare Compass** | Highway average-speed zone tracker with remaining safe-speed guidance, target-arrival countdown, zero-key Open-Meteo live weather pill, and offline solar azimuth sun-glare compass. |
 | **Battery Thermal Shield, Nav Governor &amp; GPS Saver Pill** | Monitors battery temperature during navigation, warns and gently dims above threshold, paces thermal frames, and notifies on Battery-Saver GPS throttling. |
 | **Biometric App Lock &amp; Recents Privacy Shield** | Protects Google Maps with fail-closed Biometric/PIN lock (AuroraBackGuard API 33–38) and blanks previews in Android Recents. |
-| **Blue Pin Precision Center Reticle** | Displays an optional crisp Blue Pin precision reticle at the center of the map viewport. |
-| **Cockpit Night-Vision, Auto Dimmer &amp; OLED Comfort Veil** | Adds scheduled auto night dimming, cockpit night-vision red/amber tint, tunnel auto-dimmer, brightness boost, and a touch-passthrough OLED glare veil. |
-| **Crisp Rectangular Card Corners** | Converts overly rounded material cards and overlays into crisp 3dp rectangular surfaces. |
-| **Custom Map UI Font Scale &amp; DPI Density Tuner** | Fine-tunes Google Maps typography scaling and display DPI density independently of system settings for larger dashboard readability. |
+| **Collapsed Search, Elevated Nav Controls &amp; Full POI Discovery** | Starts Maps with the bottom search sheet collapsed, elevates right-side navigation controls, hides Assistant triggers, keeps 3D buildings &amp; all POI icons visible, and adds Label chips &amp; review badges. |
+| **Crisp Rectangular Card Corners &amp; Blue Pin Reticle** | Converts overly rounded material cards into crisp 3dp rectangular surfaces and adds an optional Blue Pin precision center reticle. |
 | **Deep Outbound Telemetry &amp; Analytics Blocker** | Drops outbound Clearcut, Firebase logging, Crashlytics, and App Measurement requests cleanly at the HTTP connection layer. |
 | **Double-Back to Exit Navigation Guard** | Requires pressing Back twice on MapsActivity so accidental back gestures never abort active navigation. |
+| **Floating GPS Joystick, Ephemeral Privacy &amp; Rain Touch Lock** | Adds an on-screen N/S/E/W Virtual GPS Joystick, 1-tap Ephemeral Privacy auto-purge on exit, 2-second Rain &amp; Glove Touch Lock shield, Volume-Key zoom, and stationary OLED auto-dim. |
 | **Fuel/EV Range Guardian, Trip Computer &amp; Split-Fare Studio** | 100% offline Haversine Trip Computer (VND/USD/EUR fuel &amp; EV costs), Fuel/EV Range Reserve Guardian (-15% buffer), Toll &amp; Split-Fare Receipt Calculator (1–20 riders), and 6-item pre-drive checklist. |
-| **G-Force Friction Circle, Lean-Angle, Sprint &amp; Impact Guard** | Live accelerometer G-Force Friction Circle, motorbike/car lean-angle meter with mount calibration, Eco smoothness score, 0–60/0–100 km/h sprint stopwatch, and &gt;= 2.8g impact auto-SOS countdown. |
+| **G-Force Telemetry, Impact Guard &amp; 1-Tap Emergency SOS** | Live accelerometer G-Force Friction Circle, lean-angle meter, 0–100 km/h sprint stopwatch, &gt;= 2.8g impact auto-SOS, and instant shareable Emergency SOS GPS card. |
 | **GNSS Satellite Skyplot Radar, Anti-Spoof &amp; Tunnel Dead-Reckoning** | Multi-constellation GNSS polar skyplot radar (GPS/GLONASS/Galileo/BeiDou + Dual-Freq L5), anti-spoofing/jamming detector, and tunnel dead-reckoning distance estimator. |
 | **Hardware GPS-Only / Network Location Switcher** | Lets you switch LocationManager between Auto, pure Hardware GPS-only (no Wi-Fi/Cell tracking), and Network-only modes. |
-| **High-Contrast Turn Cards &amp; Orientation/Immersive Lock** | Boosts turn-by-turn navigation card contrast to WCAG AAA under direct sunlight and adds screen orientation lock &amp; fullscreen immersive mode. |
-| **Live Digital Compass &amp; Parked-Car Radar** | Sensor-driven digital magnetic compass and straight-line distance/bearing radar pointing directly back to your saved parking spot. |
-| **Live GPS Cockpit HUD &amp; Altitude/Slope Meter** | Floating real-time GPS speedometer &amp; heading HUD (km/h or mph) with EMA-smoothed altitude, road grade %, and steep mountain pass warnings (&gt;= 8%). |
-| **Local Saved Places Vault, Home/Work &amp; Diacritic Search** | 100% on-device Saved Places Vault (Home/Work/Favorites), Vietnamese diacritic-insensitive instant search, KML/GPX/GeoJSON/Takeout importer, and opt-in local visit timeline. |
+| **High-Contrast Turn Cards, Orientation &amp; Font/DPI Tuner** | Boosts turn-by-turn card contrast to WCAG AAA, locks orientation &amp; fullscreen immersive mode, and fine-tunes Maps font scale &amp; display DPI density. |
+| **Live GPS Cockpit HUD, Speed Alert &amp; Fatigue Guard** | Floating real-time GPS speedometer &amp; heading HUD (km/h or mph) with EMA-smoothed altitude, road grade %, personal speed-limit warnings, and long-drive fatigue break reminders. |
+| **Live Online Speed Cameras (OSM/Blitzer) &amp; ElevenLabs AI Voice** | Fetches nearby OpenStreetMap Overpass fixed speed/red-light cameras &amp; Blitzer feeds into the radar and bridges native TextToSpeech.speak to BYOK ElevenLabs neural navigation voices with MP3 caching. |
+| **Local Saved Places Vault, Multi-Stop Optimizer &amp; Arrival Alarm** | 100% on-device Saved Places Vault (Home/Work/Favorites), Vietnamese diacritic search, 25-stop TSP 2-Opt route optimizer, and offline proximity arrival wake alarm. |
+| **Manifest Permission Trimmer &amp; Android 9/10 Cert Backport** | Opt-in static Manifest trimmer removing non-essential Ad-ID/activity-recognition permissions, GPS Position Priority, standalone Play Protect Uncertified bypass, and Android 9/10 (minSdk 28) backport. |
 | **Map Region Override &amp; Per-App HTTP/SOCKS5 Proxy Router** | Overrides ISO-2 map region/locale live and routes Maps network connections through a per-app Java HTTP/SOCKS5 proxy with automatic loopback bypass. |
 | **Maps Aurora Control Hub &amp; Android 18 Guard** | [9 Features] • 100% Clean-Room Application Lifecycle Bootstrap (Zero Obfuscated Anchors) • Clean-Room Maps API Identity Bridge (X-Android-Package/X-Android-Cert &amp; Self-Cert Digest) &amp; Play Services Check Guard • Android 15–18 Beta Edge-to-Edge, PendingIntent &amp; Receiver Guard • Aurora X0R v5.1 Spatial Glass Hub (248 Locales / 17 RTL) • Draggable Floating X0R Hub Pill &amp; zaxor-maps://settings Deep Link • 1-Tap Smart Scenarios &amp; Undo • 1-Tap Safe Mode &amp; Crash Flight Recorder • Portable .kxprof &amp; SAF JSON Backup • Opt-In X0R Update Radar &amp; PII-Redacted Diagnostics<br><sub>Options: Default Hub language</sub> |
 | **Maps Custom App Name &amp; Vector Adaptive Icon Studio** | [2 Features] • Split-Safe Custom Launcher Name (Default: Maps Aurora) • 6 Original KazeXor Geometric VectorDrawable Adaptive Icons (Obsidian Compass, Emerald Route, Neon Pin, Cyber Radar, Midnight OLED, Classic Light — Opt-in)<br><sub>Options: Custom launcher name, Original KazeXor vector launcher icon</sub> |
@@ -43,22 +105,22 @@
 | **Maps Side-by-Side Clone Package** | [3 Features] • 100% Clean-Room Coexistence Alongside Preinstalled System Google Maps (Essential on Pixel / Android 15–18) • Relocates Package, Authorities, Custom Permissions, Process Names, Activity-Aliases &amp; Android 13–18 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION • Rewrites Matching Authority String Literals in DEX<br><sub>Options: Clone package name</sub> |
 | **Multi-Touch Navigation Zoom Controls (+/-)** | Adds a clean-room floating +/- zoom cluster synthesizing smooth two-finger pinch gestures across all Google Maps versions. |
 | **Mute Map Touch &amp; Navigation UI Haptics** | Optionally mutes map pinch, pin-drop, and navigation touch haptic feedback vibrations across Google Maps. |
+| **Native Media Panel, Morphe YTM, Account Vault &amp; Send to Car** | Unlocks Morphe/ReVanced YouTube Music &amp; third-party media visibility with a closable Live Now-Playing card, deeply trims Google account sheet bloat, adds Account Switcher, Map Data Vault, and Send-to-Car. |
 | **Navigation Audio Channel Router &amp; System TTS Pro** | Routes turn-by-turn guidance audio cleanly to car head-units (including BYD/Bluetooth HFP), warms up TTS, and supports System TTS engines (Sherpa-ONNX / Samsung). |
-| **Offline GPX Trip Recorder &amp; Waypoint Importer** | Records GPS tracks to standard GPX 1.1 files offline with a coordinate converter toolkit and imports external GPX waypoints for direct route launch. |
+| **Offline GPX Recorder, Importer &amp; Waypoint Notes Vault** | Records GPS tracks to GPX 1.1 offline, imports external GPX waypoints, and stores private categorized waypoint &amp; route stop notes completely offline. |
 | **Offline Map Cache Expiry Guard** | Better Offline Maps: lifts max selectable offline download area (12x larger region box, up to ~1.5M km²), recursively refreshes local offline tile/database caches, and extends OfflineManifest SQLite expiration timestamps (+10 years). |
-| **Offline Multi-Stop Route Optimizer (TSP 2-Opt) &amp; Arrival Alarm** | Offline TSP 2-Opt route optimizer (up to 25 stops in &lt; 2ms, open/loop, GPX 1.1 export) plus offline proximity geo-fence commuter arrival wake alarm (PCM siren + vibration + TTS). |
-| **Offline Parked-Car Saver &amp; Meter Countdown** | Saves your exact parked vehicle GPS pin 100% offline with optional parking-meter expiration countdown alerts. |
-| **Offline Speed Camera Radar, ALPR &amp; Multi-Alert Chime** | Offline OSM Speed Camera &amp; ALPR radar (JSON/CSV/GPX up to 10,000 nodes), spherical ±45° heading-cone filter, Waze-style approach chimes, and external road-alert bridge. |
-| **On-Device Waypoint Notes &amp; Offline Trip Notes Vault** | Stores private categorized waypoint notes (Pin/Fuel/Parking/Hazard/Favorite) and route stop checklists completely offline. |
-| **Personal Speed Limit Alert &amp; Driving Fatigue Guard** | Adds configurable personal speed-limit visual/audio warnings and long-drive fatigue break reminder prompts. |
+| **Offline Parked-Car Saver, Meter &amp; Digital Compass Radar** | Saves your exact parked vehicle GPS pin 100% offline with parking-meter countdown alerts and a sensor-driven magnetic compass &amp; bearing/distance radar. |
+| **Offline Speed Camera Radar, Waze Alerts &amp; Flock Detour** | Offline OSM speed-camera &amp; ALPR radar with ±45° heading-cone filter and speeding chime, Waze-format live community alerts, and Flock camera corridor detours. |
 | **Picture-in-Picture (PiP) Guard &amp; Live-Update Suppressor** | Lets you toggle automatic Picture-in-Picture window entry live and optionally suppresses persistent Live Update navigation notifications. |
 | **Third-Party Speed &amp; Camera Alert Receiver** | Registers a clean-room broadcast receiver so external speed-camera and navigation apps can display live alerts inside Maps. |
+| **Timeline Region, Ultra-Clean Canvas &amp; Smart Auto-Recenter** | Non-root TelephonyManager SIM/network country spoof unlocking Timeline &amp; speed limits, full-bleed map canvas hiding bottom bar/chips/Live View AR, and timed Smart Auto-Recenter. |
 | **Tracking-Free Clean Share, Link Expander &amp; External Maps** | Strips g_st, g_ep, utm_*, and fbclid tracking tags from shared Maps links, expands short maps.app.goo.gl URLs, and adds an external map link toolkit. |
 | **True-Black OLED Driving Power-Saver Cockpit** | Adds a 1-tap minimal true-black #000000 OLED driving cockpit screen to slash display battery drain plus optional Android Auto template-only head-unit mode.<br><sub>Options: Android Auto template-only head-unit mode</sub> |
+| **Universal Nav Vehicle Avatar, Hybrid Theme &amp; Freeform Status** | Unlocks Smooth Arrow, Coupe, Moto GP &amp; Ditto avatars across all travel modes with tunnel rhythm pulse, Hybrid Dark-Menu/Light-Map theme, Floating Freeform window, battery icon, and speed-limit sign. |
+| **Universal OBD-II Telemetry, Odometer &amp; Pro Survey Toolkit** | Decodes ELM327 OBD-II PIDs (RPM/Coolant/Fuel), tracks GPS odometer maintenance &amp; Toll/Fuel expenses, converts WGS84 to VN-2000/UTM/DMS, measures polygon area, and encodes Convoy codes. |
 | **Update Prompt Guard, Play Installer Spoof &amp; Telemetry Hygiene** | Spoofs Play Store installer source (API 29–38), suppresses forced update &amp; survey nags, and strips AD_ID &amp; advertising telemetry permissions (with optional strict offline profile).<br><sub>Options: Manifest permission hygiene profile</sub> |
 | **VietMap Live &amp; WYN Non-Root Alert Widget Companion** | 100% non-root AppWidgetHost companion bridge reading VIETMAP LIVE / WYN speed-camera &amp; speed-limit alerts onto the Live GPS HUD with scoped &lt;queries&gt; visibility. |
 | **Virtual GPS Mask &amp; Location Privacy Jitter Shield** | Live configurable virtual GPS coordinates and privacy jitter radius (50m–5km) via clean-room LocationManager.getLastKnownLocation bridge. |
-| **Waze-Format Live Alerts &amp; Flock Camera Detour** | Fetches &amp; parses Waze-compatible live community alerts (police, hazards, jams) and computes corridor detour routes avoiding Flock/ALPR cameras. |
 | **Windshield HUD Mirror Projection &amp; Quick Cockpit Sheet** | Pure-#000000 OLED horizontally mirrored windshield HUD (EMA speed, speed-limit color shift, compass, road grade %, 4 night palettes) + long-press Quick Cockpit Sheet. |
 | **Zero-Permission Now-Playing Floating Media Strip** | Shows a compact touch-friendly now-playing music strip inside Maps for Spotify, YT Music, Poweramp, Zing MP3, and TIDAL with zero extra permissions. |
 
@@ -68,47 +130,45 @@
 
 <img src="https://publicmetadata.co.uk/com.google.android.apps.photos" width="48" height="48" alt="">
 
-**Supported versions:** `8.4.0.1038368332` `8.3.0.1035852144`
+**Supported versions:** `8.3.0.1035852144`
 
 | Patch | Details |
 |---|---|
 | **120Hz gallery refresh &amp; keep viewer awake** | Negotiates max 90/120/144Hz gallery refresh rate (with 30s thermal/battery guard) and keeps the screen awake in full-screen photo/video viewer. |
-| **4K video upload cap &amp; smart backup filter** | Live Smart Video Backup Cap (Unlimited, &lt;50 MB, &lt;200 MB, &lt;500 MB, or Photos-Only) scoped strictly to backup upload queues.<br><sub>Options: Default video backup size cap</sub> |
 | **AMOLED pure black dark theme** | Dynamic semantic-luminance pure #000000 dark surfaces, bars, and gallery backdrops while leaving Light Mode untouched. |
-| **Anti-glare Ultra HDR SDR viewer lock** | Locks viewer windows to SDR (COLOR_MODE_DEFAULT + 1.0x HDR headroom on Android 14+) to stop blinding Ultra HDR flashes at night. |
 | **Biometric &amp; PBKDF2 PIN app lock** | Protects Google Photos with fail-closed BiometricPrompt (BIOMETRIC_STRONG) and salted PBKDF2-100k PIN lock with exponential lockout and Predictive Back trap. |
-| **Charging-only, battery &amp; anti-roaming backup guard** | Defers heavy cloud backup uploads unless charging (or above chosen battery %) and blocks metered/roaming cellular backups. |
-| **Clean share &amp; EXIF privacy guard** | Losslessly auto-scrubs GPS/EXIF/XMP/IPTC &amp; Motion trailers on JPEG Share (via owned PhotosCleanShareProvider), enables manual SAF EXIF Lab, and bridges real-time Auto-Geo upload stamping. |
-| **Custom Photos timeline folder filter** | [3 Features] • Live Device MediaStore Folder Auto-Discovery • Both Blocklist (NOT IN) &amp; Allowlist (IN) Timeline Modes • Clean-Room Finite-State SQLite Lexical Tokenizer Rewriter |
+| **Clean share, EXIF scrub, link sanitizer &amp; profiles** | Losslessly auto-scrubs GPS/EXIF/XMP/IPTC &amp; Motion trailers on JPEG Share, strips utm_*/fbclid/gclid/igsh tracking params from shared links, adds 1-tap Share Profiles (Original/Privacy/Compact/Copyright), and bridges Auto-Geo upload stamping. |
 | **Custom app name &amp; launcher icons** | [Opt-In • 6 Icons] • Custom Launcher Display Label (default: Photos Aurora) • 6 Clean-Room Vector Adaptive Icons (Stock, Prism, AMOLED Black, Emerald, Cyber Indigo, Stealth) with Material You monochrome &amp; live switching<br><sub>Options: Custom application label, Initial launcher icon preset</sub> |
-| **Customize bottom navigation tabs** | [5 Tabs] • Selectively Hide Ask, Create, Updates, Collections, or Search Tabs on HomeActivity with live toggling while keeping primary Photos tab intact<br><sub>Options: Hide 'Ask' (AI) tab, Hide 'Create' tab, Hide 'Updates / Sharing' tab</sub> |
-| **Disable grid video autoplay previews** | Stops muted video previews from auto-playing while scrolling the main Photos grid to save battery and protect privacy in public. |
-| **Double-back exit viewer guard** | Requires pressing Back twice within 2 seconds on Home and full-screen viewer so accidental swipe gestures never close Photos. |
+| **Customize bottom nav, floating dock &amp; Story fonts** | [5 Tabs + Dock + Fonts] • Selectively Hide Ask, Create, Updates, Collections, or Search Tabs • Native FloatingTabBarLayout pill styling &amp; StoryViewActivity custom typography live<br><sub>Options: Hide 'Ask' (AI) tab, Hide 'Create' tab, Hide 'Updates / Sharing' tab</sub> |
+| **DCIM Camera roll &amp; per-folder backup control** | Keeps Screenshots and third-party DCIM subfolders out of mandatory Camera backup, unlocks individual cloud backup toggles for every subfolder inside DCIM, and fixes LocalMedia inCameraFolder classification. |
 | **GmsCore / MicroG-RE support** | [2 Features] • Routes Google Play Services accounts, auth, Phenotype/MDD, push actions &amp; signature checks through MicroG-RE / Morphe GmsCore for non-root sign-in • Preserves active MicroG account across cold restarts &amp; guards Android 16–17 Dynamite certificate crashes<br><sub>Options: MicroG runtime variant</sub> |
 | **Hide AI &amp; Gemini tools** | [6 Features] • Live Toggleable Hiding of Ask Photos • Gemini Integration • Help Me Edit • Magic Editor • Remix &amp; Photo-to-Video • Generative Create Tools |
-| **Hide Google One &amp; storage upsell banners** | Hides Google One upgrade banners, backup nags, winback offers, and the account storage upsell card while preserving real storage-full and legal notices. |
+| **Hide Google One, storage &amp; print store promos** | Hides Google One upgrade banners, backup nags, winback offers, account storage upsells, and photo-book/print store promotional cards while preserving real storage-full and legal notices. |
 | **Hide Memories nags &amp; top stories carousel** | Suppresses 'Try this' launch cards, Creations promo tips, and optionally hides the top Memories stories carousel on the main photo grid. |
-| **Hide or 2-tap confirm TV Cast button** | Hides the Chromecast/TV Cast icon in the viewer or requires a 2-tap confirmation to prevent accidental living-room casting. |
-| **Hide print &amp; photo-book store offers** | Blocks photo book, canvas print, mug, and retail print store promotional cards across Google Photos. |
-| **Independent local media scanner** | [1 Feature] • Relaxes ContentResolverWrapper local read permission bottlenecks so Google Photos reliably indexes local folders without root (live toggleable) |
+| **Immich &amp; WebDAV local NAS backup bridge** | Adds a zero-telemetry LAN/HTTPS backup mirror bridge allowing 1-tap redundant uploads of recent camera media to your self-hosted Immich server or local WebDAV/NAS without leaving Google Photos. [Off by default, toggle live in Aurora X0R] |
 | **Install beside stock Photos (Clone)** | [Opt-In] • Renames package, all provider authorities (Samsung media-sync, Locked Folder, CleanShare), permissions, task affinities &amp; DEX literals for side-by-side install (requires GmsCore / MicroG-RE support)<br><sub>Options: Clone package name</sub> |
 | **Lift 200 MiB media cap to 10 GiB (4K)** | Raises legacy 200 MiB client-side media size thresholds to 10 GiB so large 4K/60fps local videos back up smoothly. |
 | **Live EXIF &amp; camera info viewer HUD** | Adds a compact viewer EXIF chip showing resolution, megapixels, camera lens, aperture, ISO, shutter speed, GPS risk, and 1-tap Clean Share. |
+| **Local face clustering &amp; private album filters** | Enables on-device local face clustering, private &amp; shared album face filtering, union cluster filters, and auto-crop face detection directly on device. [Off by default, toggle live in Aurora X0R] |
+| **Local, SD card &amp; USB OTG media scanner** | [2 Features] • Relaxes ContentResolverWrapper local read bottlenecks • Unlocks removable SD card &amp; USB OTG StorageVolume checks + zero-root 2-phase SAF scanner |
 | **MX-style edge brightness &amp; volume viewer gestures** | Vertical drag along the outer-left edge adjusts brightness and outer-right edge adjusts volume in full-screen viewer without conflicting with zoom or swipe. |
-| **Only DCIM/Camera counts as Camera roll** | Keeps Screenshots and third-party DCIM subfolders out of mandatory Camera backup so you choose which folders upload. |
-| **Per-folder DCIM backup switches &amp; classification** | Unlocks individual cloud backup toggles for every subfolder inside DCIM and fixes LocalMedia inCameraFolder classification. |
 | **Photos Aurora Settings Hub** | [28 Quick Studios] • Aurora v5.1 Spatial Glass Hub (222+ langs/17 RTL, Dual When ON/OFF cards, 1-Tap Smart Scenarios &amp; Undo, Safe Mode, Crash Flight Recorder, Update Radar, .kxprof Backup) • Universal Capture Location Engine (JPEG/MP4/PNG/WebP/GIF) &amp; Real-Time Auto-Geo Upload Interceptor • Hardware Target-MB Video Compressor (MediaCodec + Keep GPS) • Storage Hygiene (3-Zone SHA-256 Duplicates, dHash Blur/Similar, Corrupt Sweeper, Heavy Videos, System Trash) • Privacy Mosaic &amp; CCCD Watermark • RAW .dng Orphan Guard • Photos Wrapped • 4-Corner PDF Doc Scanner • 8x A/B Loupe • Target-KB Compressor &amp; Stitcher • Takeout JSON-&gt;EXIF &amp; GPS Home-Leak Auditor • .nomedia Shield &amp; Batch Renamer • Motion &amp; Ultra HDR Lab • Batch EXIF Date Fixer &amp; Film Frames • Local AES-256 .kxv Vault + Decoy PIN • HEIC-&gt;JPEG / Mute / .m4a / 4K Frame Grabber • Backup Dry-Run &amp; MicroG Health Monitor<br><sub>Options: Default settings language</sub> |
 | **Photos Phenotype &amp; Dynamic Flag Lab** | Adds a live privacy-guarded Phenotype / GServices / Mendel in-memory hook bridge, flag scanner, override studio, curated Pixel experiment presets, and structural internal Activity launcher inside Photos X0R Hub. [Off by default, toggle live in Aurora X0R] |
 | **Photos Play Store update shield** | [Opt-In] • Sets versionCode to Int.MAX_VALUE so Google Play never overwrites non-Clone patched Photos Aurora builds |
 | **Photos zero-telemetry privacy shield** | [5 Features] • Deregister Clearcut/Primes/Surveys Phenotype • Disable Cronet &amp; Firebase Analytics • Remove AD_ID Permission • Null-Route HaTS Survey Hosts • Neutralize GrowthKit Startup |
+| **Pro AI video boost, stabilization &amp; relighting** | Unlocks hidden Pro editor pipelines including Video Boost, Spotlight HDRNet/Kalman smoothing, Portrait Relighting high-res EPI, Sky native decrypt, Best Take face-count bypass, and cancellable video stabilization. [Off by default, toggle live in Aurora X0R] |
+| **Proactive on-device AI &amp; MDD prefetcher** | Enables eager background pre-fetching of on-device AI editor models (Magic Eraser v3, Unblur, HDRify, Audio Eraser, Segmentation) while suppressing MDD schedule delays and low-tier model pruning. [Off by default, toggle live in Aurora X0R] |
+| **RAW retention &amp; Locked Folder readiness** | Preserves local RAW/DNG copies after upload (blocks post-upload RAW deletion &amp; skip-RAW), enforces Locked Folder readiness flags, enables Memory slideshow controls, and stops shortened Trash retention on non-default gallery devices. [Off by default, toggle live in Aurora X0R] |
 | **Recents thumbnail &amp; capture privacy shield** | Independently blanks Google Photos previews in Android Recents and guards windows with owned FLAG_SECURE protection. |
+| **Restore Creations &amp; Made-for-You archive** | Re-enables classic Made-for-You Creations cards, saved creations buttons, and raw creation downloads, paired with an offline Creations Archive exporter inside Aurora Hub. [Off by default, toggle live in Aurora X0R] |
 | **Safe Delete &amp; Cloud-Sync 2-tap warning guard** | Requires tapping Trash/Delete twice within 4s while warning clearly that main Delete removes both Cloud and local device copies. |
-| **Sanitize tracking params from shared links** | Automatically strips utm_*, fbclid, gclid, si, and igsh tracking parameters from outgoing Google Photos share URLs. |
+| **Smart 4K upload cap, grace window &amp; power guard** | Live Smart Video Backup Cap (Unlimited, &lt;50/200/500 MB, Photos-Only), Backup Grace Window (15m/1h/6h/24h hold for culling new shots), plus Charging-Only, Battery &amp; Anti-Roaming backup guard.<br><sub>Options: Default video backup size cap</sub> |
 | **Spoof Pixel device profile** | [3 Features] • Generation-Isolated Pixel XL (4K Unlimited Original Quality) default across Build &amp; all 3 PackageManager APIs • Single-App Hybrid 4K + Pixel 10 AI split-identity routing • Strict Media3/ExoPlayer/CameraX/WorkManager exclusion for native 4K speed<br><sub>Options: Initial Pixel device profile</sub> |
-| **Storage cache cleaner &amp; .nomedia shield** | Inspects and safely clears temporary Photos caches with automatic external .nomedia protection and low-RAM thumbnail trim without touching local photos. |
-| **Storage hygiene, duplicate &amp; heavy-video cleaner** | Full-gallery 3-zone SHA-256 duplicate finder, dHash blur/similar &amp; corrupt sweeper, heavy video finder (&gt;= 100 MB), aging screenshot auto-expire, swipe cleaner, and Android 11+ reversible System Trash. |
-| **Video playback speed, loop &amp; autoplay guard** | Persistent video speed presets (0.5x–2.0x), outer-edge hold-to-2x boost, auto-loop, start muted, headphone-disconnect auto-pause, and session video loudness normalizer.<br><sub>Options: Default video playback speed, Auto-loop videos by default, Start videos muted</sub> |
-| **Viewer brightness boost &amp; OLED night dimmer** | Auto-boosts brightness in full-screen viewer, applies an adjustable 0–65% warm amber OLED night dimmer, plus orientation lock &amp; monochrome viewing. |
+| **Storage hygiene, cache &amp; screenshot auto-expiry** | Full-gallery 3-zone SHA-256 duplicate finder, dHash blur/similar &amp; corrupt sweeper, heavy video finder (&gt;= 100 MB), safe cache cleaner &amp; .nomedia shield, aging screenshot/receipt auto-expiry (7/14/30/90d), swipe cleaner, and Android 11+ reversible System Trash. |
+| **TV Cast 2-tap guard &amp; double-back exit** | Hides or requires 2-tap confirmation on the TV Cast button and requires pressing Back twice within 2s on Home and viewer so accidental gestures never cast or exit Photos. |
+| **Timeline folder filter &amp; filename EXIF date restorer** | [4 Features] • Live MediaStore Folder Auto-Discovery • Blocklist &amp; Allowlist SQLite Tokenizer Rewriter • Restores EXIF dates from Zalo/Messenger/FB/Pixel/Screenshot filenames |
+| **Video speed, loop, autoplay &amp; grid preview guard** | Persistent video speed presets (0.5x–2.0x), outer-edge hold-to-2x boost, auto-loop, start muted, headphone-disconnect auto-pause, loudness normalizer, and stops muted grid video autoplay previews.<br><sub>Options: Default video playback speed, Auto-loop videos by default, Start videos muted</sub> |
+| **Viewer brightness, OLED night dimmer &amp; Ultra HDR SDR** | Auto-boosts brightness in full-screen viewer, applies a 0–65% warm amber OLED night dimmer, locks viewer windows to anti-glare SDR (1.0x HDR headroom), plus orientation lock &amp; monochrome viewing. |
 
 ---
 
@@ -121,41 +181,254 @@
 | Patch | Details |
 |---|---|
 | **Instagram 120Hz Smooth Scroll Refresh Lock** | Locks Instagram activities to the highest supported display refresh mode (90Hz/120Hz/144Hz). |
+| **Instagram AR Effects &amp; Asset Slimmer** | Blocks heavy Spark AR effect pre-fetching and background wake-up sync pings to keep storage, RAM, and battery lean. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Accidental Like, Follow &amp; Call Guard** | Adds configurable confirmation prompts before accidental Likes, Follows/Unfollows, and DM Audio/Video calls while scrolling. [Off by default, toggle live in Aurora X0R] |
+| **Instagram Allow Screen Sleep When Paused** | Allows normal screen timeout whenever Reels or video playback is paused. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Anonymous Live &amp; Instants Shield** | Optionally suppresses outbound Live join presence pings and Instants seen receipts without disturbing live video streams. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Audio Clarity 5-Band EQ Studio** | Provides a live 5-band Equalizer and Voice Clarity Loudness Enhancer for Reels and Stories. |
+| **Instagram Aurora Control Hub** | Installs the exclusive Aurora v6.0 Settings Hub entry inside Instagram Settings, dynamic launcher shortcut, and opt-in floating quick-access pill (default OFF) with Safe Mode, .kxprof backup, and strictly isApplied-gated controls. |
+| **Instagram Auto Eco Mode, Cache Cleaner &amp; Pro Media HUD** | Throttles background media on cellular or low battery, clears bloated media caches, blocks Meta crash/tracker/popup endpoints, enables Shake-to-Open Hub, and shows a Codec/Bitrate/FPS HUD. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Auto-Expand Long Captions** | Expands truncated post and Reel captions automatically. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Auto-Scroll Home Feed** | Provides hands-free automatic scrolling across the Home Feed. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Auto-Scroll Photo Carousels** | Automatically advances multi-slide Carousel posts at a comfortable pace. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Auto-Scroll Reels Feed** | Automatically advances to the next Reel once the current clip ends. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Back Closes Comment Media** | Uses the system Back gesture to cleanly dismiss full-screen comment media. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Background Audio &amp; Clean Live PiP** | Keeps Reels and Live audio playing in the background, adds Clean Live overlay declutter, and supports Picture-in-Picture windowing. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Batch Carousel Media Saver** | Downloads every photo and video in a multi-slide Carousel post in one batch. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Bio, Comment Copy &amp; Inline Translator** | Unlocks clean 1-tap copying for profile Bios, captions, and comments plus quick inline translation support. [Off by default, toggle live in Aurora X0R] |
 | **Instagram Biometric &amp; PBKDF2 PIN Lock** | Locks Instagram behind a local PBKDF2-HMAC-SHA256 PIN prompt when resuming from background. |
+| **Instagram Block Blend Visit Reporting** | Prevents reporting visits to shared Blend feeds. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Block Crash &amp; Diagnostics Uploads** | Stops background crash dumps and mobile diagnostic telemetry uploads. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Block Feed View History Pings** | Blocks outbound Home Feed seen-state telemetry endpoints. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Block Incoming VoIP Calls** | Blocks incoming Instagram audio and video call signaling requests. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Block Reels Watch History Pings** | Blocks outbound Reels watch-history logging endpoints at the Tigon layer. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Block Vanish Mode Swipe-Up** | Prevents accidentally triggering disappearing messages when swiping up in DMs. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Boost DM Voice Playback Speed** | Adds 1.25x, 1.5x, and 2.0x playback speed controls for DM voice notes. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Carousel Navigation Arrows &amp; Quick Save** | Adds left/right Carousel arrows, skips the collections tray on Save, exposes Save in the 3-dot post menu, and pins Saved on profiles. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Center Contact Names in Chats** | Centers conversation titles cleanly inside Direct Message headers. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Chat Bubbles &amp; Composer Customizer** | Customizes DM chat bubbles, centered thread titles, compact Active Now strip, composer plus/action buttons, one-time badges, and chat link copying. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Chat-Only Minimalist Mode** | Transforms Instagram into a focused Direct Messages client by hiding Feed, Explore, and Reels surfaces on demand. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Circadian Eye Shield &amp; OLED Pixel-Shift** | Automatically ramps blue-light warmth from 20:00 to 00:00 while periodically micro-shifting fixed HUD chrome by +-1.5dp to prevent OLED burn-in. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Clean Share Tracking URLs** | Strips igsh, igshid, utm_*, and fbclid tracking query parameters from shared Instagram links. |
+| **Instagram Clipboard Tracking Auto-Sanitizer** | Automatically strips igsh, igshid, utm_*, and fbclid tracking query parameters whenever an Instagram URL is copied to the clipboard. [Off by default, toggle live in Aurora X0R] |
+| **Instagram Close-Friends Post Guard &amp; Smart Quiet Alerts** | Confirms before publishing public Stories, masks sensitive notification text, enforces notification grouping, and schedules local DM reminders. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Comment Search, Auto-Expand &amp; Quiet Keyboard** | Adds inline comment search, opens comments without auto-popping the keyboard, auto-expands and preserves post captions, and curbs endless comment scroll. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Compact Active Now Strip** | Compacts the Active Now avatar row in Direct Messages for cleaner vertical space. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Confirm Before Pull-to-Refresh** | Asks confirmation before refreshing the Home feed so you never lose your scroll place. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Control Mini Reel Above Comments** | Enables pause and seek controls on the minimized Reel above the comments drawer. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Copy Direct Links From Chat Buttons** | Adds quick clean-link copying directly from shared chat card buttons. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Copy Reels Closed Captions** | Copies live Closed Captions text from Reels to the clipboard in 1 tap. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Creator 9:16 Safe-Zone Guide** | Renders a touch-transparent 9:16 Reels and Story safe-zone canvas overlay so captions, text, and subjects never get covered by Instagram UI buttons. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Custom Branding, Like FX &amp; iOS Share Style** | Customizes Home header text, like-heart animations, iOS-style shared post cards, and Aurora visual styling preferences. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Custom Font Scale &amp; Typography Studio** | Allows independent in-app typography scaling (75%–140%) inside Instagram X0R. |
+| **Instagram Custom Launcher Icon** | Replaces Instagram's launcher logo with any custom PNG/WebP icon path or switches to one of 13 built-in designer icons (Throwback, Neon, Flame, Floral, Kpop, Metal, Slime, etc.). [Packaging option: static + live switcher]<br><sub>Options: Custom PNG/WebP icon path (optional), Built-in Instagram Designer Icon Preset</sub> |
+| **Instagram Custom Typeface &amp; Apple Emoji Pack** | Enables custom TTF font profiles, Story typography presets, and iOS-style emoji rendering preferences across Instagram text surfaces. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Custom Version Code Override** | Overrides android:versionCode inside AndroidManifest.xml so patched builds stay protected from unintended Play Store updates.<br><sub>Options: Custom Android Version Code</sub> |
+| **Instagram DM Anti-Phishing &amp; Call Blocker Shield** | Guards against suspicious/shortened DM links, blocks unwanted Instagram VoIP calls, and prevents accidental swipe-up Vanish Mode activation. [Off by default, toggle live in Aurora Hub] |
+| **Instagram DM Message Bookmark Vault** | Bookmarks important DM snippets locally for instant offline lookup. [Off by default, toggle live in Aurora Hub] |
+| **Instagram DM Phishing Link Warning Guard** | Inspects DM URLs for shorteners, punycode, IP-literals, and lookalike phishing domains. [Off by default, toggle live in Aurora Hub] |
+| **Instagram DM Quick-Reply Macros &amp; Message Bookmarks** | Provides offline /slash quick-reply macro expansion, unlimited local chat pinning, and 1-tap DM message bookmarking inside Aurora Hub. [Off by default, toggle live in Aurora Hub] |
+| **Instagram DM Scroll Anchor &amp; Media Swipe Gallery** | Preserves DM scroll position across tab switches, adds local chat history search/export tools, and enables swipe-through galleries for shared chat media. [Off by default, toggle live in Aurora Hub] |
+| **Instagram DM Voice Note Speed &amp; Media Saver** | Adds 1.25x-2.0x DM voice-note playback speed presets, voice message saving, and direct DM photo/video archival into scoped storage. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Disable Automatic Video Looping** | Stops Reels and feed videos from automatically repeating at the end. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Disable Double-Tap Like Gesture** | Blocks accidental double-tap likes on Feed posts via the Window touch proxy. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Disable Feed Video Autoplay** | Stops videos in Home Feed from playing automatically until tapped. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Disable Horizontal Tab Swiping** | Prevents unintended horizontal swipes between Home, Camera, and Direct. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Disable Swipe-to-Camera Gesture** | Blocks accidental left-edge swipes from launching the Story camera. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Display Profile Posts as List** | Offers a clean vertical list mode for browsing profile posts. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Doomscroll Timer &amp; Bedtime Curfew** | Tracks active on-device Instagram minutes and alerts when your session limit or bedtime curfew is reached. |
 | **Instagram Double-Back Exit Guard** | Requires pressing Back twice within 1.8 seconds to avoid accidentally closing Instagram. |
 | **Instagram Ear Health Safe Volume Ceiling** | Caps media volume to a configurable safe percentage whenever Instagram resumes. |
 | **Instagram Ephemeral Screenshot Alert Shield** | Suppresses ephemeral media screenshot notification pings when active. [Toggle live in Aurora X0R] |
+| **Instagram Exact Timestamps &amp; Hidden Likes Revealer** | Formats exact post, Reel, and Story publication timestamps and surfaces hidden like counts cleanly on media cards. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Explore &amp; Search History Purge** | Blocks recent-search tracking pings at the Tigon network layer and declutters search recommendation clutter. [Off by default, toggle live in Aurora X0R] |
+| **Instagram Export Saved Posts to Markdown** | Exports saved post links and captions to clean offline JSON/Markdown backups. [Off by default, toggle live in Aurora Hub] |
+| **Instagram External Browser &amp; Custom Share Domain** | Routes external links to your system browser instead of the in-app webview and rewrites shared URLs to custom preview domains such as vxinstagram. [Off by default, toggle live in Aurora Hub] |
+| **Instagram External Media Downloader Handoff** | Forwards clean media URLs directly to external downloaders such as Seal or yt-dlp. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Extract Reels Audio to M4A** | Extracts standalone audio tracks from Reels into Music/InstagramX0R. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Feed Video Scrub Seekbar** | Displays a scrubbable progress seekbar beneath feed videos. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Filter Reels by Caption Keywords** | Hides Reels whose captions match your offline blocked-keyword list. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Filter Spam &amp; Bot Comments** | Hides automated bot, promo, and link-in-bio spam comments automatically. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Flip-to-Hide Panic Shield** | Instantly mutes media, blacks out the screen, and arms PIN lock within 0.2s whenever you flip your phone face-down using the hardware accelerometer. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Following-First &amp; Custom Startup Tab** | Launches Instagram directly into the chronological Following feed or Direct Messages inbox instead of the algorithmic Home feed. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Force Grouped Android Notifications** | Groups Instagram alerts cleanly into a single expandable Android notification channel. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Force SDR &amp; Anti-HDR Brightness Guard** | Enforces comfortable SDR color presentation and caps sudden HDR peak brightness boosts on Reels and feed photos. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Full Story Highlight Archiver** | Archives an entire profile Story Highlight collection into a dedicated folder. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Full-Screen Profile Avatar Viewer** | Opens high-resolution profile avatars in a full-screen viewer with 1-tap save. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Gesture Guards &amp; Double-Tap Like Blocker** | Disables accidental double-tap likes, swipe-to-camera, tab swiping, accidental comment-tap replies, and unconfirmed pull-to-refresh. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Ghost DM Read-Receipt Blocker** | Prevents Direct Message threads from sending seen/read watermarks when active. [Toggle live in Aurora X0R] |
+| **Instagram Ghost Mode Accidental Action Lock** | Blocks accidental likes, story replies, and publishing actions while Ghost Mode is armed so stealth browsing never leaks activity. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Ghost Mode Like Blocker** | Blocks accidental likes while Ghost Mode is active. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Ghost Mode Post Blocker** | Blocks accidental publishing actions while Ghost Mode is active. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Ghost Mode Reply Blocker** | Blocks accidental story replies while Ghost Mode is active. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Ghost Story Viewer Shield** | Suppresses outbound Story seen-receipt pings while keeping Instagram Live broadcasts 100% untouched. [Toggle live in Aurora X0R] |
+| **Instagram Granular Action Button &amp; Settings Row Hider** | Provides fine-grained switches to hide Like, Save, Reels Save, Share, Repost, sharesheet Group button, Audio icon, Reels 2x popup, comment GIFs/emoji row, Reels comment bar, Story reply box, DM search bar, and Settings rows. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Granular Feed, Story &amp; Profile Surface Hider** | Provides fine-grained switches to hide the Stories tray, Home feed posts, Explore grid, Highlights, Comments, Captions, Profile counts/tabs/banners, activity bubbles, and subtitle lines. [Off by default, toggle live in Aurora Hub] |
 | **Instagram HD Media, Reels, Story &amp; Avatar Saver** | Adds a clean-room scoped-storage HD downloader for Instagram photos, Reels, Stories, and profile avatars directly into Pictures/InstagramX0R and Movies/InstagramX0R. [Off by default, toggle live in Aurora X0R] |
+| **Instagram Hardware AV1 &amp; HEVC Reels Decode** | Exposes hardware AV1/HEVC video decoding presets to reduce heat and battery drain during long Reels sessions. [Off by default, toggle live in Aurora X0R] |
+| **Instagram Hide AI-Labeled Reels** | Filters out Reels tagged with AI-generated content labels. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Already-Watched Reels** | Suppresses duplicate Reels you have already viewed in recent sessions. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide App Store Rating Prompt** | Prevents in-app Play Store rating prompts from interrupting browsing. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Audio Icon on Posts** | Hides the floating audio mute/unmute icon overlay on feed posts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Comment GIFs &amp; Emoji Row** | Hides the quick-emoji bar and GIF attachments inside comment sections. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Community Standards Banner** | Hides repetitive Community Standards reminder banners above comments. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide DM Inbox Search Bar** | Hides the top search bar inside the Direct Messages inbox. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide DM Media Seen Receipts** | Prevents opened/viewed receipts on Direct Message photos and videos. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Explore Media Grid** | Hides the Explore discovery grid while keeping the Search bar functional. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Feed Like Buttons** | Hides the heart/like button beneath feed posts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Feed Save Buttons** | Hides the bookmark/save button beneath feed posts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Floating Activity Bubbles** | Hides floating friend-activity bubbles overlaid on Reels and posts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Group Button on Sharesheet** | Hides the Create Group shortcut inside the Instagram sharesheet. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Hidden DM Requests** | Hides the Hidden Requests entry inside the Direct Messages inbox. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Home Feed Posts** | Hides algorithmic Home feed posts for distraction-free messaging and search. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Instagram Plus Upsells** | Removes Instagram Plus and Meta Verified subscription upsell cards. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Instants Read Receipts** | Prevents outbound seen receipts when viewing Instants media. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Instants Shelf** | Removes the Instants media shelf from your Instagram navigation and inbox. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Live Broadcasts in Reels** | Removes live broadcast cards injected into the Reels feed. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Live Viewer Presence** | Suppresses outbound Live join and viewer heartbeat pings without disturbing live video playback. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Low-View Reels** | Filters out low-view spam Reels below a configurable view threshold. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Made-With-Edits Badges** | Removes promotional Made-with-Edits badges from Reels overlays. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide New Message Suggestions** | Hides the floating New Message button and suggested DM contact cards. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Notes Tray in Inbox** | Hides the Notes bubble tray at the top of Direct Messages. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Notes on Profile Avatars** | Hides floating Note bubbles attached to profile pictures. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Paid Partnership Reels** | Hides sponsored paid-partnership Reels from your clips stream. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Post Captions Overlay** | Hides caption text overlays on Reels and feed posts for clean media viewing. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Post Comments Section** | Hides the comments preview and comment drawer entry on posts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Post Repost Button** | Hides the Repost/Reshare action button on posts and Reels. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Post Share Button** | Hides the paper-plane share button on feed posts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Profile Banners &amp; Tabs** | Hides promotional profile banners and unused secondary profile tabs. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Profile Follower Counts** | Hides Followers and Following numeric counters on profile headers. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Profile Highlights Tray** | Hides the Story Highlights tray on user profile screens. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Push Notification Prompts** | Hides recurring turn-on-notifications prompts inside the feed and inbox. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Reels 2x Speed Popup** | Hides the floating 2x speed indicator popup while fast-forwarding Reels. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Reels Comment Input Bar** | Hides the bottom comment composer bar and author comment pills on Reels. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Reels Save Button** | Hides the save button inside the Reels action rail. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Stories Tray on Home** | Hides the Stories tray across the top of the Home feed. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Story Reply Composer** | Hides the Send Message reply box at the bottom of the Story viewer. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Hide Subtitle Line Under Names** | Hides location, paid-partnership, and secondary subtitle lines under usernames. [Off by default, toggle live in Aurora Hub] |
+| **Instagram High-Res Media Upload Enabler** | Unlocks high-bitrate Reels, Story, and 20-item carousel MobileConfig presets inside Instagram X0R Hub. [Off by default, toggle live in Aurora X0R] |
+| **Instagram Highest-Resolution Photo Loader** | Requests maximum available photo resolution across feed and profile grids. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Inbox-Only Lock &amp; Hidden Threads Vault** | Locks Direct Message inbox screens independently from the feed and hides private thread entries behind a local secret trigger. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Inline Comment Keyword Search** | Searches comments on any post or Reel by keyword offline. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Instants Gallery Saver &amp; Uploader** | Saves incoming Instants media directly to Pictures/InstagramX0R and enables uploading existing gallery photos and videos as Instants. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Jump Profile Grid to Date** | Jumps directly to posts around any chosen date on a profile grid. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Keep HDR on Photo Uploads** | Preserves HDR gain maps and wide color gamut when uploading photos. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Keep HDR on Video Uploads** | Preserves 10-bit HDR color metadata when uploading Reels and Stories. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Keep Screen Awake on Reels &amp; Stories** | Prevents screen timeout while watching Reels, Stories, or Live broadcasts. |
+| **Instagram Keep Scroll Position in Home** | Preserves your exact scroll anchor in Home Feed across tab switches. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Keyboard GIFs &amp; Primary-General Inbox** | Enables system keyboard GIF insertion in DM composers and unlocks Primary/General inbox tab separation for personal accounts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Launch Directly on DM Inbox** | Opens Instagram straight into Direct Messages on startup. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Launch Directly on Following Feed** | Opens Instagram straight onto the chronological Following feed instead of algorithmic Home. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Liquid Glass &amp; Material 3 Surface Theme** | Applies translucent Liquid Glass navigation and chat chrome, Material 3 accent palettes, rounded media corners, and anti-smear dark gray (#121212). [Off by default, toggle live in Aurora Hub] |
+| **Instagram Local DM Reminders Scheduler** | Schedules local Android reminder notifications for follow-up DMs and posts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Local Online Activity Ledger** | Records passive local online presence observations on-device without extra network calls. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Local Voice Call Recorder** | Adds an on-device scoped-storage call audio recorder bridge saving cleanly into Recordings/InstagramX0R with an explicit active indicator. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Long-Press Chat Previewer** | Previews Direct Message thread snippets locally without entering the room or firing outbound seen receipts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Long-Press Media Zoom Viewer** | Enables long-press zoom inspection on feed photos and carousels. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Manual &amp; Post-Reply Read Receipts** | Holds Direct Message read receipts until you explicitly tap Mark Read or send a reply in that thread. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Manual DM Read Button Mode** | Requires an explicit manual action before sending DM read receipts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Mark DM Read Only After Reply** | Holds DM read receipts until you send a reply in that conversation. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Mark View-Once Media Badges** | Highlights one-time photos and videos clearly inside Direct Message threads. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Mask Notification Preview Text** | Masks sender names and message snippets on lock-screen notifications. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Media Forensic &amp; Quote Inspector** | Passively observes loaded Instagram CDN media URLs so you can inspect CDN origin, copy clean tracking-free URLs, and save quotes offline in 1 tap. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Meta AI Surface &amp; Prompt Purge** | Hides Meta AI search prompts, floating AI buttons, and AI assistant clutter inside Instagram. [Toggle live in Aurora X0R] |
+| **Instagram MicroG &amp; Signature Trust Bridge** | Improves GmsCore/MicroG compatibility, suppresses re-signed build integrity nags, and handles x86/ARM compatibility telemetry cleanly. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Mindful 5-Second Conscious Gate** | Adds a brief mindful breathing pause before entering distracting feeds. [Off by default, toggle live in Aurora Hub] |
 | **Instagram MobileConfig &amp; Internal Developer Lab** | Adds a live privacy-guarded MobileConfig / Quick Experiments (QE) in-memory hook bridge, flag scanner, override studio, curated hidden feature presets, and structural Internal Developer Activity launcher inside Instagram X0R Hub. [Off by default, toggle live in Aurora X0R] |
 | **Instagram Mute Heart &amp; UI Haptics** | Silences tactile vibration feedback on likes, double-taps, and UI interactions. |
+| **Instagram Navigation Bar &amp; Notes Tray Customizer** | Hides the Notes tray, Instants shelf, hidden DM requests, and empty bottom gaps while customizing navigation tabs and Saved shortcuts. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Noisy Disconnect Auto-Pause Shield** | Automatically pauses Reels/Stories playback when headphones or Bluetooth audio disconnect. |
+| **Instagram Notification Channel Customizer** | Customizes Instagram Android notification channel names, priority tiers, and smart notification grouping cleanly at runtime. [Off by default, toggle live in Aurora Hub] |
 | **Instagram OLED Bedtime Comfort Veil** | Overlays a subtle warm extra-dim filter for comfortable late-night Instagram browsing. |
+| **Instagram Offline 3x3 Profile Grid Planner** | Previews up to 9 local photos on an offline 3-column profile grid before publishing. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Offline Caption &amp; Hashtag Vault** | Adds an offline KazeXor vault inside the X0R Hub to store and copy reusable captions and hashtag sets. |
+| **Instagram Offline DM Contact Notes &amp; Tags** | Attach private color-coded tags and personal notes to any @username completely offline on-device with instant search inside Aurora Hub. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Open Comment GIFs Fullscreen** | Expands comment GIF attachments into a full-screen viewer. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Open Comments Without Keyboard** | Prevents the soft keyboard from popping up automatically when opening comments. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Open Reel Links Directly on Reel** | Opens shared Reel links directly on that exact Reel without feed redirection. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Passive Friendship &amp; Unfollower Snapshot** | Displays mutual-follow indicators and records passive on-device follower diffs with zero API scraping or checkpoint risk. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Per-App HTTP &amp; SOCKS5 Proxy Router** | Routes Instagram JVM network traffic through a user-configured HTTP or SOCKS5 proxy. |
+| **Instagram Per-Session Reels Quota Limiter** | Enforces a configurable maximum Reels count per browsing session. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Pinch-to-Zoom &amp; Full-Res Photo Viewer** | Unlocks full-resolution image display, pinch/long-press zoom on feed, comments, and Reels, plus full-screen profile avatar inspection. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Play Store update shield** | Sets android:versionCode to 2147483647 so Google Play Store does not overwrite your patched Instagram. |
+| **Instagram Preserve Copied Post Captions** | Preserves full multi-line formatting and line breaks when copying captions. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Preserve EXIF GPS on Downloads** | Retains original EXIF metadata when archiving downloaded photos locally. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Press-and-Hold 2x Feed Speed** | Plays feed videos at 2x speed while holding the screen edge. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Prevent Reply on Comment Tap** | Stops tapping a comment body from accidentally triggering Reply mode. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Profile Reels Sorter &amp; Date Jumper** | Sorts profile Reels by views, likes, or date, jumps profile feeds to any calendar date, and adds a clean vertical list view for profile posts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Profile Three-Dot &amp; Swipe Navigation Suite** | Expands 3-dot post/profile menus, enables swipe-left-to-open-profile, hides blocked users' posts immediately, and configures Back-leaves-Home behavior. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Quick Archive Active Story** | Adds a 1-tap shortcut to archive the currently viewed Story. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Recalled DM Vault &amp; View-Once Archive** | Preserves recalled/unsent Direct Messages and View-Once media metadata locally on-device (capped at 500 entries) with 1-tap inspection inside Instagram X0R Hub. [Off by default, toggle live in Aurora X0R] |
 | **Instagram Recents Thumbnail Privacy Shield** | Applies FLAG_SECURE to mask Instagram thumbnails in the Android Recents overview. |
+| **Instagram Reels Ambient Glow &amp; Blur Borders** | Applies subtle dynamic ambient glow around Reels and soft blurred letterbox borders for comfortable edge-to-edge playback. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Reels Audio Track &amp; Caption Extractor** | Extracts standalone audio tracks from Reels into Music/InstagramX0R and copies or exports live Closed Captions with 1 tap. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Reels Auto-Mute &amp; Volume Guard** | Automatically starts Instagram sessions with media volume muted when toggled on in Aurora X0R so Reels never blast audio unexpectedly. [Off by default, toggle live in Aurora X0R] |
+| **Instagram Reels Double-Tap Seek &amp; Feed 2x Hold** | Adds left/right double-tap skip on Reels, press-and-hold 2x playback on feed videos, and feed/story scrub seekbar controls. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Reels Mini-Player, Resume &amp; Smart Sleep** | Controls the mini Reel above comments, opens Reel links on that exact Reel, resumes long videos/Reels/Home position, swipes saved Reels, and lets the screen sleep when paused. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Reels Scroll Lock &amp; Session Quota Guard** | Enforces Single-Reel scroll lock or a strict per-session Reels viewing quota backed by a 5-second Conscious Gate pause. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Reels Seekbar, Speed (0.5x–2.5x) &amp; Story Freeze** | Adds custom Reels playback speed presets (0.5x–2.5x), scrub seekbar control, and Disable Story Auto-Advance so Stories never skip automatically while reading. [Off by default, toggle live in Aurora X0R] |
 | **Instagram Reels Tab &amp; Distraction Declutter** | Optionally hides the Reels navigation entry for a focused, distraction-free Instagram layout. [Toggle live in Aurora X0R] |
 | **Instagram Reels Touch Lock &amp; Volume-Key Controls** | Adds accidental touch guard and hardware volume-key control support during Reels playback. |
+| **Instagram Remember Preferred Reel Speed** | Keeps your chosen Reels playback speed sticky across clips. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Resume Long Video Position** | Remembers and resumes playback position on long videos. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Resume Reels After Scrolling** | Resumes interrupted Reels smoothly when returning to the clip. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Reveal Hidden Like Counts** | Surfaces hidden like counts on posts where authors hid the counter. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Reveal Hidden Story Mentions** | Surfaces hidden tagged accounts mentioned inside Stories. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Save Comment Photos &amp; GIFs** | Downloads photos and GIFs attached to post and Reel comments. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Save DM Photos &amp; Videos** | Saves standard photos and videos shared in Direct Message conversations. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Save DM Voice Notes** | Saves Direct Message voice messages locally into scoped audio storage. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Save Instants to Device Gallery** | Exports incoming Instants photos and clips directly to Pictures/InstagramX0R. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Screenshot &amp; Flag-Secure Unlocker** | Clears WindowManager FLAG_SECURE restrictions on foreground Instagram screens when enabled so screenshots remain unrestricted. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Search Map, Full Recents &amp; Activity Select-All** | Restores the Map shortcut on Search, disables Explore personalization, shows all recent searches, adds Select-All in Activity, searches blocked accounts, and lists sent follow requests. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Show Contact Last Active Time** | Displays locally recorded last-active timestamps for DM contacts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Show Exact Post Timestamps** | Displays exact YYYY-MM-DD HH:mm publication timestamps on feed posts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Show Exact Reel Timestamps** | Displays exact publication timestamps on Reels. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Show Exact Story Timestamps** | Displays exact posting timestamps inside the Story viewer. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Show Mutual Follow Indicator** | Displays a clean badge on profiles showing whether the user follows you back. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Show Watch Again in Feed** | Displays a clean Watch Again button at the end of feed videos. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Side-by-Side Clone Package** | Renames package &amp; authorities to com.instagram.android.x0r ('Instagram X0R') so you can install alongside stock Instagram. |
+| **Instagram Single-Reel Vertical Scroll Lock** | Locks vertical Reels scrolling after opening a shared Reel link to eliminate doomscrolling. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Skip Ad Data Consent Reminder** | Suppresses ad-data personalization reminder dialogs. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Skip Contacts &amp; Location Prompts** | Automatically suppresses recurring contacts and location permission nags. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Skip Save Collections Picker** | Saves posts immediately in 1 tap without popping up the collections tray. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Smart Keyword &amp; Bot Comment Filter** | Filters Feed posts, Reels (including AI-labeled, paid partnership, and low-view clips), and spam/bot comments against user-defined offline keywords. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Smart Media Naming &amp; Batch Carousel Saver** | Saves photos, Reels, Carousels, Highlights, and comment images with clean @username_YYYYMMDD naming into per-author subfolders with external downloader handoff. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Smart Quiet Notification Hours** | Silences non-urgent Instagram notifications during user-selected quiet hours. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Split Notes Tray Into Rows** | Separates the Notes row cleanly from the Active Now inbox bar. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Sponsored Feed &amp; Reels Stripper** | Filters sponsored ad injection requests and promo surfaces across Home Feed and Reels. [Toggle live in Aurora X0R] |
+| **Instagram Start Feed Videos With Sound** | Starts feed videos with audio enabled by default. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Start Media With Sound &amp; Auto-Scroll** | Starts feed videos, Reels, and Stories with sound enabled, disables forced video looping, and adds optional auto-scroll for Reels and Carousels. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Start Reels With Sound** | Starts Reels playback with sound enabled by default. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Start Stories With Sound** | Starts Stories playback with sound enabled by default. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Stealth Active Status &amp; Online Ledger** | Suppresses outbound active-now presence heartbeats while recording passive local last-seen observations on-device. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Stealth DM Typing Blocker** | Suppresses outbound Direct Message typing activity indicators when active. [Toggle live in Aurora X0R] |
+| **Instagram Story Like Activity History** | Records local history of accounts that liked your Stories. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Story Loop, Mentions &amp; Viewer Ledger** | Loops active Stories, surfaces hidden story mentions, tracks local viewer and like history, and disables swipe-up quick reactions. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Story Playback Scrub Seekbar** | Adds interactive timeline scrubbing to video Stories. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Story Playback Speed Control** | Adds playback speed presets directly inside the Story viewer. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Story Priority Queue &amp; Zoom-Safe Playback** | Pins VIP/close-friend accounts to the start of the Stories tray, filters muted stories, and keeps stories playing smoothly while pinch-zooming. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Story Progress Bar, Ring Size &amp; Layout Studio** | Thickens the story progress bar, customizes story ring size &amp; timestamp format, smooths story opening, places story buttons below media, and shows story rings on saved posts. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Story Viewer Change Alerts** | Tracks new Story viewers locally and surfaces viewer list diffs. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Strip Unused Manifest Permissions** | Removes unnecessary ad-ID, ad-services, and sensor permissions from AndroidManifest.xml at patch time for tighter privacy. |
 | **Instagram Suggested Posts &amp; Follow-Button Hider** | Hides 'Suggested for you' feed cards and distracting inline Follow/Subscribe buttons. [Toggle live in Aurora X0R] |
+| **Instagram Suppress Background Wake-Up Syncs** | Reduces idle battery drain by suppressing background sync wake-ups. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Suppress Build Expired Nag** | Suppresses build-expiration warning popups on older or patched builds. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Suppress Snooze Warning Banner** | Removes snooze and nag warning banners across Instagram. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Swipe Left to Open Profile** | Enables swiping left on a post to jump straight to the author's profile. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Swipe Through Saved Reels Feed** | Enables continuous vertical swiping through saved Reels collections. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Tablet Phone-Layout &amp; Persistent Bars** | Forces phone layout on tablets/foldables, enables full-screen Home &amp; Reels, keeps Home/Reels top bars and tab bars visible on reel links &amp; profiles. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Tap Feed Video to Pause** | Makes tapping a feed video pause playback instead of toggling mute. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Threads Cross-Promo Suppressor** | Hides Threads (Barcelona) cross-promotion badges, cards, and upsells across the feed. [Toggle live in Aurora X0R] |
 | **Instagram True Black OLED Surface** | Forces pure #000000 OLED window, status bar, and navigation bar chrome across Instagram. |
-| **Instagram X0R Aurora Settings Hub** | Installs the exclusive Aurora X0R v5.1 Settings Hub entry inside Instagram Settings, dynamic launcher shortcut, and opt-in floating X0R pill (default OFF) with Safe Mode, .kxprof backup, and strictly isApplied-gated controls. |
+| **Instagram Unlimited Local DM Chat Pinning** | Maintains an unlimited local pinned-threads list inside Aurora Hub. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Upload EXIF Stripper &amp; HDR Preservation** | Strips GPS and device EXIF metadata before uploads while supporting HDR preservation and an offline 3x3 profile grid preview studio. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Upload Instants From Gallery** | Allows selecting existing gallery photos and videos when posting Instants. [Off by default, toggle live in Aurora Hub] |
+| **Instagram VP9 Codec &amp; Playback Quality Lock** | Requests VP9 over AV1 on compatible devices, locks default streaming resolution, and enforces configurable mobile Data Saver caps. [Off by default, toggle live in Aurora Hub] |
+| **Instagram View Sent Follow Requests** | Adds quick access to inspect pending follow requests you have sent. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Virtual GPS Location Spoofer** | Provides an offline coordinate preset &amp; custom latitude/longitude spoofer studio for Instagram location tagging without root or mock-location flags. [Off by default, toggle live in Aurora Hub] |
+| **Instagram Watch &amp; Feed History Blocker** | Blocks outbound Reels watch-history, Feed view-history, and Blend visit telemetry pings at the Tigon request layer. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Zero Advertising ID &amp; Telemetry Guard** | Neutralizes Google Advertising ID lookups inside Instagram for enhanced privacy hygiene. |
+| **Instagram Zoom Comment Photos Fullscreen** | Enables pinch-to-zoom inspection on photos posted inside comments. [Off by default, toggle live in Aurora Hub] |
 | **Instagram custom app name** | Changes Instagram's launcher display name to a custom label. |
 
 ---
@@ -245,48 +518,105 @@
 | Patch | Details |
 |---|---|
 | **Accidental call confirmation prompt** | Shows a localized confirmation dialog before starting an audio or video call so accidental taps never ring anyone. [Toggle in Settings: Live] |
-| **Anti-expiry version code guard** | Raises android:versionCode in AndroidManifest.xml (default 2147483647) to stop Play Store auto-updates while preserving Messenger's real versionCode for its own internal self-reads (AppComponentManager/JobScheduler/ACRA).<br><sub>Options: Spoofed versionCode</sub> |
+| **Anti-expiry version code guard** | Raises android:versionCode in AndroidManifest.xml (default 2147483647) to stop Play Store auto-updates while preserving Messenger's real versionCode for its own internal self-reads (AppComponentManager/JobScheduler/ACRA).<br><sub>Options: Spoofed versionCode, Spoofed versionName (optional)</sub> |
+| **Anti-scam &amp; spam message detector** | Detects common offline scam, fake courier, and phishing patterns in incoming messages and flags them with a high-visibility warning. [Toggle in Settings: Live] |
+| **Auto media cache hygiene** | Reclaims gigabytes of stale temporary Messenger media cache older than 7 days while preserving login sessions and preferences. [Toggle in Settings: Live] |
 | **Auto-archive played voice notes** | Automatically saves each voice message you play to Recordings/Messenger via non-root MediaStore (SHA-256 deduplicated). [Toggle in Settings: Live] |
 | **Auto-collapse bottom bar on scroll** | Enables Messenger's native scroll-away behavior so the bottom navigation bar smoothly hides as you scroll down your chat list (0 hardcoded MobileConfig IDs). [Toggle in Settings: Restart] |
+| **Auto-mute inline chat videos** | Automatically mutes MediaPlayer volume on inline chat videos so accidental taps never blast audio in public or offices. [Toggle in Settings: Live] |
+| **Avatar HD zoom &amp; saver** | Lets you view and download full-resolution profile avatars through the Liquid Glass quality downloader with real file-size probing. [Toggle in Settings: Live] |
+| **Batch chat select &amp; restricted alerts** | Enables bulk chat selection workflows and restores local alerts for conversations in your Restricted list. [Toggle in Settings: Live] |
 | **Biometric &amp; PIN app lock** | Adds an opt-in non-root BiometricPrompt &amp; device-PIN lock with a fail-closed FLAG_SECURE shield that automatically re-locks after backgrounding (immune to Master Pause). [Toggle in Settings: Live] |
 | **Block Meta AI thread initiation** | Stops direct conversations with Meta AI and AI bots from opening via search, links, or the chat list. [Toggle in Settings: Live] |
 | **Block Meta Audience Network SDK** | Disables Meta Audience Network ad SDK activities in Messenger's manifest so third-party ad activities cannot launch. |
 | **Block Meta client analytics telemetry** | Stops Analytics2 upload services/receivers (releasing starter wakelocks cleanly), in-process upload starters, and native XAnalytics flush timers. [Toggle in Settings: Live] |
 | **Blur behind menus (Android 12+)** | Adds native GPU backdrop blur behind long-press message/chat menus, popup sheets, and dialogs on Android 12+. [Toggle in Settings: Live] |
+| **Bottom navigation tab layout studio** | Unlocks granular live switches in Messenger Aurora Hub to hide Notifications/People tabs or reveal Instants, Menu, People, and Settings bottom tabs. [Toggle in Settings: Restart] |
+| **Business &amp; AI chat clutter surgeon** | Strips 3D Avatar stickers, business quick-reply/typing suggestions, inline event prompts, and mini-games in calls via individual Hub switches. [Toggle in Settings: Restart] |
 | **Bypass forced passkey login nag** | Skips passkey prompts during sign-in so re-signed builds avoid attestation loops and fall back to password or device approval. [Toggle in Settings: Live] |
+| **Cellular media preload saver** | Detects metered 4G/5G cellular connections and pauses background high-resolution media preloading to conserve mobile data. [Toggle in Settings: Live] |
+| **Chat &amp; Profile menu declutter suite** | Lets you hide header audio/video call buttons, thread info rows, Customize theme upsells, Mark as read in long-press menus, and noisy Profile drawer rows. [Toggle in Settings: Live/Restart] |
+| **Chat QR &amp; VietQR instant bridge** | Detects VietQR banking payloads and surfaces a quick QR image bridge inside Messenger Aurora without leaving the app. [Toggle in Settings: Live] |
+| **Chrome Custom Tabs link bridge** | Opens shared web links in Android Custom Tabs (Chrome / Brave) so you keep browser cookies and ad-blocking while returning straight to chat on Back. [Toggle in Settings: Live] |
+| **Classic emoji drawer &amp; caption studio** | Restores the classic emoji drawer layout, pins emoji search to the Emoji tab, and supports placing photo captions above media. [Toggle in Settings: Live/Restart] |
+| **Clean copy (Strip invisible trackers &amp; formatting)** | Automatically strips invisible zero-width tracking characters (ZWSP/BOM) and tracking URL parameters when copying text from Messenger. [Toggle in Settings: Live] |
+| **Clean inbox subtabs &amp; anti-spinner guard** | Hides cluttered All/Unread/Groups/Channels inbox subtabs and automatically removes Messenger's stuck 'Loading more chats' pagination spinner. [Toggle in Settings: Live] |
 | **Clean tracking URLs** | Unwraps l.facebook.com / l.messenger.com link shims and strips fbclid, utm_*, igsh, si, and referral tracking parameters before opening clicked links. [Toggle in Settings: Live] |
 | **Clear unread tab badge counters** | Hides red unread dots and badge counters on bottom navigation tabs and the top Facebook button. [Toggle in Settings: Restart] |
+| **Clipboard image paste bridge** | Adds a one-tap bridge to paste copied images directly from the Android clipboard into your Messenger chat. [Toggle in Settings: Live] |
 | **Clone package authority &amp; IPC shim** | Fixes encrypted backup prefs, TAM attachment authority checks, and push dedup provider URIs so renamed/cloned Messenger copies run cleanly. [Always active when applied] |
 | **Coexist beside official Meta suite** | Namespaces shared Meta signature permissions in AndroidManifest and DEX so patched Messenger installs cleanly beside Facebook and other Meta apps without breaking component security. |
+| **Compact inbox row density** | Reduces excess vertical row padding in the chat list so more conversations fit comfortably on screen at once. [Toggle in Settings: Live] |
+| **Composer &amp; blocked-list privacy tidy** | Collapses secondary composer tools into the + drawer, hides the top new-message pencil button, and masks contact avatars on the Blocked Users list. [Toggle in Settings: Live] |
 | **Confirm before quick reaction (Like 👍)** | Shows a confirmation dialog before sending accidental Hot Like / thumbs-up quick reactions in chats. [Toggle in Settings: Live] |
+| **Contacts &amp; Secure Storage toolkit** | Enables sending Instants from device Gallery, surfaces direct Remove Contact actions, and unlocks E2EE Secure Storage reset controls. [Toggle in Settings: Live/Restart] |
+| **Cross-app floating reference pin** | Pins clipboard text (bank accounts, addresses, order IDs) into a draggable Liquid Glass mini-card floating over other apps with 1-tap copy. [Toggle in Settings: Live] |
+| **Custom Gallery picker package** | Targets a specific external Gallery or Photos app package (e.g. Google Photos or Samsung Gallery) when launching the media picker. [Packaging option]<br><sub>Options: Target Gallery package name</sub> |
+| **Custom Messenger app name (Standard or Clone)** | Renames Messenger's home-screen launcher label independently (e.g., Notes, Work Chat, Messenger X0R) even without cloning the package. [Packaging option: static]<br><sub>Options: Custom launcher name</sub> |
+| **Custom Messenger launcher icon** | Replaces Messenger's launcher icon with a custom PNG icon path on your device for personalization or home-screen disguise. [Packaging option: static]<br><sub>Options: Custom PNG icon path (optional)</sub> |
+| **Custom chat audio studio** | Plays your custom notification chime or open-chat sound whenever a new message arrives in the active conversation. [Toggle in Settings: Live] |
+| **Custom double-tap gesture** | Prevents accidental double-tap heart reactions while scrolling chat history or switches double-tap priority to copy/translate. [Toggle in Settings: Live] |
 | **Custom home header** | Replaces the Messenger wordmark at the top of the chat list with your own custom title and optional centering. [Toggle in Settings: Live] |
+| **Custom location pin share** | Creates clean shareable map pin links for any chosen meetup coordinates without exposing your real home GPS. [Toggle in Settings: Live] |
 | **Declutter Friend Request prompts** | Hides inline Friend Request cards inside the main chat list. [Toggle in Settings: Restart] |
 | **Declutter People You May Know cards** | Hides People You May Know suggestion sections at the top and bottom of your inbox. [Toggle in Settings: Restart] |
 | **Declutter Search suggestion rows** | Removes null-state Suggested sections and People You May Know rows inside Messenger Search. [Toggle in Settings: Live] |
+| **Decoy PIN panic vault mode** | Lets you configure a secondary decoy PIN on App Lock that opens Messenger in a clean facade while hiding sensitive threads and the Recalled Vault. [Toggle in Settings: Live] |
+| **Deep telemetry &amp; Wi-Fi scan firewall** | Blocks Messenger from reading nearby Wi-Fi scan results and returns a zeroed, limit-ad-tracking advertising ID. [Toggle in Settings: Live] |
+| **Deep telemetry &amp; dwell-time shield** | Drops attention/dwell-time analytics, inbox ad-click telemetry, MQTT live-connection logs, and installed-app/device-ID scans via individual Hub switches. [Toggle in Settings: Live] |
+| **Direct Gallery-to-Composer bridge** | Injects photos and videos chosen from your external Gallery app straight into the active conversation composer without extra forwarding steps. [Toggle in Settings: Live] |
 | **Direct Story media saver** | Adds Messenger's native Save option to the More options menu AND a floating ↓ HD multi-quality Story downloader with live file-size estimation (Original / High / Compact SD / Cover) on photo and video stories. [Toggle in Settings: Live] |
 | **Direct external Gallery picker bridge** | Routes external Gallery/Photos picker intents directly through Fragment.startActivityForResult so tapping Photos/Gallery always launches cleanly on re-signed builds. |
+| **Disable auto-playing GIFs &amp; animated stickers** | Stops GIFs and animated sticker loops from playing automatically in chats to save battery and reduce distraction. [Toggle in Settings: Live] |
 | **Disable disappearing messages swipe-up** | Prevents accidental upward overscroll gestures inside a chat from toggling disappearing messages mode. [Toggle in Settings: Live] |
+| **Disable rich URL link previews** | Prevents generating or fetching rich link preview cards in chats to save mobile data and prevent preview-fetcher IP/metadata leaks. [Toggle in Settings: Live] |
+| **Disguised direct-chat home shortcut** | Pins a neutral home-screen launcher shortcut (e.g. Quick Notes) that jumps directly into Messenger with custom disguise labeling. [Toggle in Settings: Live] |
+| **E2EE pinned message banner** | Displays a compact floating pinned-message bar at the top of end-to-end encrypted conversations with one-tap view, copy, and unpin. [Toggle in Settings: Live] |
 | **Enable chat heads &amp; split screen** | Unlocks Chat Heads and Android 11+ Native Bubbles (with Bubble keyboard inset fix) and enables full Android multi-window split-screen support in AndroidManifest. [Toggle in Settings: Restart] |
+| **Encrypted Vault backup (AES-256)** | Exports your Recalled Message Vault into a password-protected PBKDF2 + AES-256-GCM .x0r backup file under Download/Zaxor/Messenger/Backups/. [Toggle in Settings: Live] |
+| **Ephemeral capture &amp; stealth screenshot shield** | Unlocks screen capture, unlimited View-Once replay, and automatic X0R Vault archiving on View Once / ephemeral media while suppressing Android 14+ and legacy screenshot detection alerts. [Toggle in Settings: Live] |
 | **Exact message timestamps (HH:mm:ss &amp; timezone)** | Displays exact sent hour:minute:second (HH:mm:ss) and configurable contact timezone under chat messages, plus exact recall time (HH:mm:ss) on recalled messages and Vault entries. [Toggle in Settings: Live] |
 | **Expanded full-height peek preview** | Expands the long-press chat preview sheet to 65% of screen height with drag-to-scroll support. [Toggle in Settings: Live] |
 | **Extended character limit for Notes** | Raises the 60-character limit in Messenger Notes up to 500 characters (configurable live in Messenger Aurora: 60 / 120 / 250 / 500). [Toggle in Settings: Live]<br><sub>Options: Default Note character limit</sub> |
 | **Fix videos that won't send (xHE-AAC)** | Transparently re-encodes xHE-AAC audio tracks to AAC-LC using Android MediaCodec so shared and picked videos always send cleanly. [Toggle in Settings: Live] |
 | **Fluid horizontal chat slide transitions** | Applies smooth iOS-style horizontal slide animations when opening and closing conversations without breaking chat heads or bubbles. [Toggle in Settings: Live] |
+| **Free voice playback speed (0.75x-3.0x)** | Unlocks custom voice note playback speeds from 0.75x up to 3.0x via Android MediaPlayer PlaybackParams with a Liquid Glass speed picker. [Toggle in Settings: Live] |
+| **Full-sensor landscape rotation** | Unlocks full-sensor landscape rotation on Messenger activities via manifest orientation unlock and safe ActivityLifecycleCallbacks. [Toggle in Settings: Live] |
 | **Ghost read-receipt shield** | Prevents Messenger from sending 'Seen' read receipts in both standard and E2EE MSYS chats while preserving manual Mark as read and local unread clearing. [Toggle in Settings: Live] |
+| **Group sticker flood collapser** | Collapses consecutive bursts of spam stickers in busy group chats so important messages never get buried. [Toggle in Settings: Live] |
+| **Hands-free drive TTS reader** | Reads incoming messages aloud through Bluetooth headsets using Android Text-to-Speech while driving or riding. [Toggle in Settings: Live] |
 | **Hide AI unread summaries** | Hides Meta AI 'Summarize N unread messages' floating pills, unread divider summary links, and inbox summary pills. [Toggle in Settings: Live] |
+| **Hide Active Now green-dot carousel** | Hides the horizontal Active Now online friends bar while optionally keeping Stories intact. [Toggle in Settings: Live] |
+| **Hide Broadcast Channel &amp; Community suggestions** | Removes unsolicited Broadcast Channel and Community recommendation cards from inbox and search. [Toggle in Settings: Live] |
 | **Hide Create story tile** | Removes the Create story tile at the start of the stories and notes row (588/589 dynamic parameter discovery). [Toggle in Settings: Live] |
 | **Hide Facebook buttons &amp; shortcuts** | Hides cross-app Facebook toolbar buttons, Marketplace/FB drawer shortcuts, profile links, and share-to-Facebook buttons. [Toggle in Settings: Restart] |
 | **Hide Instants + button** | Hides the floating Instants/Quicksnap + button on the right edge of your chat list and under chat heads. [Toggle in Settings: Live] |
+| **Hide Marketplace inbox banners** | Hides Marketplace commerce folder banners and promotional cards cluttering the main inbox. [Toggle in Settings: Live] |
 | **Hide chosen chats from list** | Lets you hide selected conversations from the main inbox list and unhide them anytime inside the Messenger Aurora Vault. [Toggle in Settings: Live] |
 | **Hide growth &amp; notes upsell prompts** | Hides growth promotion cards and repetitive Notes NUX upsell bottom sheets. [Toggle in Settings: Restart] |
 | **Hide stories and notes tray** | Hides the horizontal Stories and Notes tray at the top of the Chats inbox. [Toggle in Settings: Restart] |
 | **Hide strangers in Search** | Removes non-contact strangers and More People suggestions from Messenger Search results. [Toggle in Settings: Live] |
 | **Icon-only bottom navigation bar** | Removes text labels beneath bottom navigation icons while keeping accessibility descriptions intact. [Toggle in Settings: Restart] |
+| **In-app patch update checker** | Adds an on-demand KazeXor GitHub Releases update checker directly inside Messenger X0R Settings Hub (Zero PII). [Toggle in Settings: Live] |
+| **Inbox &amp; Moments declutter suite** | Removes Chat Moments cards, joined community folders, recent Reels in Search, recent photo tray cards, Your Story share targets, and Quicksnap surfaces. [Toggle in Settings: Live/Restart] |
 | **Incognito Story viewer mode** | Prevents Messenger from reporting Story views back to Meta servers. [Toggle in Settings: Live] |
+| **Incognito keyboard (No keyboard learning)** | Sets Android's IME_FLAG_NO_PERSONALIZED_LEARNING on Messenger's chat composer so Gboard and Samsung Keyboard never learn or cache your private chat words. [Toggle in Settings: Live] |
+| **Independent Messenger font scale** | Customizes text size (85%-130%) exclusively inside Messenger without changing your phone's global font scale. [Toggle in Settings: Live] |
+| **Inline floating video player** | Plays shared YouTube, TikTok, Instagram Reel, and Facebook Watch links in a floating window over your chat after phishing safety checks pass. [Toggle in Settings: Live] |
 | **Inline message translator** | Surfaces a quick Translate (X0R) action when long-pressing text messages with VI/EN/JA/KO/ZH target selection, local caching, and optional pinned [Translated] badges below bubbles. [Toggle in Settings: Live] |
 | **Invisible online presence mode** | Hides your online presence across MSYS, DGW PresenceWriteRequest, and MQTT /set_client_settings while keeping other people's green active dots visible. [Toggle in Settings: Live] |
+| **Keep screen awake while reading chats** | Applies FLAG_KEEP_SCREEN_ON while reading long conversations or documents inside Messenger and releases it automatically on exit. [Toggle in Settings: Live] |
 | **Keep taps in chat preview** | Prevents accidental taps on the long-press chat preview from opening the chat and sending Seen so you can safely scroll and interact inside the preview. [Toggle in Settings: Live] |
+| **Keyword message shield** | Masks live chat messages matching your custom diacritic-insensitive keyword list to block spoilers or unwanted spam. [Toggle in Settings: Live] |
+| **Late-night send confirmation guard** | Guards outgoing messages during configurable late-night hours (default 23:00-06:00) behind an extra confirmation step. [Toggle in Settings: Live] |
 | **Launch chat URLs in external browser** | Opens clicked web links in your default external browser instead of Messenger's built-in in-app browser. [Toggle in Settings: Live] |
+| **Liquid Glass accent color studio** | Customizes X0R Liquid Glass borders, glow badges, and controls live using 8 luxury palettes or any custom #RRGGBB hex code. [Toggle in Settings: Live] |
+| **Liquid Glass chat quick-dock** | Adds an optional (default OFF) compact floating ✦ X0R Liquid Glass pill for 1-tap access to Notes, Reminders, Quick Macros, Any File Picker, Cache Cleaner, and AES-256 Vault Backup. [Toggle in Settings: Live] |
+| **Liquid Glass smart inbox filter** | Adds a clean quick-filter bar for viewing Unread, Group, VIP, or Pinned conversations without Meta's cluttered inbox subtabs. [Toggle in Settings: Live] |
+| **Live Messenger diagnostics cockpit (Zero PII)** | Adds a Liquid Glass diagnostics dashboard displaying live applied patch count, heap memory, Vault stats, and 1-tap redacted report copy. [Toggle in Settings: Live] |
+| **Live call subtitles &amp; Android Auto bridge** | Provides an on-device live subtitle overlay for calls plus Android Auto and MicroG/GmsCore compatibility flags. [Toggle in Settings: Live] |
+| **Live outgoing composer translator** | Translates your typed message directly inside the chat composer before sending so you can converse seamlessly across languages. [Toggle in Settings: Live] |
+| **Local call duration ledger** | Maintains a private on-device call log recording Messenger caller names, exact HH:mm:ss timestamps, missed status, and duration. [Toggle in Settings: Live] |
 | **Local consent-based call audio recorder** | Records both sides of voice and video calls via WebRTC Java audio threads into WAV files saved under Recordings/Messenger Calls with a floating Record/Stop pill. [Toggle in Settings: Restart] |
 | **Long-press peek thread preview** | Enables Messenger's long-press chat preview so you can peek at messages without marking them read (0 hardcoded MobileConfig IDs). [Toggle in Settings: Restart] |
 | **Lossless original-quality photo uploader** | Sends photos at maximum Ultra-HD quality (lossless JPEG passthrough + 98% anti-drop encoding for PNG/WebP/HEIC/4K, disabling UIT v1/v2 &amp; Jarvis quality throttling and raising PhotoQuality floor to 4096px). [Toggle in Settings: Live] |
@@ -296,105 +626,97 @@
 | **Markdown bold &amp; italic chat composer** | Adds Bold and Italic Unicode formatting actions to the text selection menu inside Messenger's composer. [Toggle in Settings: Live] |
 | **Material You dynamic theme** | Re-tints Messenger's dark surfaces and Mig DarkColorScheme with your Android 12+ Material You Monet wallpaper palette (graceful tinted palette on API 26-30) with zero hot-path overhead. [Toggle in Settings: Live] |
 | **MediaView one-tap HD saver** | Adds a floating HD download button inside Messenger's fullscreen media viewer to save original photos and videos directly to Download/Zaxor/Messenger/ without root. [Toggle in Settings: Live] |
+| **Message action menu editor** | Filters unused long-press message actions by label right out of Messenger's action builder list to keep your menu clean and thumb-friendly. [Toggle in Settings: Live] |
+| **Message follow-up reminder** | Schedules local follow-up reminder notifications (15m / 1h / 3h / Tomorrow 08:00) via a Liquid Glass sheet so you never forget important messages. [Toggle in Settings: Live] |
 | **Messenger 120Hz display refresh lock** | Requests your chosen display refresh rate (60Hz, 90Hz, 120Hz, or Max) for Messenger windows with zero extra DEX hooks. [Toggle in Settings: Live] |
 | **Messenger Aurora Settings Hub** | Adds the bilingual (Vietnamese/English) 'Messenger X0R' control hub inside Messenger Settings, optional ⚙ X0R quick pill on Chats, launcher dynamic shortcut, and zaxor-messenger://settings deep link with live search, Master Pause, CrashGuard safe mode, Message Log viewer, and JSON backup/restore.<br><sub>Options: Default settings language</sub> |
 | **Messenger MobileConfig &amp; Internal Developer Lab** | Adds a live privacy-guarded MobileConfig / Quick Experiments (QE) in-memory hook bridge, flag scanner, override studio, curated hidden Messenger presets, and structural Internal Developer Activity launcher inside Messenger X0R Hub. [Off by default, toggle live in Aurora X0R] |
 | **Messenger True Black OLED Surface** | Applies pure #000000 AMOLED backgrounds, status bar, and navigation bar in Dark Mode at the Activity window layer with zero hot-path Context.getColor CPU overhead. [Toggle in Settings: Live] |
 | **Messenger side-by-side clone package** | Renames Messenger's package name, providers, permissions, shortcuts, and self-targeted intents so a second independent Messenger copy installs cleanly beside stock Messenger. [Opt-in]<br><sub>Options: Cloned package name, Cloned app label</sub> |
+| **Meta One &amp; hidden features unlocker** | Unlocks hidden Messenger features and Meta One paywall surfaces (Branded Chat Themes, native Accent Color, per-chat Fonts, Early Access, Quicksnap, Third-Party Chats, Custom Reactions, Status Pog) with quick-launchers in X0R Hub. [Toggle in Settings: Live] |
+| **Meta One custom app icons switcher** | Unlocks all 7 built-in Meta One custom launcher icons (Classic Blue, Vaporwave, Fab, Chill, Lovely, Fierce, Dreamy) plus Default, blocks background auto-revert, and adds a live switcher in X0R Settings. [Toggle in Settings: Live] |
+| **MicroG &amp; GmsCore push routing** | Routes Messenger push notifications cleanly through MicroG / GmsCore on Huawei and de-Googled devices without Google Play Services. [Packaging option] |
 | **Mini Chat rotation &amp; detach guard** | Clamps floating Chat Head / Mini Chat coordinates inside current screen bounds after portrait-landscape rotation or foldable resize, and automatically clears saved overlay state on window detach. [Toggle in Settings: Live] |
+| **Multi-photo to PDF bundler** | Combines multiple receipt or document photos into a single crisp on-device PDF file before sharing into Messenger. [Toggle in Settings: Live] |
 | **Multi-select batch message unsend** | Populates the neutral 'Pick more' action in Messenger's Unsend dialog so you can select and unsend multiple own messages in one batch. [Toggle in Settings: Live] |
 | **Native Android system emoji renderer** | Renders emoji using your phone's native system emoji font instead of Meta's bundled emoji while keeping Messenger's Like thumb intact. [Toggle in Settings: Restart] |
+| **Native camera &amp; longer Story bridge** | Adds a quick native system camera launcher for sharper photos/videos and raises client-side Story video duration ceilings. [Toggle in Settings: Live] |
 | **Native floating tab bar** | Enables Messenger's built-in floating pill navigation bar and overlay container using structural M4TabNavigationFragment discovery (0 hardcoded MobileConfig IDs). [Toggle in Settings: Restart] |
 | **On-device local read-state sync** | Clears bold unread indicators and unread badge counts locally on your phone when tapping Mark as read without notifying the sender, persisting across restarts and resetting on new messages or Mark as unread. [Toggle in Settings: Live] |
+| **On-device storage &amp; chat insights** | Runs a 100% offline local scan breaking down cached photos, videos, voice notes, and temporary files with zero telemetry. [Toggle in Settings: Live] |
+| **One-tap ghost eye switch** | Adds a one-tap quick toggle inside Messenger Aurora to switch instantly between Ghost Read (hiding Seen) and normal read receipts. [Toggle in Settings: Live] |
+| **One-tap smart cache cleaner** | Measures Messenger's bloated image/video cache directories and reclaims storage in one tap via a Liquid Glass sheet while 100% preserving login and X0R Recalled Vault. [Toggle in Settings: Live] |
 | **Open settings from logo &amp; menu** | Lets you long-press the top Chats wordmark or Menu header title to open the Messenger Aurora Control Hub directly. [Toggle in Settings: Live] |
+| **Per-chat biometric vault lock** | Locks individual private conversations behind an opaque privacy curtain requiring biometric or device PIN verification before displaying messages. [Toggle in Settings: Live] |
+| **Per-chat custom wallpaper** | Applies a custom local gallery image as a per-conversation chat wallpaper with an automatic dark readability scrim. [Toggle in Settings: Live] |
+| **Per-contact private notes** | Saves encrypted-private on-device notes per conversation (phone numbers, addresses, birthdays, orders) via a Liquid Glass notepad sheet. [Toggle in Settings: Live] |
 | **Phishing &amp; punycode link guard** | Inspects clicked URLs offline after unwrapping link shims and warns before opening Punycode (xn--), Cyrillic homographs, raw IP links, shorteners, or bank/Meta lookalike domains. [Toggle in Settings: Live] |
 | **Pin inbox search bar permanently** | Keeps the full search bar at the top of your chat list instead of collapsing it into a toolbar icon (0 hardcoded MobileConfig IDs). [Toggle in Settings: Restart] |
 | **Pin more chats locally** | Raises Messenger's pinned-conversation cap up to 20 chats locally and keeps overflow pinned chats ordered right below server pins (0 hardcoded MobileConfig IDs). [Toggle in Settings: Live] |
+| **Pre-send photo anti-fraud watermark** | Stamps a customizable diagonal anti-theft / ID-verification watermark directly onto outgoing photos before send via a Liquid Glass Studio. [Toggle in Settings: Live] |
 | **Preserve classic floating chat heads** | Prevents Messenger from demoting the chat notification channel importance to silent and automatically restores pop-ups unless lowered manually. [Toggle in Settings: Live] |
+| **Prevent accidental pocket voice recordings** | Guards the composer microphone trigger against brief accidental brushes so you never send 1-second pocket audio clips. [Toggle in Settings: Live] |
+| **Privacy anti-peep blur mode** | Applies a 1-tap Liquid Glass privacy blur shield over Messenger in public places or screen recordings with a 5-second tap-to-peek toggle. [Toggle in Settings: Live] |
+| **Pure OLED black system bars** | Applies pure #000000 status and navigation bars on Messenger windows for seamless AMOLED and Liquid Glass immersion. [Toggle in Settings: Live] |
 | **Purge Meta AI surfaces &amp; KillSwitches** | Suppresses Meta AI floating FAB, AI/MUSE tabs, toolbar entry, drawer shortcuts, @mention/slash AI suppliers, search hint promos, and dynamic Meta AI MobileConfig flags. [Toggle in Settings: Live / Restart for tabs] |
+| **Quick macros &amp; slash commands** | Expands custom slash triggers (/stk, /dc, /calc 250000*4) inline in the chat composer and adds a Liquid Glass quick-reply snippet sheet. [Toggle in Settings: Live] |
+| **Quicksnap Daily Replay Vault &amp; saver** | Automatically archives every received/viewed Quicksnap photo into a per-day vault (YYYY-MM-DD) so you can replay all photos from today or any past day and export them to Gallery. [Toggle in Settings: Live] |
 | **Re-signed Meta trust &amp; family link bridge** | Restores self-certificate identity and push verification on re-signed Messenger builds and enables standard Android fallback launching for Threads and Instagram links. |
 | **Recalled message vault (keep all unsent messages)** | Keeps recalled text, photos, videos, voice notes, stickers, files, and links visible in-chat with a crimson [Recalled] badge, restores inbox previews, and archives recalled items into a searchable on-device Vault Studio. [Toggle in Settings: Live] |
 | **Repair chat-head inline video playback** | Uses TextureView over SurfaceView for videos in chat heads and Groot players to prevent black or stuck video frames (null-safe). [Toggle in Settings: Live] |
+| **Scheduled message dispatch queue** | Queues timed local message dispatches with automatic clipboard staging and high-priority send reminders at your chosen time. [Toggle in Settings: Live] |
+| **Scroll-position anchor lock** | Keeps your current reading position anchored when browsing older chat history so incoming messages never yank you back to the bottom. [Toggle in Settings: Live] |
 | **Secure chat &amp; hide in Recents** | Applies FLAG_SECURE to Messenger activities to blank chat previews in Android Recents and block unauthorized screen capture. Conflict-aware with Allow screenshots. [Toggle in Settings: Live] |
 | **See-through floating tab bar** | Applies configurable frosted translucency (30%-85%) to Messenger's floating tab bar fill, hairline border, and shadows while keeping active icons crisp. [Toggle in Settings: Live] |
+| **Send any file attachment** | Unlocks Android's system document picker to attach and send arbitrary file formats (.zip, .pdf, .apk, .mp3, .docx) into Messenger chats. [Toggle in Settings: Live] |
+| **Sender-folder media organizer** | Automatically saves downloaded photos and videos into per-sender subfolders under Download/Zaxor/Messenger for instant lookup. [Toggle in Settings: Live] |
+| **Sensitive data leak guard (CCCD / Card / OTP)** | Detects payment card numbers (Luhn verified), 12-digit Vietnam CCCD IDs, and bank OTP codes offline in the chat composer before sending, with 1-tap redaction. [Toggle in Settings: Live] |
+| **Shake-to-lock emergency shield** | Uses the phone's accelerometer to trigger the privacy blur shield instantly whenever you give your device a quick shake. [Toggle in Settings: Live] |
+| **Shoulder-surf contact name mask** | Masks contact display names in inbox rows and chat headers behind neutral aliases for public privacy or screen recordings. [Toggle in Settings: Live] |
 | **Show 40-character recovery code** | Restores the 40-character recovery code row inside end-to-end encrypted Message Storage settings (resolved dynamically from FRSC strings). [Toggle in Settings: Live] |
+| **Silence Messenger in-app update prompts** | Suppresses Messenger's in-app Play Core update prompts so your patched installation runs without update nags. [Toggle in Settings: Live] |
 | **Silent delivery receipt blocker** | Prevents Messenger from publishing /t_dr_batch delivery receipts after draining the batch safely (no queue pile-up). [Toggle in Settings: Live] |
+| **Silent incoming call shield** | Silences incoming call ringing, vibration, and full-screen interruptions while preserving a quiet call notification. [Toggle in Settings: Live] |
+| **Smart 24MB video compressor** | Calculates optimal video bitrates to compress large 4K clips cleanly beneath Messenger's 24MB upload ceiling while preserving crisp detail. [Toggle in Settings: Live] |
 | **Smart auto-reply &amp; quiet mode** | Automatically replies to incoming messages matching your keyword rules or active Quiet Mode schedule via standard Android RemoteInput direct-reply with per-thread cooldown and anti-loop protection. [Toggle in Settings: Live] |
+| **Smart bank &amp; parcel extractor** | Automatically detects bank account numbers and courier parcel tracking IDs in chat messages for effortless one-tap copying. [Toggle in Settings: Live] |
+| **Smart call &amp; group noise shield** | Combines VIP keyword-only group alert filtering, stranger/spam call shielding, and automatic Bluetooth/gaming busy replies via individual Hub switches. [Toggle in Settings: Live] |
+| **Smart text formatter &amp; splitter** | Formats numbered bullet lists and cleanly splits overly long text messages into readable chunks before sending. [Toggle in Settings: Live] |
+| **Stealth contact avatar privacy mask** | Hides contact profile pictures in the inbox and chat headers for public-space privacy or clean screen recordings. [Toggle in Settings: Live] |
 | **Stealth typing status blocker** | Prevents others from seeing 'Typing...' in both regular and E2EE MSYS conversations. [Toggle in Settings: Live] |
 | **Stop MQTT telemetry** | Drops MQTT telemetry topics (/mqtt_health_stats, /fbns_exp_logging, /t_rtc_log) and switches health keepalives to plain pings. [Toggle in Settings: Live] |
 | **Stop Meta PhoneID sync** | Stops cross-app Meta PhoneID package enumeration and ordered broadcasts between Meta apps. [Toggle in Settings: Live] |
+| **Stories &amp; avatar geometry studio** | Bundles slim Story ring strokes, compact Stories &amp; Notes tray height, squircle contact avatars, ghost action buttons, and custom tab icon tinting. [Toggle in Settings: Live] |
+| **Story auto-loop replay** | Continuously loops video Stories smoothly until you manually tap or swipe to the next Story. [Toggle in Settings: Live] |
+| **Story freeze at end** | Holds the current Story on screen when its timer completes instead of auto-advancing to the next person, while preserving manual taps and swipes. [Toggle in Settings: Live] |
+| **Stranger first-send confirmation guard** | Guards the first outgoing message to non-friend contacts behind an explicit confirmation step to prevent accidental sends. [Toggle in Settings: Live] |
 | **Strip AI sticker creation tools** | Hides AI-generated sticker tabs and GenAI sticker suggestion rows in the sticker tray. [Toggle in Settings: Restart] |
 | **Strip Messenger inbox sponsor units** | Filters sponsored ad threads (AdContextData) directly out of the Messenger inbox list on Messenger 588/589+. [Toggle in Settings: Live] |
+| **Strip Meta ad-attribution parameters** | Removes extended Meta ad-attribution query parameters (mibextid, sfnsn, fb_source, fb_action_ids, __cft__, __tn__, ref) from outbound links. [Toggle in Settings: Live] |
 | **Strip Stories bottom navigation tab** | Removes the Stories tab from Messenger's bottom navigation bar. [Toggle in Settings: Restart] |
 | **Strip in-thread sponsor promos** | Hides QuickPromotion banners inside open conversations. [Toggle in Settings: Restart] |
 | **Strip inbox promo banners** | Hides QuickPromotion banners in your Messenger thread list. [Toggle in Settings: Restart] |
 | **Strip photo GPS &amp; EXIF before send** | Losslessly strips GPS coordinates, camera make/model, serial number, timestamps, IPTC, and XMP metadata from JPEG photos before sending while preserving image pixels and orientation. [Toggle in Settings: Live] |
+| **Suppress Reels &amp; Watch tab badges** | Suppresses Reels and Watch promotional badges and notification dots across navigation tabs and inbox surfaces. [Toggle in Settings: Live] |
 | **Swipe between bottom tabs** | Wraps Messenger's main tab host so you can swipe left and right cleanly across bottom navigation tabs while respecting horizontal Stories carousels. [Toggle in Settings: Live] |
+| **Tasker &amp; automation broadcast bridge** | Emits opt-in local Android broadcasts for VIP messages and call events so power users can build Tasker or MacroDroid automations (Zero PII by default). [Toggle in Settings: Live] |
+| **Thread time-machine jump** | Adds a one-tap jump to the oldest loaded message in the active conversation without endless manual scrolling. [Toggle in Settings: Live] |
 | **Translucent blurred chat bars** | Upgrades the in-chat header and floating composer into live GPU-refractive iOS 27.3 RC Liquid Glass on Android 12+ with multi-layer specular frosted glass fallback on Android 8-11. [Toggle in Settings: Live] |
 | **Typing indicator in chat list** | Shows 'typing...' directly over a conversation's last message in your inbox list without opening the chat (0 hardcoded MobileConfig IDs). [Toggle in Settings: Restart] |
+| **Universal view-once composer** | Enables the View-Once ephemeral photo capability across all chats where Messenger normally hides the option. [Toggle in Settings: Live] |
+| **Unread mentions &amp; links digest** | Extracts @mentions, web URLs, and monetary amounts from long unread group threads into a concise Liquid Glass digest. [Toggle in Settings: Live] |
 | **Use system or custom font** | Replaces Meta's bundled Optimistic and Roboto typefaces across Messenger's layout, repository, Roboto loader, and composer EditText with your system or custom .ttf/.otf font. [Toggle in Settings: Restart] |
+| **VIP contact presence radar** | Tracks locally chosen VIP contacts and logs their latest observed activity with cooldown-protected alerts. [Toggle in Settings: Live] |
+| **Vault HTML evidence exporter (Print PDF)** | Exports your Recalled Message Vault into a styled, XSS-safe, print-ready A4 .html evidence dossier under Download/Zaxor/Messenger/Exports/. [Toggle in Settings: Live] |
+| **Vault retention &amp; auto-prune policy** | Configures automatic retention hygiene (Forever / 30 days / 90 days) for your local Recalled Message Vault via a Liquid Glass sheet. [Toggle in Settings: Live] |
+| **Voice audio route lock** | Locks voice note playback to your chosen audio route (earpiece or speaker) to stop Messenger from suddenly switching to loudspeaker in public. [Toggle in Settings: Live] |
 | **Voice message quick-save button** | Hooks Messenger's message More/context menu params so voice messages expose a direct non-root Save audio action into Music/Messenger. [Toggle in Settings: Live] |
-| **X0R 1-tap smart cache cleaner** | Measures Messenger's bloated image/video cache directories and reclaims storage in one tap via a Liquid Glass sheet while 100% preserving login and X0R Recalled Vault. [Toggle in Settings: Live] |
-| **X0R Auto-mute inline chat videos** | Automatically mutes MediaPlayer volume on inline chat videos so accidental taps never blast audio in public or offices. [Toggle in Settings: Live] |
-| **X0R Avatar HD zoom &amp; saver** | Lets you view and download full-resolution profile avatars through the Liquid Glass quality downloader with real file-size probing. [Toggle in Settings: Live] |
-| **X0R Batch chat select &amp; restricted alerts** | Enables bulk chat selection workflows and restores local alerts for conversations in your Restricted list. [Toggle in Settings: Live] |
-| **X0R Block in-app update nags** | Suppresses Messenger's in-app Play Core update prompts so your patched installation runs without update nags. [Toggle in Settings: Live] |
-| **X0R Clean copy (Strip invisible trackers &amp; formatting)** | Automatically strips invisible zero-width tracking characters (ZWSP/BOM) and tracking URL parameters when copying text from Messenger. [Toggle in Settings: Live] |
-| **X0R Clean inbox subtabs &amp; anti-spinner** | Hides cluttered All/Unread/Groups/Channels inbox subtabs and automatically removes Messenger's stuck 'Loading more chats' pagination spinner. [Toggle in Settings: Live] |
-| **X0R Clipboard image paste bridge** | Adds a one-tap bridge to paste copied images directly from the Android clipboard into your Messenger chat. [Toggle in Settings: Live] |
-| **X0R Compact inbox row density** | Reduces excess vertical row padding in the chat list so more conversations fit comfortably on screen at once. [Toggle in Settings: Live] |
-| **X0R Custom app name (Standard or Clone)** | Renames Messenger's home-screen launcher label independently (e.g., Notes, Work Chat, Messenger X0R) even without cloning the package. [Packaging option: static]<br><sub>Options: Custom launcher name</sub> |
-| **X0R Custom chat audio studio** | Plays your custom notification chime or open-chat sound whenever a new message arrives in the active conversation. [Toggle in Settings: Live] |
-| **X0R Custom double-tap gesture** | Prevents accidental double-tap heart reactions while scrolling chat history or switches double-tap priority to copy/translate. [Toggle in Settings: Live] |
-| **X0R Custom launcher app icon** | Replaces Messenger's launcher icon with a custom PNG icon path on your device for personalization or home-screen disguise. [Packaging option: static]<br><sub>Options: Custom PNG icon path (optional)</sub> |
-| **X0R Deep telemetry &amp; Wi-Fi scan firewall** | Blocks Messenger from reading nearby Wi-Fi scan results and returns a zeroed, limit-ad-tracking advertising ID. [Toggle in Settings: Live] |
-| **X0R Disable auto-playing GIFs &amp; animated stickers** | Stops GIFs and animated sticker loops from playing automatically in chats to save battery and reduce distraction. [Toggle in Settings: Live] |
-| **X0R Disable rich URL link previews** | Prevents generating or fetching rich link preview cards in chats to save mobile data and prevent preview-fetcher IP/metadata leaks. [Toggle in Settings: Live] |
-| **X0R E2EE pinned message banner** | Displays a compact floating pinned-message bar at the top of end-to-end encrypted conversations with one-tap view, copy, and unpin. [Toggle in Settings: Live] |
-| **X0R Encrypted Vault backup (AES-256)** | Exports your Recalled Message Vault into a password-protected PBKDF2 + AES-256-GCM .x0r backup file under Download/Zaxor/Messenger/Backups/. [Toggle in Settings: Live] |
-| **X0R Ephemeral capture &amp; stealth screenshot** | Unlocks screen capture, unlimited View-Once replay, and automatic X0R Vault archiving on View Once / ephemeral media while suppressing Android 14+ and legacy screenshot detection alerts. [Toggle in Settings: Live] |
-| **X0R Free landscape rotation** | Unlocks full-sensor landscape rotation on Messenger activities via manifest orientation unlock and safe ActivityLifecycleCallbacks. [Toggle in Settings: Live] |
-| **X0R Free voice playback speed (0.75x-3.0x)** | Unlocks custom voice note playback speeds from 0.75x up to 3.0x via Android MediaPlayer PlaybackParams with a Liquid Glass speed picker. [Toggle in Settings: Live] |
-| **X0R Hide Active Now green-dot carousel** | Hides the horizontal Active Now online friends bar while optionally keeping Stories intact. [Toggle in Settings: Live] |
-| **X0R Hide Broadcast Channel &amp; Community suggestions** | Removes unsolicited Broadcast Channel and Community recommendation cards from inbox and search. [Toggle in Settings: Live] |
-| **X0R Hide Marketplace inbox banners** | Hides Marketplace commerce folder banners and promotional cards cluttering the main inbox. [Toggle in Settings: Live] |
-| **X0R Hide Reels &amp; Watch tab badges** | Suppresses Reels and Watch promotional badges and notification dots across navigation tabs and inbox surfaces. [Toggle in Settings: Live] |
-| **X0R Incognito keyboard (No keyboard learning)** | Sets Android's IME_FLAG_NO_PERSONALIZED_LEARNING on Messenger's chat composer so Gboard and Samsung Keyboard never learn or cache your private chat words. [Toggle in Settings: Live] |
-| **X0R Independent Messenger font scale** | Customizes text size (85%-130%) exclusively inside Messenger without changing your phone's global font scale. [Toggle in Settings: Live] |
-| **X0R Inline floating video player** | Plays shared YouTube, TikTok, Instagram Reel, and Facebook Watch links in a floating window over your chat after phishing safety checks pass. [Toggle in Settings: Live] |
-| **X0R Keep screen awake while reading chats** | Applies FLAG_KEEP_SCREEN_ON while reading long conversations or documents inside Messenger and releases it automatically on exit. [Toggle in Settings: Live] |
-| **X0R Keyword message shield** | Masks live chat messages matching your custom diacritic-insensitive keyword list to block spoilers or unwanted spam. [Toggle in Settings: Live] |
-| **X0R Liquid Glass chat quick-dock** | Adds an optional (default OFF) compact floating ✦ X0R Liquid Glass pill for 1-tap access to Notes, Reminders, Quick Macros, Any File Picker, Cache Cleaner, and AES-256 Vault Backup. [Toggle in Settings: Live] |
-| **X0R Liquid Glass custom accent color studio** | Customizes X0R Liquid Glass borders, glow badges, and controls live using 8 luxury palettes or any custom #RRGGBB hex code. [Toggle in Settings: Live] |
-| **X0R Live call subtitles &amp; car bridge** | Provides an on-device live subtitle overlay for calls plus Android Auto and MicroG/GmsCore compatibility flags. [Toggle in Settings: Live] |
-| **X0R Live system diagnostics cockpit (Zero PII)** | Adds a Liquid Glass diagnostics dashboard displaying live applied patch count, heap memory, Vault stats, and 1-tap redacted report copy. [Toggle in Settings: Live] |
-| **X0R Message action menu editor** | Filters unused long-press message actions by label right out of Messenger's action builder list to keep your menu clean and thumb-friendly. [Toggle in Settings: Live] |
-| **X0R Message follow-up reminder** | Schedules local follow-up reminder notifications (15m / 1h / 3h / Tomorrow 08:00) via a Liquid Glass sheet so you never forget important messages. [Toggle in Settings: Live] |
-| **X0R Native camera &amp; longer Story bridge** | Adds a quick native system camera launcher for sharper photos/videos and raises client-side Story video duration ceilings. [Toggle in Settings: Live] |
-| **X0R Per-chat biometric vault lock** | Locks individual private conversations behind an opaque privacy curtain requiring biometric or device PIN verification before displaying messages. [Toggle in Settings: Live] |
-| **X0R Per-chat custom wallpaper** | Applies a custom local gallery image as a per-conversation chat wallpaper with an automatic dark readability scrim. [Toggle in Settings: Live] |
-| **X0R Per-contact private notes** | Saves encrypted-private on-device notes per conversation (phone numbers, addresses, birthdays, orders) via a Liquid Glass notepad sheet. [Toggle in Settings: Live] |
-| **X0R Pre-send photo anti-fraud watermark** | Stamps a customizable diagonal anti-theft / ID-verification watermark directly onto outgoing photos before send via a Liquid Glass Studio. [Toggle in Settings: Live] |
-| **X0R Prevent accidental pocket voice recordings** | Guards the composer microphone trigger against brief accidental brushes so you never send 1-second pocket audio clips. [Toggle in Settings: Live] |
-| **X0R Privacy anti-peep blur mode** | Applies a 1-tap Liquid Glass privacy blur shield over Messenger in public places or screen recordings with a 5-second tap-to-peek toggle. [Toggle in Settings: Live] |
-| **X0R Quick macros &amp; slash commands** | Expands custom slash triggers (/stk, /dc, /calc 250000*4) inline in the chat composer and adds a Liquid Glass quick-reply snippet sheet. [Toggle in Settings: Live] |
-| **X0R Quicksnap photo saver &amp; Daily Replay Vault** | Automatically archives every received/viewed Quicksnap photo into a per-day vault (YYYY-MM-DD) so you can replay all photos from today or any past day and export them to Gallery. [Toggle in Settings: Live] |
-| **X0R Scheduled message dispatch queue** | Queues timed local message dispatches with automatic clipboard staging and high-priority send reminders at your chosen time. [Toggle in Settings: Live] |
-| **X0R Send any file attachment** | Unlocks Android's system document picker to attach and send arbitrary file formats (.zip, .pdf, .apk, .mp3, .docx) into Messenger chats. [Toggle in Settings: Live] |
-| **X0R Sensitive data leak guard (CCCD / Card / OTP)** | Detects payment card numbers (Luhn verified), 12-digit Vietnam CCCD IDs, and bank OTP codes offline in the chat composer before sending, with 1-tap redaction. [Toggle in Settings: Live] |
-| **X0R Silent incoming call shield** | Silences incoming call ringing, vibration, and full-screen interruptions while preserving a quiet call notification. [Toggle in Settings: Live] |
-| **X0R Stealth hide contact avatars** | Hides contact profile pictures in the inbox and chat headers for public-space privacy or clean screen recordings. [Toggle in Settings: Live] |
-| **X0R Story freeze at end** | Holds the current Story on screen when its timer completes instead of auto-advancing to the next person, while preserving manual taps and swipes. [Toggle in Settings: Live] |
-| **X0R Stranger first-send guard** | Guards the first outgoing message to non-friend contacts behind an explicit confirmation step to prevent accidental sends. [Toggle in Settings: Live] |
-| **X0R Strip Meta ad-attribution parameters** | Removes extended Meta ad-attribution query parameters (mibextid, sfnsn, fb_source, fb_action_ids, __cft__, __tn__, ref) from outbound links. [Toggle in Settings: Live] |
-| **X0R Thread time-machine jump** | Adds a one-tap jump to the oldest loaded message in the active conversation without endless manual scrolling. [Toggle in Settings: Live] |
-| **X0R True OLED black system bars** | Applies pure #000000 status and navigation bars on Messenger windows for seamless AMOLED and Liquid Glass immersion. [Toggle in Settings: Live] |
-| **X0R Universal view-once composer** | Enables the View-Once ephemeral photo capability across all chats where Messenger normally hides the option. [Toggle in Settings: Live] |
-| **X0R Unlock Meta One app icons** | Unlocks all 7 built-in Meta One custom launcher icons (Classic Blue, Vaporwave, Fab, Chill, Lovely, Fierce, Dreamy) plus Default, blocks background auto-revert, and adds a live switcher in X0R Settings. [Toggle in Settings: Live] |
-| **X0R Unlock all hidden &amp; Meta One features** | Unlocks hidden Messenger features and Meta One paywall surfaces (Branded Chat Themes, native Accent Color, per-chat Fonts, Early Access, Quicksnap, Third-Party Chats, Custom Reactions, Status Pog) with quick-launchers in X0R Hub. [Toggle in Settings: Live] |
-| **X0R VIP contact presence radar** | Tracks locally chosen VIP contacts and logs their latest observed activity with cooldown-protected alerts. [Toggle in Settings: Live] |
-| **X0R Vault HTML evidence exporter (Print PDF)** | Exports your Recalled Message Vault into a styled, XSS-safe, print-ready A4 .html evidence dossier under Download/Zaxor/Messenger/Exports/. [Toggle in Settings: Live] |
-| **X0R Vault retention &amp; auto-prune policy** | Configures automatic retention hygiene (Forever / 30 days / 90 days) for your local Recalled Message Vault via a Liquid Glass sheet. [Toggle in Settings: Live] |
+| **Voice note offline transcriber** | Adds an on-device voice-to-text helper inside Messenger Aurora so you can read voice messages silently during meetings or classes. [Toggle in Settings: Live] |
+| **Wrong-chat send warning guard** | Highlights sensitive work or family group chats with a warning accent and prompts before sending photos or files. [Toggle in Settings: Live] |
+| **iOS 27 Dynamic Island Live Activity suite** | Adds a live ticking MM:SS ongoing-call island pill while multitasking plus an incoming Message Dynamic Island with inline RemoteInput ghost quick reply. [Toggle in Settings: Live] |
+| **iOS 27 Liquid Glass PIN &amp; recall guard** | Provides a translucent circular iPhone-style Liquid Glass passcode keypad plus a local countdown reminder to unsend sensitive messages. [Toggle in Settings: Live] |
+| **iOS 27 Liquid Glass bubbles &amp; reactions** | Upgrades chat message bubbles, long-press emoji reaction trays, and inbox Story rings with translucent optical Liquid Glass borders and Aurora halos. [Toggle in Settings: Live] |
+| **iOS Liquid Glass incoming call island** | Renders a sleek frosted Dynamic Island pill below the display cutout for incoming Messenger calls with real caller avatar, spring entrance, and iOS Accept / Decline buttons. [Toggle in Settings: Live] |
 
 ---
 
@@ -406,8 +728,7 @@
 
 | Patch | Details |
 |---|---|
-| **1-Tap Child Player Touch Lock** | Adds a 1-tap touch lock overlay to prevent accidental screen taps during playback. |
-| **120Hz Refresh Rate Lock** | Locks 60Hz, 90Hz, or 120Hz display refresh rate for smoother browse scrolling.<br><sub>Options: Default refresh rate mode</sub> |
+| **120Hz Refresh, Thermal Governor &amp; Browse Typography** | Locks 120Hz refresh rate with thermal throttling governor, late-night grayscale browse filter, and custom browse typography scale. |
 | **382 Hidden Genre Codes &amp; IMDb/TMDB** | Explores 382 secret Netflix micro-genre category codes offline with Surprise Me randomizer and 1-tap IMDb/TMDB/SubDL lookup. |
 | **AV1, HDR10 &amp; Dolby Vision Unlocker** | Unlocks hardware AV1, HDR10, Dolby Vision, and AV1 HDR10+ profiles, plus 1-tap Force SDR and Cinema Stats HUD.<br><sub>Options: Enable AV1 codec, Enable HDR10, Enable Dolby Vision, +2 more</sub> |
 | **Ad-Free Video &amp; Ad Break Skipper** | Skips pre-roll, mid-roll, and post-roll video ad breaks cleanly. |
@@ -418,63 +739,42 @@
 | **Block Promotional Push Alerts** | Blocks promotional push notifications and notification permission nag dialogs. |
 | **Block UMA Promo &amp; Upsell Popups** | Suppresses server-pushed UMA promotional dialogs and subscription upsell popups.<br><sub>Options: Also block critical/blocking UMAs</sub> |
 | **Bypass Forced Version Updates** | Bypasses forced version-upgrade walls and app expiration lockouts on patched builds. |
-| **Cinema Loudness Boost &amp; 5-Band EQ** | Hardware LoudnessEnhancer dialogue boost (+3 to +15 dB), 5-Band Cinema EQ (API 28+), and Night DRC.<br><sub>Options: Default volume boost gain (dB), Default Cinema Audio DSP preset</sub> |
-| **Cinema Night Filter &amp; Dark-Scene Lift** | Warm blue-light night filter, Dark-Scene Brightness Lift (+15/+30/+45%), and Extra-Dim OLED blackout.<br><sub>Options: Default Extra-Dim strength, Default blue-light tint</sub> |
-| **Custom Browse Typography Scale** | Adjusts browse UI typography scale cleanly (85%–125%) without breaking Widevine L1. |
-| **Custom Double-Tap Seek Duration** | Sets exact double-tap forward and backward seek intervals (5s–30s).<br><sub>Options: Default double-tap seek step</sub> |
-| **Custom Player Controls Timeout** | Customizes how long player HUD controls remain visible before auto-hiding.<br><sub>Options: Default controls auto-hide timeout</sub> |
-| **Custom Player Orientation Lock** | Lets you lock player orientation (landscape, reverse-landscape, or sensor).<br><sub>Options: Default player orientation lock</sub> |
-| **Custom Press-and-Hold Speed** | Customizes the temporary press-and-hold playback speedup rate (1.5x–3.0x).<br><sub>Options: Default press-and-hold speed</sub> |
+| **Cinema Loudness Boost, 5-Band EQ &amp; Channel Balance** | Hardware LoudnessEnhancer (+3..+15 dB), 5-Band Cinema EQ, Night DRC, stereo L/R balance, per-device DSP profiles, and Ear Health Guard.<br><sub>Options: Default volume boost gain (dB), Default Cinema DSP preset, Default stereo balance (%)</sub> |
 | **Custom Subtitle Studio &amp; Dual Subs** | External .srt/.vtt and Dual Subtitles studio, [CC/SDH] noise cleaner, HyperOS anti-dim guard, and custom font/size/opacity.<br><sub>Options: Default subtitle color, Default subtitle font size (%), Default subtitle vertical bottom margin (%), +1 more</sub> |
 | **Declutter Home Feed &amp; Anti-Spoiler Blur** | Filters noisy Home feed rows (Podcasts, Vertical Clips, Top 10/Coming Soon), deduplicates rows, applies local keyword blacklists, and adds Anti-Spoiler episode blur.<br><sub>Options: Hide top Billboard hero banner, Hide Coming Soon / Reminders / Trailers, Hide Top 10 rows, +2 more</sub> |
 | **Default Fill-Screen Video Zoom** | Sets granular default video zoom (100%–135% and Fill-Screen crop-to-fill). |
-| **Disable Haptic &amp; Vibration Feedback** | Silences View, Compose, and Vibrator haptic feedback across the Netflix UI. |
 | **Disable Player Pause Timeout** | Prevents the player from exiting back to browse after being paused for a long time. |
-| **Disable Smart Downloads** | Prevents unrequested Smart Downloads and Downloads For You background downloads. |
 | **Disable Trailer &amp; Episode Autoplay** | Prevents automatic trailer and next-episode autoplay across browse and playback.<br><sub>Options: Stop preview autoplay, Stop next-episode autoplay</sub> |
-| **Double-Back to Exit App** | Requires pressing Back twice on the root screen to avoid accidental app exits. |
-| **Enable Split-Screen Multi-Window** | Allows Netflix to run in Android split-screen and freeform multi-window modes. |
 | **Fail-Closed Biometric &amp; PIN Lock** | Secures Netflix profiles and watch history behind fail-closed BiometricPrompt and device PIN.<br><sub>Options: App Lock re-lock timeout</sub> |
 | **Headphone Disconnect Auto-Pause** | Automatically pauses playback cleanly when wired or Bluetooth headphones disconnect. |
 | **Hide Cluttered Player Buttons** | Selectively hides player overlay buttons (Moments, Cast, Lock, Report, Next Episode, Key Plays).<br><sub>Options: Hide Moments button, Hide Cast / Altcast button, Hide Lock button, +1 more</sub> |
-| **Hide Content Advisory Overlays** | Hides age rating and content advisory banners at the start of playback. |
+| **Hide Household Verification Prompts** | Suppresses Netflix Household, misdetection, and travel verification prompts across CLCS interstitials and UMA alerts. |
 | **Hide Netflix Games Rows** | Removes Netflix Games promotional shelves and cards from the Home feed. |
 | **Hide Pause-Screen Ads** | Suppresses advertisements displayed when video playback is paused. |
 | **Hide Play Store Rating Prompts** | Suppresses in-app Play Store review and rating prompt dialogs. |
-| **Horizontal Swipe-to-Seek Scrubbing** | Adds MX-Player-style horizontal drag-to-seek scrubbing with accidental-tap guard. |
-| **Keep End Credits Full-Screen** | Stops end-credits from shrinking into tiny post-play boxes. |
-| **Keep Screen Awake &amp; Sleep Timer** | Keeps the screen awake during playback and adds an end-of-episode sleep timer. |
-| **Late-Night Grayscale Browse Filter** | Applies a Widevine-L1-safe grayscale filter to the browse UI for late-night viewing. |
-| **MX Vertical Brightness &amp; Volume Swipes** | Adds MX-Player-style vertical edge swipes for brightness and volume with tunable sensitivity (50%–180%).<br><sub>Options: Left-side brightness swipe, Right-side volume swipe</sub> |
+| **Keep Screen Awake, Brightness &amp; Controls Timeout** | Sleep timer &amp; keep-awake, preserve system brightness, cinema night filter, custom controls timeout, and hide content advisory. |
+| **MX Brightness/Volume Swipes, Seek &amp; Touch Lock** | Vertical brightness/volume swipes, horizontal swipe-to-seek, custom double-tap &amp; volume-key seek, and 1-tap child touch lock. |
 | **Mask Device IDs, VPN &amp; Bluetooth** | Masks Android ID, WiFi MAC/SSID, carrier identifiers, VPN flags, and Bluetooth scan results.<br><sub>Options: Spoof Android ID, Zero Google Advertising ID (GAID), Minimize local network fingerprint, +6 more</sub> |
 | **Mute Browse &amp; Home Trailers** | Keeps autoplaying browse and Home preview trailers muted by default. |
 | **Netflix A/B Experiments &amp; Flag Lab** | Adds a Widevine-L1-safe, privacy-guarded FastProperty / A/B test in-memory hook bridge, flag scanner, override studio, curated playback/UI experiment presets, and internal Activity launcher inside Netflix X0R Hub. [Off by default, toggle live in Aurora X0R] |
 | **Netflix Aurora Settings Hub** | Injects the Aurora v5.1 Spatial Glass Settings Hub (222+ languages, 1-Tap Scenarios, Safe Mode, Hook Health &amp; .kxprof Backup).<br><sub>Options: Default settings language</sub> |
 | **Netflix Play Store update shield** | [Opt-In] • Bumps AndroidManifest versionCode by +10,000,000 so Google Play never silently overwrites your patched Netflix APK<br><sub>Options: versionCode offset</sub> |
 | **Netflix custom app name** | [Opt-In] • Changes Netflix's launcher display label (default: Netflix Aurora) at patch time<br><sub>Options: App name</sub> |
-| **Offline Download &amp; Surround Tweaks** | Unlocks multi-channel surround audio for offline downloads and keeps download features enabled.<br><sub>Options: Enable multi-channel offline audio, Ignore server offline-disabled flag</sub> |
-| **Offline Watchlist &amp; Episode Notes** | Saves personal watchlists, ratings, and episode notes completely offline with TXT/JSON export. |
-| **On-Device Scene Timestamp Bookmarks** | Saves up to 32 timestamped scene bookmarks per title locally on device. |
-| **Per-Device Audio DSP Profiles** | Remembers separate audio boost and EQ profiles for Headphones, Speaker, and Bluetooth. |
 | **Per-app SOCKS5 / HTTP proxy** | [1 Feature] • Routes Netflix OkHttp &amp; HttpURLConnection traffic through a live-configurable SOCKS5 or HTTP proxy (with optional auth) without system-wide VPN<br><sub>Options: Proxy protocol, Proxy host (optional), Proxy port (optional)</sub> |
 | **Persistent 3.0x Playback Speed** | Expands playback speed range up to 3.0x and remembers your speed across episodes.<br><sub>Options: Default persistent playback speed</sub> |
-| **Player Studio Toolbox, A-B Loop &amp; Anki** | Draggable Spatial Glass in-player toolbox with precision A-B dialogue loop, -3s @ 0.75x quote study lab, Anki .csv export, and Watch Wrapped.<br><sub>Options: Show draggable Studio pill inside player</sub> |
+| **Player Orientation &amp; System Rotation Lock** | Customizes player orientation lock (landscape/portrait/sensor) and respects Android system auto-rotate lock. |
+| **Player Toolbox, A-B Loop, Bookmarks &amp; Downloads** | In-player Studio Toolbox with A-B loop, Anki export, scene timestamp bookmarks, surround offline downloads, and Smart Downloads blocker. |
 | **Preferred Audio &amp; Clean Non-SDH Subs** | Persists your preferred audio and subtitle languages with automatic Clean Non-SDH track selection.<br><sub>Options: Preferred audio language, Preferred subtitle language</sub> |
-| **Preserve System Screen Brightness** | Prevents Netflix from overriding your system brightness level. |
 | **Remove Unwanted Bottom Nav Tabs** | Hides unwanted bottom navigation bar tabs for a cleaner browse layout.<br><sub>Options: Hide Clips / Fast Laughs tab, Hide New &amp; Hot / Up Next tab, Hide Search tab, +2 more</sub> |
-| **Respect System Rotation Lock** | Forces the player to respect Android's system auto-rotation lock setting. |
-| **Safe-Listening Ear Health Guard** | Protects hearing with configurable maximum volume limits and safe-listening alerts.<br><sub>Options: High-volume exposure threshold (minutes), Auto gentle volume step-down (-15%)</sub> |
 | **Sanitize Shared Tracking Links** | Strips trkid, shareUuid, and vlang tracking parameters from shared Netflix URLs.<br><sub>Options: Strip 2-letter locale path prefix</sub> |
+| **Side-by-Side Netflix Clone Package** | [Opt-In] • Renames package ID (default: com.netflix.mediaclient.x0r) so patched Netflix installs beside stock Netflix.<br><sub>Options: Clone package name</sub> |
 | **Skip 'Are You Still Watching?'** | Automatically dismisses 'Are you still watching?' idle prompts during binge sessions. |
 | **Skip Startup Splash &amp; Tudum** | Skips the loud Netflix startup splash animation and Tudum intro sound. |
 | **Smart Auto-Skip Intros &amp; Recaps** | Automatically taps Skip Intro, Skip Recap, and Skip Credits buttons during playback.<br><sub>Options: Skip intros, Skip recaps, Auto-play Next Episode immediately</sub> |
-| **Stereo Left/Right Channel Balance** | Adjusts live left/right stereo channel balance (-100% to +100%) on ExoPlayer AudioTrack.<br><sub>Options: Default stereo balance (%)</sub> |
-| **Thermal Playback Refresh Governor** | Dynamically paces UI refresh rates during playback to reduce heat and battery drain. |
+| **Split-Screen, Double-Back Exit &amp; Watchlist Notes** | Enables split-screen multi-window, double-back exit guard, haptic feedback silencer, and offline watchlist/episode notes. |
 | **True-Black OLED Cinema Theme** | Remaps Netflix surfaces to true-black #000000 OLED backgrounds to save battery and eliminate gray glow.<br><sub>Options: Keep subtle elevated card contrast</sub> |
 | **Uncapped Cellular Streaming Bitrate** | Removes the restrictive 600 kbps cellular bitrate ceiling with an optional manual cap (0.5–15 Mbps). |
 | **Unlock Regional Catalog Languages** | Unlocks hidden regional audio and subtitle catalog tracks without requiring a VPN.<br><sub>Options: Default catalog locale</sub> |
-| **Volume-Key Long-Press Seeking** | Use hardware volume-up/down long-presses to seek forward and backward (even under Touch Lock).<br><sub>Options: Long-press hold duration (ms)</sub> |
-| **WCAG AA Subtitle Backdrop Box** | Adds a high-contrast WCAG AA semi-transparent backdrop box behind subtitles. |
 | **Watch-Time Binge Guard &amp; Sparkline** | Tracks local 7-day watch-time sparklines and provides gentle binge-session and bedtime pacer alerts.<br><sub>Options: Watch-time reminder interval</sub> |
 | **Zero-Telemetry &amp; Analytics Blocker** | Blocks Netflix telemetry beacons, AD_ID tracking, and background analytics.<br><sub>Options: Strip AD_ID &amp; Install Referrer permissions</sub> |
 | **libkxguard.so Native Launch Guard** | Widevine-L1-safe clean-room native tamper bypass and 16 KB BTI/PAC launch guard. |
@@ -489,49 +789,54 @@
 
 | Patch | Details |
 |---|---|
-| **120Hz smooth scroll refresh lock** | Requests the highest available display refresh mode (90Hz/120Hz+) on Spotify windows for fluid library scrolling. |
-| **Audio Clarity EQ &amp; Loudness Studio** | Provides non-root 5-band Android AudioEffect presets (Bass Boost, Vocal Clarity, Late Night, Acoustic Hi-Fi) and loudness enhancement. |
-| **Auto-pause on disconnect &amp; car auto-play shield** | Instantly pauses playback on headphone/Bluetooth disconnect and suppresses unwanted auto-resume immediately after reconnecting. |
-| **Block video ad pre-caching** | Disables Spotify's background video ad caching flag to save mobile data and local cache storage (live-toggleable in Aurora Hub). |
+| **Android Auto &amp; Car Head Unit Bridge** | Expands SpotifyMediaBrowserService caller verification so patched and cloned Spotify builds work seamlessly on Android Auto, DHU, and Headunit Reloaded. |
+| **Audio Clarity EQ, Sub-Bass Boost &amp; Stereo Balance** | Combines 5-Band Audio Clarity EQ, dedicated Sub-Bass Boost DSP (0–100%), and Stereo Balance / Single-Ear Mono downmix inside Aurora Hub. |
+| **Audiophile DAC, A-B Loop, Shuffle+ &amp; Auto-Skipper** | Bundles Audiophile DAC/BT kHz telemetry, Track A-B Section Repeater, Fisher-Yates Queue Shuffler, Smart Track Auto-Skipper, and 1-tap Instant Blacklist inside Aurora Hub. |
+| **Auto-Pause Shield, Multipoint Guard &amp; Focus Recovery** | Pauses on headphone disconnect, suppresses Bluetooth Multipoint pause/resume loops, and recovers playback after transient audio-focus interruptions. |
+| **Biometric PIN Lock, Recents Shield &amp; Per-App Proxy** | Combines PBKDF2-HMAC-SHA256 PIN app lock, Recents FLAG_SECURE thumbnail privacy shield, and per-app HTTP/SOCKS5 proxy router — each toggleable inside Aurora Hub. |
+| **Block playlist display ads &amp; ad telemetry** | Disables 19 verified Spotify flags for playlist display/HTML/sponsored-video ads, Premium upsell dialogs, and ComScore ad telemetry (live-toggleable in Aurora Hub). |
+| **Chat, AI DJ, Jam &amp; Social Hidden Lab** | Bundles 5 independent hidden social/AI labs (AI DJ v2 &amp; Car Lossless, Free Jam Hosting &amp; Listen-Along, Direct Chat &amp; AI MiniChat, DJ Mixing &amp; AI Playlist, Curator Stats/Listening Party/Comments) — each toggleable individually inside Aurora Hub. [Off by default] |
 | **Clean Spotify tracking share URLs** | Removes tracking parameters (si, utm_*, context) from Spotify links you share or copy. |
+| **Custom Accent Studio, Vinyl DSP &amp; RoundyUI** | Bundles live Custom Accent Color Studio, Vinyl Pitch &amp; Slowed+Reverb DSP, and RoundyUI soft-corner outline polish — each toggleable inside Aurora Hub. |
 | **Custom Spotify app name** | Changes Spotify's launcher display label (e.g. Spotify Aurora) so patched or cloned installs stand out cleanly.<br><sub>Options: Custom app display name</sub> |
 | **Disable Canvas video loops** | Disables Spotify's Canvas background video loops to keep static album art, save battery and cut mobile data usage (live-toggleable in Aurora Hub). |
 | **Disable Smart Shuffle defaults &amp; upsells** | Prevents Smart Shuffle from being forced as default on Liked Songs and playlists and suppresses shuffle upsells (live-toggleable in Aurora Hub). |
-| **Double-Back exit guard** | Requires pressing Back twice within 2 seconds on the root Spotify screen to prevent accidental exits. |
-| **Driving &amp; Desk high-contrast HUD with landscape lock** | Provides a floating big-button high-contrast media HUD with optional landscape orientation lock for car and desk mounts. |
-| **Ear Health safe volume ceiling &amp; session guard** | Enforces a configurable maximum headphone volume ceiling and notifies you after extended continuous headphone listening. |
+| **Driving HUD &amp; Compact Now-Playing Ticker** | Provides a floating big-button high-contrast Driving/Desk HUD with landscape lock plus an optional compact Now-Playing status ticker. |
+| **Ear Health Guard &amp; Low-Battery Eco Mode** | Enforces a configurable safe headphone volume ceiling and activates Low-Battery Eco playback mode below 15% battery. |
 | **Enable third-party &amp; MIUI launcher widgets** | Forces media-provider widget access and MIUI dynamic widget flags on to fix blank or unresponsive widgets on custom launchers. |
 | **Force internal audio capture policy (DSP / EQ)** | Clamps Spotify's AudioAttributes capture policy to ALLOW_CAPTURE_BY_ALL so RootlessJamesDSP and external EQ apps can process playback non-root. |
 | **Hide Create (+) navigation entry** | Turns off Spotify's Create (+) navigation entry flags for a cleaner bottom navigation bar (live-toggleable in Aurora Hub). |
-| **Hide Home &amp; Browse brand ads and promo shelves** | Filters ImageBrandAd, VideoBrandAd, BrandAds, PromotionV1/V3, Banner and CTA sections out of Home and Browse using a zero-reflection ProtobufList filter. |
-| **Hide Watch Feed, Stories &amp; video carousels** | Removes TikTok-style WatchFeed, VideoCarousel and TopStory shelves from Home and Browse feeds (live-toggleable in Aurora Hub). |
+| **Hide Home/Browse Brand Ads, Promos &amp; Watch Feed** | Filters BrandAds, PromotionV1/V3, Banners, CTAs, WatchFeed, Stories &amp; video carousels out of Home and Browse via zero-reflection ProtobufList filter. |
 | **Hide audiobooks upsell &amp; podcast hero shelves** | Hides locked audiobook prompt strings and oversized Podcast Hero carousels from the Home feed (live-toggleable in Aurora Hub). |
 | **Hide concerts, merch &amp; live-event clutter** | Hides concert campaigns, live-event shelves and merch prompts on Home and artist context menus (live-toggleable in Aurora Hub). |
-| **Keep screen awake on Lyrics &amp; enhanced lyrics flags** | Keeps the screen awake while toggled on in Aurora Hub and enables multi-language and car-player lyrics entry flags. |
-| **Local Quick-Pins launcher dock** | Adds an on-device Quick-Pins dock inside Aurora Hub to save favorite Spotify playlists, albums or podcasts and launch them in 1 tap. |
+| **Keep Screen Awake on Lyrics &amp; LRCLIB Fetcher** | Keeps screen awake on Lyrics, enables multi-language/car-player lyrics flags, and adds an open LRCLIB.net synced lyrics fetcher inside Aurora Hub. |
+| **LAN Streamer, Songlink, Pomodoro &amp; HD Saver** | Bundles LAN/NAS personal audio server streaming, Cross-Platform Songlink/YouTube Music converter, Focus Pomodoro timer, and HD track metadata snapshot saver inside Aurora Hub. |
+| **Listening Stats, Mini Wrapped &amp; Session M3U Backup** | Tracks offline listening time, bedtime curfew, live Top-Artists Mini Wrapped, and 1-tap session .M3U queue backup (zero telemetry). |
+| **Local Quick-Pins Dock &amp; Double-Back Exit Guard** | Combines the on-device Quick-Pins launcher dock with Double-Back accidental exit guard — each toggleable inside Aurora Hub. |
+| **Lyrics .LRC Exporter &amp; Custom Speed Studio** | Combines 1-tap full lyrics copy &amp; timed .lrc file export with live 0.5x–3.0x Music &amp; Podcast Speed Studio inside Aurora Hub. [Off by default] |
 | **Mute heart &amp; UI touch haptics** | Turns off Spotify's heart-button haptic vibration flag for quieter tactile operation (live-toggleable in Aurora Hub). |
 | **Native Home feed pull-to-refresh** | Turns on Spotify's built-in pull-to-refresh on the Home feed (live-toggleable in Aurora Hub). |
-| **Now Playing touch lock &amp; volume-key track skip** | Adds a 1-tap screen touch lock overlay to prevent pocket taps plus long-press Volume Up/Down to skip Next/Previous tracks. |
-| **OLED bedtime comfort veil &amp; extra-dim filter** | Applies a hardware-accelerated warm blue-light tint and extra-dim night overlay on Spotify windows for comfortable bedtime listening. |
-| **On-device listening time stats &amp; bedtime curfew** | Tracks daily and total listening time purely on-device (zero telemetry) and reminds you when listening past your bedtime curfew hour. |
-| **Per-app HTTP &amp; SOCKS5 proxy router** | Routes Spotify's JVM network traffic through a user-configured HTTP or SOCKS5 proxy without a system-wide VPN. |
-| **Per-device Bluetooth &amp; wired audio volume profiles** | Automatically saves and restores your preferred volume level for each connected Bluetooth device, wired headset or speaker. |
-| **Personal track notes &amp; podcast timestamp vault** | Adds a 100% offline on-device vault inside Aurora Hub for track notes, guitar chords and podcast timestamps with JSON clipboard export. |
-| **Recents thumbnail privacy shield** | Applies FLAG_SECURE dynamically so the Android Recents switcher hides your active Spotify screen. |
-| **Smart Sleep Timer Pro with fade-out &amp; shake extend** | Adds a countdown sleep timer with smooth 20s volume fade-out, automatic volume restoration and accelerometer shake-to-extend (+5 min). |
-| **Spotify Aurora Settings Hub** | Installs the in-app Aurora v5.1 Spatial Glass Control Hub, draggable floating Aurora pill, CrashGuard Safe Mode, redacted diagnostics, .kxprof backup, and live isApplied feature registry for Spotify.<br><sub>Options: Default settings language</sub> |
-| **Spotify Biometric &amp; PBKDF2 PIN lock** | Protects Spotify and your listening taste profile behind a PBKDF2-HMAC-SHA256 hashed PIN lock with configurable grace timeout. |
-| **Spotify Custom Music &amp; Podcast Speed Studio** | Adds live playback speed presets (0.5x–3.0x) with vocal pitch-lock option directly inside Spotify X0R Hub. [Off by default, toggle live in Aurora X0R] |
-| **Spotify Lyrics Copy &amp; Timed .LRC Exporter** | Adds 1-tap full lyrics copy and timed .lrc file export into Documents/SpotifyX0R directly inside Spotify X0R Hub. [Off by default, toggle live in Aurora X0R] |
+| **Now Playing Touch Lock, Scroll Lock &amp; Shake Gestures** | Combines Now Playing Touch Lock &amp; volume-key skip, Vertical Scroll Lock, and pocket-safe Shake-to-Skip accelerometer gestures — each toggleable inside Aurora Hub. |
+| **OLED Bedtime Veil &amp; 120Hz Smooth Scroll Lock** | Combines hardware warm blue-light bedtime veil / extra-dim overlay with 90Hz/120Hz smooth refresh-rate lock — each toggleable inside Aurora Hub. |
+| **Per-Device Audio &amp; Day/Night Profile Scheduler** | Saves per-device Bluetooth/wired volume profiles and runs automatic Day/Night audio &amp; bedtime veil scheduling (22:00–06:00). |
+| **Playback, Karaoke &amp; AutoMix Hidden Lab** | Bundles 4 independent hidden audio labs (Karaoke Vocal Removal, Speed v2/Queue/Fade/EQ, AI AutoMix/Crossfade/Remote EQ, Beat-Matched Repeat &amp; Pro Queue) — each toggleable individually inside Aurora Hub. [Off by default] |
+| **Restore Spotify APK Signature &amp; Update Guard** | Restores Spotify's official signing certificate for self-package signature checks on re-signed builds (fixing blank Home &amp; auth errors) and adds update nag guard. |
+| **Smart Sleep Timer Pro &amp; Fade-In Morning Alarm** | Combines countdown Sleep Timer Pro (20s fade-out + shake extend) with a Gentle Fade-In Morning Wake Alarm — each toggleable inside Aurora Hub. |
+| **Smart audio-ad automatic volume mute** | Automatically mutes media volume whenever a server-injected audio ad plays and restores volume immediately when real music resumes (live-toggleable in Aurora Hub). |
+| **Spotify Aurora Settings Hub** | Installs the in-app Aurora v6.0 Spatial Glass Control Hub, 1-tap Restart Spotify button, draggable floating Aurora pill, CrashGuard Safe Mode, redacted diagnostics, .kxprof backup, and live isApplied feature registry for Spotify.<br><sub>Options: Default settings language</sub> |
 | **Spotify Remote Config &amp; Flag Explorer** | Adds a live privacy-guarded Remote Config / Properties in-memory hook bridge, flag scanner, override studio, curated client experiment presets, and internal Activity launcher inside Spotify X0R Hub. [Off by default, toggle live in Aurora X0R] |
 | **Spotify clone package** | Installs the patched Spotify beside the stock app under a different package name. |
 | **Strip Premium tab &amp; upgrade banners** | Turns off Spotify's Premium bottom-navigation tab and Premium marketing entry flags (live-toggleable in Aurora Hub). |
+| **Suppress Player Upsells &amp; Block Video Ad Pre-Cache** | Turns off Now Playing promo badges, membership/paid-podcast banners, contextual upsells, and background video ad pre-caching — each toggleable inside Aurora Hub. |
 | **Suppress Spotify in-app promo modals** | Stops Spotify's in-app message platform (upsell/promo popups, banners, bottom sheets) from showing. |
-| **Suppress player &amp; context upsell indicators** | Turns off Now Playing promo badges, membership cards, paid-podcast banners and contextual upsell flags (live-toggleable in Aurora Hub). |
+| **Track Notes, Podcast Bookmarks &amp; Anki Flashcards** | 100% offline vault inside Aurora Hub for track notes, timestamped podcast/audiobook bookmarks, and Anki-ready language study flashcards (.CSV). |
 | **True Black OLED Audio Surface** | Replaces Spotify's #121212 dark backgrounds with true black. |
+| **Ultra-Lite Image Blocker &amp; Safe Cache Cleaner** | Combines Coil3 Data Saver image blocking with a 1-tap safe offline cache cleaner (keeps downloaded Premium music intact) — each toggleable inside Aurora Hub. |
 | **Unlock Library 20-pin capacity** | Lets Your Library show and accept more pinned items than Spotify's default limit. |
+| **Video, Lyrics &amp; Transcripts Hidden Lab** | Bundles 3 independent hidden media labs (Podcast Transcripts &amp; Video PiP, Music Videos &amp; Full-Length Switch, Multi-Language Lyrics/Stickers/Car Player) — each toggleable individually inside Aurora Hub. [Off by default] |
+| **Visual, Snake Game, Import &amp; Debug Hidden Lab** | Bundles 5 independent hidden power labs (Cover Art Snake &amp; Gestures, Custom Icons/Dynamic Colors/Widget, Import Music/Group Blends/Filters, Smart Glasses &amp; WearOS, Internal Developer &amp; Debug Tools) — each toggleable individually inside Aurora Hub. [Off by default] |
 | **Zero Advertising ID &amp; telemetry hygiene** | Returns a zeroed UUID and limit-ad-tracking=true from AdvertisingIdClient$Info when toggled on in Aurora Hub. |
-| **Zero-wait Esperanto ad slot interceptor** | Answers Spotify's Esperanto GetAds request with an empty response when toggled on in Aurora Hub (experimental opt-in). |
+| **Zero-wait Esperanto ad slot interceptor** | Intercepts all 4 Spotify Esperanto ad-slot RPCs (GetAds, CreateSlot, PrepareSlot, TriggerSlot) with clean empty responses (live-toggleable in Aurora Hub). |
 
 ---
 

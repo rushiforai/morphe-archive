@@ -33,8 +33,8 @@ import org.w3c.dom.Element
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosCleanSharePrivacyPatch = patch(
-    name = "Clean share & EXIF privacy guard",
-    description = "Losslessly auto-scrubs GPS/EXIF/XMP/IPTC & Motion trailers on JPEG Share (via owned PhotosCleanShareProvider), enables manual SAF EXIF Lab, and bridges real-time Auto-Geo upload stamping.",
+    name = "Clean share, EXIF scrub, link sanitizer & profiles",
+    description = "Losslessly auto-scrubs GPS/EXIF/XMP/IPTC & Motion trailers on JPEG Share, strips utm_*/fbclid/gclid/igsh tracking params from shared links, adds 1-tap Share Profiles (Original/Privacy/Compact/Copyright), and bridges Auto-Geo upload stamping.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -45,6 +45,8 @@ val photosCleanSharePrivacyPatch = patch(
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.AUTO_SCRUB_EXIF_ON_SHARE)
         markPhotosFeatureApplied(PhotosFeatureId.EXIF_PRIVACY_SCRUBBER)
+        markPhotosFeatureApplied(PhotosFeatureId.SANITIZE_SHARED_LINKS)
+        markPhotosFeatureApplied(PhotosFeatureId.QUICK_SHARE_PROFILES)
 
         // Register owned non-exported read-only ContentProvider for clean-shared JPEGs (Clone-order safe)
         document("AndroidManifest.xml").use { manifest ->
@@ -86,27 +88,7 @@ val photosCleanSharePrivacyPatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 2. Sanitize Tracking Params From Shared Links
-// ---------------------------------------------------------------------------
-@Suppress("unused")
-val photosSanitizeSharedLinksPatch = patch(
-    name = "Sanitize tracking params from shared links",
-    description = "Automatically strips utm_*, fbclid, gclid, si, and igsh tracking parameters from outgoing Google Photos share URLs.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_PHOTOS)
-    category(CATEGORY_PRIVACY)
-    dependsOn(photosSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        markPhotosFeatureApplied(PhotosFeatureId.SANITIZE_SHARED_LINKS)
-        ensurePhotosShareSanitizerHooked()
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 3. Biometric & PBKDF2 PIN App Lock (Immune to Master Pause & Safe Mode)
+// 2. Biometric & PBKDF2 PIN App Lock (Immune to Master Pause & Safe Mode)
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosBiometricAppLockPatch = patch(

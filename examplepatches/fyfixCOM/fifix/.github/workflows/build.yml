@@ -56,6 +56,9 @@ jobs:
           python3 scripts/audit_hooks.py
           python3 scripts/audit_coverage.py
           python3 scripts/audit_contracts.py
+          python3 scripts/audit_risk_tiers.py
+          node tests/module_map.cjs
+          node scripts/i18n_plural_test.cjs
           echo "module map rebuilt from data/module_index_355.10.json.gz"
 
       - name: Build and test .mpp bundle

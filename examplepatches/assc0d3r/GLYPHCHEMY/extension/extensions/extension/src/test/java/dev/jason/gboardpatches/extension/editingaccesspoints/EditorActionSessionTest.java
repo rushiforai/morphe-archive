@@ -49,6 +49,13 @@ public class EditorActionSessionTest {
             session.begin(editor);
             int beforeContext = calls.get();
             int beforeKeys = keyEvents.size();
+            if (action.dispatchType == EditorAction.DispatchType.KEYBOARD_SETTING) {
+                // Needs an InputMethodService to flip Gboard's own setting; without one it is a no-op.
+                assertFalse(action.name(), session.execute(action, false));
+                assertEquals(beforeContext, calls.get());
+                assertEquals(beforeKeys, keyEvents.size());
+                continue;
+            }
             assertTrue(action.name(), session.execute(action, false));
             if (action.dispatchType == EditorAction.DispatchType.CONTEXT_MENU) {
                 assertEquals(beforeContext + 1, calls.get());

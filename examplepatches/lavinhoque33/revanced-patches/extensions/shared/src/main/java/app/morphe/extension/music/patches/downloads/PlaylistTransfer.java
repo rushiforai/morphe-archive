@@ -1,10 +1,13 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-19.
  * Written by lavinhoque33, 2026-11-18.
  */
 package app.morphe.extension.music.patches.downloads;
+
+import androidx.annotation.Nullable;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -83,6 +86,29 @@ final class PlaylistTransfer {
     }
 
     private PlaylistTransfer() {}
+
+    /**
+     * The distinct ready copies of a pending list that an individual download helped complete, or an empty set.
+     * A saved song must be a member (possibly through a proven alias); positions alone cannot establish readiness.
+     */
+    static Set<String> completedByIndividual(List<String> tracks, UnaryOperator<String> canonical,
+                                              Predicate<String> individual, Predicate<String> ready) {
+        Set<String> copies = new HashSet<>();
+        for (String id : tracks) {
+            if (PlaylistPage.isAvailable(id)) copies.add(canonical.apply(id));
+        }
+        return copies.stream().anyMatch(individual) && copies.stream().allMatch(ready) ? copies : Set.of();
+    }
+
+    static Set<String> recoverIndividualCompletion(List<String> tracks, UnaryOperator<String> canonical,
+                                                   boolean paused, @Nullable String deferredCopy,
+                                                   Predicate<String> recentIndividual, Predicate<String> ready) {
+        // A saved Pause may be from the video pass, which must still wait for an explicit Resume.
+        if (paused) return Set.of();
+
+        return completedByIndividual(tracks, canonical,
+                deferredCopy == null ? recentIndividual : deferredCopy::equals, ready);
+    }
 
     static Progress progress(List<String> tracks, Predicate<String> ready) {
         int total = 0;

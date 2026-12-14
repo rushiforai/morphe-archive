@@ -3,16 +3,19 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3014
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.music.patches.jam;
 
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.os.IBinder;
 import app.morphe.extension.music.patches.jam.ipc.BridgeProtocol;
 import app.morphe.extension.music.patches.jam.ipc.IJamBridge;
 import app.morphe.extension.music.patches.jam.ipc.Trust;
+import app.morphe.extension.shared.runtime.RuntimeProtocol;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -47,26 +50,39 @@ public final class JamBridgeService extends Service {
                     getSharedPreferences("jam", 0).getString("cap", null),
                     capability
             );
-            if (
-                    request == null || request.length() > 32768
-            ) throw new IllegalArgumentException("Request size");
-            synchronized (LOCK) {
-                try {
-                    return BridgeProtocol.advertise(
-                            execute(
-                                    BridgeProtocol.validate(new JSONObject(request))
-                            )
-                    ).toString();
-                } catch (Exception e) {
-                    return error(e.getMessage()).toString();
-                }
-            }
+            return dispatch(request);
         }
     };
 
+    static IBinder runtimeBridge(Context app) {
+        return new IJamBridge.Stub() {
+            @Override
+            public String call(String capability, String request) {
+                if (!JamUI.enabled() || !JamUI.usesRuntime(app)
+                        || !RuntimeProtocol.caller(app, RuntimeProtocol.PACKAGE)) {
+                    throw new SecurityException("Unpaired caller");
+                }
+                Trust.capability(JamUI.capability(app), capability);
+                return dispatch(request);
+            }
+        };
+    }
+
     @Override
     public IBinder onBind(Intent intent) {
-        return JamUI.enabled() ? binder : null;
+        return JamUI.enabled() && !JamUI.usesRuntime(this) ? binder : null;
+    }
+
+    private static String dispatch(String request) {
+        if (request == null || request.length() > 32768) throw new IllegalArgumentException("Request size");
+
+        synchronized (LOCK) {
+            try {
+                return BridgeProtocol.advertise(execute(BridgeProtocol.validate(new JSONObject(request)))).toString();
+            } catch (Exception e) {
+                return error(e.getMessage()).toString();
+            }
+        }
     }
 
     static JSONObject error(String s) {

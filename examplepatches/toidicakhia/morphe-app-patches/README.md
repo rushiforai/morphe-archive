@@ -9,7 +9,7 @@ A collection of patches for Android apps, built for [Morphe](https://morphe.soft
 </a>
 
 > [!NOTE]
-> **Locket Widget:** the patches currently support Locket `2.2.3`.
+> **Locket Widget:** the patches currently support Locket `2.4.1`.
 
 > [!TIP]
 > Want a new feature, or found a bug? [Open an issue](https://github.com/toidicakhia/morphe-app-patches/issues).
@@ -17,15 +17,15 @@ A collection of patches for Android apps, built for [Morphe](https://morphe.soft
 
 ## What's inside
 
-This bundle currently contains **149 patches** across **13 apps**:
+This bundle currently contains **155 patches** across **13 apps**:
 
 | # | App | Patches | Version | Package |
 |---:|-----|:------:|---------|---------|
 | 1 | [**1.1.1.1**](PATCHES.md#1111-comcloudflareonedotonedotonedotone) | 3 | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | [**EZVIZ**](PATCHES.md#ezviz-comezviz) | 3 | `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 3 | [**HTTP Sniffer**](PATCHES.md#http-sniffer-comanetcapturemock) | 2 | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
-| 4 | [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 81 | `2.2.3` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
-| 5 | [**NetMonster**](PATCHES.md#netmonster-czmroczisnetmonster) | 1 | `5.4.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
+| 4 | [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 85 | `2.4.1` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 5 | [**NetMonster**](PATCHES.md#netmonster-czmroczisnetmonster) | 3 | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 6 | [**Proxyman**](PATCHES.md#proxyman-comproxymanproxymanandroid) | 1 | `1.33.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 7 | [**Scientific Calculator 991+**](PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus) | 3 | `7.7.8.345` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
 | 8 | [**TeraBox**](PATCHES.md#terabox-comduboxdrive) | 1 | `4.30.0` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |

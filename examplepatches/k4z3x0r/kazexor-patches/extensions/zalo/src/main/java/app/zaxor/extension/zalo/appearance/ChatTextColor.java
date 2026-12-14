@@ -458,8 +458,7 @@ public final class ChatTextColor {
         boolean paused = readBool(prefs, ZaxorPrefs.MASTER_PAUSE, false);
         cachedEnabled = !paused && readBool(prefs, ZaxorPrefs.CHAT_TEXT_COLOR_ENABLED, false);
         cachedBubbleGlassEnabled = !paused
-            && readBool(prefs, ZaxorPrefs.CHAT_BUBBLE_GLASS, false)
-            && readBool(prefs, ZaxorPrefs.LIQUID_GLASS_NAV, true);
+            && readBool(prefs, ZaxorPrefs.CHAT_BUBBLE_GLASS, false);
         cachedOutColor = readInt(prefs, ZaxorPrefs.CHAT_TEXT_COLOR_OUT);
         cachedInColor = readInt(prefs, ZaxorPrefs.CHAT_TEXT_COLOR_IN);
         cachedLinkColor = readInt(prefs, ZaxorPrefs.CHAT_TEXT_COLOR_LINK);

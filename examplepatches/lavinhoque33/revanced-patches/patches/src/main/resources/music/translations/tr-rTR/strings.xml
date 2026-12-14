@@ -824,9 +824,7 @@ Lütfen web sitesinden %2$s dosyasını indirin"</string>
 YouTube Music'teki Arama ve Ayarlar gibi Etkinlikler herkese açık olmadığından yamanın yapısal sınırlamaları vardır
 
 Bilinen Sorunlar:
-• Arama ve Ayarlar gibi değiştirilen bir Etkinlik kapatıldığında başlangıç sayfası açılır
-
-'Başlangıç sayfasını değiştir' ayarlarını açmak için tıklayın"</string>
+• Arama ve Ayarlar gibi değiştirilen bir Etkinlik kapatıldığında başlangıç sayfası açılır"</string>
     <string name="revanced_replace_navigation_button_about_title">Değiştir düğmesi hakkında</string>
     <string name="revanced_replace_navigation_samples_button_summary">Örnekler butonunu Arama butonuyla değiştirir</string>
     <string name="revanced_replace_navigation_samples_button_title">Örnekleri Değiştir düğmesi</string>

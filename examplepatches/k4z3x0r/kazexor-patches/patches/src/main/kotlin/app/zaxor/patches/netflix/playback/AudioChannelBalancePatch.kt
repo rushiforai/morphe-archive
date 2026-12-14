@@ -32,35 +32,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-@Suppress("unused")
-val audioChannelBalancePatch = patch(
-    name = "Stereo Left/Right Channel Balance",
-    description = "Adjusts live left/right stereo channel balance (-100% to +100%) on ExoPlayer AudioTrack.",
-    default = true,
-) {
-    category(CATEGORY_PLAYBACK)
-    compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch, audioVolumeBoostPatch)
-    extendWith(EXTENSION_FILE)
-
-    val defaultBalancePct by intOption(
-        key = "defaultAudioBalancePct",
-        default = 0,
-        values = mapOf(
-            "100% Left" to -100,
-            "50% Left" to -50,
-            "Center (0%)" to 0,
-            "50% Right" to 50,
-            "100% Right" to 100,
-        ),
-        title = "Default stereo balance (%)",
-        description = "Initial Left/Right channel bias (-100 = full left, 0 = balanced, +100 = full right).",
-        required = true,
-    ) { it in -100..100 }
-
-    execute {
-        markNetflixFeatureApplied(NetflixFeatureId.AUDIO_CHANNEL_BALANCE)
-        applyNetflixDefault("nf_audio_balance_pct", (defaultBalancePct ?: 0).toString())
+internal fun applyAudioChannelBalance(defaultBalancePct: Int = 0) {
+    markNetflixFeatureApplied(NetflixFeatureId.AUDIO_CHANNEL_BALANCE)
+    applyNetflixDefault("nf_audio_balance_pct", defaultBalancePct.toString())
 
         // Intercept ExoPlayer's AudioTrack.setVolume(float) calls so stereo L/R balance is preserved
         // across playback starts, audio focus changes, and ducking instead of being reset to scalar volume.
@@ -105,5 +79,4 @@ val audioChannelBalancePatch = patch(
         if (hooked == 0) {
             throw PatchException("Netflix AudioTrack.setVolume(F)I call site not found")
         }
-    }
 }

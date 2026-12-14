@@ -122,7 +122,7 @@ public final class Steer {
     private static final int MODE_DRIVE = 0;
     private static final int MODE_TRANSIT = 3;
     private static final int MODE_TWO_WHEELER = 9;
-    private static final String KEY_TRANSIT_MAP_LAYER = "ua_transit_map_layer";
+    private static final String KEY_TRANSIT_MAP_LAYER = "ua_transit_map_layer_v2";
 
     /** Public transport suppression flags across Directions, Navigation, and Main Map's Public transport layer. */
     private static volatile boolean directionsTransitMode = false;
@@ -146,6 +146,13 @@ public final class Steer {
         notifyTransitStateChanged();
     }
 
+    static void clearNavTransitMode() {
+        if (!navTransitMode && !directionsTransitMode) return;
+        navTransitMode = false;
+        directionsTransitMode = false;
+        notifyTransitStateChanged();
+    }
+
     static void setTransitMapLayer(Context c, boolean on) {
         boolean changed = (transitMapLayerOn != on);
         transitMapLayerOn = on;
@@ -160,7 +167,7 @@ public final class Steer {
 
     /**
      * Syncs live UI signals from MobileCameraOverlay:
-     *  - uiModeHint: 1 = Directions Transit tab selected, 0 = Directions Driving/Motorcycle tab selected, -1 = none.
+     *  - uiModeHint: 1 = Directions Transit tab exclusively selected, 0 = Transit tab visible & NOT selected (e.g. Driving), -1 = mode bar not visible.
      *  - mapDetailsTransitState: 1 = Map Details Public transport layer ON, 0 = OFF, -1 = sheet not open.
      */
     static void syncTransitUiState(Context c, boolean inDirections, int uiModeHint, int mapDetailsTransitState) {
@@ -206,7 +213,7 @@ public final class Steer {
         if (MobileSpeedCameras.isDebugNavActive()) return false;
         boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
         if (nav) {
-            return navTransitMode || directionsTransitMode;
+            return navTransitMode;
         }
         if (sessionOpen()) {
             return directionsTransitMode;
@@ -237,10 +244,11 @@ public final class Steer {
     public static Object vias(Object request, Object list) {
         try {
             int reqMode = requestMode(request);
-            if (reqMode == MODE_TRANSIT) {
-                setDirectionsTransitMode(true);
-            } else if (reqMode == MODE_DRIVE || reqMode == MODE_TWO_WHEELER) {
-                setDirectionsTransitMode(false);
+            // Never set directionsTransitMode=true from vias(): Maps sends background Transit ETA
+            // prefetch requests even while Driving is selected. Only clear transit on driving reroutes.
+            if ((reqMode == MODE_DRIVE || reqMode == MODE_TWO_WHEELER)
+                    && (MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) {
+                clearNavTransitMode();
             }
             if (debug()) {
                 android.util.Log.d("UA", "avoid flock: request built here, with Maps' own "
@@ -305,7 +313,8 @@ public final class Steer {
         navTrip = on ? steered : null;
         if (on) {
             boolean prev = navTransitMode;
-            navTransitMode = directionsTransitMode;
+            // Only latch transit nav if an active Directions session had Transit explicitly selected.
+            navTransitMode = sessionOpen() && directionsTransitMode;
             if (navTransitMode != prev || navTransitMode) {
                 notifyTransitStateChanged();
             }
@@ -344,6 +353,11 @@ public final class Steer {
     /** From the directions screen, as it starts its request session [s] (prefetched directions too). */
     public static void session(Object s) {
         session = new java.lang.ref.WeakReference<>(s);
+        // Clear any stale transit flag from an earlier Directions session; live mode-bar scan re-applies if Transit is selected.
+        if (directionsTransitMode || navTransitMode) {
+            directionsTransitMode = false;
+            navTransitMode = false;
+        }
         if (SavedOnMap.shouldForceRoutePreviewMarkers()) {
             SavedOnMap.refresh();
         }
@@ -396,12 +410,11 @@ public final class Steer {
                     transitTrips++;
                 }
             }
-            if (sessionOpen()) {
-                if (transitTrips > 0 && driveTrips == 0) {
-                    setDirectionsTransitMode(true);
-                } else if (driveTrips > 0 && transitTrips == 0) {
-                    setDirectionsTransitMode(false);
-                }
+            // Never set directionsTransitMode=true from background ETA prefetch responses.
+            // If an active navigation session receives a driving-only response (e.g. reroute), ensure transit suppression is off.
+            if (driveTrips > 0 && transitTrips == 0
+                    && (MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) {
+                clearNavTransitMode();
             }
             if (driveRoutes != null && !driveRoutes.isEmpty()) {
                 MobileSpeedCameras.onDirectionsRoutes(driveRoutes, sessionOpen());

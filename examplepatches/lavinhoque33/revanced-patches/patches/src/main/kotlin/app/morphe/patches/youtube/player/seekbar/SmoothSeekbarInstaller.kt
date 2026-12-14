@@ -168,8 +168,8 @@ private object SmoothSeekbarPlaybackTimeFingerprint : Fingerprint(
 )
 
 /**
- * A callback of the media player that logs its name. The Short that plays is told to the seekbar by these, as the
- * Shorts progress bar is not what draws the seekbar of Shorts. The names are logged by YouTube 21.13 and newer,
+ * A callback of the media player that logs its name. These stop and resume the seekbar clock after its native
+ * progress updates confirm playback. The names are logged by YouTube 21.13 and newer,
  * and each one is in one method only. 20.05 does not log them, so the callbacks cannot be found there.
  */
 private fun mediaPlayerEventFingerprint(logName: String) = Fingerprint(

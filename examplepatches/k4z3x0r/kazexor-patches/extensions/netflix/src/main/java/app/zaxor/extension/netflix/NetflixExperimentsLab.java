@@ -93,6 +93,22 @@ public final class NetflixExperimentsLab {
         return AuroraFlagLabStore.resolveBoolean(null, APP_ID, key, original, "ab_test");
     }
 
+    /** Widevine-L1-safe bytecode hook bridge for Netflix named int config getters. */
+    public static int onNamedIntFlag(String key, int original) {
+        if (!isLabActive() || key == null) {
+            return original;
+        }
+        return (int) AuroraFlagLabStore.resolveLong(null, APP_ID, key, original, "ab_test");
+    }
+
+    /** Widevine-L1-safe bytecode hook bridge for Netflix named long config getters. */
+    public static long onNamedLongFlag(String key, long original) {
+        if (!isLabActive() || key == null) {
+            return original;
+        }
+        return AuroraFlagLabStore.resolveLong(null, APP_ID, key, original, "ab_test");
+    }
+
     /** Widevine-L1-safe bytecode hook bridge for Netflix named string config getters. */
     public static String onNamedStringFlag(String key, String original) {
         if (!isLabActive() || key == null) {
@@ -108,6 +124,15 @@ public final class NetflixExperimentsLab {
         }
         String key = "nf:" + receiver.getClass().getSimpleName();
         return AuroraFlagLabStore.resolveBoolean(null, APP_ID, key, original, "fastproperty");
+    }
+
+    /** Zero-extra-register Widevine-L1-safe bytecode hook bridge for Netflix FastProperty `()I` getters. */
+    public static int onObjectIntFlag(Object receiver, int original) {
+        if (!isLabActive() || receiver == null) {
+            return original;
+        }
+        String key = "nf:" + receiver.getClass().getSimpleName();
+        return (int) AuroraFlagLabStore.resolveLong(null, APP_ID, key, original, "fastproperty");
     }
 
     public static void open(Activity activity) {

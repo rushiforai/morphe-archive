@@ -160,6 +160,7 @@ import app.morphe.patches.instagram.reels.profiletabbar.reelProfileTabBarPatch
 import app.morphe.patches.instagram.reels.linktabbar.reelLinkTabBarPatch
 import app.morphe.patches.instagram.reels.swipeprofile.swipeToProfilePatch
 import app.morphe.patches.instagram.reels.savedswipe.swipeSavedReelsPatch
+import app.morphe.patches.instagram.reels.likedswipe.swipeLikedReelsPatch
 import app.morphe.patches.instagram.reels.seekbar.reelSeekBarPatch
 import app.morphe.patches.instagram.reels.links.openReelLinksPatch
 import app.morphe.patches.instagram.reels.abovecomments.reelAboveCommentsPatch
@@ -179,7 +180,6 @@ import app.morphe.patches.instagram.reels.watchhistory.dontSendReelWatchHistoryP
 import app.morphe.patches.instagram.reels.zoom.pinchZoomReelsPatch
 import app.morphe.patches.instagram.share.hideRepostButtonPatch
 import app.morphe.patches.instagram.reels.topshare.reelTopSharePatch
-import app.morphe.patches.instagram.reels.liked.continueLikedReelsPatch
 import app.morphe.patches.instagram.direct.translate.translateMessagesPatch
 import app.morphe.patches.instagram.misc.developeroptions.openDeveloperOptionsPatch
 import app.morphe.patches.instagram.feed.likes.changeLikeAnimationPatch
@@ -318,7 +318,6 @@ class DefaultCatalogTest {
         hideReelsTabPatch,
         hideRepostButtonPatch,
         reelTopSharePatch,
-        continueLikedReelsPatch,
         translateMessagesPatch,
         hideShareSheetGroupPatch,
         hideStoryFollowPatch,
@@ -368,6 +367,7 @@ class DefaultCatalogTest {
         stopHeartbeatPatch,
         stopReelsScrollingPatch,
         swipeSavedReelsPatch,
+        swipeLikedReelsPatch,
         stopStoryAutoAdvancePatch,
         stopSwipeToCreatePatch,
         stopTabSwipingPatch,

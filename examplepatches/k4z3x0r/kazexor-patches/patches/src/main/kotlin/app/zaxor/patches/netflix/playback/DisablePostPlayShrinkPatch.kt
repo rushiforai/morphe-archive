@@ -31,19 +31,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-@Suppress("unused")
-val disablePostPlayShrinkPatch = patch(
-    name = "Keep End Credits Full-Screen",
-    description = "Stops end-credits from shrinking into tiny post-play boxes.",
-    default = true,
-) {
-    category(CATEGORY_PLAYBACK)
-    compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        markNetflixFeatureApplied(NetflixFeatureId.DISABLE_POST_PLAY_SHRINK)
+internal fun applyDisablePostPlayShrink() {
+    markNetflixFeatureApplied(NetflixFeatureId.DISABLE_POST_PLAY_SHRINK)
 
         var hooked = 0
         classDefForEach { cls ->
@@ -84,5 +73,4 @@ val disablePostPlayShrinkPatch = patch(
         if (hooked == 0) {
             throw PatchException("Netflix Post-Play WatchCreditsButtonTestTag CTA call not found")
         }
-    }
 }

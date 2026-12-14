@@ -10,6 +10,7 @@
  * - COOLak (https://github.com/COOLak)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-29.
@@ -97,6 +98,7 @@ import java.util.Objects;
 
 import app.morphe.extension.shared.patches.CustomBrandingPatch;
 import app.morphe.extension.shared.patches.SettingsNamePatch;
+import app.morphe.extension.shared.runtime.RuntimeClient;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.Setting;
@@ -147,6 +149,9 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
      * Used to prevent showing reboot dialog, if user cancels a setting user dialog.
      */
     private boolean showingUserDialogMessage;
+
+    @Nullable
+    private Dialog runtimeStatusDialog;
 
     /**
      * Confirm and restart dialog button text and title.
@@ -268,7 +273,22 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
             }
 
             if (!preference.hasKey()) continue;
-            Setting<?> setting = Setting.getSettingFromPath(preference.getKey());
+
+            String key = preference.getKey();
+            if (RuntimeStatusDialog.PREFERENCE_KEY.equals(key)) {
+                Activity activity = getActivity();
+                if (RuntimeClient.isMounted(activity)) {
+                    preference.setOnPreferenceClickListener(ignored -> {
+                        runtimeStatusDialog = RuntimeStatusDialog.show(activity);
+                        return true;
+                    });
+                } else {
+                    group.removePreference(preference);
+                }
+                continue;
+            }
+
+            Setting<?> setting = Setting.getSettingFromPath(key);
             if (setting != null && !setting.isVisible()) {
                 group.removePreference(preference);
             }
@@ -766,6 +786,11 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
 
     @Override
     public void onDestroy() {
+        if (runtimeStatusDialog != null) {
+            runtimeStatusDialog.dismiss();
+            runtimeStatusDialog = null;
+        }
+
         if (instance.get() == this) {
             instance.clear();
         }

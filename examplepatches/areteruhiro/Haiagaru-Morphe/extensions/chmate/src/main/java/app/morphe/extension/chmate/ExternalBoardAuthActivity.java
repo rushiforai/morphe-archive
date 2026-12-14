@@ -21,6 +21,8 @@ public final class ExternalBoardAuthActivity extends HaiagaruComposeActivity {
     private String board;
     private boolean captchaDialog;
     private boolean reading;
+    private boolean readingPageReady;
+    private boolean readingPageFailed;
     private boolean postingCompleted;
     private long navigation;
     private TextView location;
@@ -168,19 +170,33 @@ public final class ExternalBoardAuthActivity extends HaiagaruComposeActivity {
             }
             @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){
                 navigation++;
+                readingPageReady = false;
+                readingPageFailed = false;
                 if(!allowed.contains(BoardAuthRules.origin(url))) {view.stopLoading();navigate(view,url);return;}
                 setStatus("認証先: "+BoardAuthRules.origin(url));
             }
             @Override public void onPageFinished(WebView view,String url){
+                if (reading) readingPageReady = !readingPageFailed && ReadingAuthRules.isPage(url) && url.equals(view.getUrl());
                 CookieManager.getInstance().flush();
                 if(captchaDialog)view.evaluateJavascript(CaptchaDialogContent.SCRIPT,null);
                 checkPosted(view,url,navigation);
             }
             @Override public void onReceivedSslError(WebView view,android.webkit.SslErrorHandler handler,android.net.http.SslError error){
+                readingPageFailed = true;
                 handler.cancel();setStatus("証明書を確認できないため接続を停止しました。");
             }
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                    android.webkit.WebResourceResponse response) {
+                if (reading && request.isForMainFrame()) {
+                    readingPageFailed = true;
+                    setStatus("エッヂが HTTP " + response.getStatusCode() + " を返しました。サイトの確認を完了してください。");
+                }
+            }
             @Override public void onReceivedError(WebView view,WebResourceRequest request,android.webkit.WebResourceError error){
-                if(request.isForMainFrame()) setStatus("認証ページを開けませんでした: "+error.getDescription());
+                if(request.isForMainFrame()) {
+                    readingPageFailed = true;
+                    setStatus("認証ページを開けませんでした: "+error.getDescription());
+                }
             }
         });
         if(captchaDialog){
@@ -222,13 +238,11 @@ public final class ExternalBoardAuthActivity extends HaiagaruComposeActivity {
         });
     }
     private void completeAuth(){
-        CookieManager.getInstance().flush();
         if(reading){
-            if(!ReadingAuth.hasClearance(board)){setStatus("閲覧認証のCookieをまだ取得できていません。認証を完了するか、この画面で閲覧してください。");return;}
-            ReadingAuth.complete(this,web.getSettings().getUserAgentString());
-            android.widget.Toast.makeText(this,"閲覧認証を反映しました。スレを再読み込みしてください。",android.widget.Toast.LENGTH_LONG).show();
-            finish();return;
+            completeReadingAuth();
+            return;
         }
+        CookieManager.getInstance().flush();
         try{if(board!=null&&web!=null)BoardCookies.importAuth(board,web.getUrl()==null?board:web.getUrl());}
         catch(RuntimeException failed){setStatus("認証Cookieを保存できませんでした。もう一度お試しください。");return;}
         ExternalBoardAuth.prefs(this).edit().putBoolean("enabled:"+BoardAuthRules.origin(board),true).apply();
@@ -236,6 +250,33 @@ public final class ExternalBoardAuthActivity extends HaiagaruComposeActivity {
                 ?"認証Cookieの連携を有効にしました。投稿は自動再送信されません。"
                 :"サイト側で投稿済みの場合は、ChMateから同じ本文を再送しないでください。",android.widget.Toast.LENGTH_LONG).show();
         finish();
+    }
+
+    private void completeReadingAuth() {
+        WebView view = web;
+        String url = view == null ? null : view.getUrl();
+        if (readingPageFailed || !readingPageReady || !ReadingAuthRules.isPage(url)) {
+            setStatus("エッヂの板一覧が表示されるまで、サイトの確認を続けてください。");
+            return;
+        }
+        long generation = navigation;
+        view.evaluateJavascript(ReadingChallengeClient.CHECK_PAGE, value -> {
+            if (isFinishing() || isDestroyed() || web != view || navigation != generation
+                    || readingPageFailed || !url.equals(view.getUrl())) return;
+            if (!ReadingChallengeClient.verified(value)) {
+                setStatus("エッヂの確認画面が残っています。サイト上で確認を完了してください。");
+                return;
+            }
+            if (!ReadingAuth.hasClearance(board)) {
+                setStatus("この接続で使える閲覧認証Cookieがありません。板一覧が開ける場合は戻って再読み込みしてください。");
+                return;
+            }
+            CookieManager.getInstance().flush();
+            ReadingAuth.complete(this, view.getSettings().getUserAgentString());
+            android.widget.Toast.makeText(this, "閲覧認証を反映しました。板やスレを再読み込みしてください。",
+                    android.widget.Toast.LENGTH_LONG).show();
+            finish();
+        });
     }
     private void setStatus(String message){
         location.setText(message);

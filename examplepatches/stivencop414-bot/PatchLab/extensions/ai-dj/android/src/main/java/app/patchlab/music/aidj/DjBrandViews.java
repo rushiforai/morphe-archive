@@ -152,7 +152,8 @@ final class DjBrandViews {
      * Crisp vector Canvas icons (Heroicons style, zero external drawable resources needed).
      */
     enum IconType {
-        SETTINGS, CLOSE, MIC, SLIDERS, SPARKLES, BOLT, CLOUD, MOON, FLAME, MAP, INFO, COPY, EXTERNAL, CHEVRON_DOWN
+        SETTINGS, CLOSE, MIC, SLIDERS, SPARKLES, BOLT, CLOUD, MOON, FLAME, MAP,
+        TARGET, CLOCK, STOP, INFO, COPY, EXTERNAL, CHEVRON_DOWN
     }
 
     static final class DjIconView extends View {
@@ -171,6 +172,13 @@ final class DjBrandViews {
             stroke.setStrokeCap(Paint.Cap.ROUND);
             stroke.setStrokeJoin(Paint.Join.ROUND);
             fill.setStyle(Paint.Style.FILL);
+        }
+
+        void setIconType(IconType newType) {
+            if (newType != null && this.type != newType) {
+                this.type = newType;
+                invalidate();
+            }
         }
 
         void setTintColor(int color) {
@@ -314,6 +322,25 @@ final class DjBrandViews {
                     canvas.drawPath(path, stroke);
                     canvas.drawLine(ox + s * 0.38f, oy + s * 0.20f, ox + s * 0.38f, oy + s * 0.72f, stroke);
                     canvas.drawLine(ox + s * 0.62f, oy + s * 0.30f, ox + s * 0.62f, oy + s * 0.82f, stroke);
+                    break;
+                }
+                case TARGET: {
+                    float cx = ox + s * 0.5f, cy = oy + s * 0.5f;
+                    canvas.drawCircle(cx, cy, s * 0.36f, stroke);
+                    canvas.drawCircle(cx, cy, s * 0.19f, stroke);
+                    canvas.drawCircle(cx, cy, Math.max(1.5f, s * 0.055f), fill);
+                    break;
+                }
+                case CLOCK: {
+                    float cx = ox + s * 0.5f, cy = oy + s * 0.5f;
+                    canvas.drawCircle(cx, cy, s * 0.36f, stroke);
+                    canvas.drawLine(cx, cy, cx, oy + s * 0.28f, stroke);
+                    canvas.drawLine(cx, cy, ox + s * 0.68f, cy + s * 0.08f, stroke);
+                    break;
+                }
+                case STOP: {
+                    rf.set(ox + s * 0.24f, oy + s * 0.24f, ox + s * 0.76f, oy + s * 0.76f);
+                    canvas.drawRoundRect(rf, s * 0.10f, s * 0.10f, fill);
                     break;
                 }
                 case INFO: {

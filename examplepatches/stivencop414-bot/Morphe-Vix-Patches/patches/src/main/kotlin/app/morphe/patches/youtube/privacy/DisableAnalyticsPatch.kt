@@ -28,12 +28,35 @@ private const val AD_ID_NOTIFICATION_PERMISSION = "com.google.android.gms.permis
 private const val ADSERVICES_AD_ID_PERMISSION = "android.permission.ACCESS_ADSERVICES_AD_ID"
 private const val ADSERVICES_ATTRIBUTION_PERMISSION = "android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
 
+private const val LOG_SAMPLER_DESCRIPTOR =
+    "Lcom/google/android/libraries/youtube/logging/sampling/LogSamplerImpl;"
+
+private val YOUTUBE_TELEMETRY_COMPONENTS = setOf(
+    "com.google.android.gms.measurement.AppMeasurementReceiver",
+    "com.google.android.gms.measurement.AppMeasurementService",
+    "com.google.android.gms.measurement.AppMeasurementJobService",
+    "com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBackgroundBroadcastReceiver",
+    "com.google.android.libraries.performance.primes.transmitter.LifeboatReceiver",
+)
+
 internal object LogSamplerEnabledFingerprint : Fingerprint(
-    definingClass = "Lcom/google/android/libraries/youtube/logging/sampling/LogSamplerImpl;",
-    name = "a",
+    definingClass = LOG_SAMPLER_DESCRIPTOR,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",
     parameters = emptyList(),
+)
+
+internal object YouTubeLogSamplerTriggerFingerprint : Fingerprint(
+    definingClass = LOG_SAMPLER_DESCRIPTOR,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        methodCall(
+            definingClass = LOG_SAMPLER_DESCRIPTOR,
+            name = "nativeTriggerCoordination",
+        ),
+    ),
 )
 
 internal object CopyLinkCommandFingerprint : Fingerprint(
@@ -158,8 +181,10 @@ private object ExternalUriRedirectInstanceFingerprint : Fingerprint(
 val disableAnalyticsPatch = patch(
     name = "Disable analytics and telemetry",
     description = "Stops YouTube from enabling Firebase Analytics collection, disables server-configured " +
-        "native log sampling, strips Advertising ID permissions from `AndroidManifest.xml`, removes " +
-        "tracking parameters (`si`, `pp`, `feature`, `utm_*`) from shared links, and bypasses `youtube.com/redirect` warnings.",
+        "native log sampling and coordinated telemetry triggers, disables AppMeasurement/Primes/Phenotype " +
+        "background receivers and HTTP telemetry metadata, strips Advertising ID permissions from " +
+        "`AndroidManifest.xml`, removes tracking parameters (`si`, `pp`, `feature`, `utm_*`) from shared links, " +
+        "and bypasses `youtube.com/redirect` warnings.",
     default = true,
 ) {
     category("Privacy")
@@ -170,6 +195,7 @@ val disableAnalyticsPatch = patch(
     execute {
         FirebaseCollectionToggleFingerprint.method.returnEarly()
         LogSamplerEnabledFingerprint.method.returnEarly(false)
+        YouTubeLogSamplerTriggerFingerprint.methodOrNull?.returnEarly()
 
         CopyLinkCommandFingerprint.sanitizeClipboardNewPlainText()
         ThumbnailShareCopyFingerprint.sanitizeClipboardNewPlainText()
@@ -212,6 +238,57 @@ val disableAnalyticsPatch = patch(
                 }
             }
             toRemove.forEach { manifest.removeChild(it) }
+
+            // Disable background AppMeasurement, Phenotype, and Primes telemetry receivers/services.
+            for (tag in listOf("service", "receiver")) {
+                val nodes = manifest.getElementsByTagName(tag)
+                for (i in 0 until nodes.length) {
+                    val elem = nodes.item(i) as? Element ?: continue
+                    if (elem.getAttribute("android:name") in YOUTUBE_TELEMETRY_COMPONENTS) {
+                        elem.setAttribute("android:enabled", "false")
+                    }
+                }
+            }
+
+            // Disable Cronet/HTTP telemetry & Firebase/Google Analytics manifest flags.
+            val allMeta = manifest.getElementsByTagName("meta-data")
+            for (i in 0 until allMeta.length) {
+                val elem = allMeta.item(i) as? Element ?: continue
+                if (elem.getAttribute("android:name") == "android.net.http.EnableTelemetry") {
+                    elem.setAttribute("android:value", "false")
+                }
+            }
+
+            val appElem = manifest.getElementsByTagName("application").item(0) as? Element
+            if (appElem != null) {
+                val metaFlags = mapOf(
+                    "firebase_analytics_collection_enabled" to "false",
+                    "firebase_analytics_collection_deactivated" to "true",
+                    "google_analytics_adid_collection_enabled" to "false",
+                    "google_analytics_ssaid_collection_enabled" to "false",
+                    "google_analytics_default_allow_ad_personalization_signals" to "false",
+                )
+                val existingMeta = mutableMapOf<String, Element>()
+                val appMeta = appElem.getElementsByTagName("meta-data")
+                for (i in 0 until appMeta.length) {
+                    val m = appMeta.item(i) as? Element ?: continue
+                    if (m.parentNode == appElem) {
+                        val name = m.getAttribute("android:name")
+                        if (name.isNotEmpty()) existingMeta[name] = m
+                    }
+                }
+                for ((k, v) in metaFlags) {
+                    val existing = existingMeta[k]
+                    if (existing != null) {
+                        existing.setAttribute("android:value", v)
+                    } else {
+                        val created = xml.createElement("meta-data")
+                        created.setAttribute("android:name", k)
+                        created.setAttribute("android:value", v)
+                        appElem.appendChild(created)
+                    }
+                }
+            }
         }
     }
 }

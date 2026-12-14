@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (C) 2026 lavin33
+    Licensed under the GNU General Public License v3.0.
+    Modified by lavin33, 2026-12-04.
+-->
+<resources>
+    <string name="rvx_runtime_status_title" translatable="false">RVX Runtime</string>
+    <string name="rvx_runtime_status_summary">Companion module, connection status and available features</string>
+    <string name="rvx_runtime_version">Installed version: %1$s</string>
+    <string name="rvx_runtime_version_unknown">Not detected</string>
+    <string name="rvx_runtime_connection">Connection: %1$s</string>
+    <string name="rvx_runtime_state_missing">Module not found</string>
+    <string name="rvx_runtime_state_untrusted">Untrusted</string>
+    <string name="rvx_runtime_state_incompatible">Incompatible</string>
+    <string name="rvx_runtime_state_connecting">Connecting…</string>
+    <string name="rvx_runtime_state_connected">Connected</string>
+    <string name="rvx_runtime_state_disconnected">Disconnected</string>
+    <string name="rvx_runtime_capability">%1$s: %2$s</string>
+    <string name="rvx_runtime_capability_available">Available</string>
+    <string name="rvx_runtime_capability_unavailable">Unavailable</string>
+    <string name="rvx_runtime_video_delay">Video delay</string>
+    <string name="rvx_runtime_jam" translatable="false">Jam</string>
+    <string name="rvx_runtime_ghost">Ghost link sharing</string>
+    <string name="rvx_runtime_music_target">Music button routing</string>
+    <string name="rvx_runtime_discord">Discord app integration</string>
+    <string name="rvx_runtime_local_provider">Local PoToken provider</string>
+    <string name="rvx_runtime_automation">Configure automation</string>
+    <string name="rvx_runtime_automation_unavailable">
+        Could not open automation. Check the connection and module version.
+    </string>
+    <string name="rvx_runtime_module">Module information</string>
+    <string name="rvx_runtime_browser_unavailable">No app can open the module information link.</string>
+    <string name="rvx_runtime_install_guidance">
+        Install and enable the official RVX Runtime module in your root manager, then reboot.
+    </string>
+    <string name="rvx_runtime_untrusted_guidance">
+        The installed companion is not signed by RVX. Replace it with the official module, then reboot.
+    </string>
+    <string name="rvx_runtime_update_guidance">
+        Update the official RVX Runtime module and your patched app to compatible versions, then reboot.
+    </string>
+    <string name="rvx_runtime_reconnect_guidance">
+        Check that the RVX Runtime module is enabled in your root manager, then reopen the app.
+        Reboot if you changed modules.
+    </string>
+    <string name="rvx_runtime_capability_guidance">
+        Some features need RVX Runtime 1.1 or newer and the corresponding patches in this app.
+    </string>
+</resources>

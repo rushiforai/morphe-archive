@@ -314,13 +314,13 @@ internal static partial class Listings
                 return Answers.Json(new[]
                 {
                     ListingData.Listing([things.Link(post, viewer)]),
-                    ListingData.Listing([things.Comment(focus, viewer)]),
+                    ListingData.Listing([things.Thread(focus, viewer)]),
                 });
             }
 
             // About 200 comments, or the request's limit, up to 500; the rest behind "load more comments".
             var limit = int.TryParse(context.Request.Query["limit"], out var asked) && asked > 0 ? asked : (int?)null;
-            var tree = CommentTree.Limited(post.Comments, limit, Order);
+            var tree = CommentTree.Limited(post.Comments, limit, Order).CutBelow(0, world.ThreadDepth);
             return Answers.Json(new[]
             {
                 ListingData.Listing([things.Link(post, viewer)]),

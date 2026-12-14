@@ -53,6 +53,7 @@ public sealed class EmbedCommentImagesTests : BaseE2E
           And the post "Media thread" has a comment "One picture" with a link to the Imgur album "Single"
           And Reddit has a post "A picture in text" in r/e2e with the text "Look at this" and an image
           And Reddit has a post "A picture first" in r/e2e with an image and then the text "Above is my photo"
+          And Reddit has an image post "Stringing advice" in r/e2e with the text "I've got an A1 Mini and I'm using PLA. Look at my settings" and a tall image
           And YouTube has a video "Cooking pasta at home" on the channel "@e2ekitchen"
           And YouTube has a Short "Short clip" on the channel "@e2ekitchen"
           And YouTube has removed its video "Gone video"
@@ -195,6 +196,29 @@ public sealed class EmbedCommentImagesTests : BaseE2E
           # The slide show shows a text post's text in a card, with its media in the same places.
           Then the post's text "Above is my photo" shows 1 image
           And the post's text "Above is my photo" shows under its image
+          When I tap "Detail View" in the toolbar
+          And I go back to the posts
+          And I tap the post "Stringing advice"
+          Then the post's text "I've got an A1 Mini and I'm using PLA. Look at my settings" shows 1 image
+          # A tall image keeps the text's full width: it is cut at the bottom instead of shrunk to fit the screen's height.
+          And the image of the post's text fills the text's width
+          When I tap "Open link" in the bottom bar
+          # The post's image opens with its text under it, collapsed, its images showing.
+          Then the post's text shows "...see more"
+          And the post's text shows 1 image
+          And the image of the post's text fills the text's width
+          # The text and its images scroll in a part of the screen: the post's image keeps the rest.
+          And the post's image is taller than its text
+          When I tap the post's text
+          # Expanded, the text still scrolls under the post's image.
+          Then the post's text doesn't show "...see more"
+          And the post's image is taller than its text
+          When I scroll the post's text to its end
+          Then the post's image is taller than its text
+          When I tap Back
+          And I tap "Slide Show View" in the toolbar
+          Then the post's text shows 1 image
+          And the post's image is taller than its text
           When I tap "Detail View" in the toolbar
           And I go back to the posts
           And I open the left menu
@@ -367,6 +391,7 @@ public sealed class EmbedCommentImagesTests : BaseE2E
         Reddit.ThePost("Media thread").HasACommentWithALinkToTheImgurAlbum("One picture", "Single");
         Reddit.HasAPostWithTheTextAndAnImage("A picture in text", "e2e", "Look at this");
         Reddit.HasAPostWithAnImageAndThenTheText("A picture first", "e2e", "Above is my photo");
+        Reddit.HasAnImagePostWithTheTextAndATallImage("Stringing advice", "e2e", "I've got an A1 Mini and I'm using PLA. Look at my settings");
         Reddit.YouTubeHasAVideo("Cooking pasta at home", "@e2ekitchen");
         Reddit.YouTubeHasAShort("Short clip", "@e2ekitchen");
         Reddit.YouTubeHasRemovedItsVideo("Gone video");
@@ -715,6 +740,67 @@ public sealed class EmbedCommentImagesTests : BaseE2E
         var slideShowLayout = await Phone.BaconReader.Detail.PostText.ReadLayoutAsync();
         Asserting.That(slideShowText).ShowsTheTextWithImages("Above is my photo", 1);
         Asserting.That(slideShowLayout).ShowsUnderItsImage("Above is my photo");
+
+        // When
+        await Phone.BaconReader.SlideShow.ClickDetailViewAsync();
+        await Phone.BaconReader.SlideShow.WaitUntilDetailViewShownAsync();
+        await Phone.BaconReader.GoBackToThePostsAsync();
+        await Phone.BaconReader.Main.Posts.ClickPostAsync("Stringing advice");
+        await Phone.BaconReader.Detail.PostText.WaitUntilMediaShownAsync();
+
+        // Then
+        var tallImageText = await Phone.BaconReader.Detail.PostText.ReadAsync();
+        var tallImage = await Phone.BaconReader.Detail.PostText.ReadImageDrawingAsync();
+        Asserting.That(tallImageText).ShowsTheTextWithImages("I've got an A1 Mini and I'm using PLA. Look at my settings", 1);
+        // A tall image keeps the text's full width: it is cut at the bottom instead of shrunk to fit the screen's height.
+        Asserting.That(tallImage).FillsTheTextsWidth();
+
+        // When
+        await Phone.BaconReader.Detail.ClickOpenLinkAsync();
+        await Phone.BaconReader.MediaViewer.WaitUntilImageShownAsync();
+        await Phone.BaconReader.MediaViewer.PostMediaText.WaitUntilImageShownAsync();
+
+        // Then
+        // The post's image opens with its text under it, collapsed, its images showing.
+        var viewerText = await Phone.BaconReader.MediaViewer.PostMediaText.ReadAsync();
+        var viewerImage = await Phone.BaconReader.MediaViewer.PostMediaText.ReadImageDrawingAsync();
+        Asserting.That(viewerText)
+            .ShowsSeeMore()
+            .ShowsImages(1);
+        Asserting.That(viewerImage).FillsTheTextsWidth();
+        // The text and its images scroll in a part of the screen: the post's image keeps the rest.
+        Asserting.That(viewerText).TheMediaIsTallerThanTheText();
+
+        // When
+        await Phone.BaconReader.MediaViewer.PostMediaText.ClickTextAsync();
+        await Phone.BaconReader.MediaViewer.PostMediaText.WaitUntilExpandedAsync();
+
+        // Then
+        // Expanded, the text still scrolls under the post's image.
+        var viewerTextExpanded = await Phone.BaconReader.MediaViewer.PostMediaText.ReadAsync();
+        Asserting.That(viewerTextExpanded)
+            .DoesNotShowSeeMore()
+            .TheMediaIsTallerThanTheText();
+
+        // When
+        await Phone.BaconReader.MediaViewer.PostMediaText.ScrollToItsEndAsync();
+
+        // Then
+        var viewerTextAtItsEnd = await Phone.BaconReader.MediaViewer.PostMediaText.ReadAsync();
+        Asserting.That(viewerTextAtItsEnd).TheMediaIsTallerThanTheText();
+
+        // When
+        await Phone.BaconReader.MediaViewer.ClickBackAsync();
+        await Phone.BaconReader.Detail.WaitUntilShownAsync();
+        await Phone.BaconReader.SlideShow.ClickSlideShowViewAsync();
+        await Phone.BaconReader.SlideShow.WaitUntilSlideShowShownAsync();
+        await Phone.BaconReader.SlideShow.PostMediaText.WaitUntilImageShownAsync();
+
+        // Then
+        var slideShowMediaText = await Phone.BaconReader.SlideShow.PostMediaText.ReadAsync();
+        Asserting.That(slideShowMediaText)
+            .ShowsImages(1)
+            .TheMediaIsTallerThanTheText();
 
         // When
         await Phone.BaconReader.SlideShow.ClickDetailViewAsync();

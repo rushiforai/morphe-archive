@@ -1,6 +1,6 @@
-# Fifix Patches (`v0.1.20`)
+# Fifix Patches (`v0.1.22`)
 
-Total patches: **205** — target app: `com.discord` (Discord Android `355.10`).
+Total patches: **213** — target app: `com.discord` (Discord Android `355.10`).
 
 > Risk legend: **Safe** (local UI/QoL/privacy), **Client-Only** (visible only on your device or local unlock), **Account Risk** (spoofs client state or touches sensitive API actions; pre-ticked in Morphe, and gated by an in-app confirmation).
 
@@ -35,6 +35,8 @@ Total patches: **205** — target app: `com.discord` (Discord Android `355.10`).
 | `Clean chat input buttons` | Safe | On | Individually hide the Gift Nitro, Apps/Commands, or Voice Message buttons from the message composer bar. |
 | `Clean tracking links` | Client-Only | On | Client-only: Strips tracking parameters like utm_*, fbclid, igsh and YouTube/Spotify si tokens when sending, copying or opening links. |
 | `Clone emojis and stickers` | Client-Only | On | Client-only: Tap a custom emoji or sticker in chat to add it to one of your servers. Based on ExpressionCloner by Ven. |
+| `Codec & voice quality control` | Safe | On | Unlocks Voice Activity everywhere and lets you prefer AV1/HEVC hardware codecs, H.264 compatibility, or higher Go Live bitrates. |
+| `Collapse server categories` | Safe | On | Adds Collapse/Expand all categories to server and channel hold menus, with accordion mode and a per-server toggle list. |
 | `Complete Quests automatically` | Account Risk | On | Account risk: Finishes video, Play and Activity Quests in the background using desktop heartbeats. Discord may pause Quests or restrict accounts. |
 | `Complete badges automatically` | Account Risk | On | Account risk: Sends simulated desktop PC game heartbeats toward Hours Played and Unique Games badges. Violates Discord ToS. |
 | `Compress big files` | Safe | On | Photos, videos and audio over Discord's file size limit are made smaller to fit as you send them, instead of being refused. |
@@ -87,13 +89,14 @@ Total patches: **205** — target app: `com.discord` (Discord Android `355.10`).
 | `Full typing usernames` | Safe | On | Shows full usernames and exact counts in the typing indicator bar instead of "Several people are typing...". |
 | `Full-screen chat in landscape` | Client-Only | On | Client-only: Chat fills the screen sideways. Swipe from the left for servers and channels. |
 | `Ghost read (no read receipts)` | Client-Only | On | Client-only: Blocks automatic mark-as-read receipts across servers or DMs with manual bypass and auto-ack on send. |
-| `Hide Nitro and Shop upsells` | Safe | On | Hides pop-up Nitro prompts, Shop banners, Super Reaction sheets and emoji search upsells. |
+| `Hide ICYMI tab & feeds` | Safe | On | Hides Discord's 'In Case You Missed It' experiment, home tab, and feed prompts cleanly without breaking React hooks. |
+| `Hide Nitro and Shop upsells` | Safe | On | Hides pop-up Nitro prompts, Orbs onboarding and wallet cards, coachmarks, Shop banners, Super Reaction sheets and emoji search upsells. |
 | `Hide a message here` | Client-Only | On | Client-only: Adds Hide this message to a hold menu. The message disappears on this phone only, and comes back when Discord restarts. |
 | `Hide blocked or ignored messages` | Safe | On | Removes the "blocked messages" and "ignored messages" rows from chat, and can hide replies to them too. From Rain. |
 | `Hide link previews on send` | Safe | On | Wraps links in <> so Discord does not embed them. A message that is only one link is left alone. |
 | `Hide message reactions` | Safe | On | Hides all reactions or Nitro Super Reactions locally in chat on this phone. |
 | `Hide profile cosmetics` | Safe | On | Hide avatar decorations, profile effects, nameplates, and server clan tags across chat and profiles. |
-| `Hide system messages` | Safe | On | Filters noisy join, boost, pin, thread creation, and poll result system notices from chat. |
+| `Hide system messages` | Safe | On | Filters noisy join, boost, pin, thread creation, poll result, promo prompt, call, and chat cosmetic system notices from chat. |
 | `Hide typing indicator` | Safe | On | Others won't see when you're typing, with server/DM scope and an optional channel, server, or user allowlist. |
 | `HypeSquad house` | Client-Only | On | Client-only: Join or leave a HypeSquad house (Bravery, Brilliance or Balance) from Fifix settings. Discord limits how often you can change house. |
 | `Icon packs` | Client-Only | On | Client-only: Replace Discord's icons with community icon packs or a custom icon pack link. Works with Themes+ icon packs. |
@@ -110,7 +113,7 @@ Total patches: **205** — target app: `com.discord` (Discord Android `355.10`).
 | `Listen along` | Safe | On | Play what a friend is listening to on Spotify, from their profile. Needs Spotify Premium. |
 | `Live character counter` | Safe | On | Shows a live character count and limit badge (2000/4000) in the chat composer while typing. |
 | `Live voice call timer` | Safe | On | Shows an always-visible live elapsed call duration timer in voice channels and call headers. |
-| `Load full-quality images` | Safe | On | Pictures in chat and full screen load as uploaded, not as Discord's smaller, compressed copy, and profile pictures stay sharp. Based on Uncompressed Discord Images by Knewest and HighResProfileImages by Kawtious. |
+| `Load full-quality images` | Safe | On | Pictures in chat and full screen load as uploaded, not as Discord's smaller, compressed copy, and profile pictures stay sharp, with an optional Wi-Fi-only toggle. Based on Uncompressed Discord Images by Knewest and HighResProfileImages by Kawtious. |
 | `Local channel notes` | Safe | On | Save private offline notes per channel, thread, or DM directly from the channel hold menu and Fifix settings. |
 | `Local keyword highlights` | Safe | On | Highlights messages matching custom keywords or phrases locally in chat and notifies you without needing an @mention. |
 | `Local last seen tracker` | Client-Only | On | Client-only: Passively records locally when users were last seen sending messages, typing, in voice, or online. |
@@ -122,6 +125,8 @@ Total patches: **205** — target app: `com.discord` (Discord Android `355.10`).
 | `Mention guard` | Safe | On | Asks before a message that pings @everyone or @here is sent. |
 | `Message highlights` | Safe | On | Pick bar width (or none) and colors for replies, mentions and deleted messages. |
 | `Message links list` | Safe | On | Adds an option to a message's menu that lists every link in it so you can open or copy them. |
+| `Message request tools` | Safe | On | Adds a quick triage bar and bulk accept/dismiss tools for filtered DM message requests and spam. |
+| `Mod View` | Safe | On | Inspect member details, join info, roles, permissions, cached messages, and quick moderation actions from any profile or message menu. |
 | `Mute keywords & long messages` | Client-Only | On | Client-only: Collapse or hide chat messages matching your words, regex patterns, or a length limit on this phone. |
 | `Muted join reminder` | Safe | On | Shows a reminder when you join a voice call with your mic muted. |
 | `Mutual group DMs` | Safe | On | Profiles show the group DMs you share with that person. |
@@ -137,9 +142,11 @@ Total patches: **205** — target app: `com.discord` (Discord Android `355.10`).
 | `Pinned favorite channels` | Safe | On | Star any text or voice channel from its hold menu into a 1-tap Favorite Channels list. |
 | `Pitch-black AMOLED theme` | Safe | On | Built-in pure #000000 OLED dark theme across React Native and native chat surfaces without needing an external theme URL. |
 | `Platform spoof` | Account Risk | On | Account risk: Spoofs Gateway identify payload as desktop, web or console instead of mobile. Violates Discord ToS; use at your own risk. |
+| `Poll power tools` | Safe | On | Adds instant poll result copy from message hold menus plus quick poll presets in the poll builder. |
 | `Prevent voice note cancel` | Safe | On | Stops accidental gesture slips or switching apps from cancelling a voice message recording. |
 | `Preview Discord message links` | Safe | On | Hold any message containing a discord.com/channels/... link to inspect the linked message or jump straight to it. |
 | `Preview servers without joining` | Client-Only | On | Client-only: Open a server from its ID or invite link and read it without joining. Based on GuildLurk by fshin. |
+| `Quick pinned messages` | Safe | On | Opens pinned messages in one tap from any channel or thread hold menu and adds an optional channel header button. |
 | `Quick privacy toggles` | Safe | On | One-tap controls in Fifix Hub & settings for Online/Idle/DND/Invisible status, Activity Sharing, Hide Typing, and Stealth mode. |
 | `Quick text macros & timestamps` | Safe | On | Expand /shrug, /tableflip, /lenny, dynamic /ts Discord timestamps and your own custom chat macros without touching code blocks. |
 | `Quick text transforms` | Safe | On | Transform messages or drafts into mock case, letter spoilers, l33tspeak, uppercase, or code blocks. |
@@ -165,7 +172,7 @@ Total patches: **205** — target app: `com.discord` (Discord Android `355.10`).
 | `Send Nitro stickers and emojis as links` | Client-Only | On | Client-only: Sends Nitro emojis and stickers as image links instead of real server-entitled Nitro reactions. |
 | `Send audio as voice messages` | Safe | On | Audio files are sent as voice messages. Android 10 or newer. |
 | `Send long messages` | Safe | On | Type past the character limit. Long messages are sent in parts, split between lines or words. Based on SplitLargeMessages by sunnie. |
-| `Send original quality` | Safe | On | Photos and videos you send upload as they are, not as Discord's smaller, compressed copy. HEIC photos still become JPEG. Videos over your limit still shrink to fit; pair with Compress big files for oversized photos. |
+| `Send original quality` | Safe | On | Photos and videos you send upload as they are, not as Discord's smaller, compressed copy, with an optional Wi-Fi-only toggle. HEIC photos still become JPEG. Videos over your limit still shrink to fit; pair with Compress big files for oversized photos. |
 | `Send silent messages` | Safe | On | Sends messages silently without push notifications (@silent), with a quick toggle option. |
 | `Server info` | Safe | On | Hold a server's icon to see its details, boosts and friends there. Based on ServerInfo by fshin. |
 | `Server member & online count` | Safe | On | Displays live online and total member counts in server menus and headers using GuildMemberCountStore. |
@@ -212,4 +219,5 @@ Total patches: **205** — target app: `com.discord` (Discord Android `355.10`).
 | `Voice channel join & leave alerts` | Safe | On | Shows an in-app toast when someone joins or leaves your current voice call and keeps a recent activity log. |
 | `Voice channel options` | Safe | On | Choose the volume, audio output and sounds for voice channels. |
 | `Voice channel status editor` | Safe | On | View, edit, or clear Voice Channel Status text from mobile voice panels and channel hold menus. |
+| `Voice note speed & background play` | Safe | On | Adds playback speed control (1.0x-2.0x) and background playback for voice messages without affecting videos. |
 | `Voice volume boost (up to 400%)` | Safe | On | Raises per-user and stream voice volume sliders above Discord's 200% cap up to 300%, 400%, or 500%. |

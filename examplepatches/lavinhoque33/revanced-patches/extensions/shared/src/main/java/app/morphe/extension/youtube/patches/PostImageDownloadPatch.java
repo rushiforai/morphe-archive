@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3966
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-01, 2026-12-11.
  */
 
@@ -56,6 +57,7 @@ import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.utils.ElementTemplates;
 import app.morphe.extension.shared.utils.Logger;
@@ -1039,7 +1041,7 @@ public final class PostImageDownloadPatch {
     private static byte[] fetch(String url) {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(url).openConnection();
+            connection = Requester.openDirectConnection(new URL(url));
             connection.setConnectTimeout(TIMEOUT_MS);
             connection.setReadTimeout(TIMEOUT_MS);
             connection.setInstanceFollowRedirects(true);

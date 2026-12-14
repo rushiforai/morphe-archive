@@ -793,9 +793,7 @@ YouTube Premium ユーザーの場合、この設定は必要ない可能性が�
 YouTube Music の検索や設定などのアクティビティは公開されていないため、このパッチには構造的な制限があります。
 
 既知の問題：
-・検索や設定などの置換されたアクティビティを閉じると、スタートページが開きます。
-
-クリックすると「スタートページの変更」設定が開きます。"</string>
+・検索や設定などの置換されたアクティビティを閉じると、スタートページが開きます。"</string>
     <string name="revanced_replace_navigation_button_about_title">ボタンの置き換えについて</string>
     <string name="revanced_replace_navigation_samples_button_summary">「サンプル」を「検索」に置き換えます。</string>
     <string name="revanced_replace_navigation_samples_button_title">サンプルボタンを置換</string>

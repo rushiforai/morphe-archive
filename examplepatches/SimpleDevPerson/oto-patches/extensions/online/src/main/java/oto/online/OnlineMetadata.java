@@ -12,6 +12,7 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import org.json.JSONArray;
 import oto.catalog.TrackText;
+import oto.catalog.OnlineSource;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -27,6 +28,8 @@ public final class OnlineMetadata {
     private OnlineMetadata() {}
 
     static void remember(String video, OnlineTrack track) { TRACKS.put(video, track); }
+
+    static OnlineTrack cachedTrack(String video) { return TRACKS.get(video); }
 
     public static InputStream artwork(String path) {
         OnlineTrack track = track(path);
@@ -118,9 +121,10 @@ public final class OnlineMetadata {
     }
 
     private static OnlineTrack track(String path) {
-        Uri uri = OnlineSearch.streamUri(path);
-        String id = uri == null ? null : OnlineSearch.videoId(uri);
-        return id == null ? null : TRACKS.get(id);
+        String id = OnlineSource.videoId(path);
+        if (id == null) return null;
+        OnlineTrack track = TRACKS.get(id);
+        return track == null ? OnlineQueueState.track(id) : track;
     }
 
     private static boolean imageHost(String host) {

@@ -223,6 +223,19 @@ public final class CustomIcon {
         return select(context, preset, altSelected(context));
     }
 
+    /**
+     * Re-applies the saved icon and name choice ({@link NezumiPrefs#APP_ICON}, {@link NezumiPrefs#APP_NAME_ALT})
+     * to the launcher aliases, after a settings restore wrote them straight into the preferences.
+     * Does nothing when the saved preset is unknown or not declared in this build.
+     */
+    public static void applySaved(Context context) {
+        SharedPreferences prefs = NezumiPrefs.of(context);
+        int preset = indexOf(prefs.getString(NezumiPrefs.APP_ICON, null));
+        if (preset < 0 || !exists(context, preset)) return;
+        boolean alt = hasAltName(context) && prefs.getBoolean(NezumiPrefs.APP_NAME_ALT, true);
+        if (!select(context, preset, alt)) select(context, preset, !alt);
+    }
+
     /** Switches to the alternate ({@code alt}) or the usual app name, keeping the current icon. */
     static boolean selectName(Context context, boolean alt) {
         return select(context, selected(context), alt);

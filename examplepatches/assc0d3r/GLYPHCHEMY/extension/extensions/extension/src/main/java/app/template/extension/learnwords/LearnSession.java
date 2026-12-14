@@ -26,6 +26,15 @@ final class LearnSession {
         String before = previous;
         previous = now;
 
+        String finished = finishedExactly(before, now);
+        if (finished == null) {
+            finished = finishedBeforeMoreText(before, now);
+        }
+        return finished;
+    }
+
+    /** The usual case: the word was followed by one to three separators and nothing else. */
+    private static String finishedExactly(String before, String now) {
         WordText.Tail current = WordText.splitTail(now);
         if (current.token.isEmpty() || current.seps.isEmpty()
                 || current.seps.length() > MAX_SEPARATORS) {
@@ -40,6 +49,26 @@ final class LearnSession {
             return null;
         }
         return WordText.learnable(current.token);
+    }
+
+    /**
+     * Fast typing: two updates were merged, so the word and the space after it arrive together
+     * with the first letters of the next word ("word" becomes "word nex"). The word was still
+     * finished, so it is learned too.
+     */
+    private static String finishedBeforeMoreText(String before, String now) {
+        if (before.length() >= WINDOW || now.length() >= WINDOW || now.length() <= before.length()
+                || !now.startsWith(before)) {
+            return null;
+        }
+        WordText.Tail old = WordText.splitTail(before);
+        if (!old.seps.isEmpty() || old.token.isEmpty()) {
+            return null;
+        }
+        if (!WordText.startsWithSeparator(now.substring(before.length()))) {
+            return null;
+        }
+        return WordText.learnable(old.token);
     }
 
     private static boolean sameRegion(String a, String b, boolean truncated) {

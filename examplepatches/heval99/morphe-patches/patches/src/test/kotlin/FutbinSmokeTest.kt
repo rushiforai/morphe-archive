@@ -4,7 +4,6 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -38,7 +37,7 @@ class FutbinSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "27.17",
+            version = "27.19",
             patchNames = setOf("Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -73,29 +72,27 @@ class FutbinSmokeTest {
         val nimbusInit = byString("GAM -> Nimbus -> initAds")
         assertReturnsEarlyVoid(nimbusInit, label = "Nimbus init")
         assertReturnsEarlyVoid(byString("GAM -> Nimbus -> Bottom loadBottomBanner"), label = "Nimbus bottom banner")
-        assertForcedBoolean(byString("in_feed_300_250_banner"), expected = false, label = "Nimbus in-feed banner request")
+        assertForcedBoolean(byString("Amazon Home MREC: -> APS requested"), expected = false, label = "Nimbus in-feed banner request")
         val nimbusInterstitial = klass(nimbusInit.definingClass).methods.single {
             it.parameterTypes.firstOrNull()?.toString() == "Landroid/app/Activity;" && "interstitial" in it.strings()
         }
         assertReturnsEarlyVoid(nimbusInterstitial, label = "Nimbus interstitial")
 
-        // 5. Anzu init: the premium check's result is forced to true before its branch.
-        val anzu = byString("Ad Log -> init Anzu").instructions()
-        val check = (anzu[0] as? ReferenceInstruction)?.reference as? MethodReference
+        // 5. Anzu slot init: isInitialized() forced false, so the stock "SDK not started" branch
+        // hides the ad area and returns before creating an AnzuAdView. The patch replaces the
+        // invoke + move-result with const 0 + nop, leaving the stock IF_NEZ branch next.
+        val anzu = byString("Anzu consent: [Squad Builder] -> SDK not started").instructions()
+        val forcedIndex = anzu.indices.firstOrNull { i ->
+            i + 1 < anzu.size && anzu[i + 1].opcode == Opcode.NOP &&
+                (anzu[i].opcode == Opcode.CONST_4 || anzu[i].opcode == Opcode.CONST_16) &&
+                (anzu[i] as NarrowLiteralInstruction).narrowLiteral == 0
+        } ?: error("Anzu init has no forced isInitialized value")
+        val forced = anzu[forcedIndex]
+        val branch = anzu[forcedIndex + 2]
         assertTrue(
-            anzu[0].opcode == Opcode.INVOKE_STATIC && check?.returnType == "Z" && anzu[1].opcode == Opcode.MOVE_RESULT,
-            "Anzu init does not start with the premium check: ${anzu.take(4).map { it.opcode }}"
-        )
-        val result = (anzu[1] as OneRegisterInstruction).registerA
-        val forced = anzu[2]
-        assertTrue(
-            forced is NarrowLiteralInstruction && forced.narrowLiteral == 1 &&
-                (forced as OneRegisterInstruction).registerA == result,
-            "Anzu premium check is not forced to true; third instruction is ${forced.opcode}"
-        )
-        assertTrue(
-            anzu[3].opcode == Opcode.IF_EQZ && (anzu[3] as OneRegisterInstruction).registerA == result,
-            "Anzu premium branch does not follow the forced value; fourth instruction is ${anzu[3].opcode}"
+            branch.opcode == Opcode.IF_NEZ &&
+                (branch as OneRegisterInstruction).registerA == (forced as OneRegisterInstruction).registerA,
+            "Anzu forced value is not followed by the stock IF_NEZ branch: ${branch.opcode}"
         )
 
         // 6. GMA: both initialize overloads, every format's load entry point, and the

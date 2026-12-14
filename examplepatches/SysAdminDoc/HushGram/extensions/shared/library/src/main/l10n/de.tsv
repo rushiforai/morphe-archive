@@ -63,7 +63,8 @@ Mark a chat seen when you react	Chat als gesehen markieren, wenn du reagierst
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Schlichte Zeilen, Schalter und Farben wie in Instagrams eigenen Einstellungen, dunkel oder hell wie Instagram. Ersetzt die Schwarze und die Helle Einstellungsseite, solange sie an ist.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Wenn du in einem Chat auf eine Nachricht reagierst, sieht die andere Person, dass du bis zu dieser Nachricht gelesen hast. Was sie danach gesendet hat, bleibt für sie ungesehen.
 No messages found to save.	Keine Nachrichten zum Speichern.
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	Wähle eine Wartezeit von 1 bis 72 Stunden. Gesperrt ändert sich hier nichts, bis du das Entsperren anforderst und die Wartezeit vorbei ist.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	Wähle eine Wartezeit von 1 bis 72 Stunden, deine Handy-Sperre oder eine HushGram-PIN. Gesperrt ändert sich hier nichts, bis du diese Einstellungen entsperrst.
 Ask to unlock	Entsperren anfordern
 Reels from chats are off	Reels aus Chats sind aus
 Reels on Home below the name	Reels auf der Startseite unter dem Namen
@@ -3579,6 +3580,10 @@ Holding the left or right third plays at 2x. Holding the middle pauses the story
 Swipe through saved reels	Durch gespeicherte Reels wischen
 # context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
 A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	Ein Reel, das du aus deinen gespeicherten Beiträgen oder einer Sammlung mit „Mehr Reels ansehen“ oder per Tippen in Reels öffnest, wischt durch die Reels, die du dort gespeichert hast, statt durch die, die Instagram auswählt, und hält beim letzten an.
+# context: Settings > Reels: title of the switch that makes a reel opened from Your activity > Likes swipe through the reels liked there, in the order Likes shows them (#1143); liked reels are the ones on Instagram's Likes page
+Swipe through liked reels	Durch Reels mit „Gefällt mir“ wischen
+# context: Settings > Reels: summary of Swipe through liked reels (#1143); Likes is Instagram's page in Your activity with the posts and reels you liked (use its label in your language, the same as the Likes row), and loaded means the reels Likes has shown so far as you scroll
+A reel you open from Likes swipes through the reels you liked, in the order Likes shows them, instead of ones Instagram picks, and stops at the last one it has loaded.	Ein Reel, das du aus deinen „Gefällt mir“-Angaben öffnest, wischt in deren Reihenfolge durch die Reels, die dir gefallen, statt durch die, die Instagram auswählt, und hält beim letzten geladenen an.
 # context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
 Open Saved with a tab long press	„Gespeichert“ durch langes Drücken auf einen Tab öffnen
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead

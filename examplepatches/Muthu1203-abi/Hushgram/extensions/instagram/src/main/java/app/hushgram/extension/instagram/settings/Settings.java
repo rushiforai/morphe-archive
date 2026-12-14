@@ -517,6 +517,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_middle_tap_pause", FALSE);
 
     /**
+     * A tap on a reel shared in a story pauses the story the way a tap in the middle does, instead
+     * of opening the reel, and another plays it on
+     * ({@link app.hushgram.extension.instagram.stories.StoryReelShare}, #1067). Read at each tap.
+     * Off to start.
+     */
+    public static final BooleanSetting STORY_REEL_SHARE_PAUSE =
+            new BooleanSetting("hushgram_story_reel_share_pause", FALSE);
+
+    /**
      * A double tap on the left or right of a video story moves it back or ahead by
      * {@link #STORY_DOUBLE_TAP_SKIP_SECONDS} ({@link app.hushgram.extension.instagram.stories.StoryTaps},
      * #887). Read at each tap. Off to start.
@@ -2209,6 +2218,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_seek_bar_time_left", FALSE, parent(STORY_SEEK_TIME));
 
     /**
+     * Instagram's own scrubber along the bottom of a story, the one highlights get, offered for every
+     * story the viewer opens (#1000, {@link app.hushgram.extension.instagram.stories.StoryScrubber}).
+     * Rides on the Seek bar on stories patch but stands apart from its bar. Read as each viewer opens.
+     * Off to start.
+     */
+    public static final BooleanSetting STORY_SCRUBBER =
+            new BooleanSetting("hushgram_story_scrubber", FALSE);
+
+    /**
      * A speed button in a video story's header that plays it at 1x, 1.5x or 2x, kept for the next
      * video stories until Instagram restarts
      * ({@link app.hushgram.extension.instagram.stories.StorySpeed}, #469). The speed lives in memory
@@ -2589,6 +2607,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_share_sheet_people", FALSE);
 
     /**
+     * Under {@link #HIDE_SHARE_SHEET_PEOPLE} (#1074): once you've searched on a share sheet, its people
+     * stay for the rest of that sheet, so the ones you ticked don't vanish when Instagram clears the
+     * search. Off to start.
+     */
+    public static final BooleanSetting SHARE_SHEET_PEOPLE_AFTER_SEARCH =
+            new BooleanSetting("hushgram_share_sheet_people_after_search", FALSE, parent(HIDE_SHARE_SHEET_PEOPLE));
+
+    /**
      * The buttons the share sheet leaves out of its row of round buttons under the people, by the
      * name the sheet gives each, comma separated ({@link app.hushgram.extension.instagram.share.ShareSheetActions},
      * #252). Empty hides none, so every button shows to start.
@@ -2724,10 +2750,21 @@ public class Settings extends BaseSettings {
     /**
      * The same on Reels (discussion #1078): a reel runs up behind the clock under a soft dark shade that keeps
      * the clock readable, with the Reels top bar moved below it. Full screen Reels hides the bar instead, so it
-     * wins while on. Read as the screen changes, so no restart. Off to start.
+     * wins while on. Off to start. Flipping it offers Restart now: the Reels viewer hears the status bar's
+     * height once, as it's built, and HushGram can only tell it a new one later while a Full screen or
+     * See-through switch was already on when it was built, so turned on from all off it showed nothing until
+     * Instagram restarted (S22, 458).
      */
     public static final BooleanSetting SEE_THROUGH_STATUS_BAR_REELS =
-            new BooleanSetting("hushgram_see_through_status_bar_reels", FALSE);
+            new BooleanSetting("hushgram_see_through_status_bar_reels", FALSE, true);
+
+    /**
+     * Space above the tab bar (#1092): how many dp a reel and its name, caption, buttons and seek bar keep above the
+     * tab bar, from a slider ({@link app.hushgram.extension.instagram.misc.ReelGap}). 0, the start, is where
+     * Instagram puts them. Read as the screen is drawn, so no restart.
+     */
+    public static final IntegerSetting REEL_TAB_BAR_GAP =
+            new IntegerSetting("hushgram_reel_tab_bar_gap", 0, false).withRange(0, 60);
 
     /**
      * Stories over the whole screen (#436): on a screen taller than 9:16 a story shows behind the
@@ -3199,6 +3236,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_EXPLORE_SAVED =
             new BooleanSetting("hushgram_hide_explore_saved", FALSE, true);
+
+    /**
+     * A Likes row at the top of Settings and activity, the screen your profile's menu opens, that opens
+     * the Likes screen Your activity does ({@link app.hushgram.extension.instagram.misc.LikesShortcut},
+     * #1030). Read each time that screen opens, so it takes no restart. Off to start.
+     */
+    public static final BooleanSetting LIKES_SHORTCUT = new BooleanSetting("hushgram_likes_shortcut", FALSE);
 
     /**
      * Instagram stops waking itself with an alarm every minute or two to note that it is still running
@@ -5881,6 +5925,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_swipe_saved_reels", FALSE);
 
     /**
+     * A reel opened from Your activity > Likes opens in the viewer Instagram pages a fixed list of
+     * reels with, on that reel, with the reels the Likes grid has loaded after it in the grid's order,
+     * so swipes go through them and stop at the last one (#1143,
+     * {@link app.hushgram.extension.instagram.reels.LikedReels}). Photos and carousels open as before.
+     * Read as each reel is opened, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting SWIPE_LIKED_REELS =
+            new BooleanSetting("hushgram_swipe_liked_reels", FALSE);
+
+    /**
      * A left swipe on a reel opens its creator's profile ({@link app.hushgram.extension.instagram.reels.SwipeToProfile}),
      * as older Instagram builds did. The swipe setup reads it once to build the profile panel, so a
      * change takes a restart. Off to start.
@@ -6011,6 +6065,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting DOWNLOAD_BUTTON_ON_STORIES =
             new BooleanSetting("hushgram_download_button_on_stories", FALSE);
+
+    /**
+     * Highlight cover and details (#1035, {@link app.hushgram.extension.instagram.stories.StoryHighlight}):
+     * on a highlight, the Download button's press and hold list adds View the cover and greyed lines
+     * of what Instagram sent with the highlight. Rides on the Download button. Off to start.
+     */
+    public static final BooleanSetting STORY_HIGHLIGHT_COVER =
+            new BooleanSetting("hushgram_story_highlight_cover", FALSE, parent(DOWNLOAD_BUTTON_ON_STORIES));
 
     /**
      * A Lens button in the story viewer's header, beside the three dots, that sends what the story
@@ -6962,9 +7024,6 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_developer_options", TRUE);
     public static final BooleanSetting DIRECTLY_OPEN_METACONFIG =
             new BooleanSetting("hushgram_directly_open_metaconfig", TRUE, parent(DEVELOPER_OPTIONS));
-    /** Continue through liked Reels: swiping a reel opened from Your activity > Likes stays in your likes. */
-    public static final BooleanSetting LIKED_REELS_SCROLL =
-            new BooleanSetting("hushgram_liked_reels_scroll", TRUE);
     // Retained for the release input set; no patch exposes this control in the catalog.
     public static final BooleanSetting MEDIA_QUALITY_INDICATOR =
             new BooleanSetting("hushgram_media_quality_indicator", FALSE);

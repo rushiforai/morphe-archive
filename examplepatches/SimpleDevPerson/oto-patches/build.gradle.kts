@@ -3,7 +3,7 @@ import java.security.MessageDigest
 
 plugins { base }
 
-version = "1.2.4"
+version = "1.2.6"
 
 val desktopVersion = "2.6.3"
 val patcherVersion = "2.8.2"
@@ -131,9 +131,11 @@ val androidExtractor = tasks.register<Jar>("androidExtractor") {
     }
 }
 
-val extensionNames = listOf("catalog", "queue", "lastfm", "album", "artwork", "navigation", "glow", "swipe", "sources", "online", "lyrics")
-val catalogUsers = setOf("album", "sources", "online", "lyrics")
+val extensionNames = listOf("catalog", "settings", "queue", "lastfm", "album", "artwork", "navigation", "glow", "swipe", "sources", "online", "lyrics")
+val catalogUsers = setOf("album", "sources", "online", "lyrics", "queue")
+val settingsUsers = setOf("sources", "lastfm")
 val catalogClasses = layout.buildDirectory.dir("classes/catalog")
+val settingsClasses = layout.buildDirectory.dir("classes/settings")
 val compileAlbumStubs = tasks.register<JavaCompile>("compileAlbumStubs") {
     source = fileTree("extensions/album/src/stubs/java") { include("**/*.java") }
     classpath = files(androidJar)
@@ -148,6 +150,7 @@ for (extension in extensionNames) {
         listOfNotNull(
             compileAlbumStubs.flatMap { it.destinationDirectory }.takeIf { extension == "album" },
             catalogClasses.takeIf { extension in catalogUsers },
+            settingsClasses.takeIf { extension in settingsUsers },
         )
     )
     val compile = tasks.register<JavaCompile>("compile${extension.replaceFirstChar { it.uppercase() }}") {
@@ -159,6 +162,7 @@ for (extension in extensionNames) {
         options.encoding = "UTF-8"
         destinationDirectory = classes
         if (extension in catalogUsers) dependsOn("compileCatalog")
+        if (extension in settingsUsers) dependsOn("compileSettings")
         if (extension == "online") {
             dependsOn(onlineTools)
             classpath += onlineLibraries

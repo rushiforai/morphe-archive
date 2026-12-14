@@ -56,4 +56,20 @@
     <string name="gboard_patches_whats_new_key_effects">جلوه‌های بصری به سبک Samsung Keys Cafe: ۸ جلوه زیر شبکه کلیدها و نوار پیشنهادها + ۶ جلوه رنگ کلید، با پالت‌های مجزا، انتخابگر بصری HSV و پیش‌نمایش زنده.</string>
     <string name="gboard_patches_whats_new_custom_sounds">صداهای سفارشی کلید به سبک Keys Cafe: وارد کردن بسته‌های .zip با صدای مجزا برای کلیدها، بک‌اسپیس و کلیدهای عملکردی، ولوم جداگانه، قطع خودکار صدای پیش‌فرض و پشتیبانی کامل از پشتیبان‌گیری.</string>
     <string name="gboard_patches_whats_new_suggestion_ui">استودیو انیمیشن پیشنهادها و بهبود رابط کاربری: ۶ سبک به سبک Keys Cafe با پیش‌نمایش زنده، هماهنگی دکمه سطل زباله با نوار بالا، فضای بیشتر زیر اسلایدرها و تاریخچه نسخه‌های بازشو.</string>
+    <string name="gboard_edit_ap_autocorrect">روشن/خاموش کردن تصحیح خودکار</string>
+    <string name="gboard_edit_ap_label_autocorrect">تصحیح خودکار</string>
+    <string name="gboard_edit_ap_autocorrect_on">تصحیح خودکار روشن شد</string>
+    <string name="gboard_edit_ap_autocorrect_off">تصحیح خودکار خاموش شد</string>
+    <string name="gboard_edit_ap_label_select_all">انتخاب همه</string>
+    <string name="gboard_edit_ap_label_copy">رونوشت</string>
+    <string name="gboard_edit_ap_label_cut">برش</string>
+    <string name="gboard_edit_ap_label_paste">چسباندن</string>
+    <string name="gboard_edit_ap_label_forward_delete">حذف به جلو</string>
+    <string name="gboard_edit_ap_label_paste_plain_text">چسباندن متن ساده</string>
+    <string name="gboard_edit_ap_label_home">ابتدا</string>
+    <string name="gboard_edit_ap_label_end">انتها</string>
+    <string name="gboard_edit_ap_label_arrow_left">چپ</string>
+    <string name="gboard_edit_ap_label_arrow_right">راست</string>
+    <string name="gboard_edit_ap_label_arrow_up">بالا</string>
+    <string name="gboard_edit_ap_label_arrow_down">پایین</string>
 </resources>

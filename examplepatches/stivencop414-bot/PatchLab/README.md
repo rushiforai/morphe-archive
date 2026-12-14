@@ -31,7 +31,7 @@ PatchLab is an independent community project. It is not affiliated with Morphe o
 The list below is generated from the current release and will grow as new apps and patches are added.
 
 <!-- PATCHES_START -->
-> **[v0.32.0](https://github.com/stivencop-lab/PatchLab/releases/tag/v0.32.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**122 patches** across **6 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v0.33.1](https://github.com/stivencop-lab/PatchLab/releases/tag/v0.33.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**135 patches** across **7 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -39,11 +39,18 @@ The list below is generated from the current release and will grow as new apps a
 | 2 | [**Obsidian**](PATCHES.md#obsidian-mdobsidian) | 56 | `1.15.1` | [`md.obsidian`](https://play.google.com/store/apps/details?id=md.obsidian) |
 | 3 | [**TV Colombia Play**](PATCHES.md#tv-colombia-play-colombiatvplus) | 3 | `1016` | [`colombia.tv.plus`](https://play.google.com/store/apps/details?id=colombia.tv.plus) |
 | 4 | [**ViX**](PATCHES.md#vix-comunivisionprendetv) | 11 | `4.53.0_mobile` | [`com.univision.prendetv`](https://play.google.com/store/apps/details?id=com.univision.prendetv) |
-| 5 | [**YouTube**](PATCHES.md#youtube-comgoogleandroidyoutube) | 29 | `21.49.124`, `21.46.524`, `21.46.523` | [`com.google.android.youtube`](https://play.google.com/store/apps/details?id=com.google.android.youtube) |
-| 6 | [**YouTube Music**](PATCHES.md#youtube-music-comgoogleandroidappsyoutubemusic) | 16 | `9.47.53` | [`com.google.android.apps.youtube.music`](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.music) |
+| 5 | [**YouTube**](PATCHES.md#youtube-comgoogleandroidyoutube) | 29 | `21.49.128`, `21.49.124`, `21.46.524`, `21.46.523` | [`com.google.android.youtube`](https://play.google.com/store/apps/details?id=com.google.android.youtube) |
+| 6 | [**YouTube for Android TV**](PATCHES.md#youtube-for-android-tv-comgoogleandroidyoutubetv) | 13 | `experimental 8.05.300` | [`com.google.android.youtube.tv`](https://play.google.com/store/apps/details?id=com.google.android.youtube.tv) |
+| 7 | [**YouTube Music**](PATCHES.md#youtube-music-comgoogleandroidappsyoutubemusic) | 16 | `9.50.51`, `9.47.53` | [`com.google.android.apps.youtube.music`](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.music) |
 <!-- PATCHES_END -->
 
 Each patch is intended for the versions and original signing certificates listed in its compatibility details. Other versions or distributions may not work.
+
+## Highlights
+
+- **YouTube (`21.49.128`):** Hardened ad/telemetry blocking (`LogSamplerImpl` + manifest-level Firebase deactivation), startup Primes native-crash sidecar bypass, expanded Cronet QUIC ad-host filtering, SponsorBlock, Return YouTube Dislike, and client spoofing.
+- **YouTube Music (`9.50.51`) & AI DJ v3.1:** Ad/telemetry/Cronet hardening plus the upgraded **AI DJ — Signature Experience** featuring 8 moods, free-form custom DJ requests, instant stop-voice control, 1-tap LLM provider presets with fallback & same-origin key sharing (Gemini, OpenAI, Claude, DeepSeek, OpenRouter, Groq, Mistral, Together, Ollama/LAN), multi-tier voice engines (Gemini TTS, ElevenLabs, Deepgram Aura-2, OpenAI TTS, Android Neural), zero-latency prefetch, broadcast vocal DSP with silence trimming, and race-free dual-bus dB music ducking.
+- **YouTube for Android TV (`8.05.300`, Experimental):** New 13-patch Chrobalt/TV suite marked experimental (`isExperimental = true`) with ad removal (JSON/Fetch/XHR/SSR), SponsorBlock (7 categories) + optional DeArrow titles, Return YouTube Dislike, video codec & HDR override (`Auto`, `VP9`, `H.264`, `SDR`), background playback, splash-screen skip, Chrobalt performance tuning, telemetry blocking, phone/tablet leanback unlock, and a native D-Pad settings menu (`MENU` / `INFO` / Long-Press `BACK`). See [docs/YOUTUBE-TV-AND-UPDATES-REPORT.md](docs/YOUTUBE-TV-AND-UPDATES-REPORT.md) for verification details.
 
 ## Get started
 
@@ -61,9 +68,13 @@ Each patch is intended for the versions and original signing certificates listed
 
 ## Build from source
 
-You need JDK 21, the Android SDK, and the Morphe dependencies used by this project, including `morphe-patcher` 2.4.0.
+You need JDK 21, Node.js (for the Obsidian extension), the Android SDK, and the Morphe dependencies used by this project, including `morphe-patcher` 2.4.0.
 
 ```bash
+bash extensions/obsidian/build_extensions.sh
+bash extensions/ai-dj/build_extensions.sh
+bash extensions/youtube/build_extensions.sh
+bash extensions/youtube-tv/build_extensions.sh
 ./gradlew :patches:buildAndroid :patches:generatePatchesList --no-daemon
 ```
 

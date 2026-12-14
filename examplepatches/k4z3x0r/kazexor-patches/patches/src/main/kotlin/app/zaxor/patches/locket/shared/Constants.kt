@@ -17,11 +17,11 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.FormFactor
 
 object Constants {
-    const val CATEGORY_SETTINGS = "Settings"
-    const val CATEGORY_GOLD_APPEARANCE = "Gold & Appearance"
-    const val CATEGORY_CAMERA_MEDIA = "Camera & Media"
-    const val CATEGORY_FEED_PRIVACY = "Feed & Privacy"
-    const val CATEGORY_SYSTEM_TOOLS = "Widgets & Tools"
+    const val CATEGORY_SETTINGS = "00 · Core Settings Hub"
+    const val CATEGORY_GOLD_APPEARANCE = "01 · Gold & Appearance"
+    const val CATEGORY_CAMERA_MEDIA = "02 · Camera & Media Studios"
+    const val CATEGORY_FEED_PRIVACY = "03 · Feed & Privacy"
+    const val CATEGORY_SYSTEM_TOOLS = "04 · Widgets, Backup & Tools"
 
     val COMPATIBILITY_LOCKET = Compatibility(
         name = "Locket Widget",
@@ -31,8 +31,8 @@ object Constants {
         appIconColor = 0xFFB000,
         formFactor = FormFactor.MOBILE,
         targets = listOf(
-            AppTarget(version = "2.2.3", minSdk = 27),
-            AppTarget(version = null, isExperimental = true, minSdk = 27),
+            AppTarget(version = "2.2.3", minSdk = 29),
+            AppTarget(version = null, isExperimental = true, minSdk = 29),
         ),
     )
 }

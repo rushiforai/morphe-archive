@@ -42,6 +42,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Require the dedicated v2.5.0 publication workflow
+        run: |
+          if grep -Fxq 'version = 2.5.0' gradle.properties; then
+            echo 'Use Publish verified v2.5.0 MPP for the fixed candidate'
+            exit 1
+          fi
       - name: Require successful main, immutable gate and CodeQL verification
         env:
           GH_TOKEN: ${{ github.token }}

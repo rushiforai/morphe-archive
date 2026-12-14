@@ -102,6 +102,12 @@ cd "${SCRIPT_DIR}"
 # Fail if a feature is implemented twice in different source groups: only one copy is
 # wired into the bundle, so edits to the other would be silently ignored.
 bash "${SCRIPT_DIR}/tools/check-duplicate-sources.sh"
+# Fail when the committed extension dex predates the Java sources it is built from: Gradle can
+# leave dexing up to date after new sources land, so the bundle would ship without those classes.
+echo "Checking extension dex coverage..."
+"${JAVA}" "${SCRIPT_DIR}/tools/bindings/ExtensionDexCoverage.java" \
+    "${SCRIPT_DIR}/extension/extensions/extension/src/main/java" \
+    "${SCRIPT_DIR}/src/main/extensions/gboard-patches.rve"
 # Compile per package group: a single invocation for the whole tree
 # exceeds the Windows command-line limit once both ported suites exist.
 KT_GROUPS=()
@@ -140,9 +146,16 @@ for kt_group in "${KT_GROUPS[@]}"; do
     rm -f "${ARG_FILE}"
 done
 
-# 5c. Compile and run the Expressive Keyboard patch shape test.
-# Catches regressions in the patch definition (enum entry, RuntimeCallId, registry entry)
-# without requiring a full Gradle setup. JUnit 4 + hamcrest are fetched on demand.
+# 5c. Compile and run every patch contract test under src/test/kotlin.
+# These are plain JUnit 4 classes that assert on the patch definitions themselves
+# (enum entries, RuntimeCallIds, registry entries, dependency order, default flags),
+# so they need no Gradle or Android setup. Every source is compiled, so a test that
+# stops compiling fails the build instead of rotting unnoticed. The classes to run
+# come from the compiled output, not from the file names: a file may hold a second
+# test class, and a class may be named differently from its file, so a name guess
+# would skip tests. The run list is printed, and every source that holds no @Test is
+# named as not run, so the step never hides what it skipped.
+# JUnit 4 + hamcrest are fetched on demand.
 TEST_JUNIT_JAR="${LIBS_DIR}/junit-4.13.2.jar"
 TEST_HAMCREST_JAR="${LIBS_DIR}/hamcrest-core-1.3.jar"
 if [ ! -f "${TEST_JUNIT_JAR}" ]; then
@@ -163,20 +176,57 @@ else
     TEST_CP="${BUILD_DIR}${CLASSPATH_SEP}${TEST_JUNIT_JAR}${CLASSPATH_SEP}${TEST_HAMCREST_JAR}${CLASSPATH_SEP}${LIBS_DIR}/kotlin-stdlib-${KOTLIN_VERSION}.jar${CLASSPATH_SEP}${LIBS_DIR}/morphe-cli.jar${CLASSPATH_SEP}${LIBS_DIR}/gson.jar"
     TEST_OUT_WIN="${TEST_OUT_DIR}"
 fi
-TEST_SOURCE="src/test/kotlin/dev/jason/gboardpatches/patches/gboard/features/expressivekeyboard/GboardExpressiveKeyboardPatchShapeTest.kt"
-if [ -f "${TEST_SOURCE}" ]; then
-    echo "Compiling patch shape test..."
-    "${JAVA}" -cp "${KOTLINC_CP}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
-        -cp "${TEST_CP}" -d "${TEST_OUT_WIN}" -jvm-target 11 \
-        -Xskip-metadata-version-check -Xcontext-parameters \
-        -Xfriend-paths="${BUILD_DIR}" "${TEST_SOURCE}"
-    echo "Running patch shape test..."
-    "${JAVA}" -cp "${TEST_OUT_WIN}${CLASSPATH_SEP}${TEST_CP}" \
-        org.junit.runner.JUnitCore \
-        dev.jason.gboardpatches.patches.gboard.features.expressivekeyboard.GboardExpressiveKeyboardPatchShapeTest
-    echo "Patch shape test passed."
+# Relative paths: the argument file below is whitespace-separated, and this workspace path
+# can contain a space, so no source path may itself contain one.
+mapfile -t KT_TEST_SOURCES < <(cd "${SCRIPT_DIR}" && find src/test/kotlin -name "*.kt" | sort)
+if [ "${#KT_TEST_SOURCES[@]}" -eq 0 ]; then
+    echo "No Kotlin patch tests found, skipping."
 else
-    echo "Patch shape test source not found, skipping."
+    KT_TEST_WITH_TEST=()
+    KT_TEST_WITHOUT_TEST=()
+    for kt_test_source in "${KT_TEST_SOURCES[@]}"; do
+        if grep -q "@Test" "${kt_test_source}"; then
+            KT_TEST_WITH_TEST+=("${kt_test_source}")
+        else
+            KT_TEST_WITHOUT_TEST+=("${kt_test_source}")
+        fi
+    done
+    echo "Kotlin patch test sources: ${#KT_TEST_SOURCES[@]}"
+    echo "  with @Test: ${#KT_TEST_WITH_TEST[@]}"
+    echo "  without @Test: ${#KT_TEST_WITHOUT_TEST[@]}"
+    for kt_test_source in "${KT_TEST_WITHOUT_TEST[@]}"; do
+        echo "  not run (no @Test): ${kt_test_source}"
+    done
+    if [ "${#KT_TEST_WITH_TEST[@]}" -eq 0 ]; then
+        echo "No Kotlin patch test classes found, skipping."
+    else
+        echo "Compiling ${#KT_TEST_SOURCES[@]} Kotlin patch test source(s)..."
+        KT_TEST_ARG_FILE="$(mktemp)"
+        printf '%s\n' "${KT_TEST_SOURCES[@]}" > "${KT_TEST_ARG_FILE}"
+        "${JAVA}" -cp "${KOTLINC_CP}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
+            -cp "${TEST_CP}" -d "${TEST_OUT_WIN}" -jvm-target 11 \
+            -Xskip-metadata-version-check -Xcontext-parameters \
+            -Xfriend-paths="${BUILD_DIR}" @"${KT_TEST_ARG_FILE}"
+        rm -f "${KT_TEST_ARG_FILE}"
+        # Take the run list from the compiled classes: a class file that references the annotation
+        # type holds a @Test method. This finds a second class in a file, a class whose name differs
+        # from its file, and a nested class, none of which a file-name guess would run.
+        mapfile -t KT_TEST_CLASSES < <(cd "${TEST_OUT_DIR}" &&
+            find . -name "*.class" -exec grep -al "Lorg/junit/Test;" {} + |
+            sed -e 's|^\./||' -e 's|\.class$||' -e 's|/|.|g' | sort)
+        if [ "${#KT_TEST_CLASSES[@]}" -eq 0 ]; then
+            echo "Error: ${#KT_TEST_WITH_TEST[@]} source(s) mention @Test, but no compiled class" >&2
+            echo "       carries the annotation, so nothing would run." >&2
+            exit 1
+        fi
+        echo "Running ${#KT_TEST_CLASSES[@]} Kotlin patch test class(es):"
+        for kt_test_class in "${KT_TEST_CLASSES[@]}"; do
+            echo "  ${kt_test_class}"
+        done
+        "${JAVA}" -cp "${TEST_OUT_WIN}${CLASSPATH_SEP}${TEST_CP}" \
+            org.junit.runner.JUnitCore "${KT_TEST_CLASSES[@]}"
+        echo "Kotlin patch tests passed: ${#KT_TEST_CLASSES[@]} class(es) from ${#KT_TEST_WITH_TEST[@]} source(s) with @Test."
+    fi
 fi
 
 # 4c. Verify the published capability wiring against the product catalog. This runs on every build
@@ -212,6 +262,19 @@ if [ -z "${PYTHON_BIN}" ]; then
     echo "warning: no Python interpreter found, so the Suggested Settings key check was skipped." >&2
 else
     "${PYTHON_BIN}" "${SCRIPT_DIR}/tools/check-suggested-settings-keys.py"
+fi
+
+# 4e. Fail when a settings-text key has no reference in the extension module. The English
+# authority carries every settings label, and a key that nothing reads still ships in the resource
+# table and still needs a hand translation in nineteen locale files, so dead text accumulates
+# silently: 190 keys went that way once, when six screens were rewritten. The check reads
+# R.string/R.plurals and @string/@plurals references from the module's Java and resource files,
+# so a key with no reader turns the next change red instead of needing another manual audit.
+echo "Checking settings-text references..."
+if [ -z "${PYTHON_BIN}" ]; then
+    echo "warning: no Python interpreter found, so the settings-text reference check was skipped." >&2
+else
+    "${PYTHON_BIN}" "${SCRIPT_DIR}/tools/check-settings-text-references.py"
 fi
 
 # 5a. Verify the Smart bar case swipe hook before anything is packaged: the invoke it injects
@@ -412,6 +475,30 @@ cp "${MPP_OUTPUT}" "${JAR_OUTPUT}"
 # 10. Verify using Morphe CLI
 echo "Validating patch package with Morphe CLI..."
 "${JAVA}" -jar "${MORPHE_JAR}" list-patches --patches="${MPP_OUTPUT}"
+
+# 10b. Rebuild the published custom theme preview bundle from its own preview images and compare
+# the bytes with the committed archive. The archive cannot be regenerated from upstream (the packs
+# hold full-size images, the bundle resized JPEGs), so this round trip is the only guard that it
+# still matches the SHA-256 GboardCustomThemePreviewRepository pins. Windows and the CI image both
+# ship PowerShell; a machine without it skips the check and says so.
+echo "Checking the custom theme preview bundle..."
+if command -v pwsh >/dev/null 2>&1 || command -v powershell.exe >/dev/null 2>&1; then
+    bash "${SCRIPT_DIR}/tools/custom-theme-previews/build-bundle.sh" --from-zip
+else
+    echo "warning: PowerShell not found, so the custom theme preview bundle was not rebuilt." >&2
+fi
+
+# 11. Apply the patches that advertise the 18.8.3 release to a real 18.8.3 APK when one is
+# supplied. A published patch can advertise 18.8.3 while a bytecode patch it depends on stops at
+# 18.8.1 (the shared SoftKey composer did), and nothing above catches it: this build compares
+# sources, dexes and names, never whether a target resolves on the build it is offered for.
+# Opt-in, because the APK is Google's build and cannot live in this repository.
+if [ -n "${GBOARD_1883_APK:-}" ]; then
+    echo "Checking 18.8.3 target resolution..."
+    bash "${SCRIPT_DIR}/tools/check-18-8-3-targets.sh" --require-apk
+else
+    echo "18.8.3 apply check skipped (set GBOARD_1883_APK=<apk> to run it)."
+fi
 
 echo "=== Build Complete ==="
 echo "Morphe Release Asset : ${MPP_OUTPUT}"

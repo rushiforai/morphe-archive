@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-24.
  */
 package app.morphe.extension.youtube.patches.general.offline;
@@ -11,13 +12,13 @@ import static org.junit.Assert.assertTrue;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 
-import okhttp3.Call;
-import okhttp3.Interceptor;
-import okhttp3.OkHttpClient;
-import okhttp3.Protocol;
-import okhttp3.Request;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
+import rvx.http.okhttp3.Call;
+import rvx.http.okhttp3.Interceptor;
+import rvx.http.okhttp3.OkHttpClient;
+import rvx.http.okhttp3.Protocol;
+import rvx.http.okhttp3.Request;
+import rvx.http.okhttp3.Response;
+import rvx.http.okhttp3.ResponseBody;
 
 import org.junit.Test;
 

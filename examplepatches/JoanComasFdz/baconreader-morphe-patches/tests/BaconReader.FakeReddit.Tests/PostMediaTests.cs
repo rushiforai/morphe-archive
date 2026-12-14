@@ -163,6 +163,23 @@ public sealed class PostMediaTests(FakeRedditFixture fixture) : FakeRedditTest(f
     }
 
     [Fact]
+    public async Task A_link_post_to_a_page_that_links_to_another_page_serves_both_pages()
+    {
+        string? next = null;
+        var post = World.AddPost("e2e", "Article", build => next = build.LinkingToAPageThatLinksToAnotherPage());
+
+        var url = (await ReadPostAsync(post)).GetProperty("url").GetString()!;
+
+        Assert.Equal(next, PostBuilder.NextPageOf(url));
+        using var page = await SendAsync(HttpMethod.Get, new Uri(url).PathAndQuery);
+        var html = await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains($"<h1>{PostBuilder.LinkedPageHeading}</h1>", html);
+        Assert.Contains($"<a href=\"{next}\">{PostBuilder.NextPageLinkText}</a>", html);
+        using var nextPage = await SendAsync(HttpMethod.Get, new Uri(next!).PathAndQuery);
+        Assert.Contains($"<h1>{PostBuilder.NextPageHeading}</h1>", await nextPage.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task NSFW_and_spoiler_posts_name_their_thumbnail_and_keep_their_preview()
     {
         var nsfw = World.AddPost("e2e", "Hot", build => build.WithImage().Nsfw());

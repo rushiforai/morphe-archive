@@ -91,14 +91,15 @@ import java.io.File
 private const val LIKE_PLUGIN = "com.facebook.feedback.comments.plugins.commentufi.like.LikePlugin"
 
 /** The update a tap on View replies sends, where a build numbers it other than 1 (587 arm64 2). */
-private val EXPAND_NUMBERS = mapOf("589.0.0.103.55" to 2)
+private val EXPAND_NUMBERS = mapOf("589.0.0.103.55" to 2, "590.1.0.55.111" to 2)
 
 /**
  * The builds whose reply sender calls a factory taking the Object[] alone, which sets the number
  * itself: 589's Android 9 build (`LX/07eJ;->A0Q` making `LX/03jF;`), as 589's 707827143 probe build
- * did on arm64 (`LX/0Amd;->A0Z`). 589's 707827137 and 707827136 hand the number over.
+ * did on arm64 (`LX/0Amd;->A0Z`). 589's 707827137 and 707827136 hand the number over. Both 590
+ * phone builds take it alone too (`LX/0KnV;->invoke` calling `LX/0Aix;->A0T`, read 2026-12-13).
  */
-private val EXPAND_INLINED = setOf("589.0.0.103.55-arm64-v8a-minapi28")
+private val EXPAND_INLINED = setOf("589.0.0.103.55-arm64-v8a-minapi28", "590.1.0.55.111")
 
 /**
  * The builds whose comment draw makes the reply sender with a static factory. None of the declared
@@ -371,7 +372,7 @@ class CommentSheetOptionsFixtureTest {
 
     /** [builder] of [plugin] asks [call] first and returns nothing on a yes, its own code following. */
     /** Whether each build makes the thumbs-down in a case of a switch (589 inlined 588's plugin builder). */
-    private val dislikeInSwitch = mapOf("589.0.0.103.55" to true)
+    private val dislikeInSwitch = mapOf("589.0.0.103.55" to true, "590.1.0.55.111" to true)
 
     /** 589: the hook takes the case's label, a yes answers nothing, a no runs the case as it was. */
     private fun dislikeCase(bundle: File, build: DislikeBuild) {
@@ -583,9 +584,19 @@ class CommentSheetOptionsFixtureTest {
         val update = filter.queue.parameterTypes.first().toString()
         assertEquals("$name: the queue takes the update and its name", listOf(update, "Ljava/lang/String;"),
             filter.queue.parameterTypes.map { it.toString() })
-        assertEquals("$name: the factory takes a value and a number", listOf("Ljava/lang/Object;", "I"),
-            filter.factory.parameterTypes.map { it.toString() })
-        assertEquals("$name: and builds the update", update, filter.factory.returnType)
+        // 590's pager hands its value alone to a factory that wraps it (`LX/03bv;->A0M`, read
+        // 2026-12-13), so the filter builds the update with its constructor.
+        val constructed = filter.factory.name == "<init>"
+        assertEquals("$name: the update is built with its constructor", name.contains("-590."), constructed)
+        if (constructed) {
+            assertEquals("$name: the constructor takes the values and a number", listOf("[Ljava/lang/Object;", "I"),
+                filter.factory.parameterTypes.map { it.toString() })
+            assertEquals("$name: and is the update's", update, filter.factory.definingClass)
+        } else {
+            assertEquals("$name: the factory takes a value and a number", listOf("Ljava/lang/Object;", "I"),
+                filter.factory.parameterTypes.map { it.toString() })
+            assertEquals("$name: and builds the update", update, filter.factory.returnType)
+        }
         assertEquals("$name: the state applies the update", listOf(update), filter.apply.parameterTypes.map { it.toString() })
         assertEquals("$name: by its int", listOf(update, "I"), listOf(filter.number.definingClass, filter.number.type))
         assertEquals("$name: the list's equality is the list's", build.definingClass, filter.listEqual.definingClass)

@@ -302,11 +302,19 @@ public final class MessengerMediaHdSaver {
             String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
             String fileName = "X0R_HD_" + kind + "_" + stamp + ext;
 
+            String subFolder = "";
+            if (MessengerSettings.isActive(MessengerPatchFeature.X0R_SENDER_FOLDER_ORGANIZER)) {
+                String tk = MessengerPrivacySafetyHelpers.getLastOpenedChatThreadKey();
+                if (tk != null && !tk.isEmpty()) {
+                    subFolder = "/" + MessengerWave15Helpers.sanitizeSenderFolderName(tk);
+                }
+            }
+
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentValues cv = new ContentValues();
                 cv.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
                 cv.put(MediaStore.Downloads.MIME_TYPE, mime);
-                cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Zaxor/Messenger");
+                cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Zaxor/Messenger" + subFolder);
                 cv.put(MediaStore.Downloads.IS_PENDING, 1);
                 ContentResolver cr = ctx.getContentResolver();
                 Uri dest = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
@@ -323,14 +331,14 @@ public final class MessengerMediaHdSaver {
                     ContentValues done = new ContentValues();
                     done.put(MediaStore.Downloads.IS_PENDING, 0);
                     cr.update(dest, done, null, null);
-                    return "Download/Zaxor/Messenger/" + fileName;
+                    return "Download/Zaxor/Messenger" + subFolder + "/" + fileName;
                 } catch (Throwable err) {
                     try { cr.delete(dest, null, null); } catch (Throwable ignored) {}
                     throw err;
                 }
             }
             File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                    "Zaxor/Messenger");
+                    "Zaxor/Messenger" + subFolder);
             if (!dir.exists() && !dir.mkdirs()) return null;
             File out = new File(dir, fileName);
             try (FileOutputStream fos = new FileOutputStream(out)) {

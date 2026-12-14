@@ -56,4 +56,20 @@
     <string name="gboard_patches_whats_new_key_effects">Візуальні ефекти натискання у стилі Samsung Keys Cafe: 8 ефектів підкладки під сіткою клавіш і рядком підказок + 6 ефектів кольору клавіші під літерою з окремими палітрами, візуальним HSV-пікером і живим прев’ю.</string>
     <string name="gboard_patches_whats_new_custom_sounds">Кастомні звуки клавіш у стилі Keys Cafe: імпорт .zip-паків із роздільними звуками клавіш, Backspace і функціональних клавіш, окремий повзунок гучності, автовимкнення штатного звуку та збереження у бекап.</string>
     <string name="gboard_patches_whats_new_suggestion_ui">Студія анімацій підказок та покращення UI: 6 стилів у дусі Keys Cafe з живим прев’ю, синхронізована підкладка кошика в буфері, відступ під повзунками та згортувана історія версій у «Що нового».</string>
+    <string name="gboard_edit_ap_autocorrect">Автокорекція увімк./вимк.</string>
+    <string name="gboard_edit_ap_label_autocorrect">Автокорекція</string>
+    <string name="gboard_edit_ap_autocorrect_on">Автокорекцію ввімкнено</string>
+    <string name="gboard_edit_ap_autocorrect_off">Автокорекцію вимкнено</string>
+    <string name="gboard_edit_ap_label_select_all">Виділити все</string>
+    <string name="gboard_edit_ap_label_copy">Копіювати</string>
+    <string name="gboard_edit_ap_label_cut">Вирізати</string>
+    <string name="gboard_edit_ap_label_paste">Вставити</string>
+    <string name="gboard_edit_ap_label_forward_delete">Видалити вперед</string>
+    <string name="gboard_edit_ap_label_paste_plain_text">Вставити як текст</string>
+    <string name="gboard_edit_ap_label_home">На початок</string>
+    <string name="gboard_edit_ap_label_end">У кінець</string>
+    <string name="gboard_edit_ap_label_arrow_left">Ліворуч</string>
+    <string name="gboard_edit_ap_label_arrow_right">Праворуч</string>
+    <string name="gboard_edit_ap_label_arrow_up">Угору</string>
+    <string name="gboard_edit_ap_label_arrow_down">Униз</string>
 </resources>

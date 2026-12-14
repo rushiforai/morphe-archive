@@ -1005,7 +1005,8 @@ public final class FeedFilter {
             FeedFilterCounters.sawKind(WORDS_ROUTE, NO_WORDS);
             return null;
         }
-        PostText.Read read = PostText.read(feedUnit, message, attached, links, actionLinks);
+        PostText.Read read = PostText.read(feedUnit, message, attached, links, actionLinks,
+                Settings.POST_WORDS_IN_PICTURES.get());
         if (read.outcome != PostText.Outcome.TEXT) {
             FeedFilterCounters.sawKind(WORDS_ROUTE, read.outcome.reason);
             return null;
@@ -1467,6 +1468,53 @@ public final class FeedFilter {
         int bit = hide ? 2 : 1;
         if ((PRE_EOF_LOGGED.getAndUpdate(logged -> logged | bit) & bit) != 0) return;
         Logger.printDebug(() -> "Reels in feed: " + (hide ? "skipped" : "kept") + " the pre-EOF Reels unit");
+    }
+
+    /** Counted under the patch's name each time the header over a row of reels is drawn without its title. */
+    static final String REELS_ROW_TITLE_HIDDEN = "Reels row title left out";
+    private static final String REELS_ROW_TITLE_HOOK = "Reels row title";
+
+    private static volatile boolean reelsRowTitleLogged;
+
+    /**
+     * Injection point in the header over a row of reels in the feed, handed the title Facebook read
+     * for the row, "Reels" (#706). Empty while Hide the Reels title in the feed is on, so the header
+     * draws no words there and keeps its three-dot menu. Until the settings are ready, and while
+     * Hushfacebook is paused, the title comes back as it was.
+     */
+    public static String reelsRowTitle(@Nullable String title) {
+        try {
+            HookStatus.invoked(FamilyNames.FEED_REELS);
+            HookStatus.bound(FamilyNames.FEED_REELS, REELS_ROW_TITLE_HOOK);
+            if (title == null || !hidesReelsRowTitle()) return title;
+            HookStatus.counted(FamilyNames.FEED_REELS, REELS_ROW_TITLE_HIDDEN);
+            if (!reelsRowTitleLogged) {
+                reelsRowTitleLogged = true;
+                Logger.printDebug(() -> "Reels in feed: a Reels row's title was left out");
+            }
+            return "";
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_REELS, REELS_ROW_TITLE_HOOK, failure);
+            return title;
+        }
+    }
+
+    /**
+     * Injection point in the same header, handed the icon Facebook is about to put before the title.
+     * Null while the switch is on, and Facebook adds no icon for a null one; the icon otherwise.
+     */
+    @Nullable
+    public static Object reelsRowIcon(@Nullable Object icon) {
+        try {
+            return icon != null && hidesReelsRowTitle() ? null : icon;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_REELS, REELS_ROW_TITLE_HOOK, failure);
+            return icon;
+        }
+    }
+
+    private static boolean hidesReelsRowTitle() {
+        return Utils.settingsReady() && Settings.HIDE_REELS_ROW_TITLE.get();
     }
 
     /**

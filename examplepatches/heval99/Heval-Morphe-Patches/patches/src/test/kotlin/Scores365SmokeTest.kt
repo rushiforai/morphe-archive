@@ -52,13 +52,14 @@ class Scores365SmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "15.0.3",
+            version = "15.0.4",
             patchNames = setOf(
                 "Disable ads", "Enable Premium", "Disable update prompts", "GmsCore support", "Spoof signature",
                 "Spoiler-free mode", "Patch settings", "Hide competitions", "Hide countries", "AMOLED black",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
+        assertMountHost(classes, "com.facebook.CustomTabMainActivity")
         val byType = classes.associateBy { it.type }
 
         assertDisableAds(classes)
@@ -116,17 +117,14 @@ class Scores365SmokeTest {
     }
 
     /**
-     * The Patch settings row: the Settings page's list builder (found by its "Change Server" and
-     * notifications strings, as the patch does) adds a "Patch settings" row built with the same row
-     * class before its single return, and the row click handler (found by the Bolao activity class)
-     * asks SettingsEntry.handles first and returns when it answers true.
+     * The Patch settings row: the Settings page's list builder (found by its "Change Server" title,
+     * as the patch does) adds a "Patch settings" row built with the same row class before its single
+     * return, and the row click handler (the builder class's (I)V method) asks SettingsEntry.handles
+     * first and returns when it answers true.
      */
     private fun assertPatchSettingsEntry(classes: List<ClassDef>) {
         val all = classes.flatMap { cls -> cls.methods.filter { it.implementation != null } }
-        val builders = all.filter { method ->
-            val strings = method.strings()
-            "Change Server" in strings && "SETTINGS_CATEGORY_NOTIFICATIONS" in strings
-        }
+        val builders = all.filter { method -> "Change Server" in method.strings() }
         assertEquals(1, builders.size, "Settings list builders")
         val build = builders.single().instructions()
         val titleAt = build.indexOfFirst { it.stringOrNull() == "Patch settings" }
@@ -145,8 +143,8 @@ class Scores365SmokeTest {
         assertTrue(build.any { it is WideLiteralInstruction && it.wideLiteral == 0x5EE7L }, "list builder: the row id 0x5EE7")
 
         val clicks = all.filter { method ->
-            method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf("I") &&
-                method.instructions().any { it.opcode == Opcode.CONST_CLASS && ((it as ReferenceInstruction).reference as? TypeReference)?.type == "Lcom/scores365/bolao/BolaoWebActivity;" }
+            method.definingClass == builders.single().definingClass &&
+                method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf("I")
         }
         assertEquals(1, clicks.size, "Settings row click handlers")
         val click = clicks.single().instructions()
@@ -351,12 +349,8 @@ class Scores365SmokeTest {
             assertForcedBoolean(state.method(getter, emptyList()), expected = true, label = "EntitlementState.$getter()")
         }
 
-        // The Remove ads screen no longer sees the grace start time the forced state triggers.
-        val removeAds = byType["Lcom/scores365/removeAds/RemoveAdsBasicActivity;"]
-            ?: error("RemoveAdsBasicActivity not found")
-        val strings = removeAds.method("onCreate", listOf("Landroid/os/Bundle;")).instructions().mapNotNull { it.stringOrNull() }
-        check("iabc_fnrts" !in strings) { "RemoveAdsBasicActivity.onCreate still reads \"iabc_fnrts\"" }
-        check("morphe_disabled_iabc_fnrts" in strings) { "RemoveAdsBasicActivity.onCreate is missing the renamed key" }
+        // 15.0.4's Remove ads screen selects APPROVEMENT_SCREEN from getAdsFree(); the forced getter
+        // covers it, so there is no grace-key rename to assert.
     }
 
     private fun assertDisableUpdatePrompts(classes: List<ClassDef>) {

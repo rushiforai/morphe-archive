@@ -9,6 +9,8 @@ public final class ReadingAuthRulesTest {
             check(ViewingUserAgentRules.reading(url,"GET"));
             check(ViewingUserAgentRules.reading(url,"HEAD"));
             check(!ViewingUserAgentRules.reading(url,"POST"));
+            check(ReadingAuthRules.isReadingRequest(url,"GET"));
+            check(!ReadingAuthRules.isReadingRequest(url,"POST"));
             check(ReadingAuthRules.page(url).equals("https://bbs.eddibb.cc/liveedge/"));
         }
         for(String url:new String[]{"https://other.invalid/liveedge/subject.txt","https://bbs.eddibb.cc.other.invalid/liveedge/subject.txt",
@@ -17,6 +19,9 @@ public final class ReadingAuthRulesTest {
             check(ReadingAuthRules.page(url).equals(url));check(!ReadingAuthRules.isPage(url));
         }
         check(ReadingAuthRules.isPage("https://bbs.eddibb.cc/liveedge/"));
+        check(ReadingAuthRules.isPage("https://bbs.eddibb.cc/liveedge"));
+        check(ReadingAuthRules.page("https://bbs.eddibb.cc/liveedge").equals(ReadingAuthRules.BOARD_PAGE));
+        check(!ReadingAuthRules.isReadingRequest(ReadingAuthRules.BOARD_PAGE,"GET"));
         check(ReadingAuthRules.isPage("https://bbs.eddibb.cc/liveedge/?test=1"));
         check(!ReadingAuthRules.isPage("https://bbs.eddibb.cc/liveedge/subject.txt"));
         check(ReadingAuthRules.page(null)==null);check(!ReadingAuthRules.isPage(null));

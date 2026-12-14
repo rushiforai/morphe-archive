@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-08.
  */
 package app.morphe.extension.music.patches.downloads;
@@ -18,6 +19,7 @@ import androidx.annotation.Nullable;
 final class OnlineWatchCommand {
     static final int PLAYLIST_ID_FIELD = 2;
     static final int INDEX_FIELD = 3;
+    private static final int SAVED_QUEUE_ROW_FIELD = 536_870_301;
 
     private OnlineWatchCommand() {}
 
@@ -34,7 +36,30 @@ final class OnlineWatchCommand {
             endpoint.string(PLAYLIST_ID_FIELD, playlistId).int32(INDEX_FIELD, index);
         }
         return new ProtoWriter()
-                .message(CommandRewrite.WATCH_ENDPOINT_FIELD, endpoint.toByteArray())
-                .toByteArray();
+                 .message(CommandRewrite.WATCH_ENDPOINT_FIELD, endpoint.toByteArray())
+                 .toByteArray();
+    }
+
+    /** Positionless: the committed queue already knows which occurrence is playing. */
+    static byte[] forQueueItem(String videoId, int musicVideoType) {
+        return queueItem(videoId, musicVideoType, false);
+    }
+
+    static byte[] savedQueueItem(String videoId, int musicVideoType) {
+        return queueItem(videoId, musicVideoType, true);
+    }
+
+    static boolean isSavedQueueItem(byte[] command) {
+        return OfflineReplayLogic.hasField(command, SAVED_QUEUE_ROW_FIELD);
+    }
+
+    private static byte[] queueItem(String videoId, int musicVideoType, boolean saved) {
+        byte[] music = new ProtoWriter().int32(CommandRewrite.MUSIC_VIDEO_TYPE_FIELD, musicVideoType).toByteArray();
+        byte[] config = new ProtoWriter().message(CommandRewrite.MUSIC_CONFIG_FIELD, music).toByteArray();
+        byte[] watch = new ProtoWriter().string(CommandRewrite.VIDEO_ID_FIELD, videoId)
+                .message(CommandRewrite.SUPPORTED_CONFIG_FIELD, config).toByteArray();
+        ProtoWriter command = new ProtoWriter().message(CommandRewrite.WATCH_ENDPOINT_FIELD, watch);
+        if (saved) command.bool(SAVED_QUEUE_ROW_FIELD, true);
+        return command.toByteArray();
     }
 }

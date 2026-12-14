@@ -850,9 +850,7 @@ Pobierz %2$s ze strony"</string>
 Istnieją strukturalne ograniczenia łatki, ponieważ działania takie jak wyszukiwanie i ustawienia w YouTube Music nie są publiczne
 
 Znane problemy:
-• Po zamknięciu zastąpionego działania, takiego jak wyszukiwanie i ustawienia, otwierana jest strona startowa
-
-Kliknij, by otworzyć ustawienia 'Zmień stronę startową'"</string>
+• Po zamknięciu wyszukiwania lub ustawień otwartych przyciskiem zastępczym pojawia się strona startowa."</string>
     <string name="revanced_replace_navigation_button_about_title">O zastępowaniu przycisków</string>
     <string name="revanced_replace_navigation_samples_button_summary">Zastępuje przycisk sampli przyciskiem wyszukiwania</string>
     <string name="revanced_replace_navigation_samples_button_title">Zastąp przycisk sampli</string>

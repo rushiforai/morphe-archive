@@ -943,8 +943,9 @@ public final class AuroraDiagnosticReport {
     }
 
     /**
-     * Builds a crystal-clear 3-step user guide explaining how to export redacted logs and send
-     * feedback to GitHub Issues and Telegram (localized VI / TR / EN, zero fabricated handles).
+     * Builds a comprehensive 4-stage user guide covering GitHub Issues (Priority #1 — fastest fix),
+     * Developer Email (private / no GitHub account needed), and Telegram (quick chat / video clips),
+     * localized in VI / TR / EN with zero fabricated handles.
      */
     public static String buildFeedbackGuideText(String uiLang, String packageName) {
         String eff = AuroraI18n.resolveEffective(uiLang);
@@ -953,44 +954,67 @@ public final class AuroraDiagnosticReport {
         String downloadsPath = "Downloads/" + PUBLIC_DOWNLOADS_SUBFOLDER + "/";
         String legacyPath = "Android/data/" + safePkg + "/files/Documents/KazeXorDiagnostics/";
         if (AuroraI18n.LANG_VI.equals(eff)) {
-            return "T\u1ea1i sao c\u1ea7n g\u1eedi k\u00e8m Log l\u1ed7i?\n"
-                + "\u2022 Ch\u1ec9 ghi \"b\u1ecb v\u0103ng app\" ho\u1eb7c \"kh\u00f4ng ch\u1ea1y\" khi\u1ebfn Dev kh\u00f4ng bi\u1ebft d\u00f2ng code n\u00e0o l\u1ed7i.\n"
-                + "\u2022 T\u1ec7p Log s\u1ea1ch ch\u1ee9a \u0111\u00fang stack trace v\u00e0 phi\u00ean b\u1ea3n b\u1ea3n v\u00e1 \u2014 gi\u00fap Dev s\u1eeda tri\u1ec7t \u0111\u1ec3 nhanh g\u1ea5p 10 l\u1ea7n!\n\n"
-                + "B\u01b0\u1edbc 1 \u2014 G\u00e2y l\u1ea1i l\u1ed7i & Xu\u1ea5t Log S\u1ea1ch (T\u1ef1 \u0111\u1ed9ng che b\u00ed m\u1eadt):\n"
-                + "\u2022 N\u1ebfu v\u1eeba b\u1ecb v\u0103ng/l\u1ed7i, m\u1edf l\u1ea1i app ngay r\u1ed3i b\u1ea5m [Xu\u1ea5t .ZIP] ho\u1eb7c [Ch\u00e9p Log].\n"
-                + "\u2022 H\u1ec7 th\u1ed1ng t\u1ef1 \u0111\u1ed9ng t\u1ea9y s\u1ea1ch m\u1eadt kh\u1ea9u, cookie, token, email, S\u0110T & tin nh\u1eafn c\u00e1 nh\u00e2n.\n"
-                + "\u2022 T\u1ec7p l\u01b0u th\u1eb3ng t\u1ea1i: " + downloadsPath + " (Android 10+, d\u1ec5 ch\u1ecdn ngay trong tr\u00ecnh duy\u1ec7t) ho\u1eb7c " + legacyPath + "\n\n"
-                + "B\u01b0\u1edbc 2 \u2014 G\u1eedi B\u00e1o L\u1ed7i l\u00ean GitHub Issues (Khuy\u00ean d\u00f9ng):\n"
-                + "\u2022 B\u1ea5m [B\u00e1o l\u1ed7i], ghi r\u00f5 b\u1ea1n b\u1ea5m v\u00e0o \u0111\u00e2u b\u1ecb l\u1ed7i \u2192 b\u1ea5m [M\u1edf GitHub].\n"
-                + "\u2022 N\u1ed9i dung & log \u0111\u01b0\u1ee3c \u0111i\u1ec1n s\u1eb5n (ho\u1eb7c t\u1ef1 ch\u00e9p s\u1eb5n v\u00e0o Clipboard \u2014 ch\u1ec9 c\u1ea7n D\u00e1n / Paste).\n"
-                + "\u2022 B\u1ea5m n\u00fat \u0111\u00ednh k\u00e8m t\u1ec7p tr\u00ean GitHub \u2192 ch\u1ecdn t\u1ec7p .ZIP trong th\u01b0 m\u1ee5c T\u1ea3i xu\u1ed1ng (Downloads) / KazeXorLogs.\n\n"
-                + "B\u01b0\u1edbc 3 \u2014 Ho\u1eb7c g\u1eedi nhanh qua Telegram / Chia s\u1ebb:\n"
-                + "\u2022 B\u1ea5m [Telegram] \u0111\u1ec3 g\u1eedi tr\u1ef1c ti\u1ebfp b\u1ea3n log s\u1ea1ch sang \u1ee9ng d\u1ee5ng Telegram. KazeXor kh\u00f4ng bao gi\u1edd t\u1ef1 g\u1eedi ng\u1ea7m.";
+            return "\u2605 K\u00caNH \u01afU TI\u00caN S\u1ed0 1: GitHub Issues (V\u00c1 L\u1ed6I S\u1edaM NH\u1ea4T)\n"
+                + "\u2022 T\u1ea1i sao n\u00ean g\u1eedi GitHub Issues? M\u1ecdi b\u00e1o l\u1ed7i tr\u00ean GitHub \u0111\u01b0\u1ee3c g\u1eafn m\u00e3 theo d\u00f5i, li\u00ean k\u1ebft tr\u1ef1c ti\u1ebfp v\u1edbi b\u1ea3n v\u00e1 v\u00e0 b\u00e1o t\u1ef1 \u0111\u1ed9ng ngay khi c\u00f3 b\u1ea3n s\u1eeda m\u1edbi.\n\n"
+                + "=== C\u00c1CH 1: B\u00c1O L\u1ed6I QUA GitHub Issues (KHUY\u00caN D\u00d9NG) ===\n"
+                + "Giai \u0111o\u1ea1n 1 \u2014 T\u00e1i hi\u1ec7n l\u1ed7i & Ch\u1ee5p \u1ea3nh:\n"
+                + "  \u2022 B\u1eadt ghi log (n\u1ebfu \u0111ang t\u1eaft), thao t\u00e1c l\u1ea1i \u0111\u00fang ch\u1ed7 l\u1ed7i 1 l\u1ea7n r\u1ed3i m\u1edf l\u1ea1i Trung t\u00e2m H\u1ed7 tr\u1ee3.\n"
+                + "  \u2022 Ch\u1ee5p \u1ea3nh m\u00e0n h\u00ecnh ho\u1eb7c quay clip ng\u1eafn n\u1ebfu l\u00e0 l\u1ed7i giao di\u1ec7n.\n"
+                + "Giai \u0111o\u1ea1n 2 \u2014 Xu\u1ea5t g\u00f3i Log S\u1ea1ch (1 ch\u1ea1m):\n"
+                + "  \u2022 B\u1ea5m [Xu\u1ea5t .ZIP] (l\u01b0u th\u1eb3ng t\u1ea1i " + downloadsPath + " tr\u00ean Android 10+ ho\u1eb7c " + legacyPath + ").\n"
+                + "  \u2022 H\u1ec7 th\u1ed1ng t\u1ef1 t\u1ea9y s\u1ea1ch m\u1eadt kh\u1ea9u, cookie, token, S\u0110T & tin nh\u1eafn ri\u00eang t\u01b0.\n"
+                + "Giai \u0111o\u1ea1n 3 \u2014 So\u1ea1n & M\u1edf GitHub Issues:\n"
+                + "  \u2022 B\u1ea5m [B\u00e1o l\u1ed7i] \u2192 ch\u1ecdn lo\u1ea1i l\u1ed7i \u2192 g\u00f5 ng\u1eafn g\u1ecdn b\u01b0\u1edbc g\u00e2y l\u1ed7i \u2192 b\u1ea5m [M\u1edf GitHub].\n"
+                + "  \u2022 Ti\u00eau \u0111\u1ec1, th\u00f4ng s\u1ed1 m\u00e1y & log s\u1ea1ch t\u1ef1 \u0111i\u1ec1n s\u1eb5n (n\u1ebfu log d\u00e0i s\u1ebd t\u1ef1 ch\u00e9p Clipboard \u0111\u1ec3 b\u1ea1n D\u00e1n).\n"
+                + "Giai \u0111o\u1ea1n 4 \u2014 \u0110\u00ednh k\u00e8m & G\u1eedi (Submit):\n"
+                + "  \u2022 Tr\u00ean GitHub, b\u1ea5m n\u00fat \u0111\u00ednh k\u00e8m (\ud83d\udcce) \u2192 ch\u1ecdn t\u1ec7p .ZIP trong " + downloadsPath + " + \u1ea3nh ch\u1ee5p \u2192 b\u1ea5m Submit new issue.\n\n"
+                + "=== C\u00c1CH 2: G\u1eecI EMAIL DEV (RI\u00caNG T\u01af / KH\u00d4NG C\u1ea6N T\u00c0I KHO\u1ea2N GITHUB) ===\n"
+                + "  1. B\u1ea5m [Xu\u1ea5t .ZIP] \u0111\u1ec3 t\u1ea1o g\u00f3i log s\u1ea1ch trong " + downloadsPath + "\n"
+                + "  2. B\u1ea5m [G\u1eedi Email] \u2192 m\u1edf s\u1eb5n ng\u01b0\u1eddi nh\u1eadn " + AuroraSupportConfig.DEVELOPER_EMAIL + " k\u00e8m ti\u00eau \u0111\u1ec1 & th\u00f4ng s\u1ed1.\n"
+                + "  3. Ghi 2\u20133 d\u00f2ng m\u00f4 t\u1ea3 l\u1ed7i, \u0111\u00ednh k\u00e8m t\u1ec7p .ZIP + \u1ea3nh/video r\u1ed3i b\u1ea5m G\u1eedi.\n\n"
+                + "=== C\u00c1CH 3: TELEGRAM (NH\u1eaeN NHANH & G\u1eecI VIDEO) ===\n"
+                + "  1. B\u1ea5m [Ch\u00e9p Log] ho\u1eb7c [Xu\u1ea5t .ZIP] \u0111\u1ec3 chu\u1ea9n b\u1ecb b\u00e1o c\u00e1o s\u1ea1ch.\n"
+                + "  2. B\u1ea5m [Telegram] trong Trung t\u00e2m H\u1ed7 tr\u1ee3 \u0111\u1ec3 m\u1edf k\u00eanh Telegram ch\u00ednh th\u1ee9c ho\u1eb7c chia s\u1ebb th\u1eb3ng sang app Telegram.\n"
+                + "  3. G\u1eedi \u0111\u1ee7 3 m\u00f3n: (a) t\u00ean app + b\u01b0\u1edbc g\u00e2y l\u1ed7i, (b) b\u00e1o c\u00e1o log, (c) \u1ea3nh/video m\u00e0n h\u00ecnh.\n\n"
+                + "\u2713 KazeXor 100% kh\u00f4ng t\u1ef1 g\u1eedi d\u1eef li\u1ec7u ng\u1ea7m \u2014 b\u1ea1n lu\u00f4n xem v\u00e0 ch\u1ec9nh s\u1eeda tr\u01b0\u1edbc khi g\u1eedi.";
         }
         if (AuroraI18n.LANG_TR.equals(eff)) {
-            return "Neden Hata Logu Eklemelisiniz?\n"
-                + "\u2022 Sadece \"uygulama kapand\u0131\" yazmak sorunu bulmaya yetmez; temiz log dosyas\u0131 tam hata sat\u0131r\u0131n\u0131 g\u00f6sterir.\n\n"
-                + "Ad\u0131m 1 \u2014 Temiz Log D\u0131\u015fa Aktar / Kopyala (PII Korumal\u0131):\n"
-                + "\u2022 [ZIP Log D\u0131\u015fa Aktar] veya [Temiz Logu Kopyala] d\u00fc\u011fmesine dokunun.\n"
-                + "\u2022 Parolalar, \u00e7erezler, OAuth tokenlar\u0131, e-posta ve telefonlar otomatik gizlenir.\n"
-                + "\u2022 Klas\u00f6r: " + downloadsPath + " (Android 10+) / " + legacyPath + "\n\n"
-                + "Ad\u0131m 2 \u2014 GitHub Issues \u00fczerinden Bildir (\u00d6nerilen):\n"
-                + "\u2022 [Hata Bildir] ekran\u0131nda ad\u0131mlar\u0131 yaz\u0131p GitHub'da A\u00e7'a dokunun ve " + downloadsPath + " i\u00e7indeki .ZIP dosyas\u0131n\u0131 ekleyin.\n\n"
-                + "Ad\u0131m 3 \u2014 Telegram ile Log Payla\u015f:\n"
-                + "\u2022 [Telegram ile Payla\u015f] d\u00fc\u011fmesi temiz raporu do\u011frudan Telegram uygulamas\u0131na veya Android Payla\u015f men\u00fcs\u00fcne aktar\u0131r.";
+            return "\u2605 \u00d6NCEL\u0130KL\u0130 KANAL #1: GitHub Issues (EN HIZLI D\u00dcZELTME)\n"
+                + "\u2022 GitHub raporlar\u0131 do\u011frudan g\u00fcncelleme s\u00fcrecine ba\u011flan\u0131r ve en h\u0131zl\u0131 \u015fekilde \u00e7\u00f6z\u00fcl\u00fcr.\n\n"
+                + "1) GitHub Issues (\u00d6nerilen):\n"
+                + "  \u2022 A\u015fama 1: Hatay\u0131 bir kez tekrarlay\u0131n ve gerekirse ekran g\u00f6r\u00fcnt\u00fcs\u00fc al\u0131n.\n"
+                + "  \u2022 A\u015fama 2: [ZIP D\u0131\u015fa Aktar] (" + downloadsPath + ") veya [Log Kopyala] ile PII temizli rapor olu\u015fturun.\n"
+                + "  \u2022 A\u015fama 3: [Hata Bildir] \u2192 [GitHub'da A\u00e7] ile haz\u0131r formu a\u00e7\u0131n.\n"
+                + "  \u2022 A\u015fama 4: .ZIP dosyas\u0131n\u0131 ve ekran g\u00f6r\u00fcnt\u00fcs\u00fcn\u00fc ekleyip g\u00f6nderin.\n\n"
+                + "2) E-posta (" + AuroraSupportConfig.DEVELOPER_EMAIL + " \u2014 Gizli):\n"
+                + "  \u2022 .ZIP d\u0131\u015fa aktar\u0131n \u2192 [E-posta G\u00f6nder] \u2192 k\u0131sa a\u00e7\u0131klama + .ZIP ekleyip g\u00f6nderin.\n\n"
+                + "3) Telegram (H\u0131zl\u0131 Sohbet):\n"
+                + "  \u2022 [Log Kopyala] / [Telegram] ile temiz raporu ve ekran videosunu payla\u015f\u0131n.";
         }
         return "Why Attach a Clean Log?\n"
-            + "\u2022 Writing only \"app crashes\" doesn't show which hook failed. A redacted log includes the exact stack trace & patch config so we can fix it 10x faster.\n\n"
-            + "Step 1 \u2014 Reproduce Once & Export Clean Log (Auto PII-Redacted):\n"
-            + "\u2022 Right after a crash/glitch, reopen the app and tap [Export .ZIP] or [Copy Log].\n"
-            + "\u2022 Passwords, cookies, OAuth tokens, emails, phone numbers & messages are stripped automatically.\n"
-            + "\u2022 Saved to: " + downloadsPath + " (Android 10+, directly pickable in Chrome/GitHub) or " + legacyPath + "\n\n"
-            + "Step 2 \u2014 Submit on GitHub Issues (Recommended):\n"
-            + "\u2022 Tap [Report Bug], describe what you tapped, then tap [Open GitHub].\n"
-            + "\u2022 Title & clean log are pre-filled (or copied to Clipboard if long \u2014 just Paste).\n"
-            + "\u2022 Tap GitHub's Attach button and pick the .ZIP file from Downloads/" + PUBLIC_DOWNLOADS_SUBFOLDER + ".\n\n"
-            + "Step 3 \u2014 Or Share via Telegram:\n"
-            + "\u2022 Tap [Telegram] to share the redacted report directly to your Telegram app. Nothing is ever sent in the background.";
+            + "\u2022 Writing only \"app crashes\" doesn't show which hook failed. A redacted log includes the exact stack trace & patch config so we can fix it 10x faster.\n"
+            + "\u2022 Priority #1: GitHub Issues are tracked directly with commits & CI builds for the fastest fix.\n\n"
+            + "=== METHOD 1: GitHub Issues (RECOMMENDED) ===\n"
+            + "Stage 1 \u2014 Reproduce Once & Capture Screenshot:\n"
+            + "  \u2022 Ensure logging is ON, trigger the bug once, then reopen Support Center.\n"
+            + "  \u2022 Take a screenshot or short screen recording if it's a visual issue.\n"
+            + "Stage 2 \u2014 Export Clean Log Package (1-Tap):\n"
+            + "  \u2022 Tap [Export .ZIP] (saved to " + downloadsPath + " on Android 10+ or " + legacyPath + ").\n"
+            + "  \u2022 Passwords, cookies, OAuth tokens, phone numbers & messages are auto-redacted.\n"
+            + "Stage 3 \u2014 Compose & Open GitHub Issues:\n"
+            + "  \u2022 Tap [Report Bug] \u2192 pick category \u2192 describe what you tapped \u2192 tap [Open GitHub].\n"
+            + "  \u2022 Title, device/patch info & clean log are pre-filled (or copied to Clipboard to Paste).\n"
+            + "Stage 4 \u2014 Attach & Submit:\n"
+            + "  \u2022 On GitHub, tap Attach (\ud83d\udcce) \u2192 select the .ZIP in " + downloadsPath + " + screenshot \u2192 Submit new issue.\n\n"
+            + "=== METHOD 2: DEVELOPER EMAIL (PRIVATE / NO GITHUB ACCOUNT) ===\n"
+            + "  1. Tap [Export .ZIP] to save a clean log in " + downloadsPath + "\n"
+            + "  2. Tap [Email Developer] \u2192 pre-fills " + AuroraSupportConfig.DEVELOPER_EMAIL + " with subject & diagnostics.\n"
+            + "  3. Add 2\u20133 lines explaining the bug, attach the .ZIP + screenshot, and Send.\n\n"
+            + "=== METHOD 3: TELEGRAM (QUICK CHAT & VIDEO CLIPS) ===\n"
+            + "  1. Tap [Copy Log] or [Export .ZIP].\n"
+            + "  2. Tap [Telegram] in Support Center to open the official Telegram channel or share straight to your Telegram app.\n"
+            + "  3. Send all 3 together: app + steps, clean log, and screenshot/video.\n\n"
+            + "\u2713 Zero background uploads \u2014 you always review and edit before sending.";
     }
 
     /** Formats a clean, readable path hint for an exported diagnostic file. */

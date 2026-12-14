@@ -17,11 +17,15 @@ import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstStringInstructionOrThrow
 import app.morphe.util.requireLocalRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val FIREBASE_ANALYTICS_DESCRIPTOR = "Lcom/google/firebase/analytics/FirebaseAnalytics;"
+private const val MUSIC_LOG_SAMPLER_DESCRIPTOR =
+    "Lcom/google/android/libraries/youtube/logging/sampling/LogSamplerImpl;"
 private val AD_TELEMETRY_PERMISSIONS = setOf(
     "com.google.android.gms.permission.AD_ID",
     "com.google.android.gms.permission.AD_ID_NOTIFICATION",
@@ -36,16 +40,32 @@ internal object MusicFirebaseCollectionToggleFingerprint : Fingerprint(
     strings = listOf("country_code"),
     filters = listOf(
         methodCall(definingClass = "Ljava/lang/Integer;", name = "intValue"),
-        methodCall(definingClass = FIREBASE_ANALYTICS_DESCRIPTOR, name = "a"),
+        methodCall(
+            definingClass = FIREBASE_ANALYTICS_DESCRIPTOR,
+            parameters = listOf("Z"),
+            returnType = "V",
+        ),
     ),
 )
 
+internal object MusicLogSamplerEnabledFingerprint : Fingerprint(
+    definingClass = MUSIC_LOG_SAMPLER_DESCRIPTOR,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
 internal object MusicLogSamplerTriggerFingerprint : Fingerprint(
-    definingClass = "Lcom/google/android/libraries/youtube/logging/sampling/LogSamplerImpl;",
-    name = "c",
+    definingClass = MUSIC_LOG_SAMPLER_DESCRIPTOR,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = emptyList(),
+    filters = listOf(
+        methodCall(
+            definingClass = MUSIC_LOG_SAMPLER_DESCRIPTOR,
+            name = "nativeTriggerCoordination",
+        ),
+    ),
 )
 
 internal object MusicCopyLinkClipboardFingerprint : Fingerprint(
@@ -151,7 +171,28 @@ val disableMusicAnalyticsAndTelemetryPatch = patch(
             )
         }
 
-        // 2. Disable LogSamplerImpl coordinated telemetry sampling when toggle is enabled.
+        // 2. Disable LogSamplerImpl sampling state & coordinated telemetry triggers when toggle is enabled.
+        // Hook right before `return vX` so 0-local getter methods (where p0 is reused for the return value)
+        // need zero extra registers.
+        MusicLogSamplerEnabledFingerprint.methodOrNull?.apply {
+            val insns = instructions.toList()
+            val retIdx = insns.indexOfLast { it.opcode == Opcode.RETURN }
+            if (retIdx >= 0) {
+                val retReg = (insns[retIdx] as OneRegisterInstruction).registerA
+                addInstructionsWithLabels(
+                    retIdx,
+                    """
+                        if-eqz v$retReg, :patchlab_ls_en_done
+                        invoke-static { }, $PATCHLAB_MUSIC_PREFS_DESCRIPTOR->isDisableTelemetry()Z
+                        move-result v$retReg
+                        xor-int/lit8 v$retReg, v$retReg, 0x1
+                        :patchlab_ls_en_done
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
         MusicLogSamplerTriggerFingerprint.method.apply {
             requireLocalRegisters(1)
             addInstructionsWithLabels(
@@ -183,9 +224,16 @@ val disableMusicAnalyticsAndTelemetryPatch = patch(
                 }
             }
 
+            manifest.elements("meta-data").forEach { meta ->
+                if (meta.attribute("android:name") == "android.net.http.EnableTelemetry") {
+                    meta.setAttribute("android:value", "false")
+                }
+            }
+
             val application = manifest.elements("application").firstOrNull()
             if (application != null) {
                 val metaFlags = mapOf(
+                    "firebase_analytics_collection_enabled" to "false",
                     "firebase_analytics_collection_deactivated" to "true",
                     "google_analytics_adid_collection_enabled" to "false",
                     "google_analytics_ssaid_collection_enabled" to "false",

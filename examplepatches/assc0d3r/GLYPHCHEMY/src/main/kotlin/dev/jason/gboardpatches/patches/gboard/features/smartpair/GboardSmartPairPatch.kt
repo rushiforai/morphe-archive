@@ -18,6 +18,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
 import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import dev.jason.gboardpatches.patches.shared.isPatchOwned
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_1
 
 private const val INPUT_CONNECTION = "Landroid/view/inputmethod/InputConnection;"
 private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
@@ -101,7 +102,7 @@ val gboardSmartPairPatch = bytecodePatch(
         "characters.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8Release())
+    compatibleWith(gboardCompatibility18_8_1())
     // The runtime reads the live editor's EditorInfo through ImeService to leave password fields
     // alone; without the capture patch the service is null and that check would be skipped, so the
     // dependency is declared rather than assumed. It is its own call so the ImeService gate can

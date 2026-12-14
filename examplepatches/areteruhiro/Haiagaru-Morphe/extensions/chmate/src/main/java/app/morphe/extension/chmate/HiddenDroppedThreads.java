@@ -61,7 +61,7 @@ public final class HiddenDroppedThreads {
     }
     private static void rememberDrop(Object row,Context context) {
         try {
-            if(!dropped(row))return;
+            if(!nativeDropped(row))return;
             String key=threadKey(DroppedThreadStatus.rowUrl(row,context));if(key==null)return;
             synchronized(nativeStatus){
                 if(nativeStatus.size()>=4096)nativeStatus.remove(nativeStatus.keySet().iterator().next());
@@ -119,6 +119,12 @@ public final class HiddenDroppedThreads {
         return text.matches("(?:[0-9０-９]+|[一二三四五六七八九十]+|数)\\s*(?:秒|分|時間|日|週間|か月|ヶ月|年)前");
     }
     static boolean dropped(Object row)throws Exception{
+        if(row==null)return false;
+        if (ManualDroppedThreads.contains(Haiagaru.applicationContextForExtension(), HomeThreadOrder.key(row)))
+            return true;
+        return nativeDropped(row);
+    }
+    private static boolean nativeDropped(Object row)throws Exception{
         if(row==null)return false;
         String name=row.getClass().getName();String field;
         if(name.equals("o.onAdDisplayed$setIcon"))field="o";

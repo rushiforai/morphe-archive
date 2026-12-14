@@ -109,6 +109,24 @@ internal object GetPromoDataFingerprint : Fingerprint(
     ),
 )
 
+// Lto8.U3(JILorg/telegram/tgnet/TLRPC$InputChannel;IJZ)V — отправка
+// спонсорского сообщения (сборка TL_messages_sendSponsoredMessage).
+// Ручная правка мода удаляет тело метода (return-void) — спонсорские
+// сообщения не отправляются.
+internal object SponsoredMessageSendFingerprint : Fingerprint(
+    definingClass = "Lto8;",
+    name = "U3",
+    returnType = "V",
+    parameters = listOf(
+        "J",
+        "I",
+        "Lorg/telegram/tgnet/TLRPC\$InputChannel;",
+        "I",
+        "J",
+        "Z",
+    ),
+)
+
 // dk8.run(TLObject, TL_error) — обработчик ответа TL_messages_sponsoredMessages.
 // В stock-коде проверка messages.isEmpty() решает, показывать ли спонсорованные
 // сообщения (рекламные посты); ручная правка заменяет её на const/4 0x1 —

@@ -664,7 +664,7 @@ Hide the description under the creator's name on the feed.	Скрива опис
 Hide the event badge	Скриване на значката за събитие
 Hide the floating promotional badge over the feed.	Скрива плаващата рекламна значка над лентата.
 Hide the follow button on the feed	Скриване на бутона за следване в лентата
-Hide the friend recommendation card and the other cards TikTok slots between videos.	Скрива картата с препоръки за приятели и другите карти, които TikTok вмъква между видеата.
+Hide the People you may know card and the other cards TikTok slots between videos.	Скрива картата „Хора, които може би познаваш“ и другите карти, които TikTok вмъква между видеата.
 Hide the launcher shortcuts	Скриване на преките пътища на иконата
 Hide the music line	Скриване на реда с музиката
 Hide photo posts from the feed.	Скрива публикациите със снимки от лентата.
@@ -752,6 +752,7 @@ LIVE	LIVE
 LIVE replays	LIVE записи
 LIVE settings	Настройки за LIVE
 LIVE share actions	Действия за споделяне в LIVE
+LIVE unmuted	Звукът на LIVE е включен
 LIVE videos	LIVE видеа
 Lab data reset	Данните на Lab са нулирани
 Lab data reset with no undo	Данните на Lab са нулирани без възможност за отмяна
@@ -1107,6 +1108,7 @@ Show gates	Покажи гейтовете
 Show last report	Покажи последния отчет
 Show the hide button on videos	Показване на бутона за скриване върху видеата
 Show the Not interested button	Показване на бутона „Не се интересувам“
+Mute	Заглушаване
 Mute feed videos	Заглушаване на видеата в лентата
 Muted	Заглушено
 Sound on	Със звук
@@ -1204,10 +1206,12 @@ Feed tabs to keep	Раздели на лентата, които да остан
 Hide the streak button in a chat and the reminder message that goes with it.	Скрива бутона за поредица в чата и съобщението за напомняне към него.
 Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.	Докосни сърцето на коментара два пъти в рамките на %1$d секунди. Двойното докосване върху коментара също трябва да се повтори. Премахването на харесване остава мигновено.
 Tap a story's heart twice within %1$d seconds. Removing a like stays immediate.	Докосни сърцето на историята два пъти в рамките на %1$d секунди. Премахването на харесване остава мигновено.
-Tap Repost on the bar under a video twice within %1$d seconds. A repost with a note is left alone.	Докосни „Повторно публикуване“ в лентата под видеото два пъти в рамките на %1$d секунди. Повторното публикуване с бележка не се променя.
+Tap Repost on the bar under a video twice within %1$d seconds. Where holding Like reposts, hold it twice. A repost with a note is left alone.	Докосни „Повторно публикуване“ в лентата под видеото два пъти в рамките на %1$d секунди. Където задържането на „Харесвам“ публикува повторно, задръж го два пъти. Повторното публикуване с бележка не се променя.
 Tap again to follow	Докосни пак, за да последваш
 Tap again to like	Докосни пак, за да харесаш
 Tap again to repost	Докосни пак, за да публикуваш повторно
+# context: Toast after a first hold on the feed's Like button when holding Like would repost the video; a second hold on it within a few seconds reposts
+Hold again to repost	Задръж пак, за да публикуваш повторно
 Tap the feed Follow button twice within %1$d seconds.	Докосни бутона „Последвай“ в лентата два пъти в рамките на %1$d секунди.
 Tap the like heart twice within %1$d seconds. Removing a like stays immediate.	Докосни сърцето за харесване два пъти в рамките на %1$d секунди. Премахването на харесване остава мигновено.
 Tap to start the feed	Докосни, за да пуснеш лентата
@@ -1714,6 +1718,8 @@ LIVE viewers range	Диапазон на зрителите в LIVE
 Show only LIVEs with this many people watching.	Показва само LIVE излъчвания с толкова зрители.
 LIVE followers range	Диапазон на последователите за LIVE
 Show only LIVEs from creators with this many followers.	Показва само LIVE излъчвания от създатели с толкова последователи.
+Minutes a LIVE has been on	Минути, откакто LIVE е започнал
+Show only LIVEs that started this many minutes ago.	Показва само LIVE излъчвания, започнали преди толкова минути.
 Hide the comment bar on opened videos	Скриване на лентата за коментари в отворените видеа
 Hide the Clear display controls	Скриване на контролите на „Изчистен изглед“
 Keep the progress bar	Запазване на лентата за напредъка
@@ -1780,7 +1786,7 @@ Posts	Публикации
 Show exact counts	Показване на точните бройки
 Show counts as full numbers, like 1,234,567 instead of 1.2M.	Показва бройките като цели числа, например 1 234 567 вместо 1,2 млн.
 Play SDR instead of HDR	Възпроизвеждане в SDR вместо в HDR
-HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. Videos with no standard version still play in HDR.	HDR видеата правят екрана особено ярък. Това пуска стандартната (SDR) версия, за да не скача екранът на пълна яркост. Видеата без стандартна версия пак се пускат в HDR.
+HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. On Android 13 and later it also draws videos inside TikTok instead of on a layer of their own, so one with no standard version (Dolby Vision, HDR10+) stays at normal brightness. It can use a little more battery.	HDR видеата правят екрана особено ярък. Това пуска стандартната (SDR) версия, за да не скача екранът на пълна яркост. На Android 13 и по-нови също изобразява видеата вътре в TikTok вместо на отделен слой, така че и видео без стандартна версия (Dolby Vision, HDR10+) остава с нормална яркост. Може да харчи малко повече батерия.
 Remove story rings	Премахване на кръговете на историите
 Take the story ring off profile pictures on the feed, in comments and on profiles. Tapping a picture opens the profile instead of the story.	Маха кръга на историята от профилните снимки в лентата, в коментарите и в профилите. Докосването на снимка отваря профила вместо историята.
 Remove the LIVE ring	Премахване на LIVE кръга
@@ -2327,6 +2333,7 @@ LIVE ended or dropped. Recording saved to %1$s	LIVE свърши или прек
 Storage almost full. Recording saved to %1$s	Хранилището е почти пълно. Записът е запазен в %1$s
 Size limit reached. Recording saved to %1$s	Лимитът за размер е достигнат. Записът е в %1$s
 2 GB reached. Recording goes on in a new video.	Достигнати 2 GB. Записът продължава в ново видео.
+Recording goes on in a new video	Записът продължава в ново видео
 TikTok closed. What was recorded is saved to %1$s	TikTok се затвори. Записаното е в %1$s
 Recording stopped early. Saved to %1$s	Записът спря преждевременно. Запазен е в %1$s
 This LIVE's stream can't be saved	Потокът на този LIVE не може да се запази
@@ -2596,6 +2603,7 @@ Under the @username on someone else's profile, show the month and year the accou
 Joined %s	В TikTok от %s
 Keep unsent messages	Запазване на оттеглените съобщения
 When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Когато някой оттегли съобщение, то остава в чата ти, вместо да изчезне. Съобщенията, които ти оттеглиш, пак се премахват.
+Unmute	Включване на звука
 Unsent messages	Оттеглени съобщения
 Mark kept messages	Отбелязване на запазените съобщения
 Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Добавя (оттеглено) след текста на запазено съобщение, за да го различаваш от останалите.
@@ -2622,7 +2630,9 @@ Sticker added to Saved	Стикерът е добавен към запазен�
 Recently used	Наскоро използвани
 # context: A video's share sheet. Make sticker is a button Hushfeed adds after Save cover, and it turns the video's cover into one of your saved comment stickers. Keep it about as short as Save cover, since share sheet labels get two short lines under the icon
 Make sticker	Направи стикер
+TikTok refused the comment: %1$s	TikTok отказа коментара: %1$s
 TikTok refused the like: %1$s	TikTok отказа харесването: %1$s
+TikTok refused the comment with code %1$s	TikTok отказа коментара с код %1$s
 TikTok refused the like with code %1$s	TikTok отказа харесването с код %1$s
 Hide read receipts	Скриване на потвържденията за прочитане
 Stops TikTok telling people you've read their messages. Your own unread badges still clear as usual.	Не позволява на TikTok да съобщава на хората, че съобщенията им са прочетени. Твоите значки за непрочетени пак се изчистват както обикновено.
@@ -2763,6 +2773,10 @@ Checks your followers first and says how many it found, then unfollows them one 
 Checking who you follow: %1$d	Проверка на следваните: %1$d
 Checking your followers: %1$d	Проверка на последователите ти: %1$d
 Everyone you follow follows you back	Всички, които следваш, те следват
+Couldn't change the sound. Reopen the LIVE.	Звукът не се смени. Отвори LIVE отново.
+Follow	Последвай
+Followed the host	Вече следвате водещия
+Couldn't follow. Try again.	Не можа да се последва. Опитай пак.
 Couldn't check who follows you back. Try again.	Не можа да се провери кой те следва. Опитай пак.
 Accounts to unfollow: %1$d. Starting in %2$d	Акаунти за спиране на следването: %1$d. Започва след %2$d
 Unfollowed: %1$d	Спряно следване: %1$d
@@ -2964,7 +2978,7 @@ That list is full	Този списък е пълен
 # context: Row title of the switch that adds a search to the Liked and Favorites tabs of a profile
 Search Liked and Favorites grids	Търсене в мрежите „Харесани“ и „Любими“
 # context: Summary under that switch; Search is the button's own label
-Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it.	Добавя бутон „Търсене“ горе в мрежите „Харесани“ и „Любими“. Напиши дума от описание, име на създател или звук, за да видиш само заредените видеа, които я съдържат.
+Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it. Each collection in Favorites gets one too, which searches only that collection.	Добавя бутон „Търсене“ горе в мрежите „Харесани“ и „Любими“. Напиши дума от описание, име на създател или звук, за да видиш само заредените видеа, които я съдържат. Всяка колекция в „Любими“ също получава такъв бутон, който търси само в нея.
 # context: Hint in the search box over a Liked or Favorites grid
 Caption, creator or sound	Описание, създател или звук
 # context: Row title of the switch that makes holding the Profile tab open TikTok's account switcher
@@ -2995,7 +3009,9 @@ Leave TikTok	Излез от TikTok
 You can continue now.	Вече можеш да продължиш.
 # context: A checklist in Feed filter of the tabs along the top of TikTok's search results (Top, Shop, LIVE, Places...)
 Hide search result tabs	Скриване на разделите в резултатите от търсенето
-Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you, and Top always stays.	Избери разделите, които да махнеш от горната част на резултатите от търсенето, например Shop, LIVE или „Места“. Списъкът съдържа разделите, които TikTok ти е показвал, а „Топ“ винаги остава.
+Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you. With Top hidden, a search opens on Videos.	Избери разделите, които да махнеш от горната част на резултатите от търсенето, например Shop, LIVE или „Места“. Списъкът съдържа разделите, които TikTok ти е показвал. Когато „Топ“ е скрит, търсенето се отваря на „Видеа“.
+# context: Row label in the Hide search result tabs checklist for TikTok's Top tab, used when TikTok serves the tab without a name; Top is TikTok's own label of the first search results tab
+Top (the first tab)	Топ (първият раздел)
 # context: Shown in that checklist before TikTok has served any search tabs on this phone
 No search tabs have been seen yet	Още не са видени раздели в търсенето
 Search for something once, then return here to choose its tabs.	Потърси нещо веднъж, после се върни тук, за да избереш разделите.
@@ -3117,6 +3133,7 @@ Letting the host see you	Разрешава се на водещия да те �
 The host can see you now	Водещият вече може да те вижда
 The host sees you next time you open it	Водещият ще те види при следващото отваряне
 Couldn't reach TikTok. Open this LIVE again.	Няма връзка с TikTok. Отвори този LIVE отново.
+LIVE muted	LIVE е заглушен
 LIVE name alerts	Известия за името ти в LIVE
 Tells you when your name comes up in a LIVE, in the chat or said out loud in a room with captions on. You get a notification when TikTok's notifications are on, and a banner in the room when they're off.	Казва ти, когато името ти се спомене в LIVE, в чата или на глас в стая с включени субтитри. Получаваш известие, когато известията на TikTok са включени, и банер в стаята, когато са изключени.
 Names to listen for	Имена за следене
@@ -3973,3 +3990,189 @@ Not interested in this video?	Не се интересуваш от това в�
 Block this creator?	Да блокираш този създател?
 # context: Ask before sheet title, asked before TikTok's Following button unfollows an account (#639)
 Unfollow this account?	Да спреш да следваш този акаунт?
+# context: Feed screen page, under 'Show the country and date under the caption': the line under the caption shows a dot where the country goes, and a tap on the line shows the country or folds it back (#652)
+Fold the country into a dot	Свиване на държавата до точка
+# context: Feed screen page: note under 'Fold the country into a dot' (#652). The line is the one 'Show the country and date under the caption' adds
+The line under the caption shows a dot in place of the country, so the date has room. Tap the line to show the country or fold it back, and it stays that way for the next videos.	Редът под описанието показва точка на мястото на държавата, така че датата да се побере. Докосни реда, за да покажеш държавата или да я свиеш отново, и така остава и за следващите видеа.
+# context: Privacy page, the box a running account cleanup shows: its count, time left, hint and log lines (#650)
+Comments removed: %1$d of %2$d	Премахнати коментари: %1$d от %2$d
+Unfollowed: %1$d of %2$d	Спряно следване: %1$d от %2$d
+Checked: %1$d	Проверени: %1$d
+About %1$d min left	Остават около %1$d мин
+It keeps going if you close this box, and pauses while TikTok isn't on screen.	Продължава, ако затвориш това поле, и спира на пауза, докато TikTok не е на екрана.
+Paused while TikTok wasn't on screen	На пауза, докато TikTok не беше на екрана
+Removed: %1$s	Премахнато: %1$s
+Unfollowed: %1$s	Спряно следване: %1$s
+Skipped %1$s: %2$s	Пропуснато %1$s: %2$s
+TikTok refused it (code %1$d)	TikTok отказа (код %1$d)
+TikTok refused it	TikTok отказа
+Left %1$s: no date	Оставено %1$s: без дата
+TikTok's answer: %1$s	Отговор на TikTok: %1$s
+# context: Privacy page, banner while 'Unfollow accounts that don't follow you back' reads the following list: %1$d accounts read so far out of the %2$d TikTok counts (#663)
+Checking who you follow: %1$d of %2$d	Проверка на следваните: %1$d от %2$d
+# context: Privacy page, 'Unfollow accounts that don't follow you back': %1$d is how many accounts TikTok says you follow, %2$d how many its following list gave, %3$d the difference, accounts the check never saw (#663)
+TikTok counts %1$d but listed %2$d. %3$d couldn't be checked.	TikTok брои %1$d, но изброи %2$d. %3$d не можаха да се проверят.
+# context: Privacy page, the box of 'Unfollow accounts that don't follow you back': why TikTok's following list is shorter than the number on the profile (#663)
+TikTok leaves banned, deactivated and hidden accounts out of its list.	TikTok не включва в списъка блокирани, деактивирани и скрити акаунти.
+# context: Privacy page, 'Unfollow accounts that don't follow you back': the following list was longer than the %1$d accounts one check reads (#663)
+Only the first %1$d accounts you follow were checked.	Проверени са само първите %1$d акаунта, които следваш.
+# context: Privacy page, the box of 'Unfollow accounts that don't follow you back' once the run ended: how many of the accounts it found are still followed (#663)
+Not unfollowed: %1$d	Не е спряно следването: %1$d
+# context: Privacy page, button in the box of 'Unfollow accounts that don't follow you back' after TikTok refused part of the run: unfollows the accounts that are left, with longer pauses (#663)
+Try the rest again	Опитай пак с останалите
+# context: Privacy page, first log line in the box when 'Try the rest again' started the run: it waits longer between unfollows (#663)
+Going slower this time	Този път по-бавно
+# context: Comments page, title of the choice right under 'Open the comments at full height': how tall the comment sheet opens, as a share of the screen (#666)
+Comment sheet height	Височина на панела с коментари
+# context: Comments page, first choice of 'Comment sheet height': leave the comment sheet at the height TikTok picks. The other choices are numbers, 40% to 90% (#666)
+TikTok's height	Височината на TikTok
+# context: Comments page, note under the chosen value of 'Comment sheet height'. 'Open the comments at full height' is the switch right above it and keeps that switch's translated name (#666)
+How much of the screen the comment sheet opens at. Open the comments at full height wins while it's on.	Каква част от екрана заема панелът с коментари при отваряне. Докато Отваряне на коментарите на цяла височина е включено, то има предимство.
+# context: Feed screen page, Video info section, right under 'Hide the music line': the track name line under the caption may grow as wide as the free room beside it before it's cut off with an ellipsis (#682)
+Let the music line use the free width	Редът с музиката да използва свободната ширина
+# context: Feed screen page: note under 'Let the music line use the free width' (#682). TikTok gives the line a fixed shorter width of its own
+The track name runs on across the room beside the caption before it's cut off, rather than stopping at TikTok's shorter width.	Името на песента продължава през мястото до описанието, преди да бъде отрязано, вместо да спира при по-късата ширина на TikTok.
+# context: Feed screen page, Video info section: a number in dp that moves the caption, music line and the buttons on the right of the video up, away from the progress bar and the bottom tabs (#680)
+Raise the caption and buttons	Повдигане на описанието и бутоните
+# context: Feed screen page: note under 'Raise the caption and buttons' (#680). dp is the unit the number is in; videos opened from a profile or search results aren't moved
+Lifts the caption, the music line and the buttons on the right this many dp on the main feed, away from the progress bar and the tabs. Videos you open from a profile or search keep their spot.	Повдига описанието, реда с музиката и бутоните вдясно с толкова dp в основния фийд, далеч от лентата за напредък и разделите. Видеоклиповете, които отваряте от профил или търсене, остават на мястото си.
+# context: Playback page, Auto-advance section: switch that shows TikTok's own Auto scroll row in the press-and-hold menu of a video without turning on Auto-advance (#674). Use the same word for Auto scroll as 'Hide TikTok's Auto scroll button'
+Show Auto scroll in the hold menu	Показване на „Автоматично превъртане“ в менюто при задържане
+# context: note under 'Show Auto scroll in the hold menu' (#674). Auto-advance is the 'Auto-advance videos' switch; the last sentence matches the existing 'Restart TikTok to apply this.' entry
+Puts TikTok's own Auto scroll in the menu you get when you press and hold a video, without Auto-advance. Nothing scrolls until you turn Auto scroll on there. Restart TikTok to apply this.	Добавя „Автоматично превъртане“ на TikTok в менюто, което се отваря, когато задържиш видео, без „Автоматично преминаване“. Нищо не се превърта, докато не включиш „Автоматично превъртане“ там. Рестартирай TikTok, за да се приложи това.
+# context: Comments page: switch that hides TikTok's 'Comment refined by AI for faster answers' box under your own new comment, which offers a Post to feed button (#673)
+Hide the Post to feed prompt	Скриване на подканата за публикуване в лентата
+# context: note under 'Hide the Post to feed prompt' (#673). 'Post to feed' and 'Post to get answers' are TikTok's own button and line labels
+Hide the box TikTok sometimes puts under a comment you just posted, with an AI rewrite of it and a Post to feed button, and the Post to get answers line it leaves once closed. Your comment posts as usual.	Скрива полето, което TikTok понякога слага под току-що публикуван коментар, с пренаписан от ИИ вариант и бутон за публикуване в лентата, и реда за публикуване за отговори, който остава след затварянето му. Коментарът ти се публикува както обикновено.
+# context: Inbox > In a chat: hide TikTok's notes among a chat's messages (emoji game invite, Streak hint, turn on message notifications) and the row of shortcut buttons above the message box (Share post, Saved replies) (#681)
+Hide chat tips	Скриване на съветите в чата
+TikTok's own notes in a chat stop showing, like a new emoji game, how to unlock a Streak or turning on message notifications. Messages people send aren't touched.	Собствените бележки на TikTok в чата спират да се показват, например нова емоджи игра, как да отключиш Streak или включване на известията за съобщения. Съобщенията, които хората изпращат, не се засягат.
+Hide the shortcuts above the message box	Скриване на преките пътища над полето за съобщение
+The row of buttons over the message box, like Share post and Saved replies, stops showing. The message box, the + button and your stickers work as before.	Редът бутони над полето за съобщение, например споделяне на публикация и запазени отговори, спира да се показва. Полето за съобщение, бутонът + и стикерите ти работят както преди.
+Excluded accounts	Изключени акаунти
+Ghost mode lets these accounts see your story views, profile visits, typing, LIVE joins, likes and shared links. Online status is sent for your whole account, so it still applies to everyone. Needs Ghost mode on.	Режим призрак позволява на тези акаунти да виждат прегледите на истории, посещенията на профили, писането, влизането в LIVE, харесванията и споделените връзки. Онлайн статусът се изпраща за целия акаунт, така че остава валиден за всички. Изисква включен Режим призрак.
+An exclusion names one account, so a pattern can't be one: %1$s	Изключението посочва един акаунт, затова шаблон не може да се използва: %1$s
+An exclusion takes a handle or id, not a display name: %1$s	Изключението приема потребителско име или ID, а не показвано име: %1$s
+Search excluded accounts	Търсене в изключените акаунти
+Add an account	Добави акаунт
+Add excluded account	Добави изключен акаунт
+Enter an account handle or id	Въведете потребителско име или ID на акаунт
+That account is already in the list	Този акаунт вече е в списъка
+No accounts are excluded yet. Add a handle or user ID above.	Все още няма изключени акаунти. Добавете потребителско име или ID по-горе.
+No excluded accounts match this search. Clear the search to see them all.	Няма изключени акаунти, съвпадащи с това търсене. Изчистете търсенето, за да видите всички.
+# context: label under the second picture in a setting's help sheet, the switch turned on
+On	Включено
+# context: screen reader text for a help sheet's two pictures: setting name, first label, second label
+Picture: %1$s, %2$s, then %3$s	Картина: %1$s, %2$s, после %3$s
+# context: switch on the settings home page that leaves the all-settings list view
+Show settings by category	Показвай настройките по категории
+# context: switch on the settings home page that turns the category grid back into rows
+Show categories as rows	Показвай категориите като редове
+# context: row title in Feed navigation; picks a TikTok page for one more bottom-bar button
+Extra button in the bottom bar	Допълнителен бутон в долната лента
+# context: note under Extra button in the bottom bar
+One more button after your last bottom tab. A tap opens the TikTok page picked here, and your other tabs stay where they are.	Още един бутон след последния ви долен раздел. Докосването отваря избраната тук страница на TikTok, а другите раздели остават на местата си.
+# context: TikTok's own page name (Settings and privacy > Activity center > Watch history); use TikTok's label in this language
+Watch history	История на гледане
+# context: TikTok's own page name (profile menu > Settings and privacy); use TikTok's label in this language
+Settings and privacy	Настройки и поверителност
+# context: short name under the extra bottom-bar button that opens Watch history; as short as TikTok's tab names
+History	История
+# context: toast when the extra bottom-bar button's page fails to open; fits two lines of 28
+TikTok didn't open that page	TikTok не отвори тази страница
+# context: row title on the App page; dots at the screen edges that move with a car's motion, like iOS Vehicle Motion Cues
+Vehicle motion cues	Знаци за движението на превозното средство
+# context: description of Vehicle motion cues
+Dots along the sides of the screen sway as the car speeds up, brakes and turns, which can ease motion sickness when you watch as a passenger. They come in only while the phone feels the car moving, and the motion sensor is read only while TikTok is open.	Точки по краищата на екрана се люлеят, когато колата ускорява, спира и завива, което може да облекчи прилошаването, докато гледаш като пътник. Появяват се само докато телефонът усеща, че колата се движи, а сензорът за движение се чете само докато TikTok е отворен.
+# context: row title on the Colors and language page (#676)
+Show descriptions under each setting	Показвай описанията под всяка настройка
+# context: description of Show descriptions under each setting; ? is the help badge
+Prints what each setting does right under its name, the way these settings used to look, instead of behind a ? button.	Изписва какво прави всяка настройка точно под името ѝ, както изглеждаха тези настройки преди, вместо зад бутон ?.
+# context: switch above the Block popups checklist on the Feed screen page (#647)
+Hide every pop-up	Скриване на всички изскачащи прозорци
+# context: description of Hide every pop-up; below = the Block popups checklist under it
+Hides every prompt and promo sheet TikTok's pop-up layer tries to show, new ones included, so you don't have to tick them one by one below. Sign-in, CAPTCHA, verification, age, privacy and ban prompts still show. If something you tap stops opening, turn this off.	Скрива всяко съобщение и рекламен панел, които слоят с изскачащи прозорци на TikTok се опитва да покаже, включително новите, така че да не ги отмятате един по един по-долу. Съобщенията за вход, CAPTCHA, потвърждение, възраст, поверителност и блокиране продължават да се показват. Ако нещо, което докосвате, спре да се отваря, изключете това.
+# context: Feed screen page: Count my likes and follows; warns when this many likes went out in the last hour (#686)
+Hourly like limit	Лимит за харесвания на час
+Hourly follow limit	Лимит за следвания на час
+The note after a like warns you once this many went out in the last hour, since quick bursts are what TikTok reacts to. The like still goes through. It needs Count my likes and follows on.	Бележката след харесване те предупреждава, щом толкова са излезли през последния час, защото TikTok реагира точно на бързите серии. Харесването пак минава. Нужно е „Брой моите харесвания и следвания“ да е включено.
+The note after a follow warns you once this many went out in the last hour, since quick bursts are what TikTok reacts to. The follow still goes through. It needs Count my likes and follows on.	Бележката след следване те предупреждава, щом толкова са излезли през последния час, защото TikTok реагира точно на бързите серии. Следването пак минава. Нужно е „Брой моите харесвания и следвания“ да е включено.
+# context: Feed screen page: a switch that counts the comments and replies you send (#686)
+Count my comments	Брой моите коментари
+After each comment or reply you send, a short note says how many you've sent today. The count stays on this phone.	След всеки коментар или отговор, който изпратиш, кратка бележка казва колко си изпратил днес. Броят остава на този телефон.
+Daily comment limit	Дневен лимит за коментари
+A reminder you set for yourself, not one from TikTok. The note after each comment says when you're close to it and when you've reached it, and the comment still goes through. It needs Count my comments on.	Напомняне, което задаваш сам, а не лимит от TikTok. Бележката след всеки коментар казва кога си близо до него и кога си го достигнал, а коментарът пак минава. Нужно е „Брой моите коментари“ да е включено.
+Hourly comment limit	Лимит за коментари на час
+The note after a comment warns you once this many went out in the last hour. The comment still goes through. It needs Count my comments on.	Бележката след коментар те предупреждава, щом толкова са излезли през последния час. Коментарът пак минава. Нужно е „Брой моите коментари“ да е включено.
+# context: Feed screen page: when the like, follow and comment counts go back to 0; the choices are After 24 hours and At midnight (#686)
+Counts start over	Броят започва отначало
+After 24 hours	След 24 часа
+At midnight	В полунощ
+# context: Counts start over: the note; After 24 hours and At midnight are the two choices above it, use their translations
+After 24 hours counts what you sent in the last 24 hours. At midnight starts the counts at 0 when your day starts. The history keeps each day either way.	„След 24 часа“ брои изпратеното през последните 24 часа. „В полунощ“ започва броенето от 0, когато денят ти започне. Историята пази всеки ден и в двата случая.
+%1$d comments a day	%1$d коментара на ден
+%1$d likes an hour	%1$d харесвания на час
+%1$d follows an hour	%1$d следвания на час
+%1$d comments an hour	%1$d коментара на час
+# context: Feed screen page: saves the per-day like, follow and comment counts to a file (#686)
+Export count history	Експортирай историята на броенето
+Saves how many likes, follows and comments you sent each day as a CSV or JSON file in Download/Hushfeed. Each day is kept on this phone for a year.	Запазва колко харесвания, следвания и коментари си изпратил всеки ден като CSV или JSON файл в Download/Hushfeed. Всеки ден се пази на този телефон една година.
+No counts kept yet	Още няма запазени бройки
+Count history saved to %1$s	Историята на броенето е запазена в %1$s
+# context: Count my comments: toast after a comment with no daily comment limit set (#686)
+Comments today: %1$d	Коментари днес: %1$d
+%1$d of %2$d comments today. Limit reached.	%1$d от %2$d коментара днес. Лимитът е достигнат.
+%1$d of %2$d comments today. Close to your limit.	%1$d от %2$d коментара днес. Близо си до лимита.
+%1$d of %2$d comments today	%1$d от %2$d коментара днес
+# context: Hourly like limit: toast once the likes sent in the last hour reach the picked number (#686)
+%1$d likes in the last hour. Slow down.	%1$d харесвания за час. Забави темпото.
+%1$d follows in the last hour. Slow down.	%1$d следвания за последния час. Забави темпото.
+%1$d comments in the last hour. Slow down.	%1$d коментара за последния час. Забави темпото.
+# context: Feed screen page, under 'Pages under the bar' with the other See-through bottom bar switches: a feed video whose shape is shorter than the screen sits between the status bar and the tabs instead of running on under them, the way TikTok lays it out on iPhones (#582)
+Only videos that fill the screen go under the bars	Само видеата, които запълват екрана, минават под лентите
+# context: Feed screen page: note under 'Only videos that fill the screen go under the bars' (#582). 'See-through bottom bar' is the switch above it and keeps that switch's translated name
+A video shorter than the screen stays between the status bar and the tabs on the main feed, the way TikTok shows it on an iPhone. A taller one still runs on under them. Needs See-through bottom bar.	В основната лента видео, по-ниско от екрана, остава между лентата на състоянието и разделите, както TikTok го показва на iPhone. По-високото пак продължава под тях. Изисква „Прозрачна долна лента“.
+# context: heading on Backup and restore over the preset rows
+Presets	Готови настройки
+Apply a preset	Приложи готова настройка
+Viewer, Privacy, Creator, Research or one of yours. Only its own settings change, and you see each change first.	Зрител, Поверителност, Създател, Проучване или някоя ваша. Променят се само нейните настройки и първо виждате всяка промяна.
+Save current settings as a preset	Запази текущите настройки като готова настройка
+Keeps every setting you changed from its default under a name, to apply later or share.	Пази всяка настройка, която сте променили спрямо стандартната, под едно име, за да я приложите по-късно или да я споделите.
+Export a preset	Експортирай готова настройка
+Saves a preset as a file in Download/Hushfeed, for another phone or a friend.	Запазва готова настройка като файл в Download/Hushfeed, за друг телефон или приятел.
+Import a preset	Импортирай готова настройка
+Choose a preset file. It's added to your presets, and you see what it changes before anything does.	Изберете файл с готова настройка. Добавя се към вашите и виждате какво променя, преди нещо да се промени.
+Your settings already match this preset	Настройките ви вече съвпадат с тази готова настройка
+%1$s deleted	%1$s е изтрита
+Couldn't delete that preset. Try again.	Готовата настройка не беше изтрита. Опитайте отново.
+# context: a preset preview's value for a typed text setting, after its row title and a colon
+your text	вашият текст
+That preset couldn't be applied. Nothing was changed.	Готовата настройка не беше приложена. Нищо не е променено.
+Settings put back	Настройките са върнати
+# context: the field's label and hint in the Save current settings as a preset dialog
+Preset name	Име на готовата настройка
+Preset saved	Готовата настройка е запазена
+Type a name for the preset	Въведете име за готовата настройка
+A built-in preset has that name. Pick another.	Вградена готова настройка има това име. Изберете друго.
+Every setting is at its default, so there's nothing to save.	Всички настройки са стандартни, така че няма какво да се запази.
+You can keep %1$d presets. Delete one first.	Можете да пазите %1$d готови настройки. Първо изтрийте една.
+The preset couldn't be saved. Try again.	Готовата настройка не беше запазена. Опитайте отново.
+Preset saved to %1$s	Готовата настройка е запазена в %1$s
+%1$s added	%1$s е добавена
+%1$s added. Settings a preset can't change were left out: %2$d	%1$s е добавена. Пропуснати настройки, които готова настройка не може да променя: %2$d
+That file couldn't be read. Try again.	Файлът не можа да бъде прочетен. Опитайте отново.
+# context: a built-in preset's name: a clean feed for watching
+Viewer	Зрител
+# context: a built-in preset's name: pacing and numbers for your own account
+Creator	Създател
+# context: a built-in preset's name: countries, dates, exact numbers and detailed saves
+Research	Проучване
+That file is too large to be a preset	Файлът е твърде голям за готова настройка
+That file isn't a Hushfeed preset	Файлът не е готова настройка на Hushfeed
+That preset is from a newer Hushfeed. Update Hushfeed, then import it again.	Тази готова настройка е от по-нов Hushfeed. Обновете Hushfeed и я импортирайте отново.
+Nothing in that preset can be changed here	Нищо от тази готова настройка не може да се промени тук
+# context: Feed filter > Limits row: hide posts from accounts younger than this many days
+Minimum account age	Минимална възраст на профила
+Days. Zero keeps every account. Hides posts from accounts made more recently, like the brand new ones content farms post from. The age comes from the account's ID, and Creator exceptions still show.	Дни. Нула оставя всички профили. Скрива публикации от профили, създадени по-скоро, като съвсем новите, от които публикуват фермите за съдържание. Възрастта идва от ID на профила, а Изключения за създатели продължават да се показват.
+# context: a reason the feed filter names in its notice: posts hidden by Minimum account age
+Account age	Възраст на профила

@@ -22,7 +22,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rSilentIncomingCallsPatch = patch(
-    name = "X0R Silent incoming call shield",
+    name = "Silent incoming call shield",
     description = "Silences incoming call ringing, vibration, and full-screen interruptions while preserving a quiet call notification. [Toggle in Settings: Live]",
     default = true,
 ) {

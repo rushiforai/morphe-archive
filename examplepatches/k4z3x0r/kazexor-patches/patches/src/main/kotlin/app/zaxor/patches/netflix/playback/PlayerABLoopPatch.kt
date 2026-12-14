@@ -36,28 +36,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-@Suppress("unused")
-val playerABLoopPatch = patch(
-    name = "Player Studio Toolbox, A-B Loop & Anki",
-    description = "Draggable Spatial Glass in-player toolbox with precision A-B dialogue loop, -3s @ 0.75x quote study lab, Anki .csv export, and Watch Wrapped.",
-    default = true,
-) {
-    category(CATEGORY_PLAYBACK)
-    compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    val showToolboxPill by booleanOption(
-        key = "showPlayerToolboxPill",
-        default = true,
-        title = "Show draggable Studio pill inside player",
-        description = "Displays a subtle translucent floating pill inside PlayerActivity for 1-tap A-B Loop and quick settings.",
-        required = true,
-    )
-
-    execute {
-        markNetflixFeatureApplied(NetflixFeatureId.PLAYER_AB_LOOP)
-        applyNetflixDefault("nf_show_toolbox_pill", (showToolboxPill == true).toString())
+internal fun applyPlayerABLoop(showToolboxPill: Boolean = true) {
+    markNetflixFeatureApplied(NetflixFeatureId.PLAYER_AB_LOOP)
+    applyNetflixDefault("nf_show_toolbox_pill", showToolboxPill.toString())
 
         var seekMethodName: String? = null
         var fragmentHooked = 0
@@ -153,5 +134,4 @@ val playerABLoopPatch = patch(
                 invoke-static { v0 }, $RUNTIME_CLASS->configurePlayerSeekMethod(Ljava/lang/String;)V
             """.trimIndent(),
         )
-    }
 }

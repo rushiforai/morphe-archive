@@ -277,6 +277,7 @@
   "Required": "จำเป็นต้องกรอก",
   "Submit new issue": "ส่ง issue ใหม่",
   "Could not create the issue": "สร้าง issue ไม่ได้",
+  "Could not open the editor": "เปิดตัวแก้ไขไม่ได้",
   "Show repository age": "แสดงอายุของรีโพซิทอรี",
   "Repositories": "รีโพซิทอรี",
   "Overview": "ภาพรวม",

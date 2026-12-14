@@ -1,5 +1,6 @@
 package app.template.patches.expertplayer.ads
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_EXPERTPLAYER
@@ -22,8 +23,14 @@ val disableAdsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_EXPERTPLAYER)
 
     execute {
-        // 1. PairIP's license check.
-        PairipCheckLicenseFingerprint.method.returnEarly()
+        // 1. PairIP's license check, when the build has it. 11.6.3 (Play) ships
+        // com.pairip.licensecheck.LicenseClient and needs the no-op so a non-Play install can
+        // start; 11.9.0 (official direct APK) has no PairIP classes at all, so this step is
+        // skipped. matchAllOrNull() is the optional form: matchOrNull() throws when nothing matches
+        // on patcher 2.3.0.
+        val pairip = PairipCheckLicenseFingerprint.matchAllOrNull().orEmpty()
+        if (pairip.size > 1) throw PatchException("expected at most one PairIP license check, found ${pairip.size}")
+        pairip.singleOrNull()?.method?.returnEarly()
 
         // 2. Every google_mobile_ads plugin load reports NO_FILL to Dart, so a Dart flow waiting
         // on a load result (the app-open ad at start, interstitials) takes its "no ad" path.

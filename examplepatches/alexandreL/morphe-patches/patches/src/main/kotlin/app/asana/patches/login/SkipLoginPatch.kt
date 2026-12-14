@@ -4,10 +4,10 @@ import app.asana.patches.shared.Constants.COMPATIBILITY_ASANA_REBEL
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 
 @Suppress("unused")
-val skipLoginPatch = bytecodePatch(
+val skipLoginPatch = patch(
     name = "Skip sign up and login",
     description = "Lands on the home screen instead of the onboarding funnel: the app keeps using " +
         "the anonymous guest account it already creates in the background.",

@@ -1,3 +1,10 @@
+## [1.2.0](https://github.com/AetherMagee/xposed-patches/compare/v1.1.0...v1.2.0) (2026-12-13)
+
+### ✨ New Features
+
+* add NewX support for account location badges ([569e534](https://github.com/AetherMagee/xposed-patches/commit/569e534d0d687cb4f56320a607d567df58e1c75d))
+* support device country, quote scope, and reveal placeholder in NewX ([1214660](https://github.com/AetherMagee/xposed-patches/commit/1214660b2cca8a448ea97c8540a8966ad05b87ce))
+
 ## [1.1.0](https://github.com/AetherMagee/xposed-patches/compare/v1.0.0...v1.1.0) (2026-11-09)
 
 ### 🐛 Bug Fixes

@@ -23,6 +23,7 @@ import app.zaxor.patches.instagram.shared.InstagramConstants.EXTENSION_FILE
 import app.zaxor.patches.instagram.shared.InstagramConstants.EXTENSION_PREFIX
 import app.zaxor.patches.instagram.shared.InstagramConstants.HOOKS_CLASS
 import app.zaxor.patches.instagram.shared.InstagramFeatureId
+import app.zaxor.patches.instagram.shared.ensureInstagramTigonFilterHook
 import app.zaxor.patches.instagram.shared.markInstagramFeatureApplied
 
 @Suppress("unused")
@@ -35,7 +36,10 @@ val instagramGhostStoryViewerPatch = bytecodePatch(
     category(CATEGORY_PRIVACY)
     dependsOn(instagramSettingsHubPatch)
     extendWith(EXTENSION_FILE)
-    execute { markInstagramFeatureApplied(InstagramFeatureId.GHOST_STORY_VIEWER) }
+    execute {
+        markInstagramFeatureApplied(InstagramFeatureId.GHOST_STORY_VIEWER)
+        ensureInstagramTigonFilterHook()
+    }
 }
 
 @Suppress("unused")
@@ -48,7 +52,10 @@ val instagramGhostDmReadReceiptPatch = bytecodePatch(
     category(CATEGORY_PRIVACY)
     dependsOn(instagramSettingsHubPatch)
     extendWith(EXTENSION_FILE)
-    execute { markInstagramFeatureApplied(InstagramFeatureId.GHOST_DM_READ_RECEIPT) }
+    execute {
+        markInstagramFeatureApplied(InstagramFeatureId.GHOST_DM_READ_RECEIPT)
+        ensureInstagramTigonFilterHook()
+    }
 }
 
 @Suppress("unused")
@@ -61,7 +68,10 @@ val instagramStealthDmTypingPatch = bytecodePatch(
     category(CATEGORY_PRIVACY)
     dependsOn(instagramSettingsHubPatch)
     extendWith(EXTENSION_FILE)
-    execute { markInstagramFeatureApplied(InstagramFeatureId.STEALTH_DM_TYPING) }
+    execute {
+        markInstagramFeatureApplied(InstagramFeatureId.STEALTH_DM_TYPING)
+        ensureInstagramTigonFilterHook()
+    }
 }
 
 @Suppress("unused")
@@ -74,7 +84,10 @@ val instagramEphemeralScreenshotShieldPatch = bytecodePatch(
     category(CATEGORY_PRIVACY)
     dependsOn(instagramSettingsHubPatch)
     extendWith(EXTENSION_FILE)
-    execute { markInstagramFeatureApplied(InstagramFeatureId.EPHEMERAL_SCREENSHOT_SHIELD) }
+    execute {
+        markInstagramFeatureApplied(InstagramFeatureId.EPHEMERAL_SCREENSHOT_SHIELD)
+        ensureInstagramTigonFilterHook()
+    }
 }
 
 @Suppress("unused")

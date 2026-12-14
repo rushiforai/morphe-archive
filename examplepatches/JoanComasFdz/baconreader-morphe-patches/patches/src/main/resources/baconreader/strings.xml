@@ -167,6 +167,12 @@
     <string name="revanced_baconreader_chat_retry">Retry</string>
     <string name="revanced_baconreader_chat_notification_one">1 new chat message</string>
     <string name="revanced_baconreader_chat_notification_many">%s new chat messages</string>
+    <string name="revanced_baconreader_wiki_view">View Wiki</string>
+    <string name="revanced_baconreader_wiki_button">Wiki</string>
+    <string name="revanced_baconreader_wiki_find">Find in page</string>
+    <string name="revanced_baconreader_wiki_find_previous">Previous match</string>
+    <string name="revanced_baconreader_wiki_find_next">Next match</string>
+    <string name="revanced_baconreader_wiki_find_close">Close search</string>
     <string name="revanced_baconreader_chat_notification_text">Tap to open Reddit chat</string>
     <string name="revanced_baconreader_chat_notification_channel">Reddit chat</string>
     <!-- Account colors -->

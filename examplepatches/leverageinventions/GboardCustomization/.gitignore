@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+local.properties
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+
+# Build & release artifacts
+release-notes.md
+*.mpp
+*.mpe
+*.apk
+*.keystore
+*.jks
+*.p12
+
+# OS
+.DS_Store
+Thumbs.db

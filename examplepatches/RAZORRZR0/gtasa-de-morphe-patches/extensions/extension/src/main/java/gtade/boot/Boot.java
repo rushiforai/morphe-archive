@@ -1,6 +1,8 @@
 package gtade.boot;
 
 import android.app.Application;
+import android.os.Build;
+import android.os.Environment;
 import android.content.res.AssetManager;
 import android.util.Log;
 
@@ -37,9 +39,16 @@ public final class Boot {
         System.loadLibrary("AML");
     }
 
-    /** Classic GTA: SA 2.11: its files go to Android/data/<game>/files/modloader/, read by libmodloader.so. */
+    /** Classic GTA: SA 2.11: its files go to GTASA/modloader/ in internal storage with All files access, else to
+     * Android/data/<game>/files/modloader/; libmodloader.so reads the same one. */
     public static void startModloader() {
         syncSafely();
+        askAllFilesAccessOnce();
+        try {  // libmodloader.so's game root (modloader-android's android/entry.cpp): it can't ask for All files access
+            if (shared != null) android.system.Os.setenv("ML_GAME_ROOT", shared.getPath(), true);
+        } catch (Throwable t) {
+            Log.w(TAG, "mods stay in Android/data", t);
+        }
         System.loadLibrary("modloader");
     }
 
@@ -63,11 +72,97 @@ public final class Boot {
         }
     }
 
+    private static boolean allFilesAccess() {
+        return Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager();
+    }
+
+    /** The first start without All files access opens its page for the game: with it, mods can live in GTASA/modloader/.
+     * It waits for the game's screen, which would otherwise cover the page. */
+    private static void askAllFilesAccessOnce() {
+        try {
+            if (Build.VERSION.SDK_INT < 30 || allFilesAccess()) return;
+            Application app = (Application) Class.forName("android.app.ActivityThread")
+                    .getMethod("currentApplication").invoke(null);
+            File asked = new File(app.getExternalFilesDir(null).getParentFile(), "gtade/asked-all-files-access");
+            if (asked.exists()) return;
+            app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+                @Override public void onActivityResumed(android.app.Activity activity) {
+                    app.unregisterActivityLifecycleCallbacks(this);
+                    try {
+                        asked.getParentFile().mkdirs();
+                        asked.createNewFile();
+                        activity.startActivity(new android.content.Intent(
+                                android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                android.net.Uri.parse("package:" + app.getPackageName())));
+                        android.widget.Toast.makeText(app, "Mods in GTASA/modloader: allow All files access, then restart the game",
+                                android.widget.Toast.LENGTH_LONG).show();
+                    } catch (Throwable t) {
+                        Log.w(TAG, "All files access page not opened", t);
+                    }
+                }
+                @Override public void onActivityCreated(android.app.Activity a, android.os.Bundle b) {}
+                @Override public void onActivityStarted(android.app.Activity a) {}
+                @Override public void onActivityPaused(android.app.Activity a) {}
+                @Override public void onActivityStopped(android.app.Activity a) {}
+                @Override public void onActivitySaveInstanceState(android.app.Activity a, android.os.Bundle b) {}
+                @Override public void onActivityDestroyed(android.app.Activity a) {}
+            });
+        } catch (Throwable t) {
+            Log.w(TAG, "All files access page not opened", t);
+        }
+    }
+
+    /** Android/data's modloader/ to GTASA/'s, once: a rename on the same storage, else a copy. Mod Loader's cache is
+     * left behind, rebuilt, as it holds full paths. */
+    private static void moveMods(File from, File to) {
+        if (!from.isDirectory() || to.exists()) return;
+        try {
+            to.getParentFile().mkdirs();
+            deleteTree(new File(from, ".data/cache"));
+            if (!from.renameTo(to)) {
+                copyTree(from, to);
+                deleteTree(from);
+            }
+            Log.i(TAG, "moved the mods to " + to);
+        } catch (Throwable t) {
+            Log.w(TAG, "mods not moved to " + to, t);
+        }
+    }
+
+    private static void copyTree(File from, File to) throws IOException {
+        if (from.isDirectory()) {
+            to.mkdirs();
+            String[] names = from.list();
+            if (names != null) for (String n : names) copyTree(new File(from, n), new File(to, n));
+            return;
+        }
+        try (InputStream in = new FileInputStream(from); OutputStream out = new FileOutputStream(to)) {
+            byte[] buf = new byte[1 << 16];
+            for (int k; (k = in.read(buf)) > 0; ) out.write(buf, 0, k);
+        }
+    }
+
+    private static void deleteTree(File f) {
+        File[] sub = f.listFiles();
+        if (sub != null) for (File c : sub) deleteTree(c);
+        f.delete();
+    }
+
+    private static File shared;  // GTASA/ in internal storage, or null: see sync()
+
+    private static File target(File root, String path) {
+        return shared != null && path.startsWith("files/") ? new File(shared, path.substring(6)) : new File(root, path);
+    }
+
     private static void sync() throws Exception {
         Application app = (Application) Class.forName("android.app.ActivityThread")
                 .getMethod("currentApplication").invoke(null);
         File root = app.getExternalFilesDir(null).getParentFile();  // Android/data/<game>
-        String stamp = Long.toString(app.getPackageManager().getPackageInfo(app.getPackageName(), 0).lastUpdateTime);
+        // With All files access, classic SA's files/ go to GTASA/ in internal storage, and startModloader() points
+        // libmodloader.so there. Granting it later syncs again, there, after moving the mods out of Android/data
+        shared = allFilesAccess() ? new File(Environment.getExternalStorageDirectory(), "GTASA") : null;
+        if (shared != null) moveMods(new File(app.getExternalFilesDir(null), "modloader"), new File(shared, "modloader"));
+        String stamp = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).lastUpdateTime + (shared != null ? " GTASA" : "");
         File state = new File(root, STATE);
         List<String> old = new ArrayList<>();
         if (state.exists()) {
@@ -87,7 +182,7 @@ public final class Boot {
         listTree(assets, "files", paths);
         for (String path : paths) {
             String n = path.substring(path.lastIndexOf('/') + 1);
-            File dst = new File(root, path);
+            File dst = target(root, path);
             // removed again with their patch; settings stay
             if (path.startsWith("mods/") || path.startsWith("coop/packs/") || (path.startsWith("files/") && !n.endsWith(".ini")))
                 now.add(path);
@@ -126,7 +221,7 @@ public final class Boot {
             }
         }
         for (String p : old.subList(Math.min(1, old.size()), old.size())) {
-            if (!now.contains(p) && new File(root, p).delete()) Log.i(TAG, "removed " + p);
+            if (!now.contains(p) && target(root, p).delete()) Log.i(TAG, "removed " + p);
         }
         state.getParentFile().mkdirs();
         try (OutputStream out = new FileOutputStream(state)) {

@@ -206,6 +206,50 @@ public final class ScreenBuilder {
             addPreference(glassCat, helper.availableWhen(resetPref, Pref::liquidGlassDock));
         }
 
+        if (SettingsStatus.previewChats) {
+            PreferenceCategory messagesCat = addCategory(str("jellyfinsta_category_messages"));
+
+            addPreference(messagesCat, helper.switchPreference(
+                    str("jellyfinsta_preview_chats"),
+                    str("jellyfinsta_preview_chats_desc"),
+                    Settings.PREVIEW_CHATS
+            ));
+
+            Preference replyToggle = helper.switchPreference(
+                    str("jellyfinsta_preview_chats_reply"),
+                    str("jellyfinsta_preview_chats_reply_desc"),
+                    Settings.PREVIEW_CHATS_REPLY
+            );
+            addPreference(messagesCat, helper.availableWhen(replyToggle, Pref::previewChats));
+
+            Preference markReadToggle = helper.switchPreference(
+                    str("jellyfinsta_preview_chats_mark_read"),
+                    str("jellyfinsta_preview_chats_mark_read_desc"),
+                    Settings.PREVIEW_CHATS_MARK_READ
+            );
+            addPreference(messagesCat, helper.availableWhen(markReadToggle, Pref::previewChats));
+
+            Preference timestampsToggle = helper.switchPreference(
+                    str("jellyfinsta_preview_chats_timestamps"),
+                    str("jellyfinsta_preview_chats_timestamps_desc"),
+                    Settings.PREVIEW_CHATS_TIMESTAMPS
+            );
+            addPreference(messagesCat, helper.availableWhen(timestampsToggle, Pref::previewChats));
+
+            Preference hideLogsToggle = helper.switchPreference(
+                    str("jellyfinsta_preview_chats_hide_action_logs"),
+                    str("jellyfinsta_preview_chats_hide_action_logs_desc"),
+                    Settings.PREVIEW_CHATS_HIDE_ACTION_LOGS
+            );
+            addPreference(messagesCat, helper.availableWhen(hideLogsToggle, Pref::previewChats));
+
+            addPreference(messagesCat, helper.switchPreference(
+                    str("jellyfinsta_preview_chats_menu_placement"),
+                    str("jellyfinsta_preview_chats_menu_placement_desc"),
+                    Settings.PREVIEW_CHATS_MENU_PLACEMENT
+            ));
+        }
+
         PreferenceCategory aboutCat = addCategory(str("jellyfinsta_category_about"));
         addPreference(aboutCat, helper.buttonPreference(
                 str("jellyfinsta_category_about"),

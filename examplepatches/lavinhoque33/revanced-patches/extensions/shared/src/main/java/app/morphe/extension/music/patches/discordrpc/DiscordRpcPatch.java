@@ -5,10 +5,12 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.discordrpc;
 
+import android.content.Context;
 import android.media.MediaMetadata;
 import android.media.session.PlaybackState;
 
@@ -69,6 +71,25 @@ public final class DiscordRpcPatch {
     private DiscordRpcPatch() {
     }
 
+    /** Set by the bytecode patch. */
+    public static boolean isPatchIncluded() {
+        return false;
+    }
+
+    /** Main-thread callback after the mounted-app runtime handshake. Discovery does not open an RPC connection. */
+    public static void runtimeReady(Context context) {
+        DiscordRuntimeClient.watch(context);
+    }
+
+    static void onDiscordAvailabilityChanged() {
+        if (!Settings.DISCORD_RPC_ENABLED.get()) return;
+        if (manager != null) {
+            manager.onDiscordAvailabilityChanged();
+        } else if (DiscordRuntimeClient.isAvailable() && latestMetadata != null && !DiscordAuth.isLoggedIn()) {
+            onSettingsChanged();
+        }
+    }
+
     /**
      * Injection point.
      */
@@ -111,13 +132,16 @@ public final class DiscordRpcPatch {
             DiscordRpcManager current = getManager();
             if (current == null) return;
 
-            // The patch may have been off while the track changed.
-            if (latestMetadata != null) current.onSetMetadata(latestMetadata);
-            if (latestPlaybackState != null) current.onSetPlaybackState(latestPlaybackState);
+            replayPlayback(current);
             current.refresh();
         } catch (Exception ex) {
             Logger.printException(() -> "onSettingsChanged failure", ex);
         }
+    }
+
+    private static void replayPlayback(DiscordRpcManager current) {
+        if (latestMetadata != null) current.onSetMetadata(latestMetadata);
+        if (latestPlaybackState != null) current.onSetPlaybackState(latestPlaybackState);
     }
 
     /**
@@ -157,19 +181,14 @@ public final class DiscordRpcPatch {
         return DiscordAppClient.isDiscordAppInstalled();
     }
 
-    private static boolean isEnabled() {
-        return Settings.DISCORD_RPC_ENABLED.get()
-                && (DiscordAuth.isLoggedIn() || DiscordAppClient.isDiscordAppInstalled());
-    }
-
     /**
-     * @return Null if Discord Rich Presence is off, or has neither the Discord app nor a login.
+     * Creates the manager on first use with an available transport, and then keeps it while enabled.
      */
     @Nullable
     private static DiscordRpcManager getManager() {
         // The setting is read first, so nothing else runs while the patch is off.
-        if (isEnabled()) {
-            if (manager == null) {
+        if (Settings.DISCORD_RPC_ENABLED.get()) {
+            if (manager == null && (DiscordAuth.isLoggedIn() || DiscordAppClient.isDiscordAppInstalled())) {
                 manager = new DiscordRpcManager();
             }
             return manager;

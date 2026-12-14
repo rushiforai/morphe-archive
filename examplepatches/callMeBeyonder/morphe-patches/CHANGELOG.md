@@ -1,3 +1,9 @@
+## [1.31.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.30.1...v1.31.0) (2026-12-14)
+
+### ✨ New Features
+
+* **macrofactor:** add Workouts 1.5.0 App Check stub and harden premium rewrite ([cc29318](https://github.com/callMeBeyonder/morphe-patches/commit/cc29318b8bf0291e44763650d5c9ce3d18801eec))
+
 ## [1.30.1](https://github.com/callMeBeyonder/morphe-patches/compare/v1.30.0...v1.30.1) (2026-12-11)
 
 ### 🐛 Bug Fixes

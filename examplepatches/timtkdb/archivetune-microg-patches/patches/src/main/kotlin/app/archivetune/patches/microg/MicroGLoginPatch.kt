@@ -1,6 +1,7 @@
 package app.archivetune.patches.microg
 
 import app.archivetune.patches.shared.Constants.COMPATIBILITY_ARCHIVETUNE
+import app.archivetune.patches.shared.archiveTuneExtensionPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -57,7 +58,7 @@ val microGLoginPatch = patch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ARCHIVETUNE)
-    extendWith("extensions/extension.mpe")
+    dependsOn(archiveTuneExtensionPatch)
 
     execute {
         // 1. Manifest: make microG present this app to Google as YouTube Music,

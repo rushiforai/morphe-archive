@@ -14,6 +14,7 @@ import android.widget.Toast;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.settings.SearchIndex;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /** The "App icon" and "App name" rows in Nezumi's Settings and the picker pages they open. */
@@ -40,8 +41,9 @@ public final class AppIconPage {
 
     /** Settings row showing the active preset; opens the picker. */
     public static View settingsRow(Context context, boolean darkMode, boolean vietnamese) {
-        String title = vietnamese ? "Biểu tượng ứng dụng" : "App icon";
-        View row = ZaloUi.row(context, title, ZaloUi.icon(context, "more_grid", darkMode), true, darkMode, null);
+        SearchIndex.Entry entry = SearchIndex.of("app_icon");
+        String title = entry.title(vietnamese);
+        View row = SearchIndex.row(context, entry, ZaloUi.icon(context, "more_grid", darkMode), true, darkMode, null);
         TextView label = ZaloUi.rowTitle(row);
         Runnable update = () -> {
             ZaloUi.setRowNote(label, title, CustomIcon.NAMES[safeSelected(context)], darkMode);
@@ -53,8 +55,9 @@ public final class AppIconPage {
 
     /** Settings row showing the launcher name in use; opens the name picker. */
     private static View nameRow(Context context, boolean darkMode, boolean vietnamese) {
-        String title = vietnamese ? "Tên ứng dụng" : "App name";
-        View row = ZaloUi.row(context, title, ZaloUi.icon(context, "edit", darkMode), true, darkMode, null);
+        SearchIndex.Entry entry = SearchIndex.of("app_name");
+        String title = entry.title(vietnamese);
+        View row = SearchIndex.row(context, entry, ZaloUi.icon(context, "edit", darkMode), true, darkMode, null);
         TextView label = ZaloUi.rowTitle(row);
         Runnable update = () -> ZaloUi.setRowNote(label, title, nameLabel(context, safeAltSelected(context)), darkMode);
         update.run();

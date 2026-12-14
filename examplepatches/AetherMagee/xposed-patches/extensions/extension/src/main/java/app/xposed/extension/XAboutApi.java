@@ -30,6 +30,7 @@ final class XAboutApi {
     private static Object repository;
     private static Method byScreenName;
     private static CoroutineContext emptyContext;
+    private static String[] aboutSpec;
     private static boolean broken;
 
     private XAboutApi() {
@@ -73,6 +74,8 @@ final class XAboutApi {
             }
             if (constructor == null || byScreenName == null) throw new NoSuchMethodException("AboutProfileRepository shape changed");
             emptyContext = emptyCoroutineContext();
+            String rawSpec = Hooks.aboutFields();
+            aboutSpec = rawSpec != null ? rawSpec.split("\\|") : null;
             repository = constructor.newInstance(graphqlApi);
             return repository;
         } catch (Exception e) {
@@ -111,16 +114,19 @@ final class XAboutApi {
 
             Object success = firstInstanceField(result);
             if (success == null) throw new IllegalStateException("Unexpected result " + result);
+            String aboutClass = aboutSpec != null ? aboutSpec[0] : ABOUT_METADATA_CLASS;
             Object about = null;
             long userId = 0;
             boolean hasAboutField = false;
             for (Field f : success.getClass().getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers())) continue;
                 f.setAccessible(true);
-                if (f.getType().getName().equals(ABOUT_METADATA_CLASS)) {
+                if (f.getType().getName().equals(aboutClass)) {
                     about = f.get(success);
                     hasAboutField = true;
-                } else if (f.getType().getName().equals(MINIMAL_USER_CLASS)) {
-                    userId = userId(f.get(success));
+                } else if (f.getType().getName().equals(MINIMAL_USER_CLASS) || aboutSpec != null) {
+                    long id = userId(f.get(success));
+                    if (id != 0) userId = id;
                 }
             }
             if (!hasAboutField) throw new IllegalStateException("Unexpected payload " + success);
@@ -130,11 +136,23 @@ final class XAboutApi {
         }
     }
 
-    /** MinimalUser.getId().getUserId(), or 0. */
+    /** MinimalUser.getId().getUserId() (or the single long field on NewX's UserIdentifier), or 0. */
     private static long userId(Object minimalUser) {
+        if (minimalUser == null) return 0;
         try {
             Object id = minimalUser.getClass().getMethod("getId").invoke(minimalUser);
-            return (Long) id.getClass().getMethod("getUserId").invoke(id);
+            if (id == null) return 0;
+            try {
+                return (Long) id.getClass().getMethod("getUserId").invoke(id);
+            } catch (NoSuchMethodException ignored) {
+                for (Field f : id.getClass().getDeclaredFields()) {
+                    if (!Modifier.isStatic(f.getModifiers()) && f.getType() == long.class) {
+                        f.setAccessible(true);
+                        return f.getLong(id);
+                    }
+                }
+                return 0;
+            }
         } catch (Exception e) {
             return 0;
         }
@@ -142,14 +160,31 @@ final class XAboutApi {
 
     private static AccountInfo toInfo(Object about, long userId) throws Exception {
         Class<?> c = about.getClass();
-        String location = (String) c.getMethod("getBasedInCountry").invoke(about);
-        String source = (String) c.getMethod("getAppSource").invoke(about);
-        boolean accurate = (Boolean) c.getMethod("isLocationAccurate").invoke(about);
+        String location;
+        String source;
+        boolean accurate;
         String affiliation = null;
-        Object affiliate = c.getMethod("getAffiliateData").invoke(about);
-        if (affiliate != null) affiliation = (String) affiliate.getClass().getMethod("getUsername").invoke(affiliate);
+        if (aboutSpec != null) {
+            location = (String) fieldValue(c, about, aboutSpec[1]);
+            source = (String) fieldValue(c, about, aboutSpec[2]);
+            Object affiliate = fieldValue(c, about, aboutSpec[3]);
+            accurate = Boolean.TRUE.equals(fieldValue(c, about, aboutSpec[4]));
+            if (affiliate != null) affiliation = (String) fieldValue(affiliate.getClass(), affiliate, aboutSpec[5]);
+        } else {
+            location = (String) c.getMethod("getBasedInCountry").invoke(about);
+            source = (String) c.getMethod("getAppSource").invoke(about);
+            accurate = (Boolean) c.getMethod("isLocationAccurate").invoke(about);
+            Object affiliate = c.getMethod("getAffiliateData").invoke(about);
+            if (affiliate != null) affiliation = (String) affiliate.getClass().getMethod("getUsername").invoke(affiliate);
+        }
         return new AccountInfo(location, source, location != null ? accurate : null, affiliation,
                 System.currentTimeMillis(), AccountInfo.ORIGIN_X, userId);
+    }
+
+    private static Object fieldValue(Class<?> c, Object target, String name) throws Exception {
+        Field f = c.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(target);
     }
 
     private static Throwable findThrowable(Object o) throws IllegalAccessException {

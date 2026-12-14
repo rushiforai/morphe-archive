@@ -83,6 +83,56 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         boolean hideWhenDrawerOpen,
         boolean startImmediately
     ) {
+        attach(
+            activity,
+            screen,
+            finder,
+            enabledCheck,
+            autoHideOnScroll ? a -> true : null,
+            hideWhenDrawerOpen,
+            startImmediately
+        );
+    }
+
+    /**
+     * Attaches the Liquid Glass / floating tab bar watcher to {@code activity} with a live
+     * auto-hide check (safe to call from {@code onCreate} and/or {@code onResume}; idempotent).
+     */
+    public static void attach(
+        Activity activity,
+        String screen,
+        TabSource.Finder finder,
+        EnabledCheck enabledCheck,
+        EnabledCheck autoHideOnScrollCheck,
+        boolean hideWhenDrawerOpen,
+        boolean startImmediately
+    ) {
+        attach(
+            activity,
+            screen,
+            finder,
+            enabledCheck,
+            autoHideOnScrollCheck,
+            hideWhenDrawerOpen,
+            startImmediately,
+            false
+        );
+    }
+
+    /**
+     * Attaches the floating tab bar watcher to {@code activity}. When {@code cleanSurface} is true,
+     * renders a crisp opaque Facebook Light/Dark floating pill instead of AGSL Liquid Glass.
+     */
+    public static void attach(
+        Activity activity,
+        String screen,
+        TabSource.Finder finder,
+        EnabledCheck enabledCheck,
+        EnabledCheck autoHideOnScrollCheck,
+        boolean hideWhenDrawerOpen,
+        boolean startImmediately,
+        boolean cleanSurface
+    ) {
         try {
             if (activity == null || !screen.equals(activity.getClass().getName())) return;
             GlassBar existing = INSTANCES.get(activity);
@@ -93,7 +143,14 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
                 }
                 return;
             }
-            GlassBar g = new GlassBar(activity, finder, enabledCheck, autoHideOnScroll, hideWhenDrawerOpen);
+            GlassBar g = new GlassBar(
+                activity,
+                finder,
+                enabledCheck,
+                autoHideOnScrollCheck,
+                hideWhenDrawerOpen,
+                cleanSurface
+            );
             INSTANCES.put(activity, g);
 
             if (Build.VERSION.SDK_INT >= 29) {
@@ -133,8 +190,9 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     private final float d;
     private final TabSource.Finder finder;
     private final EnabledCheck enabledCheck;
-    private final boolean autoHideOnScroll;
+    private final EnabledCheck autoHideOnScrollCheck;
     private final boolean hideWhenDrawerOpen;
+    private final boolean cleanSurface;
 
     private boolean started = false;
     private FrameLayout decor;
@@ -163,6 +221,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     private final List<ImageView> halos = new ArrayList<>();
     private final List<Boolean> tinted = new ArrayList<>();
     private HoleDrawable barBg;
+    private GradientDrawable barCleanBg;
     private GradientDrawable capFrost;
     private GlassSkin capGlass;
     private LensEffect lens;
@@ -174,6 +233,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
     // Auto-hide on scroll state (Facebook)
     private boolean scrollHidden = false;
+    private boolean wasNativeSlidAway = false;
     private boolean drawerOpen = false;
     private boolean covered = false;
     private int coverStreak = 0;
@@ -191,14 +251,16 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         Activity a,
         TabSource.Finder finder,
         EnabledCheck enabledCheck,
-        boolean autoHideOnScroll,
-        boolean hideWhenDrawerOpen
+        EnabledCheck autoHideOnScrollCheck,
+        boolean hideWhenDrawerOpen,
+        boolean cleanSurface
     ) {
         this.act = a;
         this.finder = finder;
         this.enabledCheck = enabledCheck;
-        this.autoHideOnScroll = autoHideOnScroll;
+        this.autoHideOnScrollCheck = autoHideOnScrollCheck;
         this.hideWhenDrawerOpen = hideWhenDrawerOpen;
+        this.cleanSurface = cleanSurface;
         this.d = a.getResources().getDisplayMetrics().density;
     }
 
@@ -250,6 +312,10 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
     private boolean isEnabledNow() {
         return enabledCheck == null || enabledCheck.isEnabled(act);
+    }
+
+    private boolean isAutoHideOnScrollNow() {
+        return autoHideOnScrollCheck != null && autoHideOnScrollCheck.isEnabled(act);
     }
 
     private void revealFromScroll() {
@@ -538,11 +604,32 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     private void refreshIcons() {
         if (icons.size() != src.count()) return;
         int sel = src.selected();
+        List<Bitmap> shots = cleanSurface ? new ArrayList<>(src.count()) : null;
         for (int i = 0; i < src.count(); i++) {
             Bitmap bm = src.snapshot(i);
+            if (shots != null) {
+                shots.add(bm != null ? bm : Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888));
+            }
             if (bm != null) setIcon(i, bm, i == sel);
         }
+        if (shots != null) {
+            boolean nowNight = darkFromIcons(shots);
+            if (nowNight != night) {
+                night = nowNight;
+                applyCleanPalette();
+            }
+        }
         visuals();
+    }
+
+    private void applyCleanPalette() {
+        if (barCleanBg != null) {
+            barCleanBg.setColor(night ? 0xFF242526 : 0xFFFFFFFF);
+            barCleanBg.setStroke(Math.max(1, dp(1)), night ? 0x2BFFFFFF : 0x1A000000);
+        }
+        if (capFrost != null) {
+            capFrost.setColor(night ? 0x294E9BFF : 0x180866FF);
+        }
     }
 
     private void setIcon(int i, Bitmap bm, boolean on) {
@@ -573,7 +660,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
             badge.setVisibility(View.GONE);
         }
         tinted.set(i, !pic);
-        int size = dp(pic ? 28 : 26);
+        int size = iconSizePx(pic);
         for (View v : new View[]{iv, ivOn, halo, badge}) {
             ViewGroup.LayoutParams lp = v.getLayoutParams();
             if (lp.width != size || lp.height != size) {
@@ -640,12 +727,12 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         }
         night = darkFromIcons(shots);
 
-        boolean lensOn = Build.VERSION.SDK_INT >= 33;
+        boolean lensOn = !cleanSurface && Build.VERSION.SDK_INT >= 33;
         if (lensOn) {
             try {
                 lens = new LensEffect(content);
-                lens.setParams(dp(30), dp(30), 0.06f);
-                lens.setRim(Color.argb(150, 255, 255, 255), 2.2f * d);
+                lens.setParams(dp(22), dp(22), 0.055f);
+                lens.setRim(Color.argb(150, 255, 255, 255), 1.8f * d);
                 lens.setGlobal(false, 1f);
             } catch (Throwable t) {
                 lens = null;
@@ -655,18 +742,27 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
         dock = new FrameLayout(act);
         dock.setClipChildren(false);
+        dock.setClipToPadding(false);
         FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(56), Gravity.BOTTOM
+            computeDockWidth(src.count()), dockHeight(), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
         );
-        dlp.leftMargin = dp(16);
-        dlp.rightMargin = dp(16);
-        dlp.bottomMargin = navBottom() + dp(12);
+        dlp.bottomMargin = dockBottomMargin();
         decor.addView(dock, dlp);
 
         glassBar = new FrameLayout(act);
         glassBar.setClipChildren(false);
-        barBg = new HoleDrawable(GlassSkin.forSurface(d, night, lensOn));
-        glassBar.setBackground(barBg);
+        if (cleanSurface) {
+            barCleanBg = new GradientDrawable();
+            barCleanBg.setShape(GradientDrawable.RECTANGLE);
+            barCleanBg.setCornerRadius(dp(100));
+            barBg = null;
+            glassBar.setBackground(barCleanBg);
+            glassBar.setElevation(dp(6));
+        } else {
+            barCleanBg = null;
+            barBg = new HoleDrawable(GlassSkin.forSurface(d, night, lensOn));
+            glassBar.setBackground(barBg);
+        }
         dock.addView(glassBar, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ));
@@ -680,38 +776,46 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         capGlass.setRim(true);
         capGlass.setContentColor(night ? Color.WHITE : Color.argb(200, 255, 255, 255));
         capGlass.setAlpha(0);
-        capsule.setBackground(new LayerDrawable(new Drawable[]{capFrost, capGlass}));
-        glassBar.addView(capsule, new FrameLayout.LayoutParams(0, dp(46), Gravity.CENTER_VERTICAL));
+        if (cleanSurface) {
+            applyCleanPalette();
+            capsule.setBackground(capFrost);
+        } else {
+            capsule.setBackground(new LayerDrawable(new Drawable[]{capFrost, capGlass}));
+        }
+        glassBar.addView(capsule, new FrameLayout.LayoutParams(0, dp(capsuleHeightDp()), Gravity.CENTER_VERTICAL));
         capsule.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (!capLayout) safe(this::layoutCapsule);
         });
 
         items = new LinearLayout(act);
         items.setOrientation(LinearLayout.HORIZONTAL);
+        int padX = dockPadX();
+        items.setPadding(padX, 0, padX, 0);
         glassBar.addView(items, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ));
+        int initIconSize = iconSizePx(false);
         for (int i = 0; i < src.count(); i++) {
             FrameLayout item = new FrameLayout(act);
             item.setClipChildren(false);
             ImageView halo = new ImageView(act);
             halo.setScaleType(ImageView.ScaleType.FIT_CENTER);
             halo.setAlpha(0f);
-            if (Build.VERSION.SDK_INT >= 31) {
-                Api31Blur.applyBlur(halo, 5 * d);
+            if (!cleanSurface && Build.VERSION.SDK_INT >= 31) {
+                Api31Blur.applyBlur(halo, 4.5f * d);
             }
-            item.addView(halo, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+            item.addView(halo, new FrameLayout.LayoutParams(initIconSize, initIconSize, Gravity.CENTER));
             ImageView iv = new ImageView(act);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            item.addView(iv, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+            item.addView(iv, new FrameLayout.LayoutParams(initIconSize, initIconSize, Gravity.CENTER));
             ImageView ivOn = new ImageView(act);
             ivOn.setScaleType(ImageView.ScaleType.FIT_CENTER);
             ivOn.setAlpha(0f);
-            item.addView(ivOn, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+            item.addView(ivOn, new FrameLayout.LayoutParams(initIconSize, initIconSize, Gravity.CENTER));
             ImageView badge = new ImageView(act);
             badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
             badge.setVisibility(View.GONE);
-            item.addView(badge, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+            item.addView(badge, new FrameLayout.LayoutParams(initIconSize, initIconSize, Gravity.CENTER));
             items.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             itemViews.add(item);
             icons.add(iv);
@@ -725,17 +829,21 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
             loadMissingForm(i);
         }
 
-        ghostIcons = new GhostIcons(act);
-        List<View> ghosts = new ArrayList<>();
-        for (int i = 0; i < icons.size(); i++) {
-            ghosts.add(icons.get(i));
-            ghosts.add(iconsOn.get(i));
-            ghosts.add(badges.get(i));
+        if (!cleanSurface) {
+            ghostIcons = new GhostIcons(act);
+            List<View> ghosts = new ArrayList<>();
+            for (int i = 0; i < icons.size(); i++) {
+                ghosts.add(icons.get(i));
+                ghosts.add(iconsOn.get(i));
+                ghosts.add(badges.get(i));
+            }
+            ghostIcons.icons = ghosts;
+            glassBar.addView(ghostIcons, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            ));
+        } else {
+            ghostIcons = null;
         }
-        ghostIcons.icons = ghosts;
-        glassBar.addView(ghostIcons, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-        ));
 
         items.setOnTouchListener((v, ev) -> {
             final boolean[] res = {true};
@@ -744,6 +852,45 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         });
         nextRefresh = SystemClock.uptimeMillis() + 2000;
         dock.post(() -> safe(() -> placeCapsule(false)));
+    }
+
+    private int dockHeight() { return dp(cleanSurface ? 56 : 46); }
+
+    private float capsuleHeightDp() { return cleanSurface ? 44f : 36f; }
+
+    private int iconSizePx(boolean pic) {
+        if (cleanSurface) return dp(pic ? 26 : 24);
+        return dp(pic ? 23 : 21);
+    }
+
+    private int dockPadX() { return dp(cleanSurface ? 6 : 5); }
+
+    private int dockBottomMargin() {
+        int nav = navBottom();
+        return nav > 0 ? nav + dp(cleanSurface ? 6 : 5) : dp(cleanSurface ? 12 : 10);
+    }
+
+    private int computeDockWidth(int tabCount) {
+        int count = Math.max(1, tabCount);
+        float perTabDp;
+        if (cleanSurface) {
+            if (count <= 3) perTabDp = 68f;
+            else if (count == 4) perTabDp = 64f;
+            else if (count == 5) perTabDp = 60f;
+            else perTabDp = 55f;
+        } else {
+            if (count <= 3) perTabDp = 58f;
+            else if (count == 4) perTabDp = 54f;
+            else if (count == 5) perTabDp = 50f;
+            else perTabDp = 46f;
+        }
+        int desired = Math.round(count * perTabDp * d) + dockPadX() * 2;
+        int decorW = decor != null ? decor.getWidth() : 0;
+        if (decorW > 0) {
+            int maxW = Math.max(dp(cleanSurface ? 180 : 160), decorW - dp(cleanSurface ? 28 : 36));
+            return Math.min(desired, maxW);
+        }
+        return desired;
     }
 
     @SuppressWarnings("deprecation")
@@ -783,13 +930,25 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
         row.getLocationInWindow(loc);
         boolean onScreen = loc[1] + row.getHeight() * 0.5f < decor.getHeight() - dp(2);
+        boolean nativeSlidAway = !onScreen && row.isShown() && row.getTranslationY() > dp(2);
+        boolean keepMounted = row.isShown() && (onScreen || nativeSlidAway) && !imeOpen() && !drawerOpen;
         boolean appBarActive = row.isShown() && onScreen && !imeOpen() && !drawerOpen;
 
-        if (appBarActive) {
+        if (wasNativeSlidAway && !nativeSlidAway) {
+            scrollHidden = false;
+            resetScrollTracking();
+        }
+        wasNativeSlidAway = nativeSlidAway;
+
+        if (keepMounted) {
             fold();
             outOfWay = true;
-            if (autoHideOnScroll && pressP < 0.01f && !dragging) {
+            boolean autoHideNow = isAutoHideOnScrollNow();
+            if (appBarActive && autoHideNow && pressP < 0.01f && !dragging) {
                 updateAutoHideOnScroll(now);
+            } else if (!autoHideNow) {
+                scrollHidden = false;
+                resetScrollTracking();
             }
         } else {
             if (hiddenView != null && hiddenView.getAlpha() != 0f) hiddenView.setAlpha(0f);
@@ -822,7 +981,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
                 dock.setVisibility(View.VISIBLE);
                 dock.animate().alpha(1f).translationY(0f).setDuration(240).start();
             } else {
-                dock.animate().alpha(0f).translationY(dp(96)).setDuration(180)
+                dock.animate().alpha(0f).translationY(dp(84)).setDuration(180)
                     .withEndAction(() -> {
                         if (dock != null && dock.getTag() != null && (Float) dock.getTag() == 0f) {
                             dock.setVisibility(View.GONE);
@@ -832,9 +991,11 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         }
 
         FrameLayout.LayoutParams dlp = (FrameLayout.LayoutParams) dock.getLayoutParams();
-        int bm = navBottom() + dp(12);
-        if (dlp.bottomMargin != bm) {
+        int targetW = computeDockWidth(count());
+        int bm = dockBottomMargin();
+        if (dlp.bottomMargin != bm || dlp.width != targetW) {
             dlp.bottomMargin = bm;
+            dlp.width = targetW;
             dock.setLayoutParams(dlp);
         }
 
@@ -878,7 +1039,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         int[] o = new int[2];
         decor.getLocationOnScreen(o);
         int dx = o[0] + decor.getWidth() / 2;
-        int dy = o[1] + decor.getHeight() - navBottom() - dp(12) - dp(28);
+        int dy = o[1] + decor.getHeight() - dockBottomMargin() - dp(23);
 
         View child = anchor;
         while (child.getParent() instanceof ViewGroup) {
@@ -1159,8 +1320,15 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     private final RectF capRect = new RectF();
 
     private int count() { return itemViews.size(); }
-    private float tabW() { return dock == null ? 0f : dock.getWidth() / (float) Math.max(1, count()); }
-    private float tabCenter(int i) { return tabW() * i + tabW() / 2f; }
+    private float tabW() {
+        return dock == null ? 0f : Math.max(1f, (dock.getWidth() - dockPadX() * 2f) / Math.max(1, count()));
+    }
+    private float tabCenter(int i) { return dockPadX() + tabW() * i + tabW() / 2f; }
+    private int tabIndexAt(float x) {
+        float tw = tabW();
+        if (tw <= 0f) return 0;
+        return Math.max(0, Math.min(count() - 1, (int) ((x - dockPadX()) / tw)));
+    }
 
     private final Choreographer.FrameCallback capFrame = new Choreographer.FrameCallback() {
         @Override
@@ -1222,7 +1390,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     private void placeCapsule(boolean animate) {
         if (dock == null || dock.getWidth() == 0) return;
         ViewGroup.LayoutParams lp = capsule.getLayoutParams();
-        int iw = (int) (tabW() - 8 * d);
+        int iw = Math.max(dp(24), (int) (tabW() - 2 * d));
         if (lp.width != iw) {
             lp.width = iw;
             capsule.setLayoutParams(lp);
@@ -1242,12 +1410,12 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     private void layoutCapsule() {
         if (dock == null || capsule == null || glassBar == null) return;
         float p = Math.max(0f, pressP);
-        float iw = tabW() - 8 * d, ih = 46 * d, barW = dock.getWidth();
+        float iw = Math.max(dp(24), tabW() - 2 * d), ih = capsuleHeightDp() * d, barW = dock.getWidth();
         if (iw <= 0) return;
-        float wf = 1f + 0.2f * p + 0.16f * stretch;
-        float hf = Math.min(1.4f, 1f + 0.34f * p - 0.1f * stretch);
+        float wf = 1f + 0.18f * p + 0.14f * stretch;
+        float hf = Math.min(1.36f, 1f + 0.30f * p - 0.1f * stretch);
         float l = capX - iw * wf / 2f, r = capX + iw * wf / 2f;
-        float out = 2.5f * d - 7f * d * Math.min(1f, p);
+        float out = 3f * d - 6f * d * Math.min(1f, p);
         if (l < out) l = out;
         if (r > barW - out) r = barW - out;
         if (r - l < iw * 0.8f) r = l + iw * 0.8f;
@@ -1262,23 +1430,32 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         if (dock == null || capsule == null || itemViews.isEmpty()) return;
         float p = Math.max(0f, pressP);
         layoutCapsule();
-        capFrost.setAlpha((int) (255 * Math.max(0f, Math.min(1f, 1f - p))));
-        capGlass.setAlpha((int) (255 * Math.max(0f, Math.min(1f, p))));
+        if (cleanSurface) {
+            capFrost.setAlpha((int) (255 * Math.min(1f, 0.88f + 0.12f * p)));
+            capGlass.setAlpha(0);
+        } else {
+            capFrost.setAlpha((int) (255 * Math.max(0f, Math.min(1f, 1f - p))));
+            capGlass.setAlpha((int) (255 * Math.max(0f, Math.min(1f, p))));
+        }
         float tw = tabW();
         if (dragging && tw > 0) {
-            int idx = Math.max(0, Math.min(count() - 1, (int) (capX / tw)));
+            int idx = tabIndexAt(capX);
             if (idx != lastTick) {
                 lastTick = idx;
                 dock.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             }
         }
         int text = night ? Color.WHITE : 0xFF1D1F24;
-        int glow = night ? Color.WHITE : Color.argb(255, 40, 44, 52);
-        int dim = (text & 0x00FFFFFF) | (150 << 24);
+        int glow = cleanSurface
+            ? (night ? 0xFF4E9BFF : 0xFF0866FF)
+            : (night ? Color.WHITE : Color.argb(255, 40, 44, 52));
+        int dim = cleanSurface
+            ? (night ? 0xFFB0B3B8 : 0xFF65676B)
+            : ((text & 0x00FFFFFF) | (150 << 24));
         for (int i = 0; i < count(); i++) {
-            float tc = tw * i + tw / 2f;
+            float tc = tabCenter(i);
             float near = Math.max(0f, Math.min(1f, 1f - Math.abs(tc - capX) / Math.max(1f, tw)));
-            float s = 1f + 0.16f * Math.min(1.2f, p) * near;
+            float s = 1f + (cleanSurface ? 0.08f : 0.14f) * Math.min(1.2f, p) * near;
             View item = itemViews.get(i);
             item.setScaleX(s);
             item.setScaleY(s);
@@ -1293,19 +1470,27 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
                 int c = blend(dim, glow, near);
                 iv.setColorFilter(c, PorterDuff.Mode.SRC_IN);
                 ivOn.setColorFilter(c, PorterDuff.Mode.SRC_IN);
-                halo.setColorFilter(glow, PorterDuff.Mode.SRC_IN);
-                halo.setAlpha(near * (night ? 0.95f : 0.45f));
+                if (cleanSurface) {
+                    halo.setAlpha(0f);
+                } else {
+                    halo.setColorFilter(glow, PorterDuff.Mode.SRC_IN);
+                    halo.setAlpha(near * (night ? 0.95f : 0.45f));
+                }
             } else {
                 iv.clearColorFilter();
                 ivOn.clearColorFilter();
-                halo.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
-                halo.setAlpha(near * 0.8f);
+                if (cleanSurface) {
+                    halo.setAlpha(0f);
+                } else {
+                    halo.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
+                    halo.setAlpha(near * 0.8f);
+                }
             }
             halo.setScaleX(1.12f);
             halo.setScaleY(1.12f);
         }
 
-        boolean g = ghostIcons != null && p > 0.01f && capsule.getWidth() > 0;
+        boolean g = !cleanSurface && ghostIcons != null && p > 0.01f && capsule.getWidth() > 0;
         if (g) {
             capsule.getLocationInWindow(cutTmp);
             ghostIcons.capWin.set(cutTmp[0], cutTmp[1], cutTmp[0] + capsule.getWidth(), cutTmp[1] + capsule.getHeight());
@@ -1320,8 +1505,10 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
             for (ImageView bv : badges) GhostIcons.cutUnder(bv, ghostIcons.capWin, g, cutTmp);
             ghostIcons.invalidate();
         }
-        if (p > 0.01f) barBg.setHole(capRect, capRect.height() / 2f, Math.min(1f, p));
-        else barBg.setHole(null, 0f, 1f);
+        if (barBg != null) {
+            if (p > 0.01f) barBg.setHole(capRect, capRect.height() / 2f, Math.min(1f, p));
+            else barBg.setHole(null, 0f, 1f);
+        }
         decor.invalidate();
     }
 
@@ -1339,7 +1526,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
     private void doLongPress() {
         if (dragging || dock == null) return;
-        int i = Math.max(0, Math.min(count() - 1, (int) (downX / tabW())));
+        int i = tabIndexAt(downX);
         longPressed = true;
         pressTarget = 0f;
         startCapsule();
@@ -1350,14 +1537,13 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private boolean onTouch(MotionEvent ev) {
-        float tw = tabW();
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 if (items.getParent() != null) items.getParent().requestDisallowInterceptTouchEvent(true);
                 downX = ev.getX();
                 dragging = false;
                 longPressed = false;
-                lastTick = (int) (ev.getX() / tw);
+                lastTick = tabIndexAt(ev.getX());
                 pressTarget = 1f;
                 startCapsule();
                 items.postDelayed(longPress, 480);
@@ -1381,7 +1567,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
                     break;
                 }
                 float x = dragging ? capTarget : ev.getX();
-                int i = Math.max(0, Math.min(count() - 1, (int) (x / tw)));
+                int i = tabIndexAt(x);
                 dragging = false;
                 pressTarget = 0f;
                 if (i != selected) dock.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -1444,6 +1630,8 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         try { if (lens != null) lens.clear(); } catch (Throwable ignored) { }
         dock = null;
         glassBar = null;
+        barBg = null;
+        barCleanBg = null;
         capsule = null;
         items = null;
         lens = null;

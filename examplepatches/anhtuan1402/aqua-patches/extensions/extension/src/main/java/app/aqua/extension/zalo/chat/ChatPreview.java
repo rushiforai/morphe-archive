@@ -137,44 +137,61 @@ public final class ChatPreview {
             // Apply live backdrop blur behind the context menu overlay.
             applyBackdropBlur(menuView, rootGroup, scrimView, dark);
 
-            // Compute iPhone Peek & Pop layout geometry.
+            // Compute iPhone Peek & Pop layout geometry in rootGroup's true coordinate space.
+            // Note: ConversationContextMenuView keeps status/cutout insets as padding on rootGroup,
+            // and FrameLayout offsets child margins by that padding. Subtract padT when converting
+            // visual Y coordinates to topMargin so we never double-count the status bar height.
             DisplayMetrics dm = context.getResources().getDisplayMetrics();
             int screenW = rootGroup.getWidth() > 0 ? rootGroup.getWidth() : dm.widthPixels;
             int screenH = rootGroup.getHeight() > 0 ? rootGroup.getHeight() : dm.heightPixels;
+            int padL = rootGroup.getPaddingLeft();
+            int padT = rootGroup.getPaddingTop();
+            int padR = rootGroup.getPaddingRight();
+            int padB = rootGroup.getPaddingBottom();
             int topInset = getTopInset(rootGroup, context);
             int bottomInset = getBottomInset(rootGroup, context);
 
             int sideMargin = dp(context, 16);
             int verticalPad = dp(context, 12);
             int cardMenuGap = dp(context, 12);
-            int cardWidth = Math.max(dp(context, 240), screenW - sideMargin * 2);
+            int contentW = Math.max(dp(context, 240), screenW - padL - padR);
+            int cardWidth = Math.max(dp(context, 240), contentW - sideMargin * 2);
 
-            // Measure popover so card + menu fit cleanly inside the safe viewport.
-            int popoverW = popoverView.getWidth();
-            int popoverH = popoverView.getHeight();
-            if (popoverW <= 0 || popoverH <= 0) {
-                popoverView.measure(
-                    View.MeasureSpec.makeMeasureSpec(cardWidth, View.MeasureSpec.AT_MOST),
-                    View.MeasureSpec.makeMeasureSpec(
-                        Math.max(dp(context, 120), screenH - topInset - bottomInset),
-                        View.MeasureSpec.AT_MOST
-                    )
-                );
-                popoverW = popoverView.getMeasuredWidth();
-                popoverH = popoverView.getMeasuredHeight();
-            }
+            int safeTop = Math.max(topInset, padT) + verticalPad;
+            int safeBottom = screenH - Math.max(bottomInset, padB) - verticalPad;
+            int safeHeight = Math.max(dp(context, 300), safeBottom - safeTop);
+
+            // Reset any row-relative Y translation or clipped height Zalo's e7() set before calling us,
+            // then measure the popover at its natural size.
+            popoverView.animate().cancel();
+            popoverView.setTranslationX(0f);
+            popoverView.setTranslationY(0f);
+            popoverView.setScaleX(1f);
+            popoverView.setScaleY(1f);
+            FrameLayout.LayoutParams popLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            popLp.gravity = Gravity.TOP | Gravity.START;
+            popoverView.setLayoutParams(popLp);
+            popoverView.measure(
+                View.MeasureSpec.makeMeasureSpec(cardWidth, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(safeHeight, View.MeasureSpec.AT_MOST)
+            );
+            int popoverW = popoverView.getMeasuredWidth();
+            int popoverH = popoverView.getMeasuredHeight();
             if (popoverH <= 0) popoverH = dp(context, 220);
 
-            int safeHeight = Math.max(dp(context, 320), screenH - topInset - bottomInset - verticalPad * 2);
-            int maxCardForMenu = safeHeight - popoverH - cardMenuGap;
+            int minCardH = dp(context, 180);
+            int maxPopH = Math.max(dp(context, 140), safeHeight - minCardH - cardMenuGap);
+            int effectivePopH = Math.min(popoverH, maxPopH);
+            int maxCardH = Math.max(minCardH, safeHeight - effectivePopH - cardMenuGap);
             int desiredCardH = Math.round(screenH * 0.48f);
-            int cardHeight = Math.max(dp(context, 200), Math.min(desiredCardH, maxCardForMenu));
-            if (cardHeight + cardMenuGap + popoverH > safeHeight) {
-                cardHeight = Math.max(dp(context, 180), safeHeight - popoverH - cardMenuGap);
-            }
+            int cardHeight = Math.max(minCardH, Math.min(desiredCardH, maxCardH));
 
-            int totalBlockH = cardHeight + cardMenuGap + popoverH;
-            int startY = topInset + verticalPad + Math.max(0, (safeHeight - totalBlockH) / 2);
+            int totalBlockH = cardHeight + cardMenuGap + effectivePopH;
+            int blockTop = safeTop + Math.max(0, (safeHeight - totalBlockH) / 2);
+            int cardTopMargin = Math.max(0, blockTop - padT);
 
             // Build and attach the 24dp rounded iPhone Peek card.
             LinearLayout previewCard = buildPreviewCard(
@@ -184,7 +201,8 @@ public final class ChatPreview {
             FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(cardWidth, cardHeight);
             cardLp.gravity = Gravity.TOP | Gravity.START;
             cardLp.leftMargin = sideMargin;
-            cardLp.topMargin = startY;
+            cardLp.rightMargin = sideMargin;
+            cardLp.topMargin = cardTopMargin;
 
             // Insert card directly below popoverView so menu tooltips/shadows stay on top.
             int popoverIndex = rootGroup.indexOfChild(popoverView);
@@ -195,9 +213,12 @@ public final class ChatPreview {
             }
             PREVIEW_CARDS.put(menuView, new WeakReference<>(previewCard));
 
-            // Position & style Zalo's native action popover directly beneath the preview card.
-            styleAndPositionPopover(context, rootGroup, popoverView, previewCard, sideMargin,
-                startY + cardHeight + cardMenuGap, screenW, screenH - bottomInset - verticalPad, popoverH);
+            // Position & style Zalo's native action popover directly beneath the preview card
+            // using the exact same FrameLayout margins (no fragile window-coordinate translation).
+            styleAndPositionPopover(
+                context, popoverView, previewCard, popLp, sideMargin,
+                cardTopMargin, cardHeight, cardMenuGap, popoverH, maxPopH, safeBottom
+            );
 
             // Haptic feedback like iOS 3D Touch / Haptic Touch Peek.
             try {
@@ -232,20 +253,19 @@ public final class ChatPreview {
                 .start();
 
             popoverView.setVisibility(View.VISIBLE);
-            final float popTx = popoverView.getTranslationX();
-            final float popTy = popoverView.getTranslationY();
-            popoverView.setPivotX(popoverW * 0.25f);
+            popoverView.setPivotX(popoverW > 0 ? popoverW * 0.25f : dp(context, 48));
             popoverView.setPivotY(0f);
             popoverView.setAlpha(0f);
             popoverView.setScaleX(0.88f);
             popoverView.setScaleY(0.88f);
-            popoverView.setTranslationY(popTy - dp(context, 10));
+            popoverView.setTranslationX(0f);
+            popoverView.setTranslationY(-dp(context, 10));
             popoverView.animate()
                 .alpha(1f)
                 .scaleX(1f)
                 .scaleY(1f)
-                .translationX(popTx)
-                .translationY(popTy)
+                .translationX(0f)
+                .translationY(0f)
                 .setStartDelay(55L)
                 .setDuration(250L)
                 .setInterpolator(new OvershootInterpolator(0.75f))
@@ -538,47 +558,31 @@ public final class ChatPreview {
 
     private static void styleAndPositionPopover(
         Context context,
-        ViewGroup rootGroup,
         View popoverView,
         View previewCard,
-        int leftMargin,
-        int topY,
-        int screenW,
-        int maxBottomY,
-        int popoverH
+        FrameLayout.LayoutParams popLp,
+        int sideMargin,
+        int cardTopMargin,
+        int cardHeight,
+        int cardMenuGap,
+        int measuredPopH,
+        int maxPopH,
+        int safeBottom
     ) {
-        int clampedY = Math.min(topY, Math.max(dp(context, 32), maxBottomY - popoverH));
+        popLp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+        popLp.height = measuredPopH > maxPopH ? maxPopH : ViewGroup.LayoutParams.WRAP_CONTENT;
+        popLp.gravity = Gravity.TOP | Gravity.START;
+        popLp.leftMargin = sideMargin;
+        popLp.rightMargin = sideMargin;
+        popLp.topMargin = cardTopMargin + cardHeight + cardMenuGap;
+        popLp.bottomMargin = 0;
+        popoverView.setLayoutParams(popLp);
+        popoverView.setTranslationX(0f);
+        popoverView.setTranslationY(0f);
 
-        // NOTE: never touch the popover's LayoutParams - resetting its margins triggers a relayout that
-        // moves it back to the left/top edge while our translation is still applied (=> overlap bug).
-        // Instead move it purely with translation, computed from its current laid-out window position.
-        final int finalY = clampedY;
-        final Runnable reposition = new Runnable() {
-            @Override
-            public void run() {
-                popoverView.setTranslationX(0f);
-                popoverView.setTranslationY(0f);
-                int pw = popoverView.getWidth();
-                int targetX = leftMargin;
-                if (pw > 0 && targetX + pw > screenW - leftMargin) {
-                    targetX = Math.max(dp(context, 8), screenW - pw - leftMargin);
-                }
-                int[] rootLoc = new int[2];
-                int[] popLoc = new int[2];
-                rootGroup.getLocationInWindow(rootLoc);
-                // Temporarily neutralise scale so window location reflects the layout position.
-                float sx = popoverView.getScaleX();
-                float sy = popoverView.getScaleY();
-                popoverView.setScaleX(1f);
-                popoverView.setScaleY(1f);
-                popoverView.getLocationInWindow(popLoc);
-                popoverView.setScaleX(sx);
-                popoverView.setScaleY(sy);
-                popoverView.setTranslationX((rootLoc[0] + targetX) - popLoc[0]);
-                popoverView.setTranslationY((rootLoc[1] + finalY) - popLoc[1]);
-            }
-        };
-        reposition.run();
+        // If the RecyclerView inside PopoverView finishes laying out taller than initially measured
+        // and would overflow safeBottom, trim previewCard height slightly and keep the exact gap.
+        final int minCardH = dp(context, 160);
         popoverView.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
@@ -586,13 +590,39 @@ public final class ChatPreview {
                     v.removeOnLayoutChangeListener(this);
                     return;
                 }
-                if (l != ol || t != ot || r - l != or - ol || b - t != ob - ot) {
-                    v.post(reposition);
-                }
+                int overflow = b - safeBottom;
+                if (overflow <= dp(context, 2)) return;
+                v.post(() -> {
+                    if (previewCard.getParent() == null) return;
+                    ViewGroup.LayoutParams clp = previewCard.getLayoutParams();
+                    ViewGroup.LayoutParams plp = v.getLayoutParams();
+                    if (!(clp instanceof FrameLayout.LayoutParams) || !(plp instanceof FrameLayout.LayoutParams)) {
+                        return;
+                    }
+                    FrameLayout.LayoutParams cflp = (FrameLayout.LayoutParams) clp;
+                    FrameLayout.LayoutParams pflp = (FrameLayout.LayoutParams) plp;
+                    int shrink = Math.min(overflow, Math.max(0, cflp.height - minCardH));
+                    int remain = overflow - shrink;
+                    if (shrink > 0) {
+                        cflp.height -= shrink;
+                        pflp.topMargin = cflp.topMargin + cflp.height + cardMenuGap;
+                        previewCard.setLayoutParams(cflp);
+                    }
+                    if (remain > 0) {
+                        int actualH = b - t;
+                        int cappedH = Math.max(dp(context, 120), actualH - remain);
+                        if (pflp.height != cappedH) {
+                            pflp.height = cappedH;
+                        }
+                    }
+                    if (shrink > 0 || remain > 0) {
+                        v.setLayoutParams(pflp);
+                    }
+                });
             }
         });
-        popoverView.setElevation(dp(context, 16));
 
+        popoverView.setElevation(dp(context, 16));
         float menuRadius = dp(context, 20);
         popoverView.setOutlineProvider(new ViewOutlineProvider() {
             @Override

@@ -8,9 +8,24 @@ mkdir -p "$inputs" "$output"
 get_input() {
     local url=$1 expected=$2 path="$inputs/$3"
     if [[ ! -f "$path" ]]; then
-        curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 --max-time 180 "$url" -o "$path.part"
-        echo "$expected  $path.part" | sha256sum -c -
-        mv "$path.part" "$path"
+        local -a sources=("$url")
+        local source
+        if [[ "$url" == https://repo.maven.apache.org/maven2/* ]]; then
+            sources+=("https://repo1.maven.org/maven2/${url#https://repo.maven.apache.org/maven2/}")
+        fi
+        for source in "${sources[@]}"; do
+            rm -f "$path.part"
+            if curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 --retry-max-time 90 --connect-timeout 15 --max-time 180 "$source" -o "$path.part" &&
+                    echo "$expected  $path.part" | sha256sum -c -; then
+                mv "$path.part" "$path"
+                break
+            fi
+            rm -f "$path.part"
+        done
+        if [[ ! -f "$path" ]]; then
+            echo "All approved download sources failed: $url" >&2
+            return 1
+        fi
     fi
     echo "$expected  $path" | sha256sum -c -
 }

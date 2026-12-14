@@ -300,7 +300,7 @@ public class MessengerExtensionTest {
 
     @Test
     public void curatedFlagship151FeaturesPureViEnAndHelpersWorkCorrectly() {
-        assertEquals(151, MessengerPatchFeature.values().length);
+        assertEquals(237, MessengerPatchFeature.values().length);
         assertTrue(MessengerPatchFeature.LIQUID_GLASS_TAB_BAR.defaultEnabled);
         assertTrue(MessengerPatchFeature.TRANSLUCENT_CHAT_BARS.defaultEnabled);
         assertTrue(MessengerPatchFeature.FLOATING_TAB_BAR.defaultEnabled);

@@ -8,8 +8,6 @@ import com.android.tools.smali.dexlib2.Opcode
 internal const val USAGE_REPORTING_API = "Lorg/mozilla/focus/telemetry/GleanUsageReportingApi;"
 internal const val SETTINGS = "Lorg/mozilla/focus/utils/Settings;"
 internal const val DAILY_USAGE_PING_DELEGATE = "isDailyUsagePingEnabled\$delegate"
-internal const val BOOLEAN_PREFERENCE = "Lmozilla/components/support/ktx/android/content/BooleanPreference;"
-internal const val NIMBUS = "Lorg/mozilla/experiments/nimbus/Nimbus;"
 
 // Focus is built with -dontobfuscate, so its own class and method names are stable.
 // GleanUsageReportingMetricsService.start(): enables the usage-reporting ping, stores a usage
@@ -31,15 +29,4 @@ internal object SettingsInitFingerprint : Fingerprint(
     definingClass = SETTINGS,
     name = "<init>",
     filters = listOf(fieldAccess(definingClass = SETTINGS, name = DAILY_USAGE_PING_DELEGATE, opcode = Opcode.IPUT_OBJECT)),
-)
-
-// Nimbus.fetchExperiments() (application-services, kept names): launches the download of the
-// experiment recipes from Remote Settings. Its only caller is Focus's finishNimbusInitialization.
-// The AC subclass mozilla.components.service.nimbus.Nimbus does not override it.
-internal object NimbusFetchExperimentsFingerprint : Fingerprint(
-    definingClass = NIMBUS,
-    name = "fetchExperiments",
-    returnType = "V",
-    parameters = listOf(),
-    custom = { method, _ -> method.implementation != null },
 )

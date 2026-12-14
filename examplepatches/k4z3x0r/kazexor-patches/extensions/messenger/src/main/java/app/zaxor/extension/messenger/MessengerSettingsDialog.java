@@ -2058,6 +2058,12 @@ public final class MessengerSettingsDialog {
                 }, 350L);
             });
             ui.add(box, jumpBtn, 4);
+            Button dateBtn = ui.tonalButton(MessengerI18n.t("📅 Chọn mốc ngày cần nhảy", "📅 Pick target date to jump"));
+            dateBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerWave14Helpers.showDateJumpPicker(activity);
+            });
+            ui.add(box, dateBtn, 4);
             return box;
         }
 
@@ -2116,6 +2122,211 @@ public final class MessengerSettingsDialog {
                 MessengerWave9Helpers.playCustomChatChime(activity);
             });
             ui.add(box, chimeBtn, 4);
+            MessengerSettingsUi.WrapFlowLayout sndFlow = new MessengerSettingsUi.WrapFlowLayout(activity, ui.dp(6), ui.dp(6));
+            Button inBtn = ui.pillChip(MessengerI18n.t("📥 Tin đến", "📥 Incoming"), false);
+            inBtn.setOnClickListener(v -> { hapticTick(v); MessengerWave14Helpers.playCustomSoundEvent(activity, "incoming"); });
+            Button outBtn = ui.pillChip(MessengerI18n.t("📤 Tin đi", "📤 Outgoing"), false);
+            outBtn.setOnClickListener(v -> { hapticTick(v); MessengerWave14Helpers.playCustomSoundEvent(activity, "outgoing"); });
+            Button reactBtn = ui.pillChip(MessengerI18n.t("❤️ Cảm xúc", "❤️ Reaction"), false);
+            reactBtn.setOnClickListener(v -> { hapticTick(v); MessengerWave14Helpers.playCustomSoundEvent(activity, "reaction"); });
+            sndFlow.addView(inBtn);
+            sndFlow.addView(outBtn);
+            sndFlow.addView(reactBtn);
+            ui.add(box, sndFlow, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.HIDE_TYPING_INDICATOR) {
+            LinearLayout box = ui.column();
+            boolean hideIn = MessengerSettings.isHideIncomingTypingEnabled();
+            Button inTypingBtn = ui.tonalButton(hideIn
+                    ? MessengerI18n.t("👁 Đang ẩn chấm '...' của đối phương (Bấm để tắt)", "👁 Hiding others' typing '...' (Tap to disable)")
+                    : MessengerI18n.t("👁 Ẩn luôn chấm '...' khi đối phương đang gõ", "👁 Also hide others' incoming typing '...'"));
+            inTypingBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerSettings.setHideIncomingTypingEnabled(!hideIn);
+                onFullRebuild.run();
+            });
+            ui.add(box, inTypingBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_PATCH_UPDATE_CHECKER) {
+            LinearLayout box = ui.column();
+            Button updBtn = ui.tonalButton(MessengerI18n.t("🔄 Kiểm tra bản vá KazeXor mới nhất", "🔄 Check latest KazeXor patch release"));
+            updBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerWave14Helpers.checkLatestPatchRelease(activity);
+            });
+            ui.add(box, updBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_SEND_INSTANTS_FROM_GALLERY) {
+            LinearLayout box = ui.column();
+            Button galBtn = ui.tonalButton(MessengerI18n.t("🖼 Chọn ảnh từ Thư viện cho Instants", "🖼 Pick Gallery photo for Instants"));
+            galBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerWave14Helpers.launchGalleryForInstants(activity);
+            });
+            ui.add(box, galBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_VOICE_NOTE_TRANSCRIBER) {
+            LinearLayout box = ui.column();
+            Button trBtn = ui.tonalButton(MessengerI18n.t("🎙 Mở trình chuyển giọng nói sang chữ", "🎙 Launch voice-to-text transcriber"));
+            trBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerWave15Helpers.launchVoiceTranscriber(activity);
+            });
+            ui.add(box, trBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_CUSTOM_LOCATION_PIN) {
+            LinearLayout box = ui.column();
+            Button pinBtn = ui.tonalButton(MessengerI18n.t("📍 Tạo link ghim tọa độ tùy chọn", "📍 Create custom map pin link"));
+            pinBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerWave15Helpers.showCustomLocationPinSheet(activity);
+            });
+            ui.add(box, pinBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_AUTO_CACHE_HYGIENE) {
+            LinearLayout box = ui.column();
+            Button pruneBtn = ui.tonalButton(MessengerI18n.t("🧹 Dọn ngay bộ nhớ đệm cũ (>7 ngày)", "🧹 Prune stale media cache (>7 days)"));
+            pruneBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                long bytes = MessengerWave15Helpers.pruneStaleMediaCache(activity);
+                long kb = bytes / 1024L;
+                Toast.makeText(activity, MessengerI18n.t(
+                        "✅ Đã giải phóng " + kb + " KB rác bộ nhớ đệm cũ!",
+                        "✅ Reclaimed " + kb + " KB of stale cache!"), Toast.LENGTH_SHORT).show();
+            });
+            ui.add(box, pruneBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_DECOY_PIN_PANIC_MODE) {
+            LinearLayout box = ui.column();
+            Button decoyBtn = ui.tonalButton(MessengerI18n.t("🛡 Cài mã PIN giả ngụy trang", "🛡 Set decoy panic PIN"));
+            decoyBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                showSimpleTextPrefDialog(activity, ui,
+                        MessengerI18n.t("Mã PIN giả ngụy trang", "Decoy Panic PIN"),
+                        MessengerI18n.t("Nhập 4-6 chữ số PIN giả (khác PIN chính):", "Enter 4-6 digit decoy PIN:"),
+                        MessengerSettings.getString("msg_x0r_decoy_pin", ""),
+                        val -> { MessengerSettings.putString("msg_x0r_decoy_pin", val != null ? val.trim() : ""); onFullRebuild.run(); });
+            });
+            ui.add(box, decoyBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_GHOST_EYE_QUICK_SWITCH) {
+            LinearLayout box = ui.column();
+            Button ghostBtn = ui.tonalButton(MessengerI18n.t("👁 Đổi nhanh Đọc trộm / Đã xem", "👁 Toggle Ghost Read instantly"));
+            ghostBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerWave16Helpers.toggleGhostEyeQuick(activity);
+                onFullRebuild.run();
+            });
+            ui.add(box, ghostBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_CHAT_QR_VIETQR_BRIDGE) {
+            LinearLayout box = ui.column();
+            Button qrBtn = ui.tonalButton(MessengerI18n.t("📷 Mở nhanh ảnh mã QR / VietQR", "📷 Open QR / VietQR image bridge"));
+            qrBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerWave16Helpers.launchQrScannerBridge(activity);
+            });
+            ui.add(box, qrBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_DISGUISED_CHAT_SHORTCUT) {
+            LinearLayout box = ui.column();
+            Button scBtn = ui.tonalButton(MessengerI18n.t("📌 Ghim phím tắt ngụy trang ra màn hình chính", "📌 Pin disguised home-screen shortcut"));
+            scBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                boolean ok = MessengerWave16Helpers.pinDisguisedChatShortcut(activity,
+                        MessengerI18n.t("Ghi chú nhanh", "Quick Notes"), "main");
+                Toast.makeText(activity, ok
+                        ? MessengerI18n.t("✅ Đã gửi yêu cầu ghim phím tắt ngụy trang!", "✅ Pin shortcut request sent!")
+                        : MessengerI18n.t("Launcher hiện tại không hỗ trợ ghim phím tắt.", "Launcher does not support pinned shortcuts."),
+                        Toast.LENGTH_SHORT).show();
+            });
+            ui.add(box, scBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_IOS_CALL_ISLAND) {
+            LinearLayout box = ui.column();
+            Button prevBtn = ui.tonalButton(MessengerI18n.t("👀 Xem thử Đảo cuộc gọi Kính Lỏng iOS ngay", "👀 Preview iOS Liquid Glass Call Island"));
+            prevBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerCallIslandOverlay.showPreview(activity);
+            });
+            ui.add(box, prevBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_IOS_MESSAGE_ISLAND) {
+            LinearLayout box = ui.column();
+            Button prevBtn = ui.tonalButton(MessengerI18n.t("💬 Xem thử Đảo tin nhắn & Trả lời nhanh", "💬 Preview Message Dynamic Island"));
+            prevBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerWave17ApexHelpers.showMessageIslandPreview(activity);
+            });
+            ui.add(box, prevBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_IOS_GLASS_PIN_LOCK) {
+            LinearLayout box = ui.column();
+            Button pinBtn = ui.tonalButton(MessengerI18n.t("🔐 Xem thử màn hình khóa PIN Kính Lỏng iOS 27", "🔐 Preview iOS 27 Glass PIN Lock"));
+            pinBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerWave17ApexHelpers.showIosGlassPinLockDialog(activity, null, null);
+            });
+            ui.add(box, pinBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_CROSS_APP_REF_PIN) {
+            LinearLayout box = ui.column();
+            Button pinBtn = ui.tonalButton(MessengerI18n.t("📌 Ghim bộ nhớ tạm thành thẻ nổi ngay", "📌 Pin clipboard as floating card"));
+            pinBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerWave17ApexHelpers.showCrossAppReferencePin(activity, null);
+            });
+            ui.add(box, pinBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_SENSITIVE_RECALL_TIMER) {
+            LinearLayout box = ui.column();
+            Button tBtn = ui.tonalButton(MessengerI18n.t("⏱ Đặt nhắc thu hồi sau 5 phút", "⏱ Set 5-minute recall reminder"));
+            tBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerWave17ApexHelpers.scheduleSensitiveRecallReminder(activity, null, 5);
+            });
+            ui.add(box, tBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_STORAGE_CHAT_INSIGHTS) {
+            LinearLayout box = ui.column();
+            Button sBtn = ui.tonalButton(MessengerI18n.t("📊 Quét & xem dung lượng bộ nhớ đệm ngay", "📊 Scan & view local cache breakdown"));
+            sBtn.setOnClickListener(v -> {
+                hapticTick(v);
+                MessengerWave17ApexHelpers.showStorageInsightsDialog(activity);
+            });
+            ui.add(box, sBtn, 4);
             return box;
         }
 
@@ -2825,6 +3036,22 @@ public final class MessengerSettingsDialog {
                 MessengerI18n.t("Nút mở nhanh ở góc trên phải màn hình Đoạn chat.", "Compact shortcut pill on the top-right of Chats."),
                 MessengerSettings.isQuickPillEnabled(), true,
                 MessengerSettings::setQuickPillEnabled), 0);
+
+        ui.insetRule(appearCard, 66);
+        ui.add(appearCard, buildSystemSwitchRow(
+                ui, MessengerVectorIcons.EYE_OFF, ui.light ? 0xFF6366F1 : 0xFF818CF8,
+                MessengerI18n.t("Ẩn mục Messenger X0R trong Cài đặt", "Hide in-app Aurora Settings entry"),
+                MessengerI18n.t("Giữ trang Cài đặt hoàn toàn nguyên bản; mở lại bằng cách nhấn giữ biểu tượng ứng dụng (Launcher Shortcut).",
+                        "Keeps Messenger Settings 100% stock; reopen anytime via app-icon long-press shortcut."),
+                MessengerSettings.isHideInAppSettingsEntry(), true,
+                hidden -> {
+                    MessengerSettings.setHideInAppSettingsEntry(hidden);
+                    if (hidden) {
+                        app.zaxor.aurora.AuroraExclusiveSettingsEntry.detachFromActivity(activity);
+                    } else {
+                        MessengerRuntime.attachSettingsBanner(activity);
+                    }
+                }), 0);
 
         ui.insetRule(appearCard, 66);
         // Inline Language Selector Row

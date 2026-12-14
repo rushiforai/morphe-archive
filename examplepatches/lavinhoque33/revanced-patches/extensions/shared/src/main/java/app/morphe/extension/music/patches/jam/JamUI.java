@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3014
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33, 2026-11-22.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.music.patches.jam;
@@ -21,9 +21,13 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.Parcel;
+import android.os.ResultReceiver;
+import android.util.Log;
 import android.util.Pair;
 import android.view.View;
 import android.widget.Button;
@@ -33,6 +37,10 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import app.morphe.extension.music.settings.Settings;
+import app.morphe.extension.shared.patches.PatchStatus;
+import app.morphe.extension.shared.runtime.JamProtocol;
+import app.morphe.extension.shared.runtime.RuntimeClient;
+import app.morphe.extension.shared.runtime.RuntimeProtocol;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
@@ -63,11 +71,10 @@ public final class JamUI {
             Executors.newSingleThreadExecutor(),
             updates = Executors.newSingleThreadExecutor();
     private static final Set<Consumer<JSONObject>> observers = new HashSet<>();
-    private static volatile IJamCompanion companion;
-    private static volatile CompletableFuture<IJamCompanion> ready =
-            new CompletableFuture<>();
-    private static boolean binding, polling, inFlight;
-    private static ServiceConnection connection;
+    private record Companion(IJamCompanion service, String runtimeCap) {}
+    private static volatile Companion companion;
+    private static boolean polling, inFlight;
+    private static JamConnection connection;
     static volatile JSONObject latest = new JSONObject();
     private static final AtomicLong stateEpoch = new AtomicLong(0);
     private static volatile boolean joining;
@@ -112,13 +119,33 @@ public final class JamUI {
     private static final String COMPANION_PACKAGE = "companionPackage",
             COMPANION_SERVICE = ".JamService",
             COMPANION_ACTIVITY = ".MainActivity";
+    private static final String RUNTIME_CAP = "runtimeCap";
+    private static final String RUNTIME_UNAVAILABLE = "morphe_music_jam_runtime_unavailable";
+    private static final String PAIRING_REQUIRED = "morphe_music_jam_runtime_pairing_required";
+    private static String pendingPair;
 
     static int dp(Context c, int value) {
         return Math.round(value * c.getResources().getDisplayMetrics().density);
     }
 
+    static boolean usesRuntime(Context c) {
+        return RuntimeProtocol.MUSIC.equals(c.getPackageName()) && !PatchStatus.GmsCoreSupport();
+    }
+
     static String capability(Context c) {
-        return c.getSharedPreferences("jam", 0).getString("cap", "");
+        return c.getSharedPreferences("jam", 0).getString(usesRuntime(c) ? RUNTIME_CAP : "cap", "");
+    }
+
+    private static boolean trustedRuntime(Context c) {
+        return RuntimeClient.supportsJam() && RuntimeProtocol.trusted(c, RuntimeProtocol.PACKAGE);
+    }
+
+    /** Negotiation can finish after the player starts, or after a runtime upgrade. */
+    public static void runtimeReady(Context context) {
+        if (!ENABLED || !usesRuntime(context)) return;
+        Utils.runOnMainThread(() -> {
+            if (application != null && !capability(application).isEmpty()) bind(application);
+        });
     }
 
     static String companionPackage(Context c) {
@@ -141,6 +168,7 @@ public final class JamUI {
     }
 
     static void configureCompanion(Context c) {
+        if (usesRuntime(c)) return;
         EditText input = CustomDialog.createEditText(c);
         input.setSingleLine();
         input.setText(companionPackage(c));
@@ -166,7 +194,7 @@ public final class JamUI {
                 input.setError(str("morphe_music_jam_invalid_package"));
                 return;
             }
-            resetCompanion(c);
+            resetCompanion();
             c.getSharedPreferences("jam", 0)
                     .edit()
                     .putString(COMPANION_PACKAGE, value)
@@ -179,17 +207,13 @@ public final class JamUI {
         dialog.show();
     }
 
-    private static void resetCompanion(Context c) {
-        Context app = c.getApplicationContext();
-        ServiceConnection old = connection;
+    private static void resetCompanion() {
+        JamConnection old = connection;
         connection = null;
         companion = null;
-        ready = new CompletableFuture<>();
-        binding = false;
-        if (old != null) try {
-            app.unbindService(old);
-        } catch (IllegalArgumentException error) {
-            Logger.printInfo(() -> "Jam companion was already unbound", error);
+        if (old != null) {
+            old.ready.completeExceptionally(new IllegalStateException(str("morphe_music_jam_disconnected")));
+            old.unbind();
         }
     }
 
@@ -201,13 +225,23 @@ public final class JamUI {
         return Utils.getActivity();
     }
 
+    public static boolean isPatchIncluded() {
+        return false; // Modified during patching.
+    }
+
     public static boolean enabled() {
         return ENABLED;
     }
 
     /** A connected companion can route queue commands asynchronously, even while its UI is idle. */
     public static boolean ownsQueue() {
-        return ENABLED && (companion != null || participant() || sessionActive());
+        return ENABLED && (canRouteQueue(companion) || participant() || sessionActive());
+    }
+
+    private static boolean canRouteQueue(Companion target) {
+        if (target == null) return false;
+        JSONObject state = latest;
+        return target.runtimeCap() == null || state.has("session") || !state.has("error");
     }
 
     public static void install(Activity a) {
@@ -217,7 +251,7 @@ public final class JamUI {
                 application = a.getApplicationContext();
                 if (!capability(a).isEmpty()) {
                     bind(a);
-                    ensurePolling();
+                    if (!usesRuntime(a)) ensurePolling();
                 }
             } catch (Exception error) {
                 Logger.printInfo(() -> "Could not initialize Jam UI", error);
@@ -231,7 +265,7 @@ public final class JamUI {
         observer.accept(latest);
         application = c.getApplicationContext();
         bind(c);
-        pollNow();
+        if (!usesRuntime(c) || companion != null) pollNow();
     }
 
     static void unobserve(Consumer<JSONObject> observer) {
@@ -266,31 +300,30 @@ public final class JamUI {
     private static final Runnable poll = new Runnable() {
         public void run() {
             try {
-                if (
-                        (!observers.isEmpty() || feedEnabled()) &&
-                                !inFlight &&
-                                companion != null
-                ) {
+                Companion source = companion;
+                if (application != null && usesRuntime(application) && source == null) {
+                    polling = false;
+                    return;
+                }
+                if ((!observers.isEmpty() || feedEnabled()) && !inFlight && source != null) {
                     inFlight = true;
                     final long epoch = stateEpoch.get();
                     updates.execute(() -> {
                         JSONObject value;
                         try {
-                            value = companionCall(
-                                    application,
-                                    companion,
-                                    new JSONObject().put("op", "VIEW")
-                            );
+                            value = companionCall(application, source, new JSONObject().put("op", "VIEW"));
                         } catch (Exception e) {
-                            value = JamBridgeService.error(
-                                    str("morphe_music_jam_disconnected")
-                            );
+                            value = JamBridgeService.error(str("morphe_music_jam_disconnected"));
                         }
                         JSONObject received = value;
                         Utils.runOnMainThread(() -> {
                             inFlight = false;
-                            if (epoch != stateEpoch.get() || joining) return;
+                            if (source != companion || epoch != stateEpoch.get() || joining) return;
                             publish(received);
+                            if (source.runtimeCap() != null && !received.optBoolean("ok", true)) {
+                                main.removeCallbacks(this);
+                                polling = false;
+                            }
                         });
                     });
                 }
@@ -310,68 +343,169 @@ public final class JamUI {
     };
 
     private static void bind(Context c) {
-        if (binding || capability(c).isEmpty()) return;
+        if (connection != null) return;
+        String cap = capability(c);
+        if (cap.isEmpty()) return;
+
         Context app = c.getApplicationContext();
+        boolean root = usesRuntime(app);
+        if (root && !trustedRuntime(app)) {
+            RuntimeClient.refresh(app);
+            publish(JamBridgeService.error(str(RUNTIME_UNAVAILABLE)));
+            return;
+        }
+
+        Intent intent = new Intent().setComponent(root
+                ? new ComponentName(RuntimeProtocol.PACKAGE, JamProtocol.RELAY)
+                : companionComponent(app, COMPANION_SERVICE));
+        JamConnection attempt = new JamConnection(app, root ? cap : null);
+        connection = attempt;
         try {
-            connection = new ServiceConnection() {
-                public void onServiceConnected(ComponentName n, IBinder b) {
-                    companion = IJamCompanion.Stub.asInterface(b);
-                    ready.complete(companion);
-                    pollNow();
+            if (app.bindService(intent, attempt, Context.BIND_AUTO_CREATE)) {
+                if (root) attempt.awaitRegistration();
+                return;
+            }
+        } catch (RuntimeException e) {
+            if (!root) Logger.printInfo(() -> "Could not bind Jam companion", e);
+        }
+        attempt.failed();
+    }
+
+    private static final class JamConnection implements ServiceConnection {
+        private final Context app;
+        private final String runtimeCap;
+        private CompletableFuture<Companion> ready = new CompletableFuture<>();
+        private final Runnable registrationTimeout = () -> {
+            if (connection == this && !ready.isDone()) failed();
+        };
+
+        JamConnection(Context app, String runtimeCap) {
+            this.app = app;
+            this.runtimeCap = runtimeCap;
+        }
+
+        private void awaitRegistration() {
+            main.removeCallbacks(registrationTimeout);
+            main.postDelayed(registrationTimeout, 10000);
+        }
+
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            if (connection != this) return;
+            CompletableFuture<Companion> current = ready;
+            if (runtimeCap == null) {
+                connected(binder);
+                return;
+            }
+
+            awaitRegistration();
+            Utils.runOnBackgroundThread(() -> {
+                boolean registered;
+                try {
+                    // Android may reconnect this binding before the general capability handshake completes.
+                    if (!RuntimeProtocol.trusted(app, RuntimeProtocol.PACKAGE)) throw new SecurityException();
+                    registered = JamProtocol.register(binder, runtimeCap, JamBridgeService.runtimeBridge(app));
+                } catch (Exception e) {
+                    main.post(() -> {
+                        if (connection == this && ready == current) failed();
+                    });
+                    return;
                 }
 
-                public void onServiceDisconnected(ComponentName n) {
-                    companion = null;
-                    ready = new CompletableFuture<>();
-                    // Android retains this binding and reconnects it automatically.
-                    notifyState();
-                }
-
-                public void onBindingDied(ComponentName n) {
-                    companion = null;
-                    ready = new CompletableFuture<>();
-                    binding = false;
-                    connection = null;
-                    try {
-                        app.unbindService(this);
-                    } catch (IllegalArgumentException error) {
-                        Logger.printInfo(
-                                () -> "Jam companion binding was already gone",
-                                error
-                        );
+                main.post(() -> {
+                    if (connection != this || ready != current) return;
+                    if (registered) {
+                        Log.i("RVXRuntime", "Jam Music relay registered");
+                        connected(binder);
+                    } else {
+                        invalidatePairing(app, runtimeCap);
                     }
-                    Utils.runOnMainThreadDelayed(() -> bind(app), 1500);
-                }
-            };
-            binding = app.bindService(
-                    new Intent().setComponent(
-                            companionComponent(app, COMPANION_SERVICE)
-                    ),
-                    connection,
-                    Context.BIND_AUTO_CREATE
-            );
-            if (!binding) connection = null;
-        } catch (Exception e) {
+                });
+            });
+        }
+
+        private void connected(IBinder binder) {
+            main.removeCallbacks(registrationTimeout);
+            companion = new Companion(IJamCompanion.Stub.asInterface(binder), runtimeCap);
+            ready.complete(companion);
+            pollNow();
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            if (connection != this) return;
             companion = null;
-            binding = false;
-            connection = null;
-            Logger.printInfo(() -> "Could not bind Jam companion", e);
+            ready.completeExceptionally(new IllegalStateException(str("morphe_music_jam_disconnected")));
+            ready = new CompletableFuture<>();
+            // Android retains this binding and reconnects it automatically.
+            notifyState();
+        }
+
+        @Override
+        public void onBindingDied(ComponentName name) {
+            if (connection != this) return;
+            failed();
+            if (runtimeCap == null) Utils.runOnMainThreadDelayed(() -> bind(app), 1500);
+        }
+
+        @Override
+        public void onNullBinding(ComponentName name) {
+            if (connection == this) failed();
+        }
+
+        private void failed() {
+            resetCompanion();
+            if (runtimeCap != null) {
+                Log.w("RVXRuntime", "Jam Music relay unavailable");
+                publish(JamBridgeService.error(str(RUNTIME_UNAVAILABLE)));
+            }
+        }
+
+        private void unbind() {
+            main.removeCallbacks(registrationTimeout);
+            try {
+                app.unbindService(this);
+            } catch (IllegalArgumentException e) {
+                if (runtimeCap == null) Logger.printInfo(() -> "Jam companion was already unbound", e);
+            }
         }
     }
 
-    private static JSONObject companionCall(
-            Context context,
-            IJamCompanion service,
-            JSONObject request
-    ) throws Exception {
-        JSONObject envelope = BridgeProtocol.advertise(
-                new JSONObject(request.toString())
-        );
-        return BridgeProtocol.validate(
-                new JSONObject(
-                        service.call(capability(context), envelope.toString())
-                )
-        );
+    private static void invalidatePairing(Context context, String cap) {
+        if (!Trust.equal(capability(context), cap)) return;
+        context.getSharedPreferences("jam", 0).edit().remove(RUNTIME_CAP).apply();
+        resetCompanion();
+        stateEpoch.incrementAndGet();
+        joining = false;
+        JSONObject state = JamBridgeService.error(str(PAIRING_REQUIRED));
+        try {
+            state.put("session", new JSONObject().put("role", "Idle").put("paired", false));
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        publish(state);
+    }
+
+    private static JSONObject companionCall(Context context, Companion target, JSONObject request) throws Exception {
+        JSONObject envelope = BridgeProtocol.advertise(new JSONObject(request.toString()));
+        String cap = target.runtimeCap();
+        JSONObject response = BridgeProtocol.validate(new JSONObject(target.service().call(
+                cap == null ? capability(context) : cap, envelope.toString())));
+        if (cap == null) return response;
+        if (response.optBoolean("pairingStale")) {
+            main.post(() -> {
+                if (target == companion) invalidatePairing(context, cap);
+            });
+            return JamBridgeService.error(str(PAIRING_REQUIRED));
+        }
+
+        // Layer may return exception text. Never feed it into the Music UI or toast logging.
+        if (response.has("error") || !response.optBoolean("ok", true)) {
+            String message = response.optBoolean("layerUnavailable")
+                    ? "morphe_music_jam_runtime_layer_unavailable" : "morphe_music_jam_runtime_operation_failed";
+            response.put("error", str(message));
+        }
+        return response;
     }
 
     static JSONObject command(String operation) {
@@ -389,8 +523,19 @@ public final class JamUI {
             Utils.runOnMainThread(() -> call(c, request, done));
             return;
         }
-        bind(c);
         application = c.getApplicationContext();
+        boolean root = usesRuntime(c);
+        if (root && capability(c).isEmpty()) {
+            done.accept(JamBridgeService.error(str(PAIRING_REQUIRED)));
+            return;
+        }
+        bind(c);
+        JamConnection active = connection;
+        if (root && active == null) {
+            done.accept(JamBridgeService.error(str(RUNTIME_UNAVAILABLE)));
+            return;
+        }
+        CompletableFuture<Companion> awaiting = active == null ? null : active.ready;
         final String operation = request.optString("op");
         final long epoch;
         if (
@@ -420,17 +565,17 @@ public final class JamUI {
                 () -> {
                     JSONObject value;
                     try {
-                        IJamCompanion service = companion;
-                        if (service == null) service = ready.get(
-                                5,
-                                TimeUnit.SECONDS
-                        );
+                        if (awaiting == null) throw new IllegalStateException(str("morphe_music_jam_disconnected"));
+                        Companion service = awaiting.get(5, TimeUnit.SECONDS);
                         if (epoch != stateEpoch.get()) throw new IllegalStateException(
                                 str("morphe_music_jam_cancelled")
                         );
+                        if (root && service != companion) {
+                            throw new IllegalStateException(str("morphe_music_jam_disconnected"));
+                        }
                         value = companionCall(c, service, request);
                     } catch (Exception e) {
-                        value = JamBridgeService.error(e.getMessage());
+                        value = JamBridgeService.error(root ? str("morphe_music_jam_disconnected") : e.getMessage());
                     }
                     JSONObject response = value;
                     Utils.runOnMainThread(() -> {
@@ -600,7 +745,7 @@ public final class JamUI {
 
     static void host(Context c) {
         try {
-            startLayer(c);
+            if (!usesRuntime(c)) startLayer(c);
             edit(c, command("HOST"));
         } catch (Exception e) {
             setup(c);
@@ -611,19 +756,19 @@ public final class JamUI {
         Activity a = activity(c);
         if (a == null) return;
         try {
-            byte[] bytes = new byte[32];
-            new SecureRandom().nextBytes(bytes);
-            StringBuilder token = new StringBuilder();
-            for (byte b : bytes)
-                token.append(String.format(Locale.ROOT, "%02x", b & 255));
+            String token = newCapability();
+            if (usesRuntime(a)) {
+                pairThroughRuntime(a, token);
+                return;
+            }
             c.getSharedPreferences("jam", 0)
                     .edit()
-                    .putString("cap", token.toString())
+                    .putString("cap", token)
                     .apply();
             a.startActivityForResult(
-                    new Intent("app.morphe.jam.PAIR")
+                    new Intent(JamProtocol.PAIR)
                             .setComponent(companionComponent(c, COMPANION_ACTIVITY))
-                            .putExtra("cap", token.toString()),
+                            .putExtra("cap", token),
                     18431
             );
             Utils.runOnMainThreadDelayed(() -> bind(c), 1500);
@@ -632,7 +777,77 @@ public final class JamUI {
         }
     }
 
-    private static void setup(Context c) {
+    private static String newCapability() {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder token = new StringBuilder(64);
+        for (byte b : bytes) {
+            token.append(Character.forDigit((b & 255) >>> 4, 16));
+            token.append(Character.forDigit(b & 15, 16));
+        }
+        return token.toString();
+    }
+
+    private static Intent runtimeActivity(String action) {
+        return new Intent(action).setClassName(RuntimeProtocol.PACKAGE, JamProtocol.ACTIVITY);
+    }
+
+    static Intent pairingIntent(String token, ResultReceiver receiver) {
+        // The runtime cannot load Music's anonymous receiver subclass. Send only its framework Binder proxy.
+        Parcel parcel = Parcel.obtain();
+        try {
+            receiver.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            ResultReceiver proxy = ResultReceiver.CREATOR.createFromParcel(parcel);
+            return runtimeActivity(JamProtocol.PAIR).putExtra("cap", token).putExtra("result", proxy);
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    private static void pairThroughRuntime(Activity activity, String token) {
+        if (!trustedRuntime(activity)) {
+            Utils.showToastLong(str(RUNTIME_UNAVAILABLE));
+            return;
+        }
+
+        Context app = activity.getApplicationContext();
+        ResultReceiver result = new ResultReceiver(main) {
+            @Override
+            protected void onReceiveResult(int code, Bundle data) {
+                if (!token.equals(pendingPair)) return;
+                pendingPair = null;
+                if (code != Activity.RESULT_OK) {
+                    Utils.showToastLong(str(code == Activity.RESULT_FIRST_USER
+                            ? "morphe_music_jam_runtime_layer_unavailable" : "morphe_music_jam_pairing_denied"));
+                    return;
+                }
+                if (!trustedRuntime(app)) {
+                    Utils.showToastLong(str(RUNTIME_UNAVAILABLE));
+                    return;
+                }
+                app.getSharedPreferences("jam", 0).edit().putString(RUNTIME_CAP, token).apply();
+                resetCompanion();
+                stateEpoch.incrementAndGet();
+                application = app;
+                bind(app);
+            }
+        };
+
+        pendingPair = token;
+        try {
+            activity.startActivityForResult(pairingIntent(token, result), 18431);
+        } catch (RuntimeException e) {
+            pendingPair = null;
+            Utils.showToastLong(str(RUNTIME_UNAVAILABLE));
+        }
+    }
+
+    static void setup(Context c) {
+        if (usesRuntime(c)) {
+            openRuntimeActivity(c, JamProtocol.SETUP, 18433);
+            return;
+        }
         try {
             c.startActivity(
                     new Intent().setComponent(
@@ -641,6 +856,30 @@ public final class JamUI {
             );
         } catch (Exception e) {
             Utils.showToastLong(str("morphe_music_jam_install_layer_first"));
+        }
+    }
+
+    private static void openRuntimeActivity(Context c, String action, int requestCode) {
+        Activity activity = activity(c);
+        if (activity == null) return;
+        if (!trustedRuntime(activity)) {
+            Utils.showToastLong(str(RUNTIME_UNAVAILABLE));
+            return;
+        }
+
+        Intent intent = runtimeActivity(action);
+        if (JamProtocol.SCAN.equals(action)) {
+            String cap = capability(activity);
+            if (cap.isEmpty()) {
+                Utils.showToastLong(str(PAIRING_REQUIRED));
+                return;
+            }
+            intent.putExtra("cap", cap);
+        }
+        try {
+            activity.startActivityForResult(intent, requestCode);
+        } catch (RuntimeException e) {
+            Utils.showToastLong(str(RUNTIME_UNAVAILABLE));
         }
     }
 
@@ -673,10 +912,14 @@ public final class JamUI {
         );
         Dialog dialog = ui.first;
         addDialogButton(ui, str("morphe_music_jam_scan_qr"), true, () -> {
+            if (usesRuntime(c)) {
+                openRuntimeActivity(c, JamProtocol.SCAN, 18432);
+                return;
+            }
             try {
                 Activity a = activity(c);
                 if (a != null) a.startActivityForResult(
-                        new Intent("app.morphe.jam.SCAN")
+                        new Intent(JamProtocol.SCAN)
                                 .setComponent(companionComponent(c, COMPANION_ACTIVITY))
                                 .putExtra("cap", capability(c)),
                         18432
@@ -699,7 +942,7 @@ public final class JamUI {
                 return;
             }
             try {
-                startLayer(c);
+                if (!usesRuntime(c)) startLayer(c);
                 call(c, command("JOIN").put("invite", value), r -> {
                     if (!r.optBoolean("ok")) Utils.showToastLong(
                             r.optString("error")
@@ -847,7 +1090,8 @@ public final class JamUI {
             return true;
         }
         if (decoded == null || a == null || a.isFinishing()) return false;
-        if (companion == null) {
+        Companion target = companion;
+        if (!canRouteQueue(target)) {
             if (JamMirror.active()) {
                 Utils.runOnMainThread(() ->
                         Utils.showToastLong(
@@ -866,7 +1110,7 @@ public final class JamUI {
             try {
                 JSONObject state = companionCall(
                         a,
-                        companion,
+                        target,
                         new JSONObject().put("op", "STATE")
                 );
                 if (!"Participant".equals(state.optString("role"))) {

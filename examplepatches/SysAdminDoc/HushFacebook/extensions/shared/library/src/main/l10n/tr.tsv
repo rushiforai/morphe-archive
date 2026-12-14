@@ -2447,6 +2447,7 @@ The thin line along the top of the comment box goes away.	Yorum kutusunun üst k
 Show Comment when comments are off	Yorumlar kapalıyken Yorum Yap'ı göster
 Show the post date on reels	Reels'te paylaşım tarihini göster
 Shows when a reel or a video you open full screen was posted, under the name of who posted it. A change shows from the next reel.	Bir reel'in ya da tam ekran açtığın bir videonun ne zaman paylaşıldığını, paylaşan kişinin adının altında gösterir. Değişiklik bir sonraki reel'den itibaren görünür.
+Shows when a reel or a video you open full screen was posted, at the end of its caption. A change shows from the next reel.	Bir reel'in ya da tam ekran açtığın bir videonun ne zaman paylaşıldığını açıklamasının sonunda gösterir. Değişiklik bir sonraki reel'den itibaren görünür.
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	Yorumları kapatılmış reels'te Yorum Yap düğmesini tutar, böylece mevcut yorumları okumaya devam edebilirsin. Değişiklik bir sonraki reel'den itibaren görünür.
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	Uzun videolarda yan düğmeler
@@ -3037,7 +3038,7 @@ A story you scrolled past in the Stories tray leaves it the next time you open F
 # context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
 Gray out watched stories	İzlenen hikayeleri gri göster
 # context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
-Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	İzlediğin hikayeler, yenileri öne çıksın diye Ana sayfadaki hikaye satırında soluk ve gri görünür. Hikayeleri anonim olarak izle ile de çalışır. Ana sayfa hikayeleri bir sonraki yüklediğinde geçerli olur.
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.	İzlediğin hikayeler, yenileri öne çıksın diye Ana sayfadaki hikaye satırında soluk ve gri görünür. Hikayeleri anonim olarak izle ile de çalışır, o zaman o kişinin ya da Sayfanın tüm hikayelerini izlediğinde profil fotoğrafındaki veya aramadaki halka da gri olur. Hikaye satırı, Ana sayfa hikayeleri bir sonraki yüklediğinde değişir.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Hushfacebook logosunu kullan
 # context: summary under Use the Hushfacebook logo
@@ -3073,7 +3074,11 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	Üç nokta menüsünde gizlenecek öğeler
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	Gönderilerin ve reels videolarının üç nokta menüsünden gizle
+Hide from the 3-dot menus of posts, reels and stories	Gönderilerin, reels videolarının ve hikayelerin üç nokta menüsünden gizle
+Stories: %1$s	Hikayeler: %1$s
+Mute	Sessize al
+Save photo or video	Fotoğrafı veya videoyu kaydet
+Create a story	Hikaye oluştur
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	Üç nokta menüsünde gizlenecek öğeler listen boş olacak.
 # context: import preview and toast, one 3-dot menu row will be in that list after the import
@@ -3298,7 +3303,7 @@ A tap on a post's text no longer opens its comments. The Comment button still do
 Settings language	Ayarlar dili
 Same as Facebook	Facebook ile aynı
 Show feed reels uncropped	Akıştaki reels'leri kırpmadan göster
-Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. Reels drawn after a change pick it up.	Akışındaki reels'ler Facebook'un çerçevesine göre kırpılmak yerine kendi oranlarıyla görüntünün tamamını gösterir. Değişiklikten sonra yüklenen reels'ler bunu uygular.
+Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up. A reel or video shared into a story shows whole too, when its shape is far from the story's.	Akışındaki reels'ler Facebook'un çerçevesine göre kırpılmak yerine kendi oranlarıyla görüntünün tamamını gösterir. Akıştan açtığın bir reels, durum çubuğu ile yorum kutusu arasında ortalanır. Değişiklikten sonra yüklenen reels'ler bunu uygular. Bir hikayede paylaşılan reel veya video da, şekli hikayeninkinden çok farklıysa bütün olarak gösterilir.
 Remix this reel	Bu reeli remixle
 Hold the profile tab for Activity log	Etkinlik günlüğü için profil sekmesini basılı tut
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Hesap değiştirmek yerine Etkinlik günlüğünü açmak için profil sekmesini basılı tut. Onun yerinde Menü sekmesi olan hesaplarda bunu o sekme yapar. Hesap değiştirmeye Menü'den devam edebilirsin.
@@ -3572,8 +3577,8 @@ Takes the "Show your support" label off reels and Watch videos, under the captio
 Setting name copied	Ayar adı kopyalandı
 # context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
 View-only comments	Yorumlar yalnızca okunur
-# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
-Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Yorumlar yalnızca okumak içindir. Beğen, Yanıtla ve aşağı başparmak her yorumun altındaki satırdan kalkar, yorum kutusu kaybolur ve bir yorumu basılı tuttuğunda artık tepkiler ve Yanıtla sunulmaz. Kopyala ve Paylaş kalır.
+# context: summary of that switch; Like, Reply and Copy are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.	Yorumlar yalnızca okumak içindir. Beğen, Yanıtla ve aşağı başparmak her yorumun altındaki satırdan kalkar, yorum kutusu kaybolur ve bir yorumu basılı tuttuğunda artık tepkiler ve Yanıtla sunulmaz. Kopyala kalır.
 # context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
 App icon in recent apps	Son uygulamalarda uygulama simgesi
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
@@ -3675,3 +3680,127 @@ Download, Save photo, Search photo and Open in another app	İndir, Fotoğrafı k
 Your 3-dot menus will keep Facebook's order.	Üç nokta menüleriniz Facebook'un sırasını koruyacak.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	Üç nokta menüleriniz seçtiğiniz öğeleri üste koyacak.
+Hide photo posts in Reels	Reels'teki fotoğraf gönderilerini gizle
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Reels sekmesi, Facebook'un yüklediği bir sonraki gruptan itibaren videoların arasına karıştırılan fotoğraf gönderilerini atlar. Varsayılan olarak kapalı.
+Upload photos in HD	Fotoğrafları HD yükle
+Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Akışında paylaştığın fotoğraflar Facebook'un kendi HD yüklemesiyle, uzun kenarda 2048 yerine 6144 piksele kadar yüklenir. Paylaşacağın bir sonraki fotoğraftan itibaren geçerlidir.
+Appear offline	Çevrimdışı görün
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Facebook'u kullanırken arkadaşların seni etkin görmez, sen de kimin etkin olduğunu görmeye devam edersin. Facebook bir sonraki sefer arka plana geçtiğinde ya da geri geldiğinde geçerli olur.
+Show them	Göster
+Turn them all off	Hepsini kapat
+None of them are on.	Hiçbiri açık değil.
+Switches Meta can see are off.	Meta'nın görebildiği anahtarlar kapalı.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	Gruplarda kişiler, sayfalar ve siteler
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	Listenizdeki kişilerin, sayfaların veya sitelerin bir grubun akışındaki ve Gruplar sekmesindeki gönderilerini de paylaşımlar dahil gizler. Listedeki bir grup Gruplar sekmesinden kalkar ama onu açtığınızda kendi gönderilerini göstermeye devam eder.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	Gruplarda takip etmediğiniz sayfalardan paylaşımları gizle
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	Bir grubun akışında ve Gruplar sekmesinde, takip etmediğiniz bir sayfanın gönderisini paylaşan gönderiyi gizler. Takip ettiğiniz sayfalardan paylaşımlar kalır, sayfası anlaşılamayanlar da kalır. Varsayılan olarak kapalı, çünkü gerçek bir akışta henüz denenmedi.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	Resimlerde sözcükleriniz
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	Sözcüklerinizi, Facebook'un kendi fotoğraf açıklamalarında geçtiği şekliyle fotoğrafların içindeki yazılarla da karşılaştırır, böylece resimli bir reklamın metni de sayılır. Yalnızca Facebook'un zaten gönderdiğini okur ve hiçbir şey telefondan çıkmaz. Varsayılan olarak kapalı, çünkü gerçek bir akışta henüz denenmedi.
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	Facebook'un kopyalamadığı metni seç
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	Facebook'un hiçbir şey yapmadığı bir metni, örneğin bir profilin tanıtımını basılı tutmak, onu bir kutuda açar. Orada Gönderi metninin bir kısmını seç'te olduğu gibi bir kısmını seçip kopyalayabilirsiniz. Facebook'un bir şey için kullandığı basılı tutma Facebook'ta kalır. Varsayılan olarak kapalı, çünkü gerçek bir telefonda henüz denenmedi.
+Hide the Reels title in the feed	Akıştaki Reels başlığını gizle
+Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.	Akışındaki bir Reels satırının üstündeki Reels yazısını ve simgesini kaldırır. Üç nokta menüsü kalır. Reels sekmesi için Reels başlığını gizle kullanılır. Bir değişiklik, ondan sonra gösterilen satırlarda görünür.
+# context: switch title under Search; puts the groups with the most members first in search results (#683)
+Biggest groups first	Önce en büyük gruplar
+# context: summary of the Biggest groups first switch under Search (#683)
+Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	Arama sonuçları en çok üyesi olan grupları önce gösterir. Şimdiye kadar yüklenen sonuçlar, Facebook gönderdikçe parti parti sıralanır. Üye sayısı görünmeyen bir grup yerinde kalır.
+# context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
+Search tab	Arama sekmesi
+# context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
+Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Facebook'un kendi Arama sekmesini sekme çubuğuna, son sekmeden önce ekler ve arama düğmesini üst çubuktan kaldırır. Bazı hesaplar bu sekmeyi zaten Facebook'tan alıyor. Değişikliği görmek için Facebook'u yeniden başlatın.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	Menüde Devamını gör'ü aç
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Facebook menüsü, Devamını gör'e dokunmuşsunuz gibi tüm kutucukları gösterir ve Devamını gör satırı kaybolur.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	Devamını gör'den önceki Menü kutucukları
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Facebook menüsünün Devamını gör'den önce kaç kutucuk göstereceği, %1$s ile %2$s arasında. Facebook'un seçtiği kadar olması için boş bırakın. Menüde Devamını gör'ü aç hepsini gösterir.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Facebook'un seçtiği kadar.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	Devamını gör'den önceki kutucuklar: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	Menü kutucuklarının sırası
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Facebook'taki gibi. Önce gelecek kutucukları istediğiniz sırayla seçmek için dokunun.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	Önce, bu sırayla: %1$s. Diğer kutucuklar Facebook'un sırasını korur.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	Bir kutucuğu öne koymak için ona dokunun. Yukarı taşımak için yeniden dokunun.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	Menü kutucuklarınız Facebook'un sırasını koruyacak.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	Menünüz seçtiğiniz kutucukları önce koyacak.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	Gönderi menüsünde Engelle
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	Gönderinin menüsüne Engelle ve gönderiyi paylaşan kişinin adı eklenir. Bir dokunuş, Facebook'un o kişi için kendi engelleme ekranını açar.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	%1$s adlı kişiyi engelle
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	Reel'i 2x'te kilitlemek için aşağı çek
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	"2x için reel'e basılı tut" açıkken, bir reel'e basılı tutarken aşağı çekip bırakırsan 2x'te kalır. Geri dönmek için reel'e dokun. Başka bir reel'e kaydırmak da hızı geri getirir.
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	Gönderilerini toplu sil
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Kendi profilini kaydırırken gösterdiği gönderilerinin bir listesini tutar, böylece bazılarını seçip silebilirsin. Listenin altındaki Sil'e dokunana kadar hiçbir şey silinmez.
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	Günlük silme sayısı
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
+The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	Bir günde silinecek en fazla gönderi, %1$s ile %2$s arası. %3$s için boş bırak.
+# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
+Up to %1$s posts a day, one every 3 seconds.	Günde en fazla %1$s gönderi, her 3 saniyede bir.
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	Silinecek gönderilerin
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	Gönderilerini türe ve tarihe göre seç, listeyi oku, sonra sil.
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	Gönderiler
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	Paylaşılan gönderiler
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	Gönderi
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	Paylaşılan gönderi
+# context: label before the start date button over the Your posts to delete list (#635)
+From	Başlangıç
+# context: label before the end date button over the Your posts to delete list (#635)
+To	Bitiş
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	Herhangi bir tarih
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	Tümünü seç
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	%1$d gönderiyi sil
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	Durdur
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	%1$d bulundu. Daha fazlası için kendi profilini kaydır.
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	Bu sürüm buradan gönderi silemez.
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	%1$d seçildi
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	%2$d gönderiden %1$d silindi, %3$d başarısız
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	Silinen gönderi: %1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	Durduruldu. Silinen gönderi: %1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	Günlük sınıra ulaşıldı. Silinen: %1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	Henüz bir şey yok. "Gönderilerini toplu sil" açıkken kendi profilini kaydır, gösterdiği her gönderin bu listeye eklenir.
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	Yazısız gönderi
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	Yazısız paylaşılan gönderi

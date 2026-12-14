@@ -101,4 +101,37 @@ public class GboardExpressiveLookRuntimeTest {
         Assert.assertEquals(78.2f, GboardExpressiveLookRuntime.sunburstDiameter(120, 2f, false), 0.001f);
         Assert.assertEquals(48f, GboardExpressiveLookRuntime.sunburstDiameter(60, 1f, true), 0.001f);
     }
+
+    @Test
+    public void extraSideSpacingDoesNotOverIndentWideOrFoldableToolbars() {
+        // Narrow phone with no built-in edge inset receives the full side spacing.
+        Assert.assertEquals(36, GboardExpressiveLookRuntime.computeExtraSideSpacing(36, 0, 0));
+        // Partial inset receives only the remaining difference.
+        Assert.assertEquals(20, GboardExpressiveLookRuntime.computeExtraSideSpacing(36, 16, 24));
+        // Foldable / wide layout already inset beyond the target receives zero extra padding.
+        Assert.assertEquals(0, GboardExpressiveLookRuntime.computeExtraSideSpacing(36, 48, 48));
+    }
+
+    @Test
+    public void sunburstGeometryCentersOnIconAndRespectsAsymmetricPadding() {
+        // Asymmetric paddingEnd on a header key (like key_pos_header_access_points_menu).
+        float[] padded = GboardExpressiveLookRuntime.computeSunburstGeometry(
+                72, 48, 0, 0, 24, 0, Float.NaN, Float.NaN, 1f, false);
+        Assert.assertEquals(24f, padded[0], 0.001f);
+        Assert.assertEquals(24f, padded[1], 0.001f);
+        Assert.assertEquals(19.55f, padded[2], 0.001f);
+
+        // Explicit icon center inside a wide foldable SoftKeyView aligns exactly with the icon.
+        float[] iconCentered = GboardExpressiveLookRuntime.computeSunburstGeometry(
+                84, 48, 0, 0, 20, 0, 26f, 24f, 1f, false);
+        Assert.assertEquals(26f, iconCentered[0], 0.001f);
+        Assert.assertEquals(24f, iconCentered[1], 0.001f);
+        Assert.assertEquals(19.55f, iconCentered[2], 0.001f);
+
+        // Clamps radius when icon sits near an edge so the sunburst never clips.
+        float[] clamped = GboardExpressiveLookRuntime.computeSunburstGeometry(
+                60, 48, 0, 0, 0, 0, 14f, 24f, 1f, false);
+        Assert.assertEquals(14f, clamped[0], 0.001f);
+        Assert.assertEquals(14f, clamped[2], 0.001f);
+    }
 }

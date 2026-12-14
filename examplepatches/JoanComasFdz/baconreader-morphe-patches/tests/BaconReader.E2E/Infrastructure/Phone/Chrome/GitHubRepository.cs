@@ -9,17 +9,22 @@ namespace BaconReader.E2E.Infrastructure.Phone.Chrome;
 
 /// <summary>
 /// A repository's page on GitHub, in Chrome: its files, then its README, whose first link adds the repository to the
-/// patcher's manager.
+/// patcher's manager. The page is read through Chrome's DevTools (<see cref="ChromeDevTools"/>): UiAutomator sees only an
+/// empty "Web View" since Chrome 158. Swipes and taps still land on the screen, where the page shows.
 /// </summary>
 public sealed class GitHubRepository(AndroidDriver driver)
 {
-    // The page's list of files, which shows once it loaded; the README comes below it.
-    private static readonly OpenQA.Selenium.By Files = Locate.TextContaining("Folders and files");
-    private static readonly OpenQA.Selenium.By AddToMorpheManager = Locate.Description("➕ Add to Morphe Manager");
+    // The heading of the page's list of files ("Folders and files", for screen readers), there once it loaded; the README
+    // comes below it.
+    private const string Files = "Folders and files";
+
+    // The README's link that adds the repository to Morphe Manager.
+    private const string AddToMorpheManager =
+        "[...document.querySelectorAll('a')].find(a => a.textContent.includes('Add to Morphe Manager') && a.getBoundingClientRect().width > 0)";
 
     /// <summary>Waits until the page shows the repository's files.</summary>
     public Task WaitUntilShownAsync() =>
-        Waiting.UntilShownAsync(driver, Files, TimeSpan.FromSeconds(30), "The repository's page on GitHub");
+        Waiting.UntilAsync(() => ChromeDevTools.ShowsText(Files), TimeSpan.FromSeconds(30), "The repository's page on GitHub");
 
     /// <summary>
     /// Taps the README's "➕ Add to Morphe Manager", swiping the page up to it, as a finger does. Chrome's page answers
@@ -27,7 +32,7 @@ public sealed class GitHubRepository(AndroidDriver driver)
     /// </summary>
     public async Task ClickAddToMorpheManagerAsync()
     {
-        for (var swipes = 0; !OnTheScreen(); swipes++)
+        for (var swipes = 0; LinkOnTheScreen() is null; swipes++)
         {
             if (swipes == 15)
             {
@@ -37,14 +42,18 @@ public sealed class GitHubRepository(AndroidDriver driver)
             await OnScreen.DoAsync(driver, SwipeUp);
         }
 
-        await OnScreen.PressAsync(driver, AddToMorpheManager);
+        await OnScreen.PressAtAsync(driver, () => LinkOnTheScreen() ?? throw new InvalidOperationException("The README's \"➕ Add to Morphe Manager\" left the screen."));
     }
 
-    // Whether the link is on the screen, above its bottom quarter, where a tap lands on it.
-    private bool OnTheScreen()
+    // Where the link is on the screen, when it is below Chrome's toolbar and above the screen's bottom quarter, where a
+    // tap lands on it; else null.
+    private Point? LinkOnTheScreen()
     {
         var height = driver.Manage().Window.Size.Height;
-        return driver.FindElements(AddToMorpheManager).Any(link => link.Displayed && link.Location.Y > 0 && link.Location.Y < height * 3 / 4);
+        var toolbarBottom = driver.FindElements(Locate.ChromeId("toolbar")).FirstOrDefault(shown => shown.Displayed) is { } toolbar
+            ? toolbar.Location.Y + toolbar.Size.Height
+            : 0;
+        return ChromeDevTools.CenterOnScreen(driver, AddToMorpheManager) is { } at && at.Y > toolbarBottom && at.Y < height * 3 / 4 ? at : null;
     }
 
     // A swipe up the middle of the screen, from 3/4 of its height to 1/3: the page moves up by about half a screen.

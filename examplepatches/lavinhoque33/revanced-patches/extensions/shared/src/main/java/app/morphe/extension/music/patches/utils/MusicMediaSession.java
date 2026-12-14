@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Written by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.utils;
@@ -40,6 +41,11 @@ public final class MusicMediaSession {
         if (sessionRef.get() != session) {
             sessionRef = new WeakReference<>(session);
         }
+    }
+
+    /** Before Android 11 the controller tag is not public. Match the session that receives Music's metadata. */
+    public static boolean isMetadataSession(MediaSession session) {
+        return session != null && sessionRef.get() == session;
     }
 
     /**

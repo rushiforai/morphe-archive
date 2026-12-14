@@ -34,7 +34,7 @@ jobs:
           java-version: '21'
 
       - name: Make scripts executable
-        run: chmod +x ./build.sh ./tools/check-readme-layout.sh
+        run: chmod +x ./build.sh ./tools/check-readme-layout.sh ./tools/check-18-8-3-targets.sh
 
       # The README is hand-designed: the centred banner, hero/footer, glass badge row, jump pills,
       # section order and the <details> card used for every patch are what the project page looks
@@ -79,6 +79,36 @@ jobs:
             exit 1
           fi
           echo "Inventory matches the bundle: $(jq '.patches | length' patches-list.json) patches"
+
+      # The catalogue can advertise 18.8.3 while a bytecode patch it depends on stops at 18.8.1
+      # (the shared SoftKey composer did), and the inventory comparison above cannot see it: it
+      # compares names and target lists, not whether the chain resolves. Applying every patch that
+      # advertises the 18.8.3 release to a real 18.8.3 build, with --validate, is what tells them
+      # apart. The APK cannot live in this repository (Google's build, and *.apk is ignored), so its
+      # URL and checksum come from repository variables, like the bindings audit below. Until both
+      # are set - and on every pull request from a fork, which sees no variables - the gate warns
+      # and skips rather than failing builds it cannot judge.
+      - name: Verify the 18.8.3 patches resolve on the 18.8.3 build
+        env:
+          GBOARD_1883_APK_URL: ${{ vars.GBOARD_1883_APK_URL }}
+          GBOARD_1883_APK_SHA256: ${{ vars.GBOARD_1883_APK_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${GBOARD_1883_APK_URL:-}" || -z "${GBOARD_1883_APK_SHA256:-}" ]]; then
+            echo "::warning::GBOARD_1883_APK_URL and GBOARD_1883_APK_SHA256 are not set, so the 18.8.3 apply check was skipped."
+            exit 0
+          fi
+
+          APK="build/gboard-1883.apk"
+          curl -fSL --retry 3 --retry-delay 5 -o "${APK}" "${GBOARD_1883_APK_URL}"
+          EXPECTED="$(printf '%s' "${GBOARD_1883_APK_SHA256}" | tr 'A-F' 'a-f')"
+          ACTUAL="$(sha256sum "${APK}" | cut -d' ' -f1)"
+          if [[ "${ACTUAL}" != "${EXPECTED}" ]]; then
+            echo "::error::Downloaded 18.8.3 APK is sha256 ${ACTUAL}, not the pinned ${EXPECTED}."
+            exit 1
+          fi
+
+          ./tools/check-18-8-3-targets.sh --apk "${APK}" --require-apk
 
       # BindingAudit resolves every target in GboardVersionBindings.kt against a real Gboard build, so
       # a binding that no longer exists there fails here instead of the next time someone re-derives

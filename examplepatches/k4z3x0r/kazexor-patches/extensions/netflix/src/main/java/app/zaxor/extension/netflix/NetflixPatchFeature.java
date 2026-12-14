@@ -389,6 +389,17 @@ public enum NetflixPatchFeature {
             "Chặn các hộp thoại/banner rác từ server (mời nâng cấp gói, khảo sát, thêm thành viên); vẫn chừa cảnh báo tài khoản bắt buộc trừ khi bạn chọn chặn hết.",
             "Suppresses server-pushed UMA promo/upsell modals and banners while preserving blocking account alerts unless overridden."
     ),
+    HOUSEHOLD_PROMPT_GUARD(
+            "household_prompt_guard",
+            "nf_household_prompt_guard",
+            false,
+            Section.ADS_DECLUTTER,
+            false,
+            "Ẩn thông báo xác minh Hộ Gia Đình & Du Lịch",
+            "Hide Household & travel verification prompts",
+            "Chặn hộp thoại xác minh Hộ Gia Đình (Household), nhận nhầm vị trí và mã du lịch trên cả CLCS lẫn UMA mà vẫn giữ nguyên các màn hình đăng nhập/hợp lệ khác.",
+            "Suppresses Netflix Household, misdetection, and travel verification prompts across CLCS interstitials and UMA alerts while preserving normal auth/account flows."
+    ),
     SANITIZE_SHARE_LINKS(
             "sanitize_share_links",
             "nf_sanitize_share_links",
@@ -795,6 +806,94 @@ public enum NetflixPatchFeature {
             "A/B Experiments & Hidden Flag Lab",
             "Quét động & ghi đè cờ giao diện/trình phát ẩn của Netflix an toàn tuyệt đối với Widevine L1.",
             "Widevine-L1-safe dynamic A/B test & client config flag scanner, override studio, and internal Activity launcher."
+    ),
+    CLONE_PACKAGE(
+            "clone_package",
+            null,
+            false,
+            Section.SETUP,
+            false,
+            "Cài song song (Clone Package)",
+            "Side-by-side clone package",
+            "Đổi tên gói sang com.netflix.mediaclient.x0r để cài song song với bản Netflix gốc mà không cần root.",
+            "Renames the package to com.netflix.mediaclient.x0r for non-root side-by-side installation."
+    ),
+    TRAKT_SCROBBLER(
+            "trakt_scrobbler",
+            "nf_trakt_scrobbler",
+            false,
+            Section.APPEARANCE,
+            false,
+            "Đồng bộ Trakt.tv (Auto-Scrobble)",
+            "Trakt.tv auto-scrobbler",
+            "Tự động đồng bộ tiến độ phim/tập đang xem lên Trakt.tv bằng OAuth Token cá nhân.",
+            "Automatically scrobbles watch progress to Trakt.tv using your personal OAuth token."
+    ),
+    AI_SUB_TRANSLATOR(
+            "ai_sub_translator",
+            "nf_ai_sub_translator",
+            false,
+            Section.PLAYBACK,
+            false,
+            "AI Dịch Phụ Đề Song Ngữ",
+            "AI dual-subtitle translator",
+            "Dịch tự động câu phụ đề đang phát sang Tiếng Việt/ngôn ngữ đích và lưu bộ nhớ đệm cục bộ.",
+            "Translates active subtitle cues into your target language with local LRU caching."
+    ),
+    RANDOM_EPISODE_PICKER(
+            "random_episode_picker",
+            "nf_random_episode_picker",
+            false,
+            Section.APPEARANCE,
+            false,
+            "Xổ số chọn tập ngẫu nhiên",
+            "Random episode & title picker",
+            "Mở nhanh 1 tập phim hoặc tựa phim ngẫu nhiên để cày lại sitcom/anime không cần nghĩ.",
+            "Launches a random title or episode pick with 1 tap from Surprise Me or Player Toolbox."
+    ),
+    CUSTOM_ASPECT_ZOOM(
+            "custom_aspect_zoom",
+            "nf_custom_aspect_zoom",
+            false,
+            Section.PLAYBACK,
+            false,
+            "Tùy chỉnh tỷ lệ khung hình & Zoom %",
+            "Custom aspect ratio & zoom %",
+            "Xoay vòng tỷ lệ 16:9, 18:9, 21:9 CinemaScope và mức zoom 120%-135% trực tiếp trong trình phát.",
+            "Cycles 16:9, 18:9, 21:9 CinemaScope, and 120%-135% zoom scaling inside the player."
+    ),
+    STUDY_AUTO_PAUSE(
+            "study_auto_pause",
+            "nf_study_auto_pause",
+            false,
+            Section.PLAYBACK,
+            false,
+            "Tự dừng sau mỗi câu phụ đề (Học ngoại ngữ)",
+            "Line-by-line study auto-pause",
+            "Tự động tạm dừng sau khi kết thúc mỗi câu thoại phụ đề để luyện nghe và nhắc lại.",
+            "Automatically pauses playback after each subtitle cue for language study."
+    ),
+    PIN_MY_LIST_TOP(
+            "pin_my_list_top",
+            "nf_pin_my_list_top",
+            false,
+            Section.ADS_DECLUTTER,
+            false,
+            "Ghim 'Danh sách của tôi' lên đầu Home",
+            "Pin My List to top of Home",
+            "Đẩy hàng Danh sách của tôi & Đang xem dở lên đầu trang chủ trước các hàng đề xuất.",
+            "Promotes My List and Continue Watching rows to the top of the Home feed."
+    ),
+    INLINE_WORD_LOOKUP(
+            "inline_word_lookup",
+            "nf_inline_word_lookup",
+            false,
+            Section.PLAYBACK,
+            false,
+            "Tra từ điển chạm ngay trên phụ đề",
+            "Inline subtitle word lookup",
+            "Chạm vào từng từ trong câu phụ đề đang phát để tra nghĩa nhanh.",
+            "Tap any word from the active subtitle cue for instant dictionary/translation lookup."
     );
 
     public enum Section {

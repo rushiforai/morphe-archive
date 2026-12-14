@@ -16,7 +16,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
  * after restart.
  *
  * Migrated from the iOS 2.77.0 chat-reactions updates to the
- * Android 2.2.3 config gate.
+ * Android 2.4.1 config gate.
  */
 @Suppress("unused")
 val locketCustomQuickReactionsPatch = bytecodePatch(

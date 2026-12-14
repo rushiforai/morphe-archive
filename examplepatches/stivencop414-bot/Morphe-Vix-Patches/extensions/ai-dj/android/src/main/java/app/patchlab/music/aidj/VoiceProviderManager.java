@@ -123,7 +123,7 @@ public final class VoiceProviderManager {
                 String dynamicStyle = DjPersonalityEngine.resolveDynamicStyleInstructions(
                         mood, energyLevel, language, isMidSong);
                 return geminiClient.synthesize(
-                        DjSecurity.getApiKeyInternal(),
+                        DjSecurity.resolveVoiceApiKey(DjSettings.VoiceProvider.GOOGLE_GEMINI),
                         cleanedText,
                         dynamicStyle,
                         DjSettings.getGeminiVoiceName(),
@@ -132,7 +132,7 @@ public final class VoiceProviderManager {
             }
             case OPENAI_COMPATIBLE_TTS:
                 return synthesizeOpenAiCompatible(
-                        DjSecurity.getSecretInternal(DjSecurity.SLOT_CUSTOM_VOICE_KEY),
+                        DjSecurity.resolveVoiceApiKey(DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS),
                         cleanedText,
                         DjSettings.getVoiceName(),
                         mood,
@@ -150,13 +150,11 @@ public final class VoiceProviderManager {
     private static boolean hasCredentialsFor(DjSettings.VoiceProvider provider) {
         switch (provider) {
             case ELEVENLABS:
-                return DjSecurity.hasSecret(DjSecurity.SLOT_ELEVENLABS_VOICE_KEY);
             case GOOGLE_GEMINI:
-                return DjSecurity.hasSecret(DjSecurity.SLOT_VOICE_KEY);
             case DEEPGRAM:
-                return DjSecurity.hasSecret(DjSecurity.SLOT_DEEPGRAM_VOICE_KEY);
+                return DjSecurity.hasResolvedVoiceKey(provider);
             case OPENAI_COMPATIBLE_TTS:
-                return DjSecurity.hasSecret(DjSecurity.SLOT_CUSTOM_VOICE_KEY)
+                return DjSecurity.hasResolvedVoiceKey(provider)
                         || !DjSettings.getVoiceEndpoint().isEmpty();
             default:
                 return false;
@@ -389,7 +387,7 @@ public final class VoiceProviderManager {
         DjSettings.VoiceProvider provider = DjSettings.getVoiceProvider();
         String language = DjSettings.getLanguage() == DjSettings.Language.EN ? "en" : "es";
         if (provider == DjSettings.VoiceProvider.GOOGLE_GEMINI) {
-            return geminiClient.validateApiKey(DjSecurity.getApiKeyInternal());
+            return geminiClient.validateApiKey(DjSecurity.resolveVoiceApiKey(DjSettings.VoiceProvider.GOOGLE_GEMINI));
         }
         if (provider == DjSettings.VoiceProvider.ELEVENLABS) {
             GeminiTtsClient.TtsResult probe = synthesizeElevenLabs(
@@ -407,7 +405,7 @@ public final class VoiceProviderManager {
         GeminiTtsClient.TtsResult probe = provider == DjSettings.VoiceProvider.ANDROID_LOCAL
                 ? androidClient.synthesize(appContext, "PatchLab DJ", language, () -> false)
                 : synthesizeOpenAiCompatible(
-                        DjSecurity.getSecretInternal(DjSecurity.SLOT_CUSTOM_VOICE_KEY),
+                        DjSecurity.resolveVoiceApiKey(DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS),
                         "PatchLab DJ listo.",
                         DjSettings.getVoiceName(),
                         DjSettings.getSessionMood(),

@@ -172,7 +172,7 @@ class EyeconSmokeTest {
 
         var patchedApkFile: File? = null
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.11.30.1453",
+            apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.12.10.1545",
             patchNames = setOf(
                 "Enable Premium", "Disable ads", "Disable telemetry", "Disable nags",
                 "Disable contact upload", "Hide AI chat button", "Disable update prompts",
@@ -378,7 +378,7 @@ class EyeconSmokeTest {
         val bar = view("LL_bottom_navigation")
         val children = (0 until bar.childNodes.length).mapNotNull { bar.childNodes.item(it) as? org.w3c.dom.Element }
         check(children.map { it.getAttribute("android:id").substringAfter('/') } ==
-            listOf("EIB_home", "EIB_sms", "EB_keypad", "EIB_id", "EIB_spam", "EIB_premium")) { "the bottom bar lost a button" }
+            listOf("EIB_home", "EIB_sms", "EB_keypad", "EIB_id", "EIB_spam", "EIB_rewards", "EIB_premium")) { "the bottom bar lost a button" }
         for (id in listOf("EIB_sms", "EIB_id", "EIB_spam")) {
             check(view(id).getAttribute("android:visibility") == "gone") { "$id is not gone" }
         }
@@ -386,6 +386,8 @@ class EyeconSmokeTest {
             check(!view(id).hasAttribute("android:visibility")) { "$id must stay visible" }
         }
         check(view("EIB_premium").getAttribute("android:visibility") == "gone") { "EIB_premium changed" }
+        // Rewards (new in 4.2026.12.10.1545) ships gone in the stock layout; MainActivity.onCreate decides at runtime.
+        check(view("EIB_rewards").getAttribute("android:visibility") == "gone") { "EIB_rewards changed" }
     }
 
 

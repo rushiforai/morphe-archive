@@ -109,8 +109,14 @@ sourceSets.test {
 val generatePatchBuildInfo = tasks.register("generatePatchBuildInfo") {
     val outputDir = generatedPatchInfoDir
     val patchVersion = project.version.toString()
+    val isDebugBuild = providers.gradleProperty("panta.debug")
+        .map { it.equals("true", ignoreCase = true) }
+        .getOrElse(false)
+    val patchedPackageName = if (isDebugBuild) "dev.mozkey.pixelboard" else "dev.mozkey.panta.gboard"
 
     inputs.property("patchVersion", patchVersion)
+    inputs.property("isDebugBuild", isDebugBuild)
+    inputs.property("patchedPackageName", patchedPackageName)
     outputs.dir(outputDir)
 
     doLast {
@@ -123,6 +129,8 @@ val generatePatchBuildInfo = tasks.register("generatePatchBuildInfo") {
 
             internal object PatchBuildInfo {
                 const val VERSION = "$patchVersion"
+                const val DEBUG = $isDebugBuild
+                const val PATCHED_PACKAGE_NAME = "$patchedPackageName"
             }
             """.trimIndent()
         )

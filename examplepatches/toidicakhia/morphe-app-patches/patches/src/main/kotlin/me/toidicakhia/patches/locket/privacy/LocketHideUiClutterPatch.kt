@@ -10,7 +10,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
- * Hides Gold upsell surfaces and History friend-suggestion cards in 2.2.3
+ * Hides Gold upsell surfaces and History friend-suggestion cards in 2.4.1
  * by publishing an empty `android_upsell_features` set and
  * `android_history_friend_card_enabled=false` into the native
  * feature-configuration snapshot (see `LocketRuntime`).

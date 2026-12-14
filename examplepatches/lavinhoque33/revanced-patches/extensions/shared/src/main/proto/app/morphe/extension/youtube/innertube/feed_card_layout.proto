@@ -1,5 +1,6 @@
 // Copyright (C) 2026 lavinhoque33. Action-bar messages ported from Morphe, Copyright 2026 Morphe.
 // Licensed under the GNU General Public License v3.0.
+// Modified by lavin33, 2026-12-04
 // Modified by lavinhoque33, 2026-11-23. See NOTICE for Morphe's GPLv3 Section 7 terms.
 syntax = "proto3";
 
@@ -131,9 +132,15 @@ message ShelfHeaderModel {
 
 message ShelfHeaderData {
     bytes icon = 1;
+    InnertubeCommandHolder onTap = 4;
+    ShelfHeaderButton button = 5;
     string title = 20;
     string accessibilityText = 26;
     ShelfHeaderStyle style = 57;
+}
+
+message ShelfHeaderButton {
+    InnertubeCommandHolder onTap = 4;
 }
 
 message ShelfHeaderStyle {
@@ -680,6 +687,7 @@ message OpenPopupAction {
 
 message BrowseEndpoint {
     string browseId = 2;
+    string params = 3;
     string canonicalBaseUrl = 4;
 }
 

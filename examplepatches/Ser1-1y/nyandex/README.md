@@ -2,6 +2,9 @@
 
 # Nyandex
 
+[![Total downloads](https://img.shields.io/github/downloads/Ser1-1y/nyandex/total?label=downloads)](https://github.com/Ser1-1y/nyandex/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/Ser1-1y/nyandex/latest/total?label=latest%20release)](https://github.com/Ser1-1y/nyandex/releases/latest)
+
 > [!WARNING]
 > **Nyandex is fully vibe-coded.** All of the actual coding work has 
 > been done by AI.

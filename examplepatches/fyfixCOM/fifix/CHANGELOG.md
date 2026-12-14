@@ -1,3 +1,35 @@
+## [0.1.22](https://github.com/fyfixCOM/fifix/compare/v0.1.21...v0.1.22) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **Discord - Voice note speed & background play (`voicePlayback`):** Fixed an immediate startup crash (`VerifyError`) in Discord 355.10 caused by `AudioPlayerManager` registering `VoiceSpeed` with an overwritten parameter register instead of `Application.onCreate` context and the singleton player field ([#19](https://github.com/fyfixCOM/fifix/issues/19), [#18](https://github.com/fyfixCOM/fifix/issues/18))
+* **Discord - Verification (`verify_methods.py`, `VerifyApk.kt`):** Fixed `verify_methods.py` missing `invoke-*` reference type mismatches and added Android SDK hierarchy assignability checks plus `VoiceSpeed` bytecode guards
+
+## [0.1.21](https://github.com/fyfixCOM/fifix/compare/v0.1.20...v0.1.21) (2026-12-10)
+
+### ✨ New Features
+
+* **Discord - Collapse server categories (`collapseCategories`):** Added *Collapse/Expand all categories* to server and channel hold menus, an accordion mode that collapses other categories in the same server when one opens, and a per-server control page
+* **Discord - Quick pinned messages (`quickPins`):** Added a one-tap *Pinned messages* button to channel headers and quick-open actions with pin counts in channel and thread hold menus
+* **Discord - Voice note speed & background play (`voicePlayback`):** Added native `VoiceSpeed` playback control (`1.0x`–`2.0x`, isolated to `AudioPlayerManager` so chat videos are unaffected) and background playback preservation when switching apps (`#17027`, `#17028`)
+* **Discord - Hide ICYMI tab & feeds (`hideIcymi`):** Disables Discord's ICYMI experiment while preserving React hook order (`#10220`) and clears cached ICYMI unread/hydrated feed lists (`#10205`)
+* **Discord - Message request tools (`messageRequests`):** Triage pending DM message requests and filtered spam threads from one screen with single accept/dismiss, batch clear, and an optional spam badge hide switch (`#7030`, `#7031`, `#10987`)
+* **Discord - Poll power tools (`pollTools`):** Added *Copy poll results* (with optional vote share percentages) to poll message hold menus and *Create poll* shortcuts in channel menus and settings (`#8861`, `#13539`, `#12633`, `#10895`)
+* **Discord - Codec & voice quality control (`codecControl`):** Unlocks Voice Activity everywhere (`#16849`), lets you prefer AV1/HEVC hardware codecs or force H.264 compatibility (`#6147`), and lifts Go Live bitrate ceilings (`#6100`)
+* **Discord - Mod View (`modView`):** Added desktop-style member inspection and quick moderation actions (*Timeout*, *Manage roles & member*, *Kick*, *Ban* via Discord's native confirmation sheets) from user profiles (`#15675`), the Moderator Actions card (`#15771`), and server message hold menus (`#12633`), surfacing cached member dates, flags, roles, permissions, voice state, recent session messages, and on-demand invite/join source info (`#8704`, `#8705`) ([#18](https://github.com/fyfixCOM/fifix/issues/18))
+
+### 🐛 Bug Fixes
+
+* **Discord - Build, privacy & screenshare fixes (`build.py`, `HbcPrivacy.kt`, `DiscordPatches.kt`):** Fixed build patch counting by pre-computing exact Kotlin patch counts before stamping `BuildInfo`, expanded `HbcPrivacy` to `100` verified targets (`track`, `shouldCreateSpanForRequest`, `_updateZoomedInExport`), generalized `screenshareForegroundServiceFix` fingerprint matching without `La70/d;` / `Laf/g`, fixed `skipLaunchOtaChecks` callback register selection on `355.10` `$default` wrappers (`p2` instead of bitmask `p3`), synced `MESSAGE_GUTTER_GUARD_SIZE` (`33`) and `tests/native/PrivacyTest.kt` `355.10` ABIs, and stripped legacy `"0.1.2"` version checks and `1164` module guards
+* **Discord - UI screenshot harness (`tests/ui/entry.jsx`):** Fixed `fileExists`/`readFile` settings matching (`fifix-settings.json`), `build.json` (`/@build$`) mock loading, and Playwright Chromium headless rendering across all `?scene=` routes (`355.10` IDs synced)
+
+### 🔧 Improvements
+
+* **Discord - Ported `355.10` gates & upsell hooks (`bypassGates`, `hideUpsells`):** Ported `#6849` `ChannelSpoilerAgreeStore.didAgree` into `bypassGates`, ported `#9301` (`isPremiumOfferReminderExperimentEnabled`) & `#15661` (`NitroLimitUpsellBar`) into `hideUpsells`, and expanded suppression across `17` additional Orbs, scheduled-draft, boost/powerup, Shop coachmark, and upload promo hooks
+* **Discord - Upgraded Krisp, voice cancel & screenshot redactor (`forceKrisp`, `noVoiceCancel`, `screenshotRedactor`):** Expanded `forceKrisp` across `#13034`, `#13035`, `#2133`, and `#6215` with an OS-fallback bypass switch and instant apply button; added granular sub-options (`noVoiceCancelGuardLock`, `noVoiceCancelAppSwitch`, `noVoiceCancelToast`) to `noVoiceCancel`; and surfaced `screenshotRedactorAvatars` in *Screenshot redactor* settings
+* **Discord - Hide system messages (`hideSystemMessages`):** Added 3 `#1088` notice categories — *Prompts & promos*, *Call & voice notices*, and *Chat cosmetic notices* — with instant chat stream refresh
+* **Discord - Wi-Fi-only full resolution & original uploads (`fullImages`, `originalQuality`):** Added *Only on Wi-Fi* switches powered by Discord's `NetworkStore` (`#6200`) so chat/viewer/avatar images and original uploads stay compressed on mobile data and go full-quality on Wi-Fi
+
 ## [0.1.20](https://github.com/fyfixCOM/fifix/compare/v0.1.19...v0.1.20) (2026-12-09)
 
 ### ✨ New Features

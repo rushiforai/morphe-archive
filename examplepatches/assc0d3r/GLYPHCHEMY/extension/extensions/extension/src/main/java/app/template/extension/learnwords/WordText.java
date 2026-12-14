@@ -31,6 +31,11 @@ final class WordText {
         return isWordChar(cp) || Character.isDigit(cp);
     }
 
+    /** True when the text starts with a separator (space, punctuation), i.e. not with a word character. */
+    static boolean startsWithSeparator(String s) {
+        return s != null && !s.isEmpty() && !isTokenChar(s.codePointAt(0));
+    }
+
     static final class Tail {
         final String head;
         final String token;

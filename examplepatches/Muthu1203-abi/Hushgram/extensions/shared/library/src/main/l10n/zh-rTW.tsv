@@ -68,7 +68,8 @@ Mark a chat seen when you react	回應時將聊天標示為已讀
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	與 Instagram 本身設定相同的簡潔列、開關與顏色，隨 Instagram 顯示深色或淺色。開啟時取代黑色設定頁面和淺色設定頁面。
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	在聊天中對訊息傳送心情回應後，對方會看到你已讀到該則訊息。之後傳來的內容，對方仍看不到已讀。
 No messages found to save.	沒有可儲存的訊息。
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	選擇 1 至 72 小時的等待時間。鎖定後，必須提出解鎖申請並等待時間結束，才能變更此處的設定。
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	選擇 1 至 72 小時的等待時間、手機鎖定或 HushGram PIN 碼。鎖定後，必須先解鎖這些設定，才能變更此處的設定。
 Ask to unlock	請求解鎖
 Reels from chats are off	聊天室的 Reels 已關閉
 Reels on Home below the name	首頁的 Reels 顯示在名稱下方
@@ -3574,6 +3575,10 @@ Holding the left or right third plays at 2x. Holding the middle pauses the story
 Swipe through saved reels	在已儲存的 Reels 之間滑動
 # context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
 A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	從已儲存的貼文或珍藏分類中，透過「觀看更多 Reels」或輕觸在 Reels 中開啟的 Reel，會在你儲存在那裡的 Reels 之間滑動，而不是 Instagram 挑選的 Reels，並在最後一個停下。
+# context: Settings > Reels: title of the switch that makes a reel opened from Your activity > Likes swipe through the reels liked there, in the order Likes shows them (#1143); liked reels are the ones on Instagram's Likes page
+Swipe through liked reels	在已按讚的 Reels 之間滑動
+# context: Settings > Reels: summary of Swipe through liked reels (#1143); Likes is Instagram's page in Your activity with the posts and reels you liked (use its label in your language, the same as the Likes row), and loaded means the reels Likes has shown so far as you scroll
+A reel you open from Likes swipes through the reels you liked, in the order Likes shows them, instead of ones Instagram picks, and stops at the last one it has loaded.	從「讚」開啟的 Reel，會依「讚」顯示的順序在你按讚的 Reels 之間滑動，而不是 Instagram 挑選的 Reels，並在最後一個已載入的停下。
 # context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
 Open Saved with a tab long press	長按分頁開啟「已儲存」
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
@@ -3854,10 +3859,9 @@ These settings are locked. Tap to unlock them with your fingerprint, face or pho
 These settings are locked. Tap to unlock them with your PIN.	這些設定已鎖定。點擊以 PIN 碼解鎖。
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	解鎖 HushGram 設定
-# Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
+# Muthu build: Liquid Glass, Translate chat messages, developer options, chat glass
 Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	選擇 Instagram 的 id_name_mapping JSON。上傳後重新啟動 Instagram，即可在 MetaConfig 中顯示名稱。
 Choose the Ghost mode button tint. Restart Instagram to see a change.	選擇幽靈模式按鈕的顏色。重新啟動 Instagram 後即可看到變更。
-Continue through liked Reels	繼續瀏覽說讚的 Reels
 Developer options	開發人員選項
 Directly open MetaConfig	直接開啟 MetaConfig
 Ghost mode button color	幽靈模式按鈕顏色
@@ -3868,7 +3872,6 @@ Instagram	Instagram
 Invisible Share touch area	隱形分享觸控區
 No app can translate this	沒有可翻譯此內容的應用程式
 Open MetaConfig directly when long pressing Home.	長按「首頁」時直接開啟 MetaConfig。
-Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	從「你的活動 > 讚」開啟 reel 後，向上滑動會繼續瀏覽你說讚的 reel，而不是 Reels 動態。變更後請重新開啟 reel。
 Puts a ring of glass round the profile picture in a chat's top bar.	在聊天頂端列的大頭貼周圍加上一圈玻璃圓環。
 Takes away the round button a reel shows in clear mode. Leave clear mode from the reel's menu, or with a pinch when Pinch for clear mode is on.	移除 reel 在清爽模式下顯示的圓形按鈕。可從 reel 的選單離開清爽模式，或在開啟「雙指捏合進入清爽模式」時用捏合手勢離開。
 That mapping file couldn't be read. No changes were made.	無法讀取該對應檔案。未做任何變更。
@@ -3898,3 +3901,51 @@ Restart	重新啟動
 Later	稍後
 Red dot for new hidden messages	隱藏的新訊息顯示紅點
 A red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it.	隱藏的聊天收到訊息時，訊息按鈕上會出現紅點。顯示隱藏的聊天後紅點會消失。
+# context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
+Scrub through stories	拖曳瀏覽限時動態
+# context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
+Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.	沿著某人限時動態的底部滑動，就能在限時動態之間切換，就像精選動態那樣。從你開啟的下一則限時動態開始顯示。
+# context: Profiles settings: title of the switch that adds a Likes row to the top of Settings and activity, the screen the three lines on your own profile open (#1030). Likes is Instagram's own page in Your activity; use the name Instagram shows for it in this language
+Likes in the profile menu	個人檔案選單中的讚
+# context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
+Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	在你個人檔案三條線開啟的畫面頂端加入「讚」。它會開啟你說讚的貼文和 Reels，與「你的動態」中的畫面相同。
+# context: Label of the row HushGram adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+Likes	讚
+# context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
+Couldn't open Likes.	無法開啟讚。
+# context: Stories settings: title of the switch that makes a tap on a reel someone shared to their story pause the story, as Tap the middle to pause does, instead of opening the reel (#1067). Reel as Instagram names it in this language
+Tap a shared reel to pause	點一下分享的 Reels 即可暫停
+# context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
+A tap on a reel shared in a story pauses the story instead of opening the reel, and another tap plays it on. Watch full reel still opens the reel.	點一下限時動態中分享的 Reels 會暫停限時動態，而不是開啟 Reels，再點一下即可繼續播放。「觀看完整 Reels」仍會開啟 Reels。
+# context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
+Highlight cover and details	精選動態封面和詳細資料
+# context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	在精選動態上長按下載按鈕，可選擇查看封面，以全螢幕開啟封面以便儲存，並顯示其中有幾則限時動態以及建立時間。只顯示 Instagram 已經傳來的內容。
+# context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
+View the cover	查看封面
+# context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number
+Stories: %1$d	限時動態：%1$d 則
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date the highlight was made (#1035). %1$s is the date in the phone's format
+Created: %1$s	建立於：%1$s
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
+Newest story: %1$s	最新限時動態：%1$s
+# context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
+Reset all settings	重設所有設定
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause HushGram switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how HushGram comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	將每項設定恢復為 HushGram 的預設狀態。鎖定、暫停、字型和圖片維持不變，已儲存的個人檔案也一樣。
+# context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
+Every setting is already at its default.	所有設定已是預設值。
+# context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines
+All settings are back to their defaults.	所有設定已恢復預設值。
+# context: Sentence added to the import receipt when a settings file left settings out and they went back to their defaults (#1091); %1$d is how many
+Put %1$d settings the file doesn't name back to their defaults.	已將檔案中未包含的 %1$d 項設定恢復為預設值。
+# context: Sharing > title of the switch under Hide people until you search that keeps the share sheet's people showing once you've searched on that sheet (#1074)
+Keep people after a search	搜尋後保留對象
+# context: Sharing > summary of Keep people after a search (#1074); Instagram clears the share sheet's search bar when you tick someone, which used to hide the people again
+Once you search on a share sheet, its people stay until you close it, so the ones you ticked don't vanish when the search clears.	在分享表單中搜尋後，對象會一直顯示到你關閉表單，這樣勾選的人不會在搜尋清空時消失。
+# context: Home page > row over If your account gets suspended that opens a page listing every switch marked with the red ! (the ones Meta can see), and that page's name (#1094)
+Settings Meta can see	Meta 看得到的設定
+# context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
+Every switch with the red ! in one list, each with the category it's in.	所有帶紅色 ! 的開關集中在一個清單中，並註明各自所在的類別。
+# context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
+Space above the tab bar	分頁列上方的間距

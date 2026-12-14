@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-05.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.shared.settings.preference;
 
@@ -28,7 +29,8 @@ import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.utils.Utils;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(manifest = Config.NONE, sdk = 28)
+@Config(manifest = Config.NONE, sdk = 28,
+        instrumentedPackages = "app.morphe.extension.shared.settings.preference.VideoEffectSelectionTest")
 public class VideoEffectSelectionTest {
 
     private static final String CODE = "vec3 customEffect(vec2 uv) {\n    return 1.0 - pick(uv);\n}";

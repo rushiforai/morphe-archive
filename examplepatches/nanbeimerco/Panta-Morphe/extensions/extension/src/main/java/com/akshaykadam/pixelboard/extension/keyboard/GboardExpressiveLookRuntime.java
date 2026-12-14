@@ -281,8 +281,7 @@ public final class GboardExpressiveLookRuntime {
                 }
                 return;
             }
-            if (!GboardExpressiveLookSettings.isEnabled(key.getContext())
-                    || !GboardExpressiveLookSettings.isKeyBounceEnabled(key.getContext())
+            if (!GboardExpressiveLookSettings.isKeyBounceEnabled(key.getContext())
                     || !M3ExpressiveMotion.shouldAnimate(key.getContext())) {
                 keyPressStates.remove(key);
                 resetKeyScaleIfNeeded(key);
@@ -337,7 +336,6 @@ public final class GboardExpressiveLookRuntime {
     public static void onPopupView(View popup) {
         try {
             if (popup == null
-                    || !GboardExpressiveLookSettings.isEnabled(popup.getContext())
                     || !GboardExpressiveLookSettings.isKeyBounceEnabled(popup.getContext())
                     || !M3ExpressiveMotion.shouldAnimate(popup.getContext())) {
                 return;
@@ -627,7 +625,7 @@ public final class GboardExpressiveLookRuntime {
         boolean hostsSunburstToolbar = isShownInside(menuKey, toolbarHolder)
                 || isShownInside(micKey, toolbarHolder);
         boolean hostsCandidates = hasShownPrimeHeaderOrCandidates(toolbarHolder);
-        int sideSpacing = dp(toolbarHolder, toolbarSideSpacingDp(hostsSunburstToolbar));
+        int desiredSideSpacing = dp(toolbarHolder, toolbarSideSpacingDp(hostsSunburstToolbar));
         int topSpacing = dp(toolbarHolder, toolbarTopSpacingDp(
                 isFirstVisibleChild(toolbarHolder), hostsSunburstToolbar, hostsCandidates));
 
@@ -642,8 +640,68 @@ public final class GboardExpressiveLookRuntime {
             if (child.getVisibility() != View.VISIBLE) {
                 continue;
             }
+            int sideSpacing = resolveChildSideSpacing(child, menuKey, micKey, desiredSideSpacing);
             applyInnerHeaderSpacing(child, sideSpacing, topSpacing, initialized);
         }
+    }
+
+    /**
+     * Computes only the extra horizontal padding needed to clear the top rounded corners.
+     * Wide / foldable screens already inset the keyboard and toolbar via Gboard's own layout
+     * (e.g. {@code ScaledKeyboardViewInner}), so adding another 12dp creates awkward side gaps.
+     */
+    private static int resolveChildSideSpacing(
+            View headerView, View menuKey, View micKey, int desiredSidePx) {
+        if (desiredSidePx <= 0) {
+            return 0;
+        }
+        int headerWidth = headerView.getWidth();
+        if (headerWidth <= 0) {
+            return desiredSidePx;
+        }
+        int[] basePadding = originalHeaderPaddings.get(headerView);
+        int baseLeft = basePadding != null ? basePadding[0] : headerView.getPaddingLeft();
+        int baseRight = basePadding != null ? basePadding[2] : headerView.getPaddingRight();
+        int addedLeft = Math.max(0, headerView.getPaddingLeft() - baseLeft);
+        int addedRight = Math.max(0, headerView.getPaddingRight() - baseRight);
+
+        int naturalLeft = baseLeft;
+        int naturalRight = baseRight;
+        if (menuKey != null && isShownInside(menuKey, headerView) && menuKey.getWidth() > 0) {
+            int menuLeft = relativeLeftToAncestor(menuKey, headerView);
+            if (menuLeft >= 0) {
+                naturalLeft = Math.max(0, menuLeft - addedLeft);
+            }
+        }
+        if (micKey != null && isShownInside(micKey, headerView) && micKey.getWidth() > 0) {
+            int micLeft = relativeLeftToAncestor(micKey, headerView);
+            if (micLeft >= 0) {
+                int micRight = micLeft + micKey.getWidth();
+                naturalRight = Math.max(0, (headerWidth - micRight) - addedRight);
+            }
+        }
+        return computeExtraSideSpacing(desiredSidePx, naturalLeft, naturalRight);
+    }
+
+    static int computeExtraSideSpacing(int desiredSidePx, int naturalLeftGapPx, int naturalRightGapPx) {
+        if (desiredSidePx <= 0) {
+            return 0;
+        }
+        int existingEdgeGap = Math.max(0, Math.min(naturalLeftGapPx, naturalRightGapPx));
+        return Math.max(0, desiredSidePx - existingEdgeGap);
+    }
+
+    private static int relativeLeftToAncestor(View view, View ancestor) {
+        int left = 0;
+        View current = view;
+        while (current != null && current != ancestor) {
+            left += current.getLeft();
+            if (!(current.getParent() instanceof View)) {
+                return -1;
+            }
+            current = (View) current.getParent();
+        }
+        return current == ancestor ? left : -1;
     }
 
     private static void applyInnerHeaderSpacing(
@@ -1177,6 +1235,9 @@ public final class GboardExpressiveLookRuntime {
         private float lastBuiltDepth = -1f;
         private float lastBuiltCloverWeight = -1f;
         private float lastBuiltCloverDepth = -1f;
+        private float lastBuiltCenterX = Float.NaN;
+        private float lastBuiltCenterY = Float.NaN;
+        private float lastBuiltRadius = -1f;
         private int fillColor;
         private ValueAnimator activeAnimator;
 
@@ -1295,6 +1356,9 @@ public final class GboardExpressiveLookRuntime {
             lastBuiltDepth = -1f;
             lastBuiltCloverWeight = -1f;
             lastBuiltCloverDepth = -1f;
+            lastBuiltCenterX = Float.NaN;
+            lastBuiltCenterY = Float.NaN;
+            lastBuiltRadius = -1f;
             rebuildPathForCurrentBounds();
         }
 
@@ -1303,16 +1367,25 @@ public final class GboardExpressiveLookRuntime {
             if (bounds.isEmpty()) {
                 return;
             }
+            float[] geom = resolveSunburstGeometry(hostRef.get(), bounds, density, voiceToolbar);
+            float cx = geom[0];
+            float cy = geom[1];
+            float radius = geom[2];
             if (Math.abs(currentDepth - lastBuiltDepth) < 0.0002f
                     && Math.abs(currentCloverWeight - lastBuiltCloverWeight) < 0.0002f
-                    && Math.abs(currentCloverDepth - lastBuiltCloverDepth) < 0.0002f) {
+                    && Math.abs(currentCloverDepth - lastBuiltCloverDepth) < 0.0002f
+                    && Math.abs(cx - lastBuiltCenterX) < 0.25f
+                    && Math.abs(cy - lastBuiltCenterY) < 0.25f
+                    && Math.abs(radius - lastBuiltRadius) < 0.25f) {
                 return;
             }
             lastBuiltDepth = currentDepth;
             lastBuiltCloverWeight = currentCloverWeight;
             lastBuiltCloverDepth = currentCloverDepth;
-            buildSunburstPath(path, bounds.exactCenterX(), bounds.exactCenterY(),
-                    sunburstDiameter(Math.min(bounds.width(), bounds.height()), density, voiceToolbar) / 2f,
+            lastBuiltCenterX = cx;
+            lastBuiltCenterY = cy;
+            lastBuiltRadius = radius;
+            buildSunburstPath(path, cx, cy, radius,
                     currentDepth, currentCloverWeight, currentCloverDepth);
         }
 
@@ -1322,12 +1395,14 @@ public final class GboardExpressiveLookRuntime {
             if (bounds.isEmpty()) {
                 return;
             }
+            // Re-check in case the host SoftKeyView laid out its child icon after onBoundsChange.
+            rebuildPathForCurrentBounds();
             if (currentScale == 1.0f && currentRotationDeg == 0f) {
                 canvas.drawPath(path, paint);
                 return;
             }
-            float cx = bounds.exactCenterX();
-            float cy = bounds.exactCenterY();
+            float cx = Float.isNaN(lastBuiltCenterX) ? bounds.exactCenterX() : lastBuiltCenterX;
+            float cy = Float.isNaN(lastBuiltCenterY) ? bounds.exactCenterY() : lastBuiltCenterY;
             canvas.save();
             if (currentRotationDeg != 0f) {
                 canvas.rotate(currentRotationDeg, cx, cy);
@@ -1355,6 +1430,104 @@ public final class GboardExpressiveLookRuntime {
         public int getOpacity() {
             return PixelFormat.TRANSLUCENT;
         }
+    }
+
+    /**
+     * Resolves the sunburst center and safe radius inside {@code bounds}.
+     * Gboard header keys (such as {@code key_pos_header_access_points_menu}) use asymmetric
+     * start/end padding that varies across phone and foldable layouts, so anchoring the sunburst
+     * to the visible icon's real center (or padded content center) keeps the shape centered
+     * behind the icon without clipping against the view's edges.
+     */
+    private static float[] resolveSunburstGeometry(
+            View host, Rect bounds, float density, boolean voiceToolbar) {
+        int padL = host != null ? host.getPaddingLeft() : 0;
+        int padT = host != null ? host.getPaddingTop() : 0;
+        int padR = host != null ? host.getPaddingRight() : 0;
+        int padB = host != null ? host.getPaddingBottom() : 0;
+        float iconCx = Float.NaN;
+        float iconCy = Float.NaN;
+        if (host instanceof ViewGroup) {
+            ImageView icon = findPrimaryVisibleIcon(host);
+            if (icon != null && icon.getWidth() > 0 && icon.getHeight() > 0) {
+                float[] pos = relativePositionToAncestor(icon, host);
+                if (pos != null) {
+                    iconCx = bounds.left + pos[0] + icon.getWidth() * 0.5f;
+                    iconCy = bounds.top + pos[1] + icon.getHeight() * 0.5f;
+                }
+            }
+        }
+        float[] local = computeSunburstGeometry(
+                bounds.width(), bounds.height(),
+                padL, padT, padR, padB,
+                Float.isNaN(iconCx) ? Float.NaN : (iconCx - bounds.left),
+                Float.isNaN(iconCy) ? Float.NaN : (iconCy - bounds.top),
+                density, voiceToolbar);
+        return new float[] {bounds.left + local[0], bounds.top + local[1], local[2]};
+    }
+
+    static float[] computeSunburstGeometry(
+            int boundsW, int boundsH,
+            int padL, int padT, int padR, int padB,
+            float iconCx, float iconCy,
+            float density, boolean voiceToolbar) {
+        int contentW = Math.max(0, boundsW - padL - padR);
+        int contentH = Math.max(0, boundsH - padT - padB);
+        float cx = !Float.isNaN(iconCx)
+                ? iconCx
+                : (contentW > 0 ? padL + contentW * 0.5f : boundsW * 0.5f);
+        float cy = !Float.isNaN(iconCy)
+                ? iconCy
+                : (contentH > 0 ? padT + contentH * 0.5f : boundsH * 0.5f);
+        int shortSide = (contentW > 0 && contentH > 0)
+                ? Math.min(contentW, contentH)
+                : Math.min(boundsW, boundsH);
+        float radius = sunburstDiameter(shortSide, density, voiceToolbar) / 2f;
+        float maxSafeR = Math.min(
+                Math.min(cx, boundsW - cx),
+                Math.min(cy, boundsH - cy));
+        if (maxSafeR > 0f && radius > maxSafeR) {
+            radius = maxSafeR;
+        }
+        return new float[] {cx, cy, radius};
+    }
+
+    private static ImageView findPrimaryVisibleIcon(View view) {
+        if (view == null || view.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        if (view instanceof ImageView) {
+            ImageView icon = (ImageView) view;
+            if (icon.getDrawable() != null && icon.getWidth() > 0 && icon.getHeight() > 0) {
+                return icon;
+            }
+            return null;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ImageView found = findPrimaryVisibleIcon(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static float[] relativePositionToAncestor(View view, View ancestor) {
+        float x = 0f;
+        float y = 0f;
+        View current = view;
+        while (current != null && current != ancestor) {
+            x += current.getLeft() + current.getTranslationX();
+            y += current.getTop() + current.getTranslationY();
+            if (!(current.getParent() instanceof View)) {
+                return null;
+            }
+            current = (View) current.getParent();
+        }
+        return current == ancestor ? new float[] {x, y} : null;
     }
 
     static float nextAlignedRotation(float currentDeg) {

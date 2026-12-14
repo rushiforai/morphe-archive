@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import app.morphe.extension.music.patches.downloads.OfflineStreamBrowse;
 import app.morphe.extension.music.patches.downloads.PlaybackConnectivity;
@@ -158,7 +159,7 @@ final class AndroidAutoPlaylistFolder {
         List<OfflineStreamBrowse.Track> tracks = OfflineStreamBrowse.tracksOf(localId);
         List<String> ready = !AndroidAutoDownloadsFolder.streamEnabled() ? List.of()
                 : OfflineStreamBrowse.SONGS.equals(localId)
-                        ? tracks.stream().map(OfflineStreamBrowse.Track::videoId).toList()
+                        ? tracks.stream().map(OfflineStreamBrowse.Track::videoId).collect(Collectors.toList())
                         : OfflineStreamBrowse.readyIds(localId);
         return new LocalTracks(localId, tracks, ready, ready.isEmpty() ? Map.of() : OfflineStreamBrowse.aliases());
     }

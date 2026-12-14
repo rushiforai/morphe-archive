@@ -779,21 +779,28 @@ internal object RamblerDynamicResolver {
 
     fun resolveVoiceSoundManagerTargets(context: BytecodePatchContext): VoiceSoundManagerTargets? {
         // The 18.8.3 release obfuscates the class descriptor, but its own class-name constant is
-        // still in the body, and the play method is the only one taking a single int.
-        var renamedVsm: ClassDef? = null
+        // still in the body, and the play method is the only one taking a single int. More than one
+        // class can match that loose shape, and picking the first would hook an unrelated int
+        // player, so the fallback needs exactly one candidate and names them all when it has more.
         val vsmClassDef = context.classDefByOrNull(VOICE_SOUND_MANAGER_TYPE)
             ?: run {
+                val candidates = mutableListOf<ClassDef>()
                 context.classDefForEach { cls ->
-                    if (renamedVsm != null) return@classDefForEach
                     val playsInt = cls.methods.any { method ->
                         method.parameterTypes.map { it.toString() } == listOf("I") &&
                             method.returnType == "V"
                     }
                     if (playsInt && cls.collectStrings().any { it.contains(VOICE_SOUND_MANAGER_TYPE) }) {
-                        renamedVsm = cls
+                        candidates += cls
                     }
                 }
-                renamedVsm
+                if (candidates.size > 1) {
+                    throw PatchException(
+                        "FAIL-CLOSED: Expected at most 1 obfuscated $VOICE_SOUND_MANAGER_TYPE candidate, " +
+                            "found ${candidates.size}: ${candidates.joinToString { it.type }}",
+                    )
+                }
+                candidates.singleOrNull()
             }
             ?: return null
         val vsmClass = context.mutableClassDefBy(vsmClassDef.type)

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T10:48:24",
-  "description": "## [1.10.2](https://github.com/richomeless/Gboard-learn-patch/compare/v1.10.1...v1.10.2) (2026-12-13)\n\n### 🐛 Bug Fixes\n\n* LW patch screens crashed on open (insets controller was null) ([a4fbf9d](https://github.com/richomeless/Gboard-learn-patch/commit/a4fbf9d32f2341c8113ded59796b0e508f5d2c70))",
-  "download_url": "https://github.com/richomeless/Gboard-learn-patch/releases/download/v1.10.2/patches-1.10.2.mpp",
+  "created_at": "2026-12-14T03:17:19",
+  "description": "## [1.12.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.11.0...v1.12.0) (2026-12-14)\n\n### ✨ New Features\n\n* dropdown filter and sort, uniform word cards ([b115ce6](https://github.com/richomeless/Gboard-learn-patch/commit/b115ce65ed5d572eacbdb350b75d337bcc3c80ba))",
+  "download_url": "https://github.com/richomeless/Gboard-learn-patch/releases/download/v1.12.0/patches-1.12.0.mpp",
   "signature_download_url": "",
-  "version": "1.10.2"
+  "version": "1.12.0"
 }

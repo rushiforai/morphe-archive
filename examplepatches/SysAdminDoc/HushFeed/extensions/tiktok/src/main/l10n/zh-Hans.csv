@@ -841,7 +841,7 @@ Hide the event badge,隐藏活动徽章
 Hide the flag button TikTok puts above the creator's picture in some regions. You can still report a video from the share menu.,在某些地区隐藏创作者图片上方的标志按钮 TikTok。你仍然可以从共享菜单举报视频.
 Hide the floating promotional badge over the feed.,将浮动促销徽章隐藏在信息流上方.
 Hide the follow button on the feed,隐藏信息流上的关注按钮
-Hide the friend recommendation card and the other cards TikTok slots between videos.,隐藏好友推荐卡和视频之间的其他卡 TikTok 插槽.
+Hide the People you may know card and the other cards TikTok slots between videos.,隐藏“你可能认识的人”卡片，以及 TikTok 插在视频之间的其他卡片.
 Hide the group chat prompt,隐藏群聊提示
 Hide the launcher shortcuts,隐藏启动器快捷方式
 Hide the magnifying glass at the top of Inbox. Search on the feed and in comments is unchanged.,隐藏收件箱顶部的放大镜。信息流和评论中的搜索没有变化.
@@ -994,6 +994,7 @@ LIVE recording saved to %1$s,LIVE 录音已保存到 %1$s
 LIVE replays,LIVE 重播
 LIVE settings,LIVE 设置
 LIVE share actions,LIVE 分享操作
+LIVE unmuted,LIVE 已取消静音
 LIVE videos,LIVE 视频
 LIVE viewers range,LIVE 观众范围
 Lab data reset,实验室数据已重置
@@ -1115,6 +1116,7 @@ Move right,向右移动
 "Move to the next video when the current one ends. Pauses, open dialogs and screen-time holds stop it. Restart TikTok to apply this.",当前视频结束后移至下一个视频。暂停、打开对话框和屏幕时间保持都会阻止它。重新启动 TikTok 以应用此操作.
 Move up,向上移动
 Music disc,音乐唱片
+Mute,静音
 Mute feed videos,将信息流视频静音
 Muted,静音
 Nearby,附近
@@ -1680,6 +1682,8 @@ Show how many were filtered,显示过滤了多少个
 Show last report,显示上次报告
 "Show likes, comments, shares and saves as a percentage of views, next to the creator's name and after the view count on profile grids.",在创建者姓名旁边以及个人资料网格上的观看次数之后，以观看次数的百分比形式显示点赞、评论、分享和保存.
 Show only LIVEs from creators with this many followers.,仅显示拥有这么多关注者的创作者的直播.
+Minutes a LIVE has been on,直播已开始的分钟数
+Show only LIVEs that started this many minutes ago.,仅显示已开始这么多分钟的直播.
 Show only LIVEs with this many people watching.,仅显示有这么多人观看的直播.
 Show only mutual friends on the Friends tab,在“好友”选项卡上仅显示共同好友
 Show only videos with this many comments.,仅显示具有这么多评论的视频.
@@ -1908,12 +1912,13 @@ Open the Story when a creator is LIVE,创作者在 LIVE 时打开故事
 "When a creator who's LIVE also has a Story, tapping their picture on their profile or on your chat with them in the Inbox opens the Story. Tap the picture again to join the LIVE.",如果正在 LIVE 的创作者也有故事，在其个人资料或收件箱的聊天中点按头像会打开故事。再次点按头像即可进入 LIVE.
 "Take the story ring off profile pictures on the feed, in comments and on profiles. Tapping a picture opens the profile instead of the story.",将故事圈从信息流、评论和个人资料中的个人资料照片中删除。点击图片会打开个人资料而不是故事.
 Takes TikTok's own Auto scroll action out of the video panel and the Auto scroll label off the top of videos. Tablets and unfolded foldables also lose the Auto scroll switch beside videos. Works with Auto-advance off too.,从视频面板中移除 TikTok 自己的自动滚动操作，并去掉视频顶部的自动滚动标签。平板和展开的折叠屏上视频旁的自动滚动开关也会移除。关闭自动前进时也有效.
-Tap Repost on the bar under a video twice within %1$d seconds. A repost with a note is left alone.,在 %1$d 秒内点击视频下方栏上的重新发布两次。带注释的转发将被保留.
+"Tap Repost on the bar under a video twice within %1$d seconds. Where holding Like reposts, hold it twice. A repost with a note is left alone.",在 %1$d 秒内点击视频下方栏上的重新发布两次。若长按“赞”会转发，请长按两次。带注释的转发将被保留.
 Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.,在 %1$d 秒内点击评论的心两次。双击评论还需要第二次。立即删除点赞.
 Tap a story's heart twice within %1$d seconds. Removing a like stays immediate.,在 %1$d 秒内点击故事的核心两次。立即删除点赞.
 Tap again to follow,再次点击即可关注
 Tap again to like,再次点按即可喜欢
 Tap again to repost,再次点击即可重新发布
+Hold again to repost,再次长按即可重新发布
 Tap the feed Follow button twice within %1$d seconds.,在 %1$d 秒内点击信息流 Follow 按钮两次.
 Tap the like heart twice within %1$d seconds. Removing a like stays immediate.,在 %1$d 秒内点击相似的心两次。立即删除点赞.
 Tap to start the feed,点击以开始信息流
@@ -2030,6 +2035,7 @@ An earlier recording is waiting. Retry or delete it.,之前的录音还在等待
 The recording couldn't start. Try again.,录音无法开始。再试一次.
 Size limit reached. Recording saved to %1$s,已达大小上限，录制已保存到 %1$s
 2 GB reached. Recording goes on in a new video.,已达 2 GB，录制将在新视频中继续.
+Recording goes on in a new video,录制将在新视频中继续
 The report couldn't be saved. Try again.,无法保存报告。再试一次.
 The request timed out. The list may be incomplete.,请求超时。该列表可能不完整.
 The row of story avatars across the top of the Inbox goes. Stories still play from the feed and from profiles.,收件箱顶部的一排故事头像出现了。故事仍然通过信息流和个人资料播放.
@@ -2528,6 +2534,7 @@ No changes since %1$s,自 %1$s 以来没有变化
 Joined %s,%s加入
 Keep unsent messages,保留已撤回的消息
 "When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.",有人撤回消息时，该消息会保留在你的聊天中，而不是消失。你自己撤回的消息仍会被删除.
+Unmute,取消静音
 Unsent messages,已撤回的消息
 Mark kept messages,标记保留的消息
 "Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.",在保留的消息文字后面加上（已撤回），方便你把它和其他消息区分开.
@@ -2551,7 +2558,9 @@ This account can't make stickers,此账号无法制作贴纸
 Sticker added to Saved,贴纸已保存
 Recently used,最近使用
 Make sticker,制作贴纸
+TikTok refused the comment: %1$s,TikTok 拒绝了评论：%1$s
 TikTok refused the like: %1$s,TikTok 拒绝了点赞：%1$s
+TikTok refused the comment with code %1$s,TikTok 拒绝了评论，代码 %1$s
 TikTok refused the like with code %1$s,TikTok 拒绝了点赞，代码 %1$s
 Hide read receipts,隐藏已读回执
 Stops TikTok telling people you've read their messages. Your own unread badges still clear as usual.,阻止 TikTok 告诉对方你已读了他们的消息。你自己的未读标记仍会照常清除.
@@ -2689,6 +2698,10 @@ Unfollow accounts that don't follow you back,取消关注没有回关你的账�
 Checking who you follow: %1$d,正在检查你关注的人：%1$d
 Checking your followers: %1$d,正在检查你的粉丝：%1$d
 Everyone you follow follows you back,你关注的人都回关了你
+Couldn't change the sound. Reopen the LIVE.,无法切换声音，请重新打开 LIVE.
+Follow,关注
+Followed the host,已关注主播
+Couldn't follow. Try again.,无法关注。再试一次.
 Couldn't check who follows you back. Try again.,无法检查谁回关了你。请重试.
 Accounts to unfollow: %1$d. Starting in %2$d,要取消关注的账号：%1$d。%2$d 秒后开始
 Unfollowed: %1$d,已取消关注：%1$d
@@ -2823,7 +2836,7 @@ Skipping videos from %1$s,正在跳过来自 %1$s 的视频
 Skipping videos tagged %1$s,正在跳过带有 %1$s 标签的视频
 That list is full,该列表已满
 Search Liked and Favorites grids,搜索“喜欢”和“收藏”网格
-"Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it.",在“喜欢”和“收藏”网格顶部添加一个搜索按钮。输入说明文字、创作者或音频中的一个词，只显示含有它的已加载视频.
+"Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it. Each collection in Favorites gets one too, which searches only that collection.",在“喜欢”和“收藏”网格顶部添加一个搜索按钮。输入说明文字、创作者或音频中的一个词，只显示含有它的已加载视频.收藏中的每个收藏夹也会有一个，只在该收藏夹里搜索.
 "Caption, creator or sound",说明文字、创作者或音频
 Long-press Profile to switch accounts,长按“个人主页”切换账号
 "Press and hold the Profile tab to pick one of your other accounts, where TikTok left that out. A tap on Profile works as before. While Long-press Profile for Watch history is on, it takes the press. Restart TikTok to apply this.",按住“个人主页”选项卡可选择你的其他账号，适用于 TikTok 去掉了此功能的情况。点击“个人主页”仍像以前一样工作。开启长按“个人主页”打开观看历史时，由它接管该操作。重新启动 TikTok 以应用此操作.
@@ -2840,7 +2853,8 @@ Continue,继续
 Leave TikTok,离开 TikTok
 You can continue now.,现在可以继续了.
 Hide search result tabs,隐藏搜索结果标签
-"Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you, and Top always stays.",选择要从搜索结果顶部移除的标签，例如商店、LIVE 或地点。列表中是 TikTok 向你显示过的标签，“综合”始终保留.
+"Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you. With Top hidden, a search opens on Videos.",选择要从搜索结果顶部移除的标签，例如商店、LIVE 或地点。列表中是 TikTok 向你显示过的标签。隐藏“综合”后，搜索会在“视频”标签打开.
+Top (the first tab),综合（第一个标签）
 No search tabs have been seen yet,尚未看到搜索标签
 "Search for something once, then return here to choose its tabs.",先搜索一次，然后回到这里选择标签.
 Video download codec,视频下载编码
@@ -2947,6 +2961,7 @@ Letting the host see you,正在让主播看到你
 The host can see you now,主播现在能看到你
 The host sees you next time you open it,下次你打开时主播就会看到你
 Couldn't reach TikTok. Open this LIVE again.,无法连接 TikTok。请重新打开这个 LIVE.
+LIVE muted,LIVE 已静音
 LIVE name alerts,LIVE 点名提醒
 "Tells you when your name comes up in a LIVE, in the chat or said out loud in a room with captions on. You get a notification when TikTok's notifications are on, and a banner in the room when they're off.",当有人在 LIVE 中提到你的名字时提醒你，包括聊天消息，以及在开启字幕的直播间里被大声说出。TikTok 通知开启时会收到通知，关闭时会在直播间显示横幅.
 Names to listen for,要留意的名字
@@ -3488,3 +3503,134 @@ The page asking you to post a story that TikTok can add after the last story whe
 Not interested in this video?,对这个视频不感兴趣?
 Block this creator?,阻止该创作者?
 Unfollow this account?,取消关注该账号?
+Fold the country into a dot,将国家折叠为圆点
+"The line under the caption shows a dot in place of the country, so the date has room. Tap the line to show the country or fold it back, and it stays that way for the next videos.",说明文字下方的那一行会用圆点代替国家，给日期留出位置。点按这一行可显示国家或重新折叠，之后的视频也会保持这样.
+Comments removed: %1$d of %2$d,已删除评论：%1$d/%2$d
+Unfollowed: %1$d of %2$d,已取消关注：%1$d/%2$d
+Checked: %1$d,已检查：%1$d
+About %1$d min left,大约还剩 %1$d 分钟
+"It keeps going if you close this box, and pauses while TikTok isn't on screen.",关闭此框后仍会继续，TikTok 不在屏幕上时会暂停.
+Paused while TikTok wasn't on screen,TikTok 不在屏幕上时已暂停
+Removed: %1$s,已删除：%1$s
+Unfollowed: %1$s,已取消关注：%1$s
+Skipped %1$s: %2$s,已跳过 %1$s：%2$s
+TikTok refused it (code %1$d),TikTok 拒绝了（代码 %1$d）
+TikTok refused it,TikTok 拒绝了
+Left %1$s: no date,已保留 %1$s：无日期
+TikTok's answer: %1$s,TikTok 的回复：%1$s
+Checking who you follow: %1$d of %2$d,正在检查你关注的人：%1$d/%2$d
+TikTok counts %1$d but listed %2$d. %3$d couldn't be checked.,TikTok 计数为 %1$d，但只列出 %2$d。有 %3$d 个无法检查.
+"TikTok leaves banned, deactivated and hidden accounts out of its list.",TikTok 不会把被封禁、已停用和被隐藏的账号列入列表.
+Only the first %1$d accounts you follow were checked.,只检查了你关注的前 %1$d 个账号.
+Not unfollowed: %1$d,未取消关注：%1$d
+Try the rest again,重试剩余的
+Going slower this time,这次会慢一些
+Comment sheet height,评论面板高度
+TikTok's height,TikTok 的高度
+How much of the screen the comment sheet opens at. Open the comments at full height wins while it's on.,评论面板打开时占屏幕的多少。以全高打开评论开启时，以该开关为准.
+Let the music line use the free width,让音乐线使用空余宽度
+"The track name runs on across the room beside the caption before it's cut off, rather than stopping at TikTok's shorter width.",曲目名称会延伸到文案旁边的空余位置后才被截断，而不是停在 TikTok 较短的宽度.
+Raise the caption and buttons,上移文案和按钮
+"Lifts the caption, the music line and the buttons on the right this many dp on the main feed, away from the progress bar and the tabs. Videos you open from a profile or search keep their spot.",在主信息流中将文案、音乐线和右侧按钮上移这么多 dp，远离进度条和标签栏。你从个人主页或搜索打开的视频保持原位.
+Show Auto scroll in the hold menu,在长按菜单中显示自动滚动
+"Puts TikTok's own Auto scroll in the menu you get when you press and hold a video, without Auto-advance. Nothing scrolls until you turn Auto scroll on there. Restart TikTok to apply this.",把 TikTok 自己的自动滚动放进长按视频时出现的菜单，无需开启自动前进。在那里打开自动滚动之前不会滚动。重新启动 TikTok 以应用此操作.
+Hide the Post to feed prompt,隐藏“发布到动态”提示
+"Hide the box TikTok sometimes puts under a comment you just posted, with an AI rewrite of it and a Post to feed button, and the Post to get answers line it leaves once closed. Your comment posts as usual.",隐藏 TikTok 有时在你刚发布的评论下方显示的框，其中有 AI 改写的版本和发布到动态的按钮，以及关闭后留下的“发布以获取回答”行。你的评论照常发布.
+Hide chat tips,隐藏聊天提示
+"TikTok's own notes in a chat stop showing, like a new emoji game, how to unlock a Streak or turning on message notifications. Messages people send aren't touched.",聊天中 TikTok 自己的提示不再显示，比如新的表情游戏、如何解锁 Streak 或开启消息通知。别人发来的消息不受影响.
+Hide the shortcuts above the message box,隐藏消息框上方的快捷按钮
+"The row of buttons over the message box, like Share post and Saved replies, stops showing. The message box, the + button and your stickers work as before.",消息框上方的一排按钮（比如分享帖子和已保存的回复）不再显示。消息框、+ 按钮和你的贴纸照常可用.
+Excluded accounts,排除的账号
+"Ghost mode lets these accounts see your story views, profile visits, typing, LIVE joins, likes and shared links. Online status is sent for your whole account, so it still applies to everyone. Needs Ghost mode on.",幽灵模式会允许这些账号看到你的快拍浏览、主页访问、正在输入、进入直播间、点赞和分享链接。在线状态按整个账号发送，因此仍对所有人生效。需要开启幽灵模式.
+"An exclusion names one account, so a pattern can't be one: %1$s",排除项只能指定单个账号，不能使用匹配模式：%1$s
+"An exclusion takes a handle or id, not a display name: %1$s",排除项需要填写用户名或 ID，而不是昵称：%1$s
+Search excluded accounts,搜索已排除的账号
+Add an account,添加账号
+Add excluded account,添加排除账号
+Enter an account handle or id,请输入账号用户名或 ID
+That account is already in the list,该账号已在列表中
+No accounts are excluded yet. Add a handle or user ID above.,还没有排除任何账号。请在上方添加用户名或用户 ID.
+No excluded accounts match this search. Clear the search to see them all.,没有已排除的账号符合此搜索。清除搜索以查看全部.
+On,开启
+"Picture: %1$s, %2$s, then %3$s",图片：%1$s，%2$s，然后 %3$s
+Show settings by category,按类别显示设置
+Show categories as rows,按行显示类别
+Extra button in the bottom bar,底部栏的额外按钮
+"One more button after your last bottom tab. A tap opens the TikTok page picked here, and your other tabs stay where they are.",在最后一个底部标签后再加一个按钮。点按会打开这里选择的 TikTok 页面，其他标签的位置不变.
+Watch history,观看历史
+Settings and privacy,设置和隐私
+History,历史
+TikTok didn't open that page,TikTok 没有打开那个页面
+Vehicle motion cues,车辆运动提示
+"Dots along the sides of the screen sway as the car speeds up, brakes and turns, which can ease motion sickness when you watch as a passenger. They come in only while the phone feels the car moving, and the motion sensor is read only while TikTok is open.",汽车加速、刹车和转弯时，屏幕两侧的圆点会随之摆动，坐车观看时可以减轻晕车。只有手机感到车在动时才会出现，而且只在 TikTok 打开时读取运动传感器.
+Show descriptions under each setting,在每项设置下显示说明
+"Prints what each setting does right under its name, the way these settings used to look, instead of behind a ? button.",把每项设置的作用直接写在名称下方，就像这些设置以前的样子，而不是藏在 ? 按钮后面.
+Hide every pop-up,隐藏所有弹窗
+"Hides every prompt and promo sheet TikTok's pop-up layer tries to show, new ones included, so you don't have to tick them one by one below. Sign-in, CAPTCHA, verification, age, privacy and ban prompts still show. If something you tap stops opening, turn this off.",隐藏 TikTok 弹窗层要显示的每个提示和推广面板，新出现的也包括在内，这样就不用在下方逐个勾选。登录、CAPTCHA、验证、年龄、隐私和封禁提示仍会显示。如果点了某样东西却打不开，就关闭此项.
+Hourly like limit,每小时点赞上限
+Hourly follow limit,每小时关注上限
+"The note after a like warns you once this many went out in the last hour, since quick bursts are what TikTok reacts to. The like still goes through. It needs Count my likes and follows on.",过去一小时内发出这么多点赞时，点赞后的提示会提醒你，因为 TikTok 针对的正是短时间内的密集操作。点赞照常发出。需要开启“统计我的点赞和关注”.
+"The note after a follow warns you once this many went out in the last hour, since quick bursts are what TikTok reacts to. The follow still goes through. It needs Count my likes and follows on.",过去一小时内发出这么多关注时，关注后的提示会提醒你，因为 TikTok 针对的正是短时间内的密集操作。关注照常发出。需要开启“统计我的点赞和关注”.
+Count my comments,统计我的评论
+"After each comment or reply you send, a short note says how many you've sent today. The count stays on this phone.",每发出一条评论或回复后，都会有简短提示告诉你今天已经发了多少条。计数只保存在这台手机上.
+Daily comment limit,每日评论上限
+"A reminder you set for yourself, not one from TikTok. The note after each comment says when you're close to it and when you've reached it, and the comment still goes through. It needs Count my comments on.",这是你给自己设的提醒，不是 TikTok 的限制。每次评论后的提示会告诉你何时接近、何时达到这个数，评论照常发出。需要开启“统计我的评论”.
+Hourly comment limit,每小时评论上限
+The note after a comment warns you once this many went out in the last hour. The comment still goes through. It needs Count my comments on.,过去一小时内发出这么多评论时，评论后的提示会提醒你。评论照常发出。需要开启“统计我的评论”.
+Counts start over,计数重新开始
+After 24 hours,24 小时后
+At midnight,午夜
+After 24 hours counts what you sent in the last 24 hours. At midnight starts the counts at 0 when your day starts. The history keeps each day either way.,“24 小时后”统计你过去 24 小时内发出的数量。“午夜”会在你的一天开始时把计数归零。两种方式下历史都会保留每一天.
+%1$d comments a day,每天 %1$d 条评论
+%1$d likes an hour,每小时 %1$d 个赞
+%1$d follows an hour,每小时关注 %1$d 人
+%1$d comments an hour,每小时 %1$d 条评论
+Export count history,导出计数历史
+"Saves how many likes, follows and comments you sent each day as a CSV or JSON file in Download/Hushfeed. Each day is kept on this phone for a year.",把你每天发出的点赞、关注和评论数量保存为 Download/Hushfeed 中的 CSV 或 JSON 文件。每一天都会在这台手机上保留一年.
+No counts kept yet,还没有保存任何计数
+Count history saved to %1$s,计数历史已保存到 %1$s
+Comments today: %1$d,今日评论：%1$d
+%1$d of %2$d comments today. Limit reached.,今日评论 %1$d/%2$d。已达到上限.
+%1$d of %2$d comments today. Close to your limit.,今日评论 %1$d/%2$d。快到上限了.
+%1$d of %2$d comments today,今日评论 %1$d/%2$d
+%1$d likes in the last hour. Slow down.,过去一小时点赞 %1$d 次。慢一点.
+%1$d follows in the last hour. Slow down.,过去一小时关注 %1$d 次。慢一点.
+%1$d comments in the last hour. Slow down.,过去一小时评论 %1$d 次。慢一点.
+Only videos that fill the screen go under the bars,只有填满屏幕的视频才延伸到栏下
+"A video shorter than the screen stays between the status bar and the tabs on the main feed, the way TikTok shows it on an iPhone. A taller one still runs on under them. Needs See-through bottom bar.",在主信息流中，比屏幕短的视频会停在状态栏和选项卡之间，就像 TikTok 在 iPhone 上显示的那样。更高的视频仍会延伸到它们下面。需要透明底栏.
+Presets,预设
+Apply a preset,应用预设
+"Viewer, Privacy, Creator, Research or one of yours. Only its own settings change, and you see each change first.",观众、隐私、创作者、研究，或你自己的预设。只改动它自己的设置，每项改动都会先给你看.
+Save current settings as a preset,将当前设置存为预设
+"Keeps every setting you changed from its default under a name, to apply later or share.",把你改过默认值的每项设置存在一个名称下，以后可以应用或分享.
+Export a preset,导出预设
+"Saves a preset as a file in Download/Hushfeed, for another phone or a friend.",把预设存为 Download/Hushfeed 中的文件，用于另一部手机或朋友.
+Import a preset,导入预设
+"Choose a preset file. It's added to your presets, and you see what it changes before anything does.",选择一个预设文件。它会加入你的预设，在任何设置改动之前你会先看到它要改什么.
+Your settings already match this preset,你的设置已和这个预设一致
+%1$s deleted,已删除 %1$s
+Couldn't delete that preset. Try again.,无法删除这个预设。请再试一次.
+your text,你的文字
+That preset couldn't be applied. Nothing was changed.,无法应用这个预设。没有任何改动.
+Settings put back,设置已恢复
+Preset name,预设名称
+Preset saved,预设已保存
+Type a name for the preset,为预设输入名称
+A built-in preset has that name. Pick another.,已有同名的内置预设。请换一个名称.
+"Every setting is at its default, so there's nothing to save.",所有设置都是默认值，没有可保存的内容.
+You can keep %1$d presets. Delete one first.,最多可保存 %1$d 个预设。请先删除一个.
+The preset couldn't be saved. Try again.,无法保存预设。请再试一次.
+Preset saved to %1$s,预设已保存到 %1$s
+%1$s added,已添加 %1$s
+%1$s added. Settings a preset can't change were left out: %2$d,已添加 %1$s。预设不能更改而被略过的设置：%2$d
+That file couldn't be read. Try again.,无法读取这个文件。请再试一次.
+Viewer,观众
+Creator,创作者
+Research,研究
+That file is too large to be a preset,这个文件太大，不是预设
+That file isn't a Hushfeed preset,这个文件不是 Hushfeed 预设
+"That preset is from a newer Hushfeed. Update Hushfeed, then import it again.",这个预设来自更新版本的 Hushfeed。请更新 Hushfeed 后再导入.
+Nothing in that preset can be changed here,这个预设中没有可在此更改的内容
+Minimum account age,最低账号年龄
+"Days. Zero keeps every account. Hides posts from accounts made more recently, like the brand new ones content farms post from. The age comes from the account's ID, and Creator exceptions still show.",天。零保留所有账号。隐藏创建时间更近的账号发布的帖子，例如内容农场用来发帖的全新账号。年龄取自账号 ID，创作者例外仍会显示.
+Account age,账号年龄

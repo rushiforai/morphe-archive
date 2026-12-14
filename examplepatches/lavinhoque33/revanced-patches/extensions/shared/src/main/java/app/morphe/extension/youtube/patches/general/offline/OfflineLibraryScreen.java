@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-11-05.
@@ -133,7 +134,9 @@ final class OfflineLibraryScreen implements OfflineScreens.Screen {
         Toolbar toolbar = new Toolbar(activity);
         toolbar.setBackgroundColor(ThemeUtils.getToolbarBackgroundColor());
         toolbar.setNavigationIcon(ThemeUtils.getBackButtonDrawable());
-        toolbar.setCollapseIcon(ThemeUtils.getBackButtonDrawable());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            toolbar.setCollapseIcon(ThemeUtils.getBackButtonDrawable());
+        }
         tintToolbarOverflowIcon(toolbar);
         toolbar.setNavigationContentDescription(str("revanced_settings_navigate_up"));
         toolbar.setNavigationOnClickListener(v -> activity.finish());

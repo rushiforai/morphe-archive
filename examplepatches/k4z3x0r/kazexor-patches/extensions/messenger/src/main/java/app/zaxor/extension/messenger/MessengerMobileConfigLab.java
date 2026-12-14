@@ -121,6 +121,14 @@ public final class MessengerMobileConfigLab {
         return AuroraFlagLabStore.resolveBoolean(null, APP_ID, "mc:0x" + Long.toHexString(paramId), original, "mobileconfig");
     }
 
+    /** Bytecode hook bridge for Meta MobileConfig `(J)J` / `(JJ)J` getters. */
+    public static long onLongIdLongFlag(long paramId, long original) {
+        if (!isLabActive()) {
+            return original;
+        }
+        return AuroraFlagLabStore.resolveLong(null, APP_ID, "mc:0x" + Long.toHexString(paramId), original, "mobileconfig");
+    }
+
     /** Bytecode hook bridge for Meta MobileConfig `(J)Ljava/lang/String;` getters. */
     public static String onLongIdStringFlag(long paramId, String original) {
         if (!isLabActive()) {
@@ -135,6 +143,22 @@ public final class MessengerMobileConfigLab {
             return original;
         }
         return AuroraFlagLabStore.resolveBoolean(null, APP_ID, key, original, "mobileconfig");
+    }
+
+    /** Bytecode hook bridge for named `(Ljava/lang/String;I)I` config/QE getters. */
+    public static int onNamedIntFlag(String key, int original) {
+        if (!isLabActive() || key == null) {
+            return original;
+        }
+        return (int) AuroraFlagLabStore.resolveLong(null, APP_ID, key, original, "mobileconfig");
+    }
+
+    /** Bytecode hook bridge for named `(Ljava/lang/String;J)J` config/QE getters. */
+    public static long onNamedLongFlag(String key, long original) {
+        if (!isLabActive() || key == null) {
+            return original;
+        }
+        return AuroraFlagLabStore.resolveLong(null, APP_ID, key, original, "mobileconfig");
     }
 
     /** Bytecode hook bridge for named `(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;` config/QE getters. */

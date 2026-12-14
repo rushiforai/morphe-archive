@@ -191,4 +191,130 @@ const rPaused = await handleReportRequest(
 );
 assert.equal(rPaused.status, 503);
 
-console.log("ALL 7 CLOUDFLARE WORKER ANTI-SPAM & FAN-OUT TESTS PASSED!");
+// 8. PII & Contact stripping from public GitHub Issue (contact stays private in Telegram only)
+resetMemoryStoreForTests();
+outboundCalls.length = 0;
+const piiMsg = "Crash khi mo anh, mail user.test@example.com sdt +84 912 345 678 token Bearer secretToken123456";
+const piiNonce = await solvePow(TS, DEV_A, "bug", piiMsg, 14);
+const rPii = await handleReportRequest(
+  makeRequest({
+    type: "bug",
+    message: piiMsg,
+    contact: "@private_telegram_handle",
+    summary: "authorization: Bearer superSecret999999",
+    log: "email=leak@domain.org ghp_1234567890abcdef123456",
+    deviceHash: DEV_A,
+    ts: TS,
+    nonce: piiNonce,
+  }),
+  ENV,
+  NOW_MS,
+);
+assert.equal(rPii.status, 200);
+const ghIssueCall = outboundCalls.find((c) => c.url.endsWith("/issues"));
+assert.ok(ghIssueCall, "GitHub issue call expected");
+const ghPayload = JSON.parse(ghIssueCall.body);
+assert.equal(ghPayload.body.includes("@private_telegram_handle"), false, "Contact must NOT leak into public GitHub Issue");
+assert.equal(ghPayload.body.includes("user.test@example.com"), false, "Email must be redacted in public Issue");
+assert.equal(ghPayload.body.includes("912 345 678"), false, "Phone must be redacted in public Issue");
+assert.equal(ghPayload.body.includes("secretToken123456"), false, "Bearer token must be redacted in public Issue");
+assert.equal(ghPayload.body.includes("ghp_1234567890abcdef123456"), false, "PAT must be redacted in public Issue");
+assert.equal(ghPayload.body.includes("Kept private (maintainer-only)"), true);
+const tgCall = outboundCalls.find((c) => c.url.endsWith("/sendMessage"));
+assert.ok(tgCall && tgCall.body.includes("@private_telegram_handle"), "Private Telegram alert should retain contact");
+
+// 9. Preview mode returns redacted public Issue with 0 outbound calls and does not poison dedup
+outboundCalls.length = 0;
+const prevMsg = "Xem truoc noi dung cong khai user@demo.com truoc khi gui";
+const prevNonce = await solvePow(TS, DEV_B, "feedback", prevMsg, 14);
+const rPrev = await handleReportRequest(
+  makeRequest({
+    type: "feedback",
+    message: prevMsg,
+    contact: "@hidden_user",
+    preview: true,
+    deviceHash: DEV_B,
+    ts: TS,
+    nonce: prevNonce,
+  }, "203.0.113.30"),
+  ENV,
+  NOW_MS,
+);
+assert.equal(rPrev.status, 200);
+const jPrev = await rPrev.json();
+assert.equal(jPrev.preview, true);
+assert.equal(jPrev.publicIssue.body.includes("user@demo.com"), false);
+assert.equal(jPrev.publicIssue.body.includes("@hidden_user"), false);
+assert.equal(outboundCalls.length, 0);
+
+// 10. Both GitHub & Telegram return 503 -> Worker returns 503 (NOT 200) and retry succeeds without duplicate drop!
+resetMemoryStoreForTests();
+const origFetch = globalThis.fetch;
+globalThis.fetch = async () => new Response("upstream down", { status: 503 });
+const failMsg = "App bi crash khi tai video o mang yeu";
+const failNonce = await solvePow(TS, DEV_A, "bug", failMsg, 14);
+const rFail = await handleReportRequest(
+  makeRequest({
+    type: "bug",
+    message: failMsg,
+    deviceHash: DEV_A,
+    ts: TS,
+    nonce: failNonce,
+  }, "203.0.113.40"),
+  ENV,
+  NOW_MS,
+);
+assert.equal(rFail.status, 503);
+const jFail = await rFail.json();
+assert.equal(jFail.ok, false);
+assert.equal(jFail.error, "delivery_failed");
+assert.equal(jFail.retryable, true);
+
+// Retry after upstream recovers -> must succeed with duplicate=false!
+globalThis.fetch = origFetch;
+outboundCalls.length = 0;
+const rRetry = await handleReportRequest(
+  makeRequest({
+    type: "bug",
+    message: failMsg,
+    deviceHash: DEV_A,
+    ts: TS,
+    nonce: failNonce,
+  }, "203.0.113.40"),
+  ENV,
+  NOW_MS,
+);
+assert.equal(rRetry.status, 200);
+const jRetry = await rRetry.json();
+assert.equal(jRetry.ok, true);
+assert.equal(jRetry.duplicate, false);
+assert.equal(jRetry.issueNumber, 42);
+
+// 11. Partial failure (GitHub 503, Telegram 200) -> 200 OK with delivery={github:false, telegram:true}
+resetMemoryStoreForTests();
+globalThis.fetch = async (url) => {
+  if (String(url).includes("api.github.com")) {
+    return new Response("gh down", { status: 503 });
+  }
+  return new Response(JSON.stringify({ ok: true }), { status: 200 });
+};
+const partMsg = "Loi giao dien khi bat che do ban dem tren man hinh nho";
+const partNonce = await solvePow(TS, DEV_B, "bug", partMsg, 14);
+const rPart = await handleReportRequest(
+  makeRequest({
+    type: "bug",
+    message: partMsg,
+    deviceHash: DEV_B,
+    ts: TS,
+    nonce: partNonce,
+  }, "203.0.113.50"),
+  ENV,
+  NOW_MS,
+);
+globalThis.fetch = origFetch;
+assert.equal(rPart.status, 200);
+const jPart = await rPart.json();
+assert.equal(jPart.ok, true);
+assert.deepEqual(jPart.delivery, { github: false, telegram: true });
+
+console.log("ALL 11 CLOUDFLARE WORKER ANTI-SPAM, PRIVACY & RESILIENCE TESTS PASSED!");

@@ -28,7 +28,7 @@ private const val IN_APP_UPDATER = "Lcom/facebook/messenger/app/update/InAppUpda
 
 @Suppress("unused")
 val x0rBlockUpdateNagsPatch = bytecodePatch(
-    name = "X0R Block in-app update nags",
+    name = "Silence Messenger in-app update prompts",
     description = "Suppresses Messenger's in-app Play Core update prompts so your patched installation runs without update nags. [Toggle in Settings: Live]",
     default = true,
 ) {

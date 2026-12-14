@@ -64,7 +64,8 @@ Mark a chat seen when you react	반응하면 채팅을 읽음으로 표시
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Instagram 자체 설정처럼 단순한 행, 스위치, 색상을 사용하며 Instagram에 맞춰 어둡거나 밝게 표시됩니다. 켜져 있는 동안 검은색 설정 페이지와 밝은 설정 페이지 대신 사용됩니다.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	채팅에서 메시지에 반응하면 상대가 그 메시지까지 읽었다는 것을 볼 수 있습니다. 그 뒤에 보낸 메시지는 상대에게 읽지 않은 상태로 남습니다.
 No messages found to save.	저장할 메시지가 없어요.
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	1~72시간 중 대기 시간을 고르세요. 잠기면 잠금 해제를 요청하고 대기 시간이 끝날 때까지 여기서 아무것도 바뀌지 않습니다.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	1~72시간 대기, 휴대폰 잠금, HushGram PIN 중에서 고르세요. 잠기면 이 설정의 잠금을 해제할 때까지 여기서 아무것도 바뀌지 않습니다.
 Ask to unlock	잠금 해제 요청
 Reels from chats are off	채팅의 릴스가 꺼져 있습니다
 Reels on Home below the name	홈의 릴스를 이름 아래에 표시
@@ -3578,6 +3579,10 @@ Holding the left or right third plays at 2x. Holding the middle pauses the story
 Swipe through saved reels	저장한 릴스 넘겨보기
 # context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
 A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	저장한 게시물이나 컬렉션에서 더 많은 릴스 보기 또는 탭으로 릴스를 열면 Instagram이 고른 릴스 대신 그곳에 저장한 릴스를 넘겨보고 마지막 릴스에서 멈춥니다.
+# context: Settings > Reels: title of the switch that makes a reel opened from Your activity > Likes swipe through the reels liked there, in the order Likes shows them (#1143); liked reels are the ones on Instagram's Likes page
+Swipe through liked reels	좋아요한 릴스 넘겨보기
+# context: Settings > Reels: summary of Swipe through liked reels (#1143); Likes is Instagram's page in Your activity with the posts and reels you liked (use its label in your language, the same as the Likes row), and loaded means the reels Likes has shown so far as you scroll
+A reel you open from Likes swipes through the reels you liked, in the order Likes shows them, instead of ones Instagram picks, and stops at the last one it has loaded.	좋아요에서 릴스를 열면 Instagram이 고른 릴스 대신 좋아요한 릴스를 좋아요에 표시된 순서대로 넘겨보고 마지막으로 불러온 릴스에서 멈춥니다.
 # context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
 Open Saved with a tab long press	탭을 길게 탭하여 저장됨 열기
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead

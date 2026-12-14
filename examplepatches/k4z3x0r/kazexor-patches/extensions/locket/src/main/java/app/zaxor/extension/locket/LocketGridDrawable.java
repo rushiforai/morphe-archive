@@ -303,6 +303,51 @@ public final class LocketGridDrawable extends Drawable {
     }
 
     /**
+     * Native 2.2.3+ fallback (LOCKET-NEW-01): scans the Activity view hierarchy for AndroidX CameraX
+     * {@code PreviewView} instances (used by pure-native Kotlin Locket 2.2.3 without RN
+     * {@code HybridPreviewViewManager}) and attaches the viewfinder overlay idempotently.
+     */
+    public static void scanAndAttachNativePreview(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        if (LocketPatchesSettings.isPaused()) {
+            return;
+        }
+        try {
+            android.view.Window w = activity.getWindow();
+            if (w == null || !(w.getDecorView() instanceof android.view.ViewGroup)) {
+                return;
+            }
+            float density = activity.getResources() != null
+                    ? activity.getResources().getDisplayMetrics().density : 1f;
+            int minSizePx = Math.round(160f * density);
+            scanPreviewTree((android.view.ViewGroup) w.getDecorView(), minSizePx, 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void scanPreviewTree(android.view.ViewGroup group, int minSizePx, int depth) {
+        if (group == null || depth > 14) {
+            return;
+        }
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child == null) continue;
+            String cls = child.getClass().getName();
+            if ((cls.endsWith(".PreviewView") || cls.equals("androidx.camera.view.PreviewView"))
+                    && child.getVisibility() == View.VISIBLE
+                    && (child.getWidth() >= minSizePx || child.getHeight() >= minSizePx || child.getWidth() == 0)) {
+                attach(child);
+                continue;
+            }
+            if (child instanceof android.view.ViewGroup) {
+                scanPreviewTree((android.view.ViewGroup) child, minSizePx, depth + 1);
+            }
+        }
+    }
+
+    /**
      * Reverse path: removes the overlay and layout listener when React Native drops the view.
      * Called from {@code HybridPreviewViewManager.onDropViewInstance}.
      */
@@ -662,11 +707,34 @@ public final class LocketGridDrawable extends Drawable {
                 && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.EXPOSURE_QUICK_TOGGLE);
     }
 
+    /**
+     * Pure visibility policy for the camera color/filter viewfinder button (LOCKET-NEW-01):
+     * stays visible when viewfinder icons are enabled and ANY color/filter studio is active
+     * (Live Camera Filters, Pro Color Tone Studio, or 3D LUT Studio).
+     */
+    public static boolean shouldShowColorControlButton(
+            boolean viewfinderIconsVisible,
+            boolean liveFiltersActive,
+            boolean filterQuickToggle,
+            boolean proColorToneActive,
+            boolean customLutActive
+    ) {
+        if (!viewfinderIconsVisible) {
+            return false;
+        }
+        return (liveFiltersActive && filterQuickToggle) || proColorToneActive || customLutActive;
+    }
+
     private static boolean isFilterButtonVisible() {
-        return LocketPatchesSettings.isApplied(LocketPatchFeature.LIVE_CAMERA_FILTERS)
-                && LocketPatchesSettings.isActive(LocketPatchFeature.LIVE_CAMERA_FILTERS)
-                && LocketPatchesSettings.isViewfinderIconsVisible()
-                && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.FILTER_QUICK_TOGGLE);
+        boolean vf = LocketPatchesSettings.isViewfinderIconsVisible();
+        boolean liveFilters = LocketPatchesSettings.isApplied(LocketPatchFeature.LIVE_CAMERA_FILTERS)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.LIVE_CAMERA_FILTERS);
+        boolean filterToggle = LocketPatchesSettings.getOptionBoolean(LocketPatchOption.FILTER_QUICK_TOGGLE);
+        boolean colorTone = LocketPatchesSettings.isApplied(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.PRO_COLOR_TONE_STUDIO);
+        boolean lut = LocketPatchesSettings.isApplied(LocketPatchFeature.CUSTOM_LUT_3D_STUDIO)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.CUSTOM_LUT_3D_STUDIO);
+        return shouldShowColorControlButton(vf, liveFilters, filterToggle, colorTone, lut);
     }
 
     private static boolean isBrightnessButtonVisible() {

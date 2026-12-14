@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.248",
+  "version": "1.0.251",
   "patches": [
     {
       "name": "Audio stream info",
@@ -173,6 +173,107 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Hide status bar",
+      "description": "Hides the Android status bar in Brave Browser on phones and tablets (portrait and landscape) while keeping the navigation bar visible, stripping top status-bar/cutout/caption insets so Brave's tab strip, toolbar, and web pages extend all the way to the top edge with zero black bar or gap, and hides the minimal-ui top bar on Brave Home Screen shortcuts. Swipe down from the top edge anytime to temporarily reveal the status bar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FB542B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideStatusBarEnabled",
+          "title": "Hide status bar",
+          "description": "Hides the Android status bar across Brave Browser. Set to Disabled to leave status bar visibility unmodified.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "true",
+          "values": {
+            "Enabled": "true",
+            "Disabled": "false"
+          }
+        },
+        {
+          "key": "displayCutoutMode",
+          "title": "Display cutout mode",
+          "description": "Controls how Brave extends into the top edge and display cutout on phones and tablets (Always is recommended for tablets in landscape).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "always",
+          "values": {
+            "Always extend into cutout (Recommended)": "always",
+            "Short edges only": "short_edges",
+            "Keep system cutout behavior": "default"
+          }
+        },
+        {
+          "key": "reclaimTopSpace",
+          "title": "Reclaim top status bar space",
+          "description": "Strips top status-bar, cutout, and tablet caption insets from Chromium's Edge-to-Edge layout and root containers so zero black bar or blank gap remains at the top.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "true",
+          "values": {
+            "Enabled": "true",
+            "Disabled": "false"
+          }
+        },
+        {
+          "key": "hideShortcutTopBar",
+          "title": "Hide top bar on shortcuts",
+          "description": "Hides the top title/URL/Shields bar on Brave Home Screen shortcuts (web apps) by launching them in true standalone mode with zero top gap.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "true",
+          "values": {
+            "Enabled": "true",
+            "Disabled": "false"
+          }
+        },
+        {
+          "key": "hideInCustomTabs",
+          "title": "Hide in Custom Tabs",
+          "description": "Also hides the status bar when opening links inside Brave Custom Tabs.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "true",
+          "values": {
+            "Enabled": "true",
+            "Disabled": "false"
+          }
+        },
+        {
+          "key": "hideInSettings",
+          "title": "Hide in Brave Settings",
+          "description": "Also hides the status bar inside Brave Settings screens to avoid layout jumps when switching back to tabs.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "true",
+          "values": {
+            "Enabled": "true",
+            "Disabled": "false"
+          }
+        }
+      ]
     },
     {
       "name": "M3 Redesign addon",

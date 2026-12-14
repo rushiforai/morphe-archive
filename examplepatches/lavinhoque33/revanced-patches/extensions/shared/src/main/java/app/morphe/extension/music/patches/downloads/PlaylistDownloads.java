@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by dmitrcher, 2026-12-01.
@@ -55,6 +56,9 @@ public final class PlaylistDownloads {
         DownloadNetwork network;
         boolean madeProgress;
         boolean interrupted;
+        // Read and written under MUTATION. Removal, unlike Pause, never permits deferred completion.
+        boolean paused;
+        boolean videoPass;
         volatile boolean removed;
 
         Run(DownloadMode mode, boolean automatic) {
@@ -105,6 +109,12 @@ public final class PlaylistDownloads {
         return playlistId != null && active.containsKey(playlistId);
     }
 
+    /** Under MUTATION: the video pass owns completion, and explicit removal always wins. */
+    static boolean acceptsIndividualCompletion(String id) {
+        Run run = active.get(id);
+        return run == null || !run.videoPass && (!run.removed || run.paused);
+    }
+
     /** Whether a Stream download of the list is running and was not removed. */
     static boolean isStreamRunning(@Nullable String playlistId) {
         Run run = playlistId == null ? null : active.get(playlistId);
@@ -133,24 +143,24 @@ public final class PlaylistDownloads {
     enum ResumeStart { STARTED, WIFI_UNAVAILABLE, NOT_PENDING, ALREADY_RUNNING, MODE_CHANGED, STORAGE_DENIED }
 
     static ResumeStart resumeAutomatically(String playlistId) {
-        if (PlaylistPause.blocksAutomaticResume(playlistId)) return ResumeStart.NOT_PENDING;
         return enqueue(playlistId, LocalDownloadManager.downloadMode(), true, true, streamEpoch);
     }
 
     /** Called under the source mutation lock; an explicit Remove must win over an outstanding worker. */
     static void onSourceRemoved(String playlistId) {
-        if (stopStreamRun(playlistId)) Logger.printInfo(() -> "PlaylistDownloads: removed active " + playlistId);
+        if (stopStreamRun(playlistId, false)) Logger.printInfo(() -> "PlaylistDownloads: removed active " + playlistId);
     }
 
-    /** Called under the source mutation lock; the run ends like a removed one, and the saved tracks are kept. */
+    /** Called under the source mutation lock; the saved tracks are kept when the worker stops. */
     static void onPaused(String playlistId) {
-        if (stopStreamRun(playlistId)) Logger.printInfo(() -> "PlaylistDownloads: paused active " + playlistId);
+        if (stopStreamRun(playlistId, true)) Logger.printInfo(() -> "PlaylistDownloads: paused active " + playlistId);
     }
 
-    private static boolean stopStreamRun(String playlistId) {
+    private static boolean stopStreamRun(String playlistId, boolean paused) {
         Run run = active.get(playlistId);
         if (run == null || !run.mode.streamCopy()) return false;
 
+        run.paused = paused;
         run.removed = true;
         DownloadNetwork.wakeWaiters();
         return true;
@@ -160,7 +170,10 @@ public final class PlaylistDownloads {
     static void cancelStreamRuns() {
         streamEpoch++;
         for (Run run : active.values()) {
-            if (run.mode.streamCopy()) run.removed = true;
+            if (run.mode.streamCopy()) {
+                run.paused = false;
+                run.removed = true;
+            }
         }
         DownloadNetwork.wakeWaiters();
     }
@@ -216,6 +229,7 @@ public final class PlaylistDownloads {
                     : DownloadedMarkers.canResumeStreamSource(playlistId))) {
                 return ResumeStart.NOT_PENDING;
             }
+            if (automatic && PlaylistPause.blocksAutomaticResume(playlistId)) return ResumeStart.NOT_PENDING;
             if (automatic && DownloadNetwork.eligibleWifi() == null) return ResumeStart.WIFI_UNAVAILABLE;
 
             run = new Run(mode, automatic);
@@ -295,7 +309,13 @@ public final class PlaylistDownloads {
             if (!run.automatic) Utils.showToastLong(failed);
         } finally {
             worker.remove();
-            active.remove(playlistId, run);
+            synchronized (PlaylistSync.MUTATION) {
+                boolean allowDeferred = !run.removed || run.paused && !run.videoPass;
+                active.remove(playlistId, run);
+                if (allowDeferred) {
+                    DownloadedMarkers.finishDeferredPlaylist(playlistId);
+                }
+            }
             if (run.mode.streamCopy()) DownloadedMarkers.onPlaylistFinished();
             if (run.mode.localFiles()) NativePlaylistStore.refreshUnsortedLater();
             if (run.automatic) {
@@ -375,9 +395,12 @@ public final class PlaylistDownloads {
                     failures.add(id);
                     Logger.printDebug(() -> "PlaylistDownloads: list=" + playlistId + " track=" + id + " failed", ex);
                 });
-        if (run.removed) return;
+        synchronized (PlaylistSync.MUTATION) {
+            if (run.removed) return;
+            run.videoPass = transfer.allReady() && !run.network.stopped();
+        }
 
-        VideoCopyDownloader.Outcome videos = transfer.allReady() && !run.network.stopped()
+        VideoCopyDownloader.Outcome videos = run.videoPass && !run.network.stopped()
                 ? VideoCopyDownloader.ensure(playlistId, title, available, quality, videoQuality, canonical,
                         run.network, run.hold)
                 : VideoCopyDownloader.Outcome.NONE;
@@ -434,7 +457,7 @@ public final class PlaylistDownloads {
         }
     }
 
-    private static UnaryOperator<String> streamCopyIds() {
+    static UnaryOperator<String> streamCopyIds() {
         Set<String> own = RawAudioStore.copyIds();
         var aliases = RawAudioStore.aliases();
         return id -> {
@@ -449,7 +472,7 @@ public final class PlaylistDownloads {
         return PlaylistTransfer.progress(tracks, id -> readyCopies.computeIfAbsent(canonical.apply(id), ready::test));
     }
 
-    private static boolean offlineReady(String copyId) {
+    static boolean offlineReady(String copyId) {
         return OfflineCopyStore.metadataOf(copyId) != null && RawAudioStore.find(copyId) != null;
     }
 

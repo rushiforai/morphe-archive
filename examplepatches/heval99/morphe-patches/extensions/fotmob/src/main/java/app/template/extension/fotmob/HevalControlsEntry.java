@@ -1,10 +1,6 @@
 package app.template.extension.fotmob;
 
 import android.app.Activity;
-import android.content.ComponentName;
-import android.content.Context;
-import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
@@ -15,15 +11,16 @@ import android.view.ViewParent;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
+
+import app.template.extension.hevalcontrols.ui.MountHost;
 
 /**
  * The "Patch settings" row on FotMob's Settings screen (SettingsActivity, layout
  * activity_settings). It goes right after the Support row in the "Others" section. The stock rows
  * are includes of settings_line_left_icon (icon, title, subtitle); the new row inflates that same
  * layout, so it keeps the stock padding, background and text styles, with a gear icon. Any error
- * leaves the screen as it is. No row on a Root Mount install: it keeps the stock manifest, so the
- * Patch settings screen is not registered there.
+ * leaves the screen as it is. On a Root Mount install (stock manifest) the screen opens hosted
+ * under a stock activity's name (see MountHost); without a host there is no row.
  */
 @SuppressWarnings("unused")
 public final class HevalControlsEntry {
@@ -35,11 +32,6 @@ public final class HevalControlsEntry {
     private static final String LABEL = "Patch settings";
     private static final String SUMMARY = "Turn patched features on or off";
 
-    private static final String ACTIVITY = "app.template.extension.hevalcontrols.ui.HevalControlsActivity";
-
-    /** Whether the manifest declares {@link #ACTIVITY}; null until the first check. */
-    private static volatile Boolean activityRegistered;
-
     private HevalControlsEntry() {
     }
 
@@ -47,8 +39,8 @@ public final class HevalControlsEntry {
     public static void addRow(Activity activity) {
         try {
             if (activity == null) return;
-            if (!isActivityRegistered(activity)) {
-                Log.w(TAG, "Patch settings row not added: the screen is not in the manifest (Root Mount install?)");
+            if (!MountHost.canOpen(activity)) {
+                Log.w(TAG, "Patch settings row not added: the screen cannot be opened on this install (Root Mount without a host?)");
                 return;
             }
             Resources resources = activity.getResources();
@@ -107,41 +99,10 @@ public final class HevalControlsEntry {
         return id == 0 ? null : activity.findViewById(id);
     }
 
-    /** Whether this install's manifest has the Patch settings screen (not the case on Root Mount). */
-    private static boolean isActivityRegistered(Context context) {
-        Boolean known = activityRegistered;
-        if (known != null) return known;
-        boolean registered;
-        try {
-            context.getPackageManager().getActivityInfo(new ComponentName(context.getPackageName(), ACTIVITY), 0);
-            registered = true;
-        } catch (PackageManager.NameNotFoundException missing) {
-            registered = false;
-        }
-        activityRegistered = registered;
-        return registered;
-    }
-
-    /** Starts the (non-exported) Patch settings screen on top of FotMob's Settings screen. */
-    static void open(Context context) {
-        try {
-            Intent intent = new Intent().setClassName(context.getPackageName(), ACTIVITY);
-            if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(intent);
-        } catch (Throwable failure) {
-            Log.e(TAG, "Cannot open Patch settings: " + failure.getClass().getName());
-            try {
-                Toast.makeText(context, "Patch settings could not be opened", Toast.LENGTH_SHORT).show();
-            } catch (Throwable ignored) {
-                // The notice is optional.
-            }
-        }
-    }
-
     static final class OpenControls implements View.OnClickListener {
         @Override
         public void onClick(View view) {
-            if (view != null) open(view.getContext());
+            if (view != null) MountHost.open(view.getContext());
         }
     }
 }

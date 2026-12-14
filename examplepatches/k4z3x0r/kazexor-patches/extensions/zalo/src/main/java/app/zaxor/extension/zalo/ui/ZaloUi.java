@@ -1141,6 +1141,14 @@ public final class ZaloUi {
      */
     public static Dialog confirm(Context context, boolean darkMode, String title, String message,
             String negative, String positive, Runnable onNegative, Runnable onPositive) {
+        Activity act = unwrapActivity(context);
+        if (act == null || act.isFinishing() || act.isDestroyed()) {
+            act = ZaloEnv.topActivity(context);
+        }
+        if (act == null || act.isFinishing() || act.isDestroyed()) {
+            return null;
+        }
+        context = act;
         AuroraConfig cfg = AuroraConfig.load(context);
         AuroraTokens.AuroraPalette p = auroraPalette(context, darkMode);
         Dialog dialog = new Dialog(context);
@@ -1196,7 +1204,11 @@ public final class ZaloUi {
             AuroraMotion.applyWindowBlurIfSupported(window, p, AuroraMotion.dp(context, 24));
             AuroraMotion.applyHighRefreshRate(window, cfg);
         }
-        dialog.show();
+        try {
+            dialog.show();
+        } catch (android.view.WindowManager.BadTokenException | IllegalStateException failure) {
+            return null;
+        }
         if (window != null) {
             int width = Math.min(context.getResources().getDisplayMetrics().widthPixels - dp(context, 36), dp(context, 360));
             window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);

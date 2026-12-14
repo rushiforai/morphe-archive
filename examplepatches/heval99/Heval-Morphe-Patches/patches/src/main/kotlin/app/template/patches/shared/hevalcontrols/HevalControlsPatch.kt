@@ -14,9 +14,15 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.template.patches.shared.addInstructionsChecked
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -30,6 +36,7 @@ const val HEVAL_SETTINGS_CLASS = "Lapp/template/extension/hevalcontrols/HevalSet
 const val HEVAL_CONTROLS_ACTIVITY_CLASS = "Lapp/template/extension/hevalcontrols/ui/HevalControlsActivity;"
 
 internal const val HEVAL_REGISTRY_CLASS = "Lapp/template/extension/hevalcontrols/Registry;"
+internal const val HEVAL_MOUNT_HOST_CLASS = "Lapp/template/extension/hevalcontrols/ui/MountHost;"
 internal const val HEVAL_INIT_PROVIDER = "app.template.extension.hevalcontrols.InitProvider"
 internal const val HEVAL_ACTIVITY = "app.template.extension.hevalcontrols.ui.HevalControlsActivity"
 internal const val HEVAL_EXTENSION = "extensions/hevalcontrols.mpe"
@@ -93,12 +100,23 @@ fun hevalControlsPatch(
     compatibility: Compatibility,
     default: Boolean = true,
     dependencies: Set<Patch> = emptySet(),
+    mountHost: String? = null,
 ): HevalControlsHost {
     val host = HevalControlsHost(compatibility)
+    val mountHostName = mountHost?.trim()?.takeIf { it.isNotEmpty() }
+    var factoryName: String? = null
+    var hostActivity: String? = null
 
     val manifestPatch = resourcePatch {
         execute {
-            document("AndroidManifest.xml").use { it.addHevalControlsComponents() }
+            document("AndroidManifest.xml").use { manifest ->
+                if (mountHostName != null) {
+                    val prepared = manifest.prepareMountHost(mountHostName)
+                    factoryName = prepared.first
+                    hostActivity = prepared.second
+                }
+                manifest.addHevalControlsComponents()
+            }
         }
     }
 
@@ -121,12 +139,28 @@ fun hevalControlsPatch(
             classDefBy(HEVAL_REGISTRY_CLASS)
             classDefBy(HEVAL_INIT_PROVIDER.toDescriptor())
             classDefBy(HEVAL_ACTIVITY.toDescriptor())
+            if (mountHostName != null) {
+                classDefBy(HEVAL_MOUNT_HOST_CLASS)
+                addMountHostFactory(
+                    factoryName ?: throw PatchException(
+                        "Patch settings: the manifest patch did not record an AppComponentFactory",
+                    ),
+                )
+            }
         }
 
         finalize {
             val features = host.registered()
             host.clear()
             writeRegistry(features)
+            if (mountHostName != null) {
+                val hostName = hostActivity ?: throw PatchException(
+                    "Patch settings: the manifest patch did not record a mount host",
+                )
+                mutableClassDefBy(HEVAL_MOUNT_HOST_CLASS).methods
+                    .single { it.name == "hostActivity" }
+                    .returnString(hostName)
+            }
         }
     }
 
@@ -173,6 +207,126 @@ private fun BytecodePatchContext.writeRegistry(features: List<HevalFeature>) {
         single { it.name == "bundleVersion" }.returnString(bundleVersion())
         single { it.name == "patchedAppVersion" }.returnString("${metadata.versionName} (${metadata.versionCode})")
     }
+}
+
+/**
+ * Validates the Root Mount host pair: the manifest-declared AppComponentFactory and a stock,
+ * non-exported, opaque activity that the factory may substitute for our screen. Returns the
+ * resolved factory and host class names.
+ */
+private fun Document.prepareMountHost(requestedHost: String): Pair<String, String> {
+    val manifest = documentElement ?: throw PatchException("AndroidManifest.xml has no root element")
+    val packageName = manifest.getAttribute("package").takeIf { it.isNotBlank() }
+        ?: throw PatchException("AndroidManifest.xml has no package attribute")
+    fun resolve(name: String): String = if (name.startsWith(".")) packageName + name else name
+
+    val application = getElementsByTagName("application").item(0) as? Element
+        ?: throw PatchException("AndroidManifest.xml has no <application>")
+    val factory = application.getAttribute("android:appComponentFactory")
+        .takeIf { it.isNotBlank() }
+        ?.let(::resolve)
+        ?: throw PatchException("Patch settings: the app has no android:appComponentFactory, so Root Mount cannot host the screen")
+
+    val hostName = resolve(requestedHost)
+    val activities = getElementsByTagName("activity")
+    val activity = (0 until activities.length)
+        .map { activities.item(it) as? Element }
+        .filterNotNull()
+        .firstOrNull { resolve(it.getAttribute("android:name")) == hostName }
+        ?: throw PatchException("Patch settings: mount host $hostName is not declared in the manifest")
+
+    if (activity.getAttribute("android:exported") == "true") {
+        throw PatchException("Patch settings: mount host $hostName is exported")
+    }
+    if (activity.getElementsByTagName("intent-filter").length > 0) {
+        throw PatchException("Patch settings: mount host $hostName has an intent filter")
+    }
+    if (activity.getAttribute("android:enabled") == "false") {
+        throw PatchException("Patch settings: mount host $hostName is disabled")
+    }
+    val forbidden = listOf(
+        "android:process",
+        "android:excludeFromRecents",
+        "android:noHistory",
+        "android:taskAffinity",
+        "android:documentLaunchMode",
+        "android:permission",
+        "android:configChanges",
+        "android:screenOrientation",
+    )
+    forbidden.firstOrNull { activity.hasAttribute(it) }?.let { attribute ->
+        throw PatchException("Patch settings: mount host $hostName sets $attribute")
+    }
+    val launchMode = activity.getAttribute("android:launchMode")
+    if (launchMode.isNotEmpty() && launchMode != "standard") {
+        throw PatchException("Patch settings: mount host $hostName uses launchMode $launchMode")
+    }
+    val theme = activity.getAttribute("android:theme")
+    if (theme.isNotEmpty() && Regex("Translucent|Transparent|NoDisplay|Dialog", RegexOption.IGNORE_CASE).containsMatchIn(theme)) {
+        throw PatchException("Patch settings: mount host $hostName uses translucent/non-display theme $theme")
+    }
+    return factory to hostName
+}
+
+/**
+ * Adds the `instantiateActivity` override to the app's manifest-declared AppComponentFactory.
+ * R8 strips the framework method down to the constructor, so this adds a new public method that
+ * asks MountHost for the final class name and then calls the AppComponentFactory implementation.
+ */
+private fun BytecodePatchContext.addMountHostFactory(factoryName: String) {
+    val factory = mutableClassDefBy(factoryName.toDescriptor())
+    val superclass = factory.superclass
+        ?: throw PatchException("Patch settings: $factoryName has no superclass")
+    if (superclass != "Landroid/app/AppComponentFactory;") {
+        throw PatchException("Patch settings: $factoryName extends $superclass, not AppComponentFactory")
+    }
+    val parameters = listOf(
+        "Ljava/lang/ClassLoader;",
+        "Ljava/lang/String;",
+        "Landroid/content/Intent;",
+    )
+    val existing = factory.methods.firstOrNull {
+        it.name == "instantiateActivity" && it.parameterTypes.map(CharSequence::toString) == parameters
+    }
+    if (existing != null) {
+        // Newer builds (Samsung Keyboard 5.9.50.48) use androidx.core.app.CoreComponentFactory, which
+        // already implements the framework method. Prepend the MountHost class-name mapping and let the
+        // original body (super.instantiateActivity plus the AndroidX compatibility check) run.
+        if (existing.implementation == null) {
+            throw PatchException("Patch settings: $factoryName.instantiateActivity has no code")
+        }
+        existing.addInstructionsChecked(
+            0,
+            """
+                invoke-static {p2, p3}, Lapp/template/extension/hevalcontrols/ui/MountHost;->className(Ljava/lang/String;Landroid/content/Intent;)Ljava/lang/String;
+                move-result-object p2
+            """.trimIndent(),
+        )
+        return
+    }
+
+    val method = ImmutableMethod(
+        factory.type,
+        "instantiateActivity",
+        parameters.map { ImmutableMethodParameter(it, null, null) },
+        "Landroid/app/Activity;",
+        AccessFlags.PUBLIC.value,
+        null,
+        null,
+        MutableMethodImplementation(4),
+    ).toMutable().apply {
+        addInstructionsChecked(
+            0,
+            """
+                invoke-static {p2, p3}, Lapp/template/extension/hevalcontrols/ui/MountHost;->className(Ljava/lang/String;Landroid/content/Intent;)Ljava/lang/String;
+                move-result-object p2
+                invoke-super {p0, p1, p2, p3}, $superclass->instantiateActivity(Ljava/lang/ClassLoader;Ljava/lang/String;Landroid/content/Intent;)Landroid/app/Activity;
+                move-result-object p2
+                return-object p2
+            """.trimIndent(),
+        )
+    }
+    factory.methods.add(method)
 }
 
 /**

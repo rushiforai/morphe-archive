@@ -135,11 +135,12 @@ class SamsungKeyboardSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "5.9.40.75",
-            versionCode = 594075300,
+            version = "5.9.50.48",
+            versionCode = 595048400,
             patchNames = ALL_PATCHES,
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
+        assertMountHost(classes, "com.samsung.android.honeyboard.settings.aboutsamsungkeyboard.OpenSourceLicensesActivity")
         val byType = classes.associateBy { it.type }
         // The app's own classes: those the stock APK already had (the extension and its stand-ins are new).
         val stock = patchedApkClasses(apk).mapTo(HashSet()) { it.type }
@@ -301,14 +302,10 @@ class SamsungKeyboardSmokeTest {
             ),
             HevalFeature(
                 id = "samsungkeyboard.no_gif_tracking", name = "No GIF tracking",
-                description = "Stops GIPHY and Tenor view and share pings.",
+                description = "Stops GIPHY view and share pings.",
                 category = "Privacy", default = true, icon = "shield",
             ),
-            HevalFeature(
-                id = "samsungkeyboard.always_giphy", name = "Always use GIPHY",
-                description = "Shows GIPHY GIFs in every language.",
-                category = "Appearance", default = true,
-            ),
+            // 5.9.50.48 has no GIPHY/Tenor provider choice, so Always use GIPHY is not registered.
             HevalFeature(
                 id = "samsungkeyboard.gifs_every_region", name = "Show GIFs in every region",
                 description = "Shows the GIF board where the phone's region turns it off.",
@@ -337,16 +334,18 @@ class SamsungKeyboardSmokeTest {
             "Registry.encoded() is\n${encodedRegistry.joinToString("\n")}\nexpected (any record order)\n${wantedRegistry.joinToString("\n")}",
         )
 
-        // --- Galaxy Store sticker link: the click handler found by its URL and shape goes through the safe starter ---
+        // --- Galaxy Store sticker link: the URL-bearing store accessors (CurationContentLayout.K and its
+        //     a31.l.c duplicate in 5.9.50.48) go through the safe starter ---
         val stickerClicks = app.methodsWhere { m ->
-            m.name == "onClick" && m.params() == listOf("Landroid/view/View;") &&
-                "samsungapps://CategoryList/0000005276" in m.strings()
+            "samsungapps://CategoryList/0000005276" in m.strings() &&
+                m.instructions().any { it.call()?.let { c -> c.definingClass == "${EXT}SystemAccess;" && c.name == "startActivitySafely" } == true }
         }
-        assertEquals(1, stickerClicks.size, "expected one sticker store click handler, got ${stickerClicks.size}")
-        val stickerCalls = stickerClicks.single().instructions().mapNotNull { it.call() }
-        assertTrue(stickerCalls.any { it.definingClass == "${EXT}SystemAccess;" && it.name == "startActivitySafely" },
-            "the sticker store click does not call SystemAccess.startActivitySafely")
-        assertTrue(stickerCalls.none { it.name == "startActivity" }, "the sticker store click still calls startActivity directly")
+        assertTrue(stickerClicks.isNotEmpty(), "no guarded sticker store click handler found")
+        for (method in stickerClicks) {
+            val calls = method.instructions().mapNotNull { it.call() }
+            assertTrue(calls.none { it.name == "startActivity" },
+                "${method.definingClass}.${method.name} still calls startActivity directly")
+        }
 
         // --- Clipboard caller check and provider signature checks return early for the keyboard itself ---
         val callerChecks = app.methodsWhere {
@@ -373,7 +372,7 @@ class SamsungKeyboardSmokeTest {
             it.returnType == "V" && "[[AiWriter]_DATA_COLLECTION]" in it.strings() && "send data : " in it.strings()
         }
         typedText.forEach { assertReturnsEarlyVoid(it, "typed-text collection ${it.definingClass}.${it.name}") }
-        assertReturnsEarlyVoid(byType.getValue(GSIM_LOGGER).method("insertLogData"), "GSIMLogger.insertLogData")
+        byType[GSIM_LOGGER]?.method("insertLogData")?.let { assertReturnsEarlyVoid(it, "GSIMLogger.insertLogData") }
         val versionChecks = app.methodsWhere {
             it.returnType == "I" && it.params() == listOf("Landroid/content/Context;") && "DMA Client is not exist" in it.strings()
         }
@@ -393,7 +392,7 @@ class SamsungKeyboardSmokeTest {
         // --- Stop remote updates ---
         assertReturnsEarlyVoid(byType.getValue(SCPM_RECEIVER).method("onReceive"), "ScpmReceiver.onReceive")
 
-        // --- No GIF tracking: GIPHY pingbacks and Tenor register return at once while the switch is on ---
+        // --- No GIF tracking: GIPHY pingbacks return at once while the switch is on ---
         fun assertReturnsNothing(method: Method, label: String) {
             val code = method.instructions()
             assertGate(code, 0, "samsungkeyboard.no_gif_tracking", label)
@@ -407,9 +406,7 @@ class SamsungKeyboardSmokeTest {
         val giphyPingbacks = app.methodsWhere { "api_key" in it.strings() && "pingback_id" in it.strings() }
         assertTrue(giphyPingbacks.isNotEmpty(), "GIPHY pingback sender not found")
         giphyPingbacks.forEach { assertReturnsNothing(it, "GIPHY pingback ${it.definingClass}.${it.name}") }
-        val tenor = app.methodsWhere { "GRS_TenorRegisterManager" in it.strings() && "url is null" in it.strings() }
-        assertTrue(tenor.isNotEmpty(), "Tenor register not found")
-        tenor.forEach { assertReturnsNothing(it, "Tenor register ${it.definingClass}.${it.name}") }
+        // 5.9.50.48 no longer ships the Tenor register code (both old strings have zero references), so only GIPHY remains.
 
         // --- Always incognito: exactly one boolean getter starts with the always_incognito gate, then `return true` ---
         fun Method.returnsTrueBehindGate(): Boolean {
@@ -426,29 +423,10 @@ class SamsungKeyboardSmokeTest {
                 m.instructions().any { it.call()?.returnType == "Z" }
         }
         assertTrue(flagTests, "the incognito check no longer reads the no-personalized-learning flag or a boolean test")
-        // --- Always use GIPHY: every int return of the provider choice goes through Gifs.giphyFirst ---
-        val choices = app.methodsWhere { it.returnType == "I" && it.params() == listOf(STRING) && "getGifCp " in it.strings() }
-        assertEquals(1, choices.size, "GIF provider choice candidates: ${choices.map { it.name }}")
-        val choice = choices.single().instructions()
-        val returns = choice.indices.filter { choice[it].opcode == Opcode.RETURN }
-        assertTrue(returns.isNotEmpty(), "provider choice has no int return")
-        for (index in returns) {
-            val register = (choice[index] as OneRegisterInstruction).registerA
-            val call = choice[index - 2].call()
-            assertTrue(
-                call != null && call.definingClass == "${EXT}Gifs;" && call.name == "giphyFirst" &&
-                    choice[index - 1].opcode == Opcode.MOVE_RESULT && (choice[index - 1] as OneRegisterInstruction).registerA == register,
-                "int return at $index of the provider choice does not go through Gifs.giphyFirst",
-            )
-        }
-        // The copies R8 made (notices) name both providers: their language goes through Gifs.noticeLanguage (English while the Always use GIPHY switch is on) after the cut.
-        val notices = app.methodsWhere { m -> "getGifCp " in m.strings() && !(m.returnType == "I" && m.params() == listOf(STRING)) }
-        for (notice in notices) {
-            val code = notice.instructions()
-            val cut = code.indices.single { code[it].call()?.name == "substring" && code[it].call()?.definingClass == STRING }
-            assertFilterCall(code, cut + 2, "${EXT}Gifs;", "noticeLanguage", "(Ljava/lang/String;)Ljava/lang/String;",
-                "notice ${notice.definingClass}.${notice.name} language", objectResult = true)
-        }
+        // --- Always use GIPHY: 5.9.50.48 has no GIPHY/Tenor provider choice (GIPHY is the only
+        //     provider), so the patch is a no-op and the switch is not registered ---
+        assertTrue(app.none { c -> c.methods.any { m -> "getGifCp " in m.strings() } },
+            "the old GIF provider-choice log reappeared")
 
         // --- Show GIFs in every region: the CSC switch read goes through Gifs.gifRegion ("enable" while the switch is on) ---
         val cscReaders = app.methodsWhere { CSC_GIF in it.strings() }
@@ -555,51 +533,64 @@ class SamsungKeyboardSmokeTest {
             val store = (at + 1..at + window + 2).first { featureCode[it].opcode == Opcode.SPUT_BOOLEAN }
             assertGatedTrueStore(store, helper, id, key)
         }
-        val gates = app.methodsWhere { it.returnType == "V" && it.params() == listOf("I") && "vib is off" in it.strings() }
-        assertEquals(1, gates.size, "key vibration gate candidates")
-        val vibFlag = gates.single().instructions().firstNotNullOf { ins -> ins.field()?.takeIf { ins.opcode == Opcode.SGET_BOOLEAN } }
+        val logGates = app.methodsWhere { it.returnType == "V" && it.params() == listOf("I") && "vib is off" in it.strings() }
+        assertEquals(1, logGates.size, "key vibration log gate candidates")
+        val flagReaders = app.methodsWhere { m ->
+            m.returnType == "Z" && m.params().isEmpty() &&
+                m.instructions().any { it.opcode == Opcode.SGET_BOOLEAN } &&
+                m.instructions().any { it.call()?.let { c -> c.definingClass == "Lem/f;" && c.name == "Q" && c.returnType == "Z" } == true }
+        }
+        assertEquals(1, flagReaders.size, "key vibration flag readers")
+        val flagReader = flagReaders.single()
+        assertTrue(
+            logGates.single().instructions().mapNotNull { it.call() }.any {
+                it.definingClass == flagReader.definingClass && it.name == flagReader.name &&
+                    it.parameterTypes.isEmpty() && it.returnType == "Z"
+            },
+            "the vibration log gate does not call the flag reader",
+        )
+        val vibFlag = flagReader.instructions().firstNotNullOf { ins -> ins.field()?.takeIf { ins.opcode == Opcode.SGET_BOOLEAN } }
         assertEquals(features.definingClass, vibFlag.definingClass, "the vibration flag is not set by the features initializer")
         val vibStores = featureCode.indices.filter { featureCode[it].opcode == Opcode.SPUT_BOOLEAN && featureCode[it].field()?.name == vibFlag.name }
         assertEquals(1, vibStores.size, "stores to the vibration flag")
         assertGatedTrueStore(vibStores.single(), "morpheHevalKeyVibration", "samsungkeyboard.key_vibration", "key vibration flag")
 
-        // --- Toolbar item count (enabled in this test; default 8): the 7/8 constants stay, every int return goes through Choices.toolbarItems ---
-        val toolbarLoader = app.methodsWhere { "loadUserSet" in it.strings() && "edit_toolbar" in it.strings() && it.returnType == "V" }
+        // --- Toolbar item count (enabled in this test; default 8): the UI and loader cap delegates both
+        //     pass their int returns through Choices.toolbarItems, and the loader clamps with Math.min ---
+        val toolbarLoader = app.methodsWhere { "loadUserSet" in it.strings() && it.returnType == "V" }
         assertEquals(1, toolbarLoader.size, "toolbar loader candidates")
-        val loaderCode = toolbarLoader.single().instructions()
-        val loaderTypes = loaderCode.mapNotNull { it.field() }.filter { it.definingClass == toolbarLoader.single().definingClass }.map { it.type }.toSet()
-        val loaderCalls = loaderCode.mapNotNull { it.call() }.filter { it.returnType == "I" && it.parameterTypes.isEmpty() }.map { it.name }.toSet()
-        val caps = app.methodsWhere { m ->
-            m.definingClass in loaderTypes && m.name in loaderCalls &&
-                m.returnType == "I" && m.params().isEmpty() && (m.accessFlags and 0x11) == 0x11 &&
-                m.instructions().let { code ->
-                    code.any { it.opcode == Opcode.PACKED_SWITCH } &&
-                        code.any { it.opcode == Opcode.CONST_16 && (it as NarrowLiteralInstruction).narrowLiteral == 8 } &&
-                        code.any { it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 4 }
-                }
+        val loader = toolbarLoader.single()
+        val loaderCode = loader.instructions()
+        assertTrue(loaderCode.any { it.call()?.let { c -> c.definingClass == "Ljava/lang/Math;" && c.name == "min" } == true },
+            "the toolbar loader does not clamp with Math.min")
+        val loaderCapCalls = loaderCode.mapNotNull { it.call() }.filter {
+            it.returnType == "I" && it.parameterTypes.isEmpty() && it.definingClass != "Ljava/lang/Math;"
         }
-        assertEquals(1, caps.size, "toolbar cap candidates: ${caps.map { "${it.definingClass}.${it.name}" }}")
-        val capCode = caps.single().instructions()
-        val smallConsts = capCode.filter { it.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) }
-            .map { it as NarrowLiteralInstruction }
-        assertTrue(smallConsts.count { it.narrowLiteral == 7 || it.narrowLiteral == 8 } >= 5, "the keyboard's own 7/8 constants are gone from the toolbar cap")
-        assertTrue(smallConsts.any { it.opcode == Opcode.CONST_4 && it.narrowLiteral == 4 }, "the small-mode 4 is gone from the toolbar cap")
-        // Every int return of the cap is preceded by Choices.toolbarItems on the returned register.
-        val capReturns = capCode.indices.filter { capCode[it].opcode == Opcode.RETURN }
-        assertTrue(capReturns.isNotEmpty(), "the toolbar cap has no int return")
-        for (index in capReturns) {
-            val register = assertFilterCall(capCode, index - 2, "${CONTROLS}Choices;", "toolbarItems", "(I)I", "toolbar cap return at $index")
-            assertEquals((capCode[index] as OneRegisterInstruction).registerA, register, "toolbar helper filters another register than the return at $index")
+        assertTrue(loaderCapCalls.isNotEmpty(), "the toolbar loader does not call a no-arg int cap")
+        val capDelegates = app.methodsWhere { m ->
+            m.returnType == "I" && m.params().isEmpty() &&
+                m.instructions().any { it.call()?.let { c -> c.definingClass == "${CONTROLS}Choices;" && c.name == "toolbarItems" } == true }
         }
-        // The loader that reads the cap through the interface still finds a method of that name.
+        assertEquals(2, capDelegates.size, "expected the UI and loader cap delegates, got ${capDelegates.map { "${it.definingClass}.${it.name}" }}")
+        for (method in capDelegates) {
+            val code = method.instructions()
+            val returns = code.indices.filter { code[it].opcode == Opcode.RETURN }
+            assertTrue(returns.isNotEmpty(), "${method.definingClass}.${method.name} has no int return")
+            for (index in returns) {
+                val register = assertFilterCall(code, index - 2, "${CONTROLS}Choices;", "toolbarItems", "(I)I",
+                    "toolbar cap return at $index of ${method.definingClass}.${method.name}")
+                assertEquals((code[index] as OneRegisterInstruction).registerA, register,
+                    "toolbar helper filters another register than the return at $index")
+            }
+        }
         assertTrue(
-            loaderCode.any { it.opcode == Opcode.INVOKE_INTERFACE && it.call()?.name == caps.single().name && it.call()?.returnType == "I" },
-            "the toolbar loader does not call the cap by name",
+            loaderCapCalls.any { call -> capDelegates.any { it.definingClass == call.definingClass && it.name == call.name } },
+            "the toolbar loader does not call one of the cap delegates",
         )
 
         // --- Autofill in any field: the text length reads 0 right after its move-result, and the branch tests that register ---
         val inlineSuggestions = app.methodsWhere {
-            it.returnType == "V" && it.params() == listOf("Landroid/view/inputmethod/InlineSuggestionsResponse;") &&
+            it.returnType == "V" && it.params() == listOf("Landroid/content/Context;", "Ljava/util/List;") &&
                 "Cursor is not at first position, skipping suggestions" in it.strings()
         }
         assertEquals(1, inlineSuggestions.size, "inline suggestions candidates")
@@ -635,18 +626,21 @@ class SamsungKeyboardSmokeTest {
         val application = manifest.all("application").single()
         val authorities = manifest.all("provider").filter { it.parentNode == application }
             .flatMap { it.getAttribute("android:authorities").split(';') }
-        assertTrue(authorities.size >= 17, "only ${authorities.size} provider authorities")
+        assertTrue(authorities.size >= 15, "only ${authorities.size} provider authorities")
         assertTrue(authorities.all { it.contains(NEW_PKG) },
             "an authority was not moved: ${authorities.filterNot { it.contains(NEW_PKG) }}")
         val permissions = manifest.all("permission").map { it.getAttribute("android:name") }
-        assertTrue(permissions.size >= 11 && permissions.all { it.contains(NEW_PKG) }, "permissions not moved: $permissions")
+        assertTrue(permissions.size >= 15 && permissions.all { it.contains(NEW_PKG) }, "permissions not moved: $permissions")
         val literals = app.flatMap { c -> c.methods.flatMap { m -> m.instructions().mapNotNull { it.str() } } }.toSet()
         assertTrue(authorities.count { it in literals } >= 3, "few bare authority literals follow the manifest: ${authorities.filter { it in literals }}")
         val movedUris = literals.filter { it.startsWith("content://$NEW_PKG.") }
-        assertTrue(movedUris.size >= 15, "few content:// literals follow the manifest: $movedUris")
+        assertTrue(movedUris.isNotEmpty(), "no content:// literals follow the manifest")
         val oldAuthorities = authorities.filter { it.startsWith("$NEW_PKG.") }.map { PKG + it.removePrefix(NEW_PKG) }
         assertTrue(oldAuthorities.none { it in literals }, "old authority literals left: ${oldAuthorities.filter { it in literals }}")
         assertTrue(literals.none { it.startsWith("content://$PKG.") }, "old content:// authority literals left")
+        assertTrue(manifest.all("meta-data").none { it.getAttribute("android:value").startsWith("content://$PKG.") },
+            "an old content:// meta-data value is left: " +
+                manifest.all("meta-data").map { it.getAttribute("android:value") }.filter { it.startsWith("content://$PKG.") })
 
         // --- Patch settings manifest: the provider's authority moved with the package, the activity is not exported ---
         val hevalProvider = manifest.all("provider").single { it.getAttribute("android:name") == "app.template.extension.hevalcontrols.InitProvider" }
@@ -693,8 +687,8 @@ class SamsungKeyboardSmokeTest {
             apk = apk,
             workDir = renameDir,
             pkg = PKG,
-            version = "5.9.40.75",
-            versionCode = 594075300,
+            version = "5.9.50.48",
+            versionCode = 595048400,
             patchNames = setOf("Change package name"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-25.
  */
 
@@ -11,7 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import okhttp3.HttpUrl;
+import rvx.http.okhttp3.HttpUrl;
 
 /** The byte identity in a YouTube VOD segment URL, excluding its host, routing and signature. */
 record OfflineHlsIdentity(String id, String itag, String encoding, String slice, String sequence,

@@ -51,7 +51,7 @@
 
 ### <img src=".github/icons/xp-hero.svg" width="32" align="absmiddle" alt=""/> XP Hero
 
-> **Package:** `io.supercent.weaponrpg` · **Targets:** `26.2.0` · `27.0.0` · `27.2.0` · `29.0.0` · **Type:** `XAPK (ARM64)` · **15 patches** · [Download XAPK](https://apkcube.com/xp-hero/io.supercent.weaponrpg)
+> **Package:** `io.supercent.weaponrpg` · **Targets:** `26.2.0` · `27.0.0` · `27.2.0` · `29.0.0` · **Type:** `XAPK (ARM64)` · **18 patches** · [Download XAPK](https://apkcube.com/xp-hero/io.supercent.weaponrpg)
 
 | Patch | Description | Targets | Default |
 | :--- | :--- | :--- | :---: |
@@ -70,6 +70,9 @@
 | **Highest-Rarity Tomb Runes** | Forces highest-rarity rune drops in Heroes' Tomb. | `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
 | **Massive EXP Multiplier** | Multiplies EXP gained (`Options`). | `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
 | **Unlock All Heroes (FREE)** | Unlocks all heroes for free. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Disable PairIP license check** | Bypasses Java PairIP `LicenseClient.checkLicense()` to prevent "Get this app from Play". | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `ON` |
+| **Spoof install source** | Spoofs `PackageManager` and `InstallSourceInfo` installer getters to `com.android.vending` (excluding `com.pairip`). | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `ON` |
+| **Spoof signature** | Spoofs `Signature.toCharsString()` to return the original XP Hero Play Store certificate. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `ON` |
 
 <br/>
 

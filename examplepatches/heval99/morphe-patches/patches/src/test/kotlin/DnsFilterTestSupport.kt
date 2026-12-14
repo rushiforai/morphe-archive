@@ -93,6 +93,7 @@ internal fun assertGeckoViewDnsForced(classes: List<ClassDef>, url: String, trrM
     val insns = create.instructions()
     val p1 = create.lastRegister()
     val uiCheck = insns.indexOfFirst { it.methodRef()?.name == "assertOnUiThread" }
+    val entryLimit = if (uiCheck >= 0) uiCheck else insns.size
     fun setterCall(name: String) = insns.indices.singleOrNull { i ->
         insns[i].methodRef()?.let { it.definingClass == GECKO_RUNTIME_SETTINGS && it.name == name } == true
     } ?: error("GeckoRuntime.create calls $name ${insns.count { it.methodRef()?.name == name }} times, expected once")
@@ -100,7 +101,7 @@ internal fun assertGeckoViewDnsForced(classes: List<ClassDef>, url: String, trrM
     val uriCall = setterCall("setTrustedRecursiveResolverUri")
     for ((call, label) in listOf(modeCall to "mode", uriCall to "URI")) {
         val invoke = insns[call] as FiveRegisterInstruction
-        assertTrue(call in 1 until uiCheck && invoke.registerC == p1, "GeckoRuntime.create: the $label setter is not called on p1 before assertOnUiThread")
+        assertTrue(call in 1 until entryLimit && invoke.registerC == p1, "GeckoRuntime.create: the $label setter is not called on p1 at the method entry")
         val value = insns[call - 1]
         assertTrue((value as OneRegisterInstruction).registerA == invoke.registerD, "GeckoRuntime.create: the $label argument is not loaded right before the call")
     }

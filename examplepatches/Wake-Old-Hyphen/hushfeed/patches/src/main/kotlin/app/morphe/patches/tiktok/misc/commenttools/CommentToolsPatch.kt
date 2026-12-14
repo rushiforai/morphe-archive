@@ -158,7 +158,7 @@ internal fun MutableMethod.resolveCommentSuggestionGate(): CommentToolsWrite {
 }
 
 /**
- * The comment like-and-hate view's bind. The view keeps no name from build to build (`LX/0q9g;`
+ * The comment like-and-hate view's bind. The view keeps no name from build to build (`LX/163C;`
  * on 46.2.3, `LX/0lNa;` on 46.8.3), but the line its bind logs is the same on every build and in
  * no other method of the app.
  */
@@ -330,6 +330,21 @@ val commentToolsPatch = bytecodePatch(
                         "Comment tools",
                         "invoke-static {}, $COMMENT_SURVEY_CLASS_DESCRIPTOR->hide()Z",
                         "sget-object v0, ${none.definingClass}->${none.name}:${none.type}\nreturn-object v0",
+                    )
+                }
+                write
+            },
+            {
+                // The "Comment refined by AI" box with Post to feed under a comment you just posted
+                // (#673) shows once the comment's row has signed up for it. Hide the Post to feed
+                // prompt turns the sign-up down, so the row is never told the box is ready.
+                val method = CommentToPostBannerListenFingerprint.method
+                method.requireLocals("Comment tools", 1)
+                val write: CommentToolsWrite = {
+                    method.guardAtEntry(
+                        "Comment tools",
+                        "invoke-static {}, $COMMENT_TO_POST_PROMPT_CLASS_DESCRIPTOR->hide()Z",
+                        "return-void",
                     )
                 }
                 write

@@ -101,6 +101,7 @@ internal val fotMobActivityHooksPatch = bytecodePatch(
 internal val fotMobControls = hevalControlsPatch(
     COMPATIBILITY_FOTMOB,
     dependencies = setOf(fotMobControlsEntryPatch),
+    mountHost = "com.facebook.CustomTabMainActivity",
 )
 
 // Expose the host patch, so Manager lists "Patch settings".

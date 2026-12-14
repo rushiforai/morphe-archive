@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import io.github.joancomasfdz.patches.baconreader.fix.imgur.fixImgurApiPatch
+import io.github.joancomasfdz.patches.baconreader.layout.postvideo.videoFullScreenIdResourcePatch
 import io.github.joancomasfdz.patches.baconreader.misc.extension.EXTENSION_PACKAGE
 import io.github.joancomasfdz.patches.baconreader.misc.extension.sharedExtensionPatch
 import io.github.joancomasfdz.patches.baconreader.misc.settings.markPatchIncluded
@@ -31,8 +32,9 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
 
 /**
  * The views the images and videos are shown in are made in code: these ids, added to the app's ids, name them, a GIF's
- * apart from an image's, the full-screen viewer, an Imgur album and its "1 / 3" counter, and the copies of a text that
- * show what follows each of its media links, so the e2e tests find them.
+ * apart from an image's, the full-screen viewer, an Imgur album and its "1 / 3" counter, the copies of a text that
+ * show what follows each of its media links, and the scroll of an image, GIF or video post's text under its media, so
+ * the e2e tests find them.
  * The extension finds them by name.
  */
 private val commentImageIdsResourcePatch = resourcePatch {
@@ -44,10 +46,10 @@ private val commentImageIdsResourcePatch = resourcePatch {
                 "baconreader_patches_comment_gif",
                 "baconreader_patches_comment_video",
                 "baconreader_patches_image_viewer",
-                "baconreader_patches_video_full_screen",
                 "baconreader_patches_comment_album",
                 "baconreader_patches_album_counter",
                 "baconreader_patches_text_after_media",
+                "baconreader_patches_post_media_text",
             ).forEach { name ->
                 resources.appendChild(
                     ids.createElement("item").apply {
@@ -69,7 +71,13 @@ val embedCommentImagesPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_BACONREADER, COMPATIBILITY_BACONREADER_PREMIUM)
 
-    dependsOn(sharedExtensionPatch, settingsPatch, fixImgurApiPatch, commentImageIdsResourcePatch)
+    dependsOn(
+        sharedExtensionPatch,
+        settingsPatch,
+        fixImgurApiPatch,
+        commentImageIdsResourcePatch,
+        videoFullScreenIdResourcePatch,
+    )
 
     execute {
         markPatchIncluded("embedCommentImages")
@@ -138,7 +146,8 @@ val embedCommentImagesPatch = bytecodePatch(
                 """,
             )
         }
-        // Image, GIF and video posts show their text under the media.
+        // Image, GIF and video posts show their text under the media, in a scroll that leaves the media most of the
+        // height.
         PostMediaHandlerConstructorFingerprint.embedAfterSetText()
     }
 }

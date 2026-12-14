@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-13
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.layout.music
@@ -17,6 +18,7 @@ import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getFiveRegisters
+import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -24,6 +26,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/youtube/patches/OverrideYouTubeMusicButtonsPatch;"
+private const val MUSIC_TARGET_PROTOCOL_CLASS = "Lapp/morphe/extension/shared/runtime/MusicTargetProtocol;"
 
 private fun overrideYouTubeMusicManifestPatch() = resourcePatch {
     compatibleWith(COMPATIBILITY_YOUTUBE)
@@ -32,8 +35,8 @@ private fun overrideYouTubeMusicManifestPatch() = resourcePatch {
         val manifestFile = get("AndroidManifest.xml")
         val manifestContent = manifestFile.readText()
 
-        // Only launchable apps are needed here, and QUERY_ALL_PACKAGES additionally exposes
-        // OEM media route providers whose route descriptors crash the app when unmarshalled.
+        // Installed builds query launcher apps directly; a mounted build keeps the stock manifest.
+        // QUERY_ALL_PACKAGES also exposes OEM media route providers that crash when unmarshalled.
         val queryTag = "<intent><action android:name=\"android.intent.action.MAIN\"/>" +
                 "<category android:name=\"android.intent.category.LAUNCHER\"/></intent>"
 
@@ -62,6 +65,7 @@ val overrideYouTubeMusicButtonsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_YOUTUBE)
 
     execute {
+        setExtensionIsPatchIncluded(EXTENSION_CLASS)
         addPreference(
             arrayOf(
                 "PREFERENCE_SCREEN: GENERAL",
@@ -85,7 +89,9 @@ val overrideYouTubeMusicButtonsPatch = bytecodePatch(
         }
 
         classDefForEach { classDef ->
-            if (classDef.type == EXTENSION_CLASS) return@classDefForEach
+            if (classDef.type == EXTENSION_CLASS || classDef.type == MUSIC_TARGET_PROTOCOL_CLASS) {
+                return@classDefForEach
+            }
             var needsPatch = false
             classDef.methods.forEach { method ->
                 if (method.implementation?.instructions?.any {

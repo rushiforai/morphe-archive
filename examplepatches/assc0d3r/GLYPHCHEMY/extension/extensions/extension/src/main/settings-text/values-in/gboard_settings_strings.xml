@@ -83,9 +83,6 @@
     <string name="gboard_patches_group_keyboard_empty_title">Tidak ada setelan keyboard yang tersedia</string>
     <string name="gboard_patches_group_keyboard_empty_summary">Build ini tidak menyertakan fitur setelan keyboard apa pun.</string>
     <string name="gboard_patches_quick_insert_title">Sisipkan Cepat</string>
-    <string name="gboard_patches_quick_insert_error_title">Setelan Sisipkan Cepat tidak tersedia</string>
-    <string name="gboard_patches_quick_insert_error_summary">Layar setelan Sisipkan Cepat gagal dimuat. Buka ulang setelan Gboard lalu coba lagi.</string>
-    <string name="gboard_patches_quick_insert_section_feature">Fitur</string>
     <string name="gboard_patches_close_proactive_suggestions_title">Tombol Tutup Saran</string>
     <string name="gboard_patches_close_proactive_suggestions_error_title">Tombol tutup saran tidak tersedia</string>
     <string name="gboard_patches_close_proactive_suggestions_error_summary">Layar setelan tombol tutup saran gagal dimuat. Buka ulang setelan Gboard lalu coba lagi.</string>
@@ -146,7 +143,7 @@
     <string name="gboard_patches_top_row_export_title">Ekspor setelan</string>
     <string name="gboard_patches_top_row_export_summary">Simpan JavaScript Global, batas runtime, dan ke-10 pemetaan slot sebagai file JSON.</string>
     <string name="gboard_patches_top_row_import_title">Impor setelan</string>
-    <string name="gboard_patches_top_row_import_summary">Buka file JSON lalu ganti JavaScript Global, batas runtime, dan ke-10 slot.</string>
+    <string name="gboard_patches_top_row_import_summary">Buka file JSON dan ganti grup, semua aksi, kolom panel, JavaScript Global, dan batas runtime.</string>
     <string name="gboard_patches_top_row_export_done">Setelan diekspor</string>
     <string name="gboard_patches_top_row_import_done">Setelan diimpor</string>
     <string name="gboard_patches_top_row_import_failed_title">Impor gagal</string>
@@ -586,9 +583,6 @@
     <string name="gboard_patches_rounded_keyboard_reset_confirm_message">Pulihkan radius sudut atas dan bawah ke 32 dp?</string>
     <string name="gboard_patches_cursor_trackpad_preview_mode">Mode trackpad</string>
     <string name="gboard_patches_cursor_trackpad_preview_setting">Setelan tekan lama spasi untuk Trackpad</string>
-    <string name="gboard_patches_access_points_preview_legacy">Menu Access Points lama</string>
-    <string name="gboard_patches_access_points_preview_redesigned">Menu Access Points desain baru</string>
-    <string name="gboard_patches_emoji_size_preview_setting">Setelan ukuran emoji</string>
     <string name="gboard_patches_accessibility_preview_keyboard">Tata letak keyboard aksesibilitas</string>
     <string name="gboard_patches_accessibility_preview_setting">Setelan tampilkan tata letak aksesibilitas</string>
     <string name="gboard_patches_split_keyboard_preview_layout">Tata letak keyboard terpisah</string>
@@ -783,14 +777,8 @@
     <string name="gboard_flag_store_replacement_apply_confirm_title">Pulihkan penyimpanan flag Gboard?</string>
     <string name="gboard_flag_store_replacement_apply_confirm_message">Nilai asli akan ditimpa.</string>
     <string name="gboard_flag_store_diff_summary">Nilai saat ini: %1$d · Nilai pengganti: %2$d · Diubah: %3$d · Ditambahkan: %4$d · Dihapus: %5$d</string>
-    <string name="gboard_flag_store_diff_changed">Nilai yang diubah</string>
-    <string name="gboard_flag_store_diff_added">Nilai yang ditambahkan</string>
-    <string name="gboard_flag_store_diff_removed">Nilai yang dihapus</string>
     <string name="gboard_flag_store_diff_no_changes">Tidak ada perubahan semantik</string>
     <string name="gboard_flag_store_diff_identical">File pengganti berisi nilai bertipe yang sama dengan file saat ini.</string>
-    <string name="gboard_flag_store_diff_value_changed">%1$s → %2$s</string>
-    <string name="gboard_flag_store_diff_value_added">Tidak ada → %1$s</string>
-    <string name="gboard_flag_store_diff_value_removed">%1$s → Tidak ada</string>
     <string name="gboard_flag_store_diff_decode_failed">Tidak dapat mendekode penyimpanan flag ini sepenuhnya sehingga tidak dapat digunakan.</string>
     <string name="gboard_patches_calculator_title">Kalkulator Sederhana</string>
     <string name="gboard_patches_calculator_summary">Ketik ekspresi aritmetika di kolom teks mana saja. Hasilnya muncul di baris saran Gboard dan dapat mengganti ekspresi dengan satu ketukan.</string>
@@ -945,7 +933,6 @@
     <string name="language_models_loaded">Pemuatan model bahasa asli berhasil</string>
     <string name="language_models_enrolled">Pendaftaran skema input asli berhasil</string>
     <string name="language_models_submitted">Dikirim ke mesin NWP; kesiapan belum dikonfirmasi</string>
-    <string name="language_models_search">Telusuri bahasa</string>
     <string name="language_models_search_hint">Nama bahasa atau lokal, misalnya Inggris, Jerman, Thailand, en-US</string>
     <string name="language_models_refine_search">Tidak ada entri yang cocok. Coba nama bahasa atau lokal lainnya.</string>
     <string name="language_models_unavailable">Pencarian versi kamus tidak tersedia.</string>
@@ -1206,7 +1193,6 @@
     <string name="gboard_patches_diff_search_hint">Cari kunci atau nilai…</string>
     <string name="gboard_patches_diff_count">Menampilkan %1$d entri</string>
     <string name="gboard_patches_diff_current_label">Saat ini</string>
-    <string name="gboard_patches_diff_backup_label">Cadangan</string>
     <string name="gboard_patches_diff_replacement_label">Pengganti</string>
     <string name="gboard_patches_second_toolbar_title">Baris Bilah Alat Kedua</string>
     <string name="gboard_patches_second_toolbar_summary">Tampilkan baris kedua tombol bilah alat Gboard yang tetap terlihat saat mengetik.</string>
@@ -1301,4 +1287,19 @@
     <string name="gboard_patches_whats_new_key_effects">Efek visual bergaya Samsung Keys Cafe: 8 efek latar di bawah tombol &amp; bilah saran + 6 efek warna tombol, lengkap dengan palet independen, pemilih HSV 4 warna, dan pratinjau animasi langsung.</string>
     <string name="gboard_patches_whats_new_custom_sounds">Suara tombol kustom bergaya Keys Cafe: impor paket .zip dengan suara terpisah untuk tombol, hapus, dan fungsi, penggeser volume khusus, bisu otomatis suara bawaan, serta dukungan cadangan penuh.</string>
     <string name="gboard_patches_whats_new_suggestion_ui">Studio Animasi Saran &amp; polesan UI: 6 gaya animasi ala Keys Cafe dengan pratinjau langsung, chip hapus papan klip selaras dengan bilah atas, ruang ekstra di bawah penggeser, dan riwayat versi lipat.</string>
+    <string name="gboard_patches_top_row_panel_undo_cd">Urungkan skrip terakhir</string>
+    <string name="gboard_patches_top_row_toolbar_badge">Bilah alat</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_label">Tampilkan langsung di bilah alat</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_summary">Mendaftarkan tindakan ini sebagai tombol bilah alat (juga tersedia di Bilah Alat Kedua) untuk dijalankan dengan satu ketukan. Mulai ulang Gboard setelah menambahkan atau menghapus tombol.</string>
+    <string name="gboard_patches_top_row_editor_toolbar_icon_label">Ikon bilah alat</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_label">Teks singkat lencana (opsional)</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_hint">Dibuat otomatis jika kosong. Tekan Enter atau ketik %1$s untuk baris baru (mis. AI, Pr).</string>
+    <string name="gboard_patches_second_toolbar_visible_count_title">Ikon per baris</string>
+    <string name="gboard_patches_second_toolbar_visible_count_summary">Atur jumlah ikon yang muat dalam satu baris, atau geser paling kiri untuk menyinkronkan dengan toolbar utama.</string>
+    <string name="gboard_patches_second_toolbar_visible_count_sync">Sinkron</string>
+    <string name="gboard_patches_second_toolbar_visible_count_default">Default (%1$d)</string>
+    <string name="gboard_edit_ap_autocorrect">Koreksi otomatis aktif/nonaktif</string>
+    <string name="gboard_edit_ap_label_autocorrect">Koreksi otomatis</string>
+    <string name="gboard_edit_ap_autocorrect_on">Koreksi otomatis aktif</string>
+    <string name="gboard_edit_ap_autocorrect_off">Koreksi otomatis nonaktif</string>
 </resources>

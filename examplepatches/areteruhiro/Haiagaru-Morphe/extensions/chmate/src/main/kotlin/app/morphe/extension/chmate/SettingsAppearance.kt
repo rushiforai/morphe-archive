@@ -1,6 +1,7 @@
 package app.morphe.extension.chmate
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 
@@ -32,5 +33,12 @@ object SettingsAppearance {
         builder.setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    @JvmStatic fun openHaiagaru(host: Activity) = host.startActivity(Intent(host, HaiagaruSettingsActivity::class.java))
+    @JvmStatic @JvmOverloads
+    fun openHaiagaru(host: Activity, replacingNativeIndex: Boolean = false) {
+        val intent = Intent(host, HaiagaruSettingsActivity::class.java)
+        if (replacingNativeIndex) {
+            val options = ActivityOptions.makeCustomAnimation(host, 0, 0)
+            host.startActivity(intent, options.toBundle())
+        } else host.startActivity(intent)
+    }
 }

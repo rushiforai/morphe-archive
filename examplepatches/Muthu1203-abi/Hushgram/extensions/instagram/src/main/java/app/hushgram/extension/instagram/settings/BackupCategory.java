@@ -79,6 +79,19 @@ final class BackupCategory {
             });
             backup.addPreference(mark(mapping, SettingsIcons.DOWNLOADS));
         }
+        // Every setting back to how HushGram comes, at once and without a question; Undo shows under
+        // the page, and the Undo row above takes it back too (#1091).
+        Row resetAll = new Row(context);
+        resetAll.setKey(HushgramPreferenceFragment.RESET_ALL_ROW_KEY);
+        resetAll.setOrder(HushgramPreferenceFragment.RESET_ALL_ORDER);
+        resetAll.setPersistent(false);
+        resetAll.actsAtOnce = true;
+        resetAll.setTitle(L10n.t("Reset all settings"));
+        resetAll.setSummary(L10n.t("Puts every setting back to how HushGram comes. The locks, Pause, fonts and pictures "
+                + "stay as they are, and so do saved profiles."));
+        resetAll.setOnPreferenceClickListener(p -> { page.resetAllSettings(); return true; });
+        backup.addPreference(mark(resetAll, SettingsIcons.SETTINGS));
+        page.resetAllConfiguration = resetAll;
         page.showConfiguration();
     }
 }

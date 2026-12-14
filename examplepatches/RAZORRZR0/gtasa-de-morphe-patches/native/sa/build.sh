@@ -7,8 +7,10 @@
 #   LIMITADJUSTER  github.com/RAZORRZR0/III.VC.SA.LimitAdjuster-Android   (git/III.VC.SA.LimitAdjuster-Android)
 #   PROJECT2DFX    Project2DFX-Android                                    (git/Project2DFX-Android)
 #   SKYGFX         skygfx-android                                         (skygfx-android)
+#   PCLOADINGSCREEN PCLoadingScreen-Android                               (git/PCLoadingScreen-Android)
 #   PROJECTPROPS   github.com/RAZORRZR0/Project-Props-Android             (git/Project-Props-Android)
 #   CLEO           github.com/RAZORRZR0/CLEO-ANDROID                      (git/CLEO-ANDROID)
+#   REALTRAFFICFIX github.com/RAZORRZR0/real-traffic-fix                  (git/real-traffic-fix-Android)
 # PS2Timecyc/ (the PS2 time cycle in the mobile format, and the PS2 seabed) is kept in the resources as it is.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -56,7 +58,17 @@ mod "${LIMITADJUSTER:-$ROOT/sa211/git/III.VC.SA.LimitAdjuster-Android}" . libIII
 mod "${PROJECT2DFX:-$ROOT/sa211/git/Project2DFX-Android}" . libSALodLights.so
 git -C "${PROJECT2DFX:-$ROOT/sa211/git/Project2DFX-Android}" show HEAD:data/SALodLights.dat > "$OUT/SALodLights.dat"
 mod "${SKYGFX:-$ROOT/sa211/skygfx-android}" . libskygfx.so
+# Its default skygfx.ini (kDefaults in src/main.cpp, as the plugin writes it), so the patch can set keys in it
+git -C "${SKYGFX:-$ROOT/sa211/skygfx-android}" show HEAD:src/main.cpp | python3 -c '
+import re, sys
+body = re.search(r"kDefaults\[\]\s*=\s*\{(.*?)\n\s*\};", sys.stdin.read(), re.S).group(1)
+text = "[SkyGfx]\n"
+for e in re.findall(r"\{\s*\"\w+\",\s*((?:\"(?:[^\"\\]|\\.)*\"\s*)+)\}", body):
+    text += "".join(bytes(m, "utf-8").decode("unicode_escape") for m in re.findall(r"\"((?:[^\"\\]|\\.)*)\"", e))
+open(sys.argv[1], "w").write(text)' "$OUT/skygfx.ini"
+mod "${PCLOADINGSCREEN:-$ROOT/sa211/git/PCLoadingScreen-Android}" . libPCLoadingScreen.so
 mod "${CLEO:-$ROOT/sa211/git/CLEO-ANDROID}" . libCLEO.so
+mod "${REALTRAFFICFIX:-$ROOT/sa211/git/real-traffic-fix-Android}" android libRealTrafficFix.so
 PROPS="${PROJECTPROPS:-$ROOT/sa211/git/Project-Props-Android}"
 mod "$PROPS" android libProjectProps.so
 # The props themselves are downloaded while patching, from upstream at the commit ProjectPropsData pins: list them

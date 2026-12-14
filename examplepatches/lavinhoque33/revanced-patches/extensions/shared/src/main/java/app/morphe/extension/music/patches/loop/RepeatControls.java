@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-23.
  * Based on the A–B loop in Morphe PR #4685 (Copyright 2026 Morphe; see NOTICE).
  */
@@ -69,7 +70,7 @@ final class RepeatControls implements View.OnAttachStateChangeListener {
         if (row == null && !attachRow(anchor)) return;
 
         int below = enabled ? row.getId() : anchor.getId();
-        if (transport.getLayoutParams() instanceof RelativeLayout.LayoutParams params
+        if (transport != null && transport.getLayoutParams() instanceof RelativeLayout.LayoutParams params
                 && params.getRule(RelativeLayout.BELOW) != below) {
             params.addRule(RelativeLayout.BELOW, below);
             transport.setLayoutParams(params);
@@ -94,17 +95,26 @@ final class RepeatControls implements View.OnAttachStateChangeListener {
     }
 
     private boolean attachRow(View anchor) {
-        if (!(anchor.getParent() instanceof RelativeLayout parent) || anchor.getId() == View.NO_ID) return false;
+        if (!(anchor.getParent() instanceof RelativeLayout parent) || anchor.getId() == View.NO_ID
+                || !(anchor.getLayoutParams() instanceof RelativeLayout.LayoutParams anchorParams)) {
+            return false;
+        }
 
-        // Both classic and modern time bars are immediately above the native transport row.
         for (int index = 0; index < parent.getChildCount(); index++) {
             View child = parent.getChildAt(index);
-            if (child instanceof LinearLayout && child.getLayoutParams() instanceof RelativeLayout.LayoutParams params
-                    && params.getRule(RelativeLayout.BELOW) == anchor.getId()) {
-                transport = child;
-                installRow(parent, anchor, index);
-                return true;
+            if (!(child instanceof LinearLayout)
+                    || !(child.getLayoutParams() instanceof RelativeLayout.LayoutParams params)) {
+                continue;
             }
+
+            if (params.getRule(RelativeLayout.BELOW) == anchor.getId()) {
+                transport = child;
+            } else if (child.getId() != anchorParams.getRule(RelativeLayout.BELOW)) {
+                continue;
+            }
+            // With the time bar below transport, adding the row under it needs no transport change.
+            installRow(parent, anchor, index);
+            return true;
         }
         return false;
     }

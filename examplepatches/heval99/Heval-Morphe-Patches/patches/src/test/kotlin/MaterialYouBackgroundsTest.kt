@@ -3,6 +3,11 @@ import app.template.patches.shared.misc.theme.contrastOfLuminance
 import app.template.patches.shared.misc.theme.lStar
 import app.template.patches.shared.misc.theme.luminanceOfLStar
 import app.template.patches.shared.misc.theme.luminance
+import app.template.patches.sofascore.misc.theme.BACKGROUNDS_MARKER
+import app.template.patches.sofascore.misc.theme.DARK_STYLE_BLACK
+import app.template.patches.sofascore.misc.theme.DARK_STYLE_TINTED
+import app.template.patches.sofascore.misc.theme.nightKept
+import app.template.patches.sofascore.misc.theme.nightSurfaces
 import app.template.patches.sofascore.misc.theme.DAY_SURFACES
 import app.template.patches.sofascore.misc.theme.NEUTRAL1_TONE_LSTAR
 import app.template.patches.sofascore.misc.theme.NIGHT_KEPT
@@ -122,6 +127,36 @@ class MaterialYouBackgroundsTest {
             DAY_SURFACES.filter { !it.needsStateList }.map { it.name to it.reference },
         )
         assertEquals(listOf("surface_1" to "@android:color/system_neutral1_900"), NIGHT_SURFACES.filter { !it.needsStateList }.map { it.name to it.reference })
+    }
+
+    @Test
+    fun `tinted page mapping and its marker`() {
+        val tinted = nightSurfaces(DARK_STYLE_TINTED).associateBy { it.name }
+        assertEquals("@android:color/system_neutral1_900", tinted.getValue("surface_0").reference)
+        assertEquals("@android:color/system_neutral2_800", tinted.getValue("surface_1").reference)
+        assertEquals("@android:color/system_neutral2_700", tinted.getValue("surface_P").reference)
+        assertEquals("@android:color/system_neutral1_900", tinted.getValue("primary_variant").reference)
+        assertEquals(20.0, tinted.getValue("surface_1").writtenLStar, 0.0)
+        // surface_P is a state list in both styles so the AMOLED marker file is written; the others are plain references.
+        assertTrue(tinted.getValue("surface_P").needsStateList)
+        assertEquals("surface_P", BACKGROUNDS_MARKER.substringAfterLast('/').removeSuffix(".xml"))
+        assertEquals(
+            "<selector xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <item android:color=\"@android:color/system_neutral2_700\" />\n</selector>\n",
+            tinted.getValue("surface_P").stateList(),
+        )
+        assertEquals(listOf("surface_0", "surface_1", "primary_variant"), tinted.values.filter { !it.needsStateList }.map { it.name })
+        assertEquals(mapOf("surface_2" to "#80000000"), nightKept(DARK_STYLE_TINTED))
+        assertEquals(NIGHT_SURFACES, nightSurfaces(DARK_STYLE_BLACK))
+        assertEquals(NIGHT_KEPT, nightKept(DARK_STYLE_BLACK))
+        // The page is darker than the cards, as in the stock stack; the toolbar equals the page.
+        assertTrue(tinted.getValue("surface_0").writtenLStar < tinted.getValue("surface_1").writtenLStar)
+        assertEquals(tinted.getValue("surface_0").writtenLStar, tinted.getValue("primary_variant").writtenLStar, 0.0)
+        // Tinted cards are lighter than stock, so contrast drops; pin the known numbers (see the 2026-12-05 report).
+        val live = 0xE73B3B
+        val onCard = contrastOfLuminance(luminance(live), luminanceOfLStar(20.0))
+        assertTrue(onCard in 3.1..3.3, "live red on tone 20: $onCard")
+        val onPage = contrastOfLuminance(luminance(0xECEDEF), luminanceOfLStar(10.0))
+        assertTrue(onPage in 14.5..14.8, "primary text on tone 10: $onPage")
     }
 
     @Test

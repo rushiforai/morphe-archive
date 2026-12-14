@@ -19,6 +19,10 @@ public final class QueueOrder {
         return scoped(id) ? id & ~(PLAYED | HISTORY_END) : id;
     }
 
+    public static <T> void moveSelectedFirst(List<T> playing, int index) {
+        if (index > 0) playing.add(0, playing.remove(index));
+    }
+
     public static boolean consumed(long id) { return scoped(id) && (id & PLAYED) != 0; }
 
     public static boolean pending(long id) {

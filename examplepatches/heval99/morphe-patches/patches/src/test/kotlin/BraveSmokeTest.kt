@@ -28,7 +28,7 @@ private const val ADS_SIGNUP_DIALOG = "Lorg/chromium/chrome/browser/dialogs/Brav
 private const val RETENTION_PUBLISHER =
     "Lorg/chromium/chrome/browser/notifications/retention/RetentionNotificationPublisher;"
 private const val MAIN_PREFERENCES = "Lorg/chromium/chrome/browser/settings/BraveMainPreferencesBase;"
-private const val SHARED_PREFS = "Landroid/content/SharedPreferences;"
+private const val PREFS_MANAGER = "Lorg/chromium/base/shared_preferences/SharedPreferencesManager;"
 private const val PROFILE = "Lorg/chromium/chrome/browser/profiles/Profile;"
 
 // The switch keys braveOriginResourcePatch turns on by default; all are required.
@@ -73,7 +73,7 @@ class BraveSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.100.59",
+            version = "1.101.63",
             patchNames = setOf(
                 "Brave Origin",
                 "Disable telemetry",
@@ -381,7 +381,7 @@ class BraveSmokeTest {
                 val insns = m.instructions()
                 insns.withIndex().any { (i, insn) ->
                     insn.referencesString("should_show_search_widget_promo") &&
-                        insns.drop(i + 1).take(5).any { it.referencesMethod(SHARED_PREFS, "getBoolean") }
+                        insns.drop(i + 1).take(5).any { it.referencesMethod(PREFS_MANAGER, "readBoolean") }
                 }
             },
             prefKey = "should_show_search_widget_promo",
@@ -401,7 +401,7 @@ class BraveSmokeTest {
         // Default options: secure mode with the default resolver; then automatic (fallback)
         // mode with another resolver.
         assertDohPoliciesInjected(classes, "secure", DEFAULT_DOH_URL)
-        assertDohPoliciesInjected(applyDnsFilterFallback(apk, workDir, PKG, "1.100.59"), "automatic", OTHER_DOH_URL)
+        assertDohPoliciesInjected(applyDnsFilterFallback(apk, workDir, PKG, "1.101.63"), "automatic", OTHER_DOH_URL)
     }
 
     /**
@@ -478,7 +478,14 @@ class BraveSmokeTest {
         assertTrue(keyIndex >= 0, "$label: '$prefKey' not found")
         val moveResult = insns.drop(keyIndex).firstOrNull { it.opcode == Opcode.MOVE_RESULT }
             as? OneRegisterInstruction ?: error("$label: no move-result after '$prefKey'")
-        val forced = insns.getOrNull(insns.indexOf(moveResult as Instruction) + 1)
+        val moveIndex = insns.indexOf(moveResult as Instruction)
+        // The value comes from the pref read itself (stock register), not from some later call.
+        val read = insns[moveIndex - 1]
+        assertTrue(
+            read.referencesMethod(PREFS_MANAGER, "readInt") || read.referencesMethod(PREFS_MANAGER, "readBoolean"),
+            "$label: the move-result after '$prefKey' does not belong to the SharedPreferencesManager read",
+        )
+        val forced = insns.getOrNull(moveIndex + 1)
         assertTrue(
             forced is NarrowLiteralInstruction && forced.narrowLiteral == expected &&
                 (forced as OneRegisterInstruction).registerA == moveResult.registerA,

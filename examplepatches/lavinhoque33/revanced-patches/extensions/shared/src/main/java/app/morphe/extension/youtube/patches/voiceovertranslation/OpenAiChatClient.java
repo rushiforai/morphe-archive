@@ -120,7 +120,7 @@ public final class OpenAiChatClient {
      */
     static HttpURLConnection openConnection(String url, String apiKey, byte[] body, int readTimeoutMs)
             throws IOException {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = Requester.openConnection(new URL(url));
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
         conn.setReadTimeout(readTimeoutMs);

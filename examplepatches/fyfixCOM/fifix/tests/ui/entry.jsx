@@ -66,29 +66,29 @@ const LOGS = {
 };
 const logText = path => { const m = q.get("log") === "1" && /fifix-log-(messages|activity)-\d+\.json$/.exec(path); return m ? JSON.stringify({ version: 1, entries: LOGS[m[1]] }) : null; };
 const files = { getConstants: () => ({ DocumentsDirPath: "/docs", CacheDirPath: "/cache" }), getSize() {},
-  fileExists: path => Promise.resolve(/fifix\.json$/.test(path) ? !!settingsText : /fifix-themes\.json$/.test(path) ? !!themesText : !!logText(path)),
-  readFile: path => /fifix\.json$/.test(path) ? Promise.resolve(settingsText) : /fifix-themes\.json$/.test(path) && themesText ? themesText : logText(path) ? Promise.resolve(logText(path)) : Promise.reject(new Error("none")),
+  fileExists: path => Promise.resolve(/fifix(?:-settings)?\.json$/.test(path) ? !!settingsText : /fifix-themes\.json$/.test(path) ? !!themesText : !!logText(path)),
+  readFile: path => /fifix(?:-settings)?\.json$/.test(path) ? Promise.resolve(settingsText) : /fifix-themes\.json$/.test(path) && themesText ? themesText : logText(path) ? Promise.resolve(logText(path)) : Promise.reject(new Error("none")),
   writeFile: () => Promise.resolve(), getVideoDimensions: () => Promise.resolve(),
-  readAsset: name => fetch("i18n/" + name.split(":").pop() + ".json").then(r => r.text()) };
+  readAsset: name => /@build$/.test(name) ? Promise.resolve("{}") : fetch("i18n/" + name.split(":").pop() + ".json").then(r => r.text()) };
 
 const me = { id: "123456789012345678", username: "fifix", globalName: "Fifix", avatar: null, premiumType: q.get("nitro") === "0" ? 0 : 2 };
 const store = extra => Object.assign({ addChangeListener() {}, removeChangeListener() {} }, extra);
 const go = route => { const next = new URLSearchParams(location.search); next.set("page", route); location.search = next.toString(); };
 const modules = {
-  17: React, 19: RN, 1164: { default: files },
-  5266: { Text: D.Text }, 5276: { Button: D.Button }, 7328: { FormSwitch: D.FormSwitch }, 6943: { TableRowIcon: D.TableRowIcon },
-  6935: { TableRow: D.TableRow }, 7019: { TableRowGroup: D.TableRowGroup, TableRowGroupTitle: D.TableRowGroupTitle }, 7327: { TableSwitchRow: D.TableSwitchRow },
-  7017: { TableRadioGroup: D.TableRadioGroup }, 7016: { TableRadioRow: D.TableRadioRow }, 6932: { TableCheckboxRow: D.TableCheckboxRow },
-  7177: { SearchField: D.SearchField }, 7040: { TextInput: D.TextInput }, 6009: { Stack: D.Stack }, 5003: { createStyles: D.createStyles },
-  587: { default: { colors: D.colors } }, 5020: { useThemeContext: () => ({ theme: D.themeName }) },
-  1392: { default: store({ getCurrentUser: () => me, getUser: id => id === me.id ? me : null }) },
-  4945: { default: store({ getFriendIDs: () => [], getRelationships: () => ({}) }) },
-  1505: { useStackNavigation: () => ({ navigate: go }) }, 16016: { onRouteSettingOnPress: ({ screen }) => go(screen.route) },
-  5941: { default: { show: o => console.log("DIALOG " + o.title + " | " + o.body) } },
-  5695: { default: { open: (key, o) => console.log("TOAST " + (o && o.text)) } },
-  7320: { Clipboard: { setString() {}, getString: () => Promise.resolve("") } },
+  17: React, 19: RN, 1149: { default: files },
+  5919: { Text: D.Text }, 5926: { Button: D.Button }, 7955: { FormSwitch: D.FormSwitch }, 7455: { TableRowIcon: D.TableRowIcon },
+  7443: { TableRow: D.TableRow }, 7746: { TableRowGroup: D.TableRowGroup, TableRowGroupTitle: D.TableRowGroupTitle }, 7954: { TableSwitchRow: D.TableSwitchRow },
+  7745: { TableRadioGroup: D.TableRadioGroup }, 7747: { TableRadioRow: D.TableRadioRow }, 7733: { TableCheckboxRow: D.TableCheckboxRow },
+  7825: { SearchField: D.SearchField }, 7619: { TextInput: D.TextInput }, 6327: { Stack: D.Stack }, 5306: { createStyles: D.createStyles },
+  575: { default: { colors: D.colors } }, 5323: { useThemeContext: () => ({ theme: D.themeName }) },
+  1388: { default: store({ getCurrentUser: () => me, getUser: id => id === me.id ? me : null }) },
+  5248: { default: store({ getFriendIDs: () => [], getRelationships: () => ({}) }) },
+  1502: { useStackNavigation: () => ({ navigate: go }) }, 17219: { onRouteSettingOnPress: ({ screen }) => go(screen.route) },
+  6259: { default: { show: o => console.log("DIALOG " + o.title + " | " + o.body) } },
+  6005: { default: { open: (key, o) => console.log("TOAST " + (o && o.text)) } },
+  7946: { Clipboard: { setString() {}, getString: () => Promise.resolve("") } },
   // Voice channel options: the sounds Discord's soundboard store has loaded, one list per server (the servers come from scenes.jsx).
-  6038: { default: store({ getSounds: () => SOUNDS }) }, 6040: { DEFAULT_SOUND_GUILD_ID: "0" }, 7476: { maybeFetchSoundboardSounds() {} },
+  6359: { default: store({ getSounds: () => SOUNDS }) }, 6361: { DEFAULT_SOUND_GUILD_ID: "0" }, 7226: { maybeFetchSoundboardSounds() {} },
 };
 const sound = (guildId, i, name, emojiName) => ({ soundId: String(100 + i), guildId, name, emojiName, emojiId: null, available: true });
 const SOUNDS = q.get("sounds") === "0" ? new Map() : new Map([
@@ -123,28 +123,29 @@ function colorTables() {
   const d = colorsAll;
   D.tables.raw = Object.assign({}, d.raw);
   D.tables.sem = JSON.parse(JSON.stringify(d.sem));
-  modules[591] = { _private: { RawColors: D.tables.raw } };
-  modules[589] = { _private: { SemanticColors: D.tables.sem } };
-  modules[590] = { _private: { SemanticColorExperiments: JSON.parse(JSON.stringify(d.exp || {})) } };
-  modules[1207] = { default: store({ theme: D.themeName, emitChange() { rerender(); } }) };
+  modules[579] = { _private: { RawColors: D.tables.raw } };
+  modules[577] = { _private: { SemanticColors: D.tables.sem } };
+  modules[578] = { _private: { SemanticColorExperiments: JSON.parse(JSON.stringify(d.exp || {})) } };
+  modules[1192] = { default: store({ theme: D.themeName, emitChange() { rerender(); } }) };
 }
 function boot() {
   colorTables();
-  modules[15865] = { SETTING_RENDERER_CONFIG: { ACCOUNT: { type: "route", IconComponent: D.makeIcon("UserCircleIcon") } } };
-  modules[16013] = { SettingsList: D.makeSettingsList(() => registry) };
-  modules[16016] = { toSettingListItems: node => node };
-  modules[16015] = { renderSettingItem: D.makeSettingItem(() => registry) };
-  modules[15864] = { default: D.makeBlocklistStore() };
-  modules[11240] = { createList: x => x };
+  modules[17062] = { SETTING_RENDERER_CONFIG: { ACCOUNT: { type: "route", IconComponent: D.makeIcon("UserCircleIcon") } } };
+  modules[17216] = { SettingsList: D.makeSettingsList(() => registry) };
+  modules[17219] = { toSettingListItems: node => node };
+  modules[17218] = { renderSettingItem: D.makeSettingItem(() => registry) };
+  modules[17061] = { default: D.makeBlocklistStore() };
+  modules[12408] = { createList: x => x };
   const define = (id, exports) => global.__d((g, r, i, a, module) => { module.exports = exports; }, id, []);
   define(120, { default: () => {} });
-  [17, 19, 1164, 7019, 7327, 16013, 16015, 16016, 15864, 11240, 15865, 591, 589, 590, 1207].concat(S.hooked).forEach(id => define(id, modules[id]));
+  [17, 19, 1149, 7746, 7954, 17216, 17218, 17219, 17061, 12408, 17062, 579, 577, 578, 1192].concat(S.hooked).forEach(id => define(id, modules[id]));
   defined[120].exports.default();
-  registry = defined[15865].exports.SETTING_RENDERER_CONFIG;
+  registry = defined[17062].exports.SETTING_RENDERER_CONFIG;
 }
 
 window.__fifixStart = function () {
   boot();
+  setTimeout(function () {
   if (q.get("scene")) {
     // Redrawn whenever a theme recompiles the color tables (ThemeStore.emitChange), like Discord's screens.
     function SceneFrame() { const [n, bump] = React.useState(0); rerender = () => bump(x => x + 1); return <S.Scene key={n} name={q.get("scene")} defined={defined} registry={registry} />; }
@@ -173,6 +174,7 @@ window.__fifixStart = function () {
   }
   ReactDOM.createRoot(document.getElementById("root")).render(<Frame />);
   window.__fifix = global.__fifixPatches;
+  }, 20);
 };
 
 // tap=<text>: taps the first element whose accessibility label or text is exactly that, after the page draws.

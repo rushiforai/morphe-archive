@@ -56,10 +56,18 @@ val spoofPackageVersionPatch = patch(
         required = true,
     ) { it?.toIntOrNull()?.let { v -> v > 0 } == true }
 
+    val versionName by stringOption(
+        key = "versionName",
+        default = "",
+        title = "Spoofed versionName (optional)",
+        description = "Optional custom android:versionName written into AndroidManifest.xml (leave blank to preserve stock versionName).",
+    )
+
     execute {
         markMessengerFeatureApplied(MessengerFeatureId.SPOOF_PACKAGE_VERSION)
         val newCode = versionCode?.trim()?.toIntOrNull()
             ?: throw PatchException("Messenger spoofPackageVersion: Invalid versionCode")
+        val customVerName = versionName?.trim().orEmpty()
 
         var originalCode = 0
         document("AndroidManifest.xml").use { doc ->
@@ -67,6 +75,9 @@ val spoofPackageVersionPatch = patch(
                 ?: throw PatchException("Messenger spoofPackageVersion: Missing <manifest> root")
             originalCode = manifest.getAttribute("android:versionCode").trim().toIntOrNull() ?: 0
             manifest.setAttribute("android:versionCode", newCode.toString())
+            if (customVerName.isNotEmpty()) {
+                manifest.setAttribute("android:versionName", customVerName)
+            }
         }
 
         if (originalCode > 0) {

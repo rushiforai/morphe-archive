@@ -22,6 +22,7 @@
  * - Jav1x (https://github.com/Jav1x)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-25
  * Modified by lavinhoque33, 2026-11-28
  * Modified by lavinhoque33, 2026-11-29
@@ -126,6 +127,7 @@ import java.util.function.Consumer;
 import app.morphe.extension.shared.patches.glassmenus.GlassMenusPatch;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.EnumSetting;
+import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.SheetBottomDialog;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.IntentUtils;
@@ -147,6 +149,7 @@ import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.settings.preference.ExternalDownloaderPlaylistPreference;
 import app.morphe.extension.youtube.settings.preference.ExternalDownloaderVideoLongPressPreference;
 import app.morphe.extension.youtube.settings.preference.ExternalDownloaderVideoPreference;
+import app.morphe.extension.youtube.shared.PipDismissHelper;
 import app.morphe.extension.youtube.shared.PlaylistIdPrefix;
 import app.morphe.extension.youtube.shared.RootView;
 import app.morphe.extension.youtube.shared.VideoInformation;
@@ -453,11 +456,51 @@ public class VideoUtils extends IntentUtils {
     public static void showPlaybackSpeedDialog(@NonNull Context context,
                                                EnumSetting<PlaybackSpeedMenuType> type) {
         switch (type.get()) {
-            case YOUTUBE_LEGACY -> showYouTubeLegacyPlaybackSpeedFlyoutMenu();
+            case YOUTUBE_LEGACY -> showYouTubeLegacyPlaybackSpeedFlyoutMenu(context);
             case CUSTOM_NO_THEME -> showCustomNoThemePlaybackSpeedDialog(context);
             case CUSTOM_LEGACY -> showCustomLegacyPlaybackSpeedDialog(context);
             case CUSTOM_MODERN -> showCustomModernPlaybackSpeedDialog(context);
         }
+    }
+
+    private static void showYouTubeLegacyPlaybackSpeedFlyoutMenu(Context context) {
+        if (openNativeLegacyPlaybackSpeedMenu()) {
+            return;
+        }
+
+        String[] entries = CustomPlaybackSpeedPatch.getTrimmedEntries();
+        String[] values = CustomPlaybackSpeedPatch.getTrimmedEntryValues();
+        LinearLayout sheet = SheetBottomDialog.createMainLayout(context, null);
+        sheet.addView(SheetBottomDialog.createTitle(context,
+                str("revanced_preference_category_playback_speed"), ThemeUtils.getAppForegroundColor()));
+
+        ListView list = new ListView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int maxHeight = Dim.getScreenHeight() * SheetBottomDialog.DEFAULT_MAX_HEIGHT_PERCENT / 100;
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        list.setId(android.R.id.list);
+        list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+        list.setDivider(null);
+        list.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_list_item_single_choice, entries));
+        int selected = Arrays.binarySearch(values, String.valueOf(VideoInformation.getPlaybackSpeed()));
+        if (selected >= 0) {
+            list.setItemChecked(selected, true);
+        }
+        sheet.addView(list);
+
+        var dialog = SheetBottomDialog.createSlideDialog(context, sheet, ResourceUtils.getInteger("fade_duration_fast"));
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            float speed = Float.parseFloat(values[position]);
+            VideoInformation.overridePlaybackSpeed(speed);
+            userSelectedPlaybackSpeed(speed);
+            dialog.dismiss();
+        });
+
+        PipDismissHelper.dismissOnPip(dialog);
+        dialog.show();
     }
 
     public static String getFormattedQualityString(@Nullable String prefix) {
@@ -554,10 +597,10 @@ public class VideoUtils extends IntentUtils {
     }
 
     /**
-     * Rest of the implementation added by patch.
+     * Implemented by the patch only on versions with the local native legacy sheet.
      */
-    public static void showYouTubeLegacyPlaybackSpeedFlyoutMenu() {
-        Logger.printDebug(() -> "Playback speed flyout menu opened");
+    private static boolean openNativeLegacyPlaybackSpeedMenu() {
+        return false;
     }
 
     /**

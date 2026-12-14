@@ -1,7 +1,8 @@
 # Doctolib patches: technical notes
 
-Tested: **Doctolib 5.19.0 (versionCode 323696), arm64-v8a**, package `fr.doctolib.www`. Input is
-the [APKMirror](https://www.apkmirror.com/apk/doctolib/doctolib-prise-de-rendez-vous-en-ligne/doctolib-your-health-partner-5-19-0-release/) `.apkm` bundle (same versionCode as the APKPure XAPK it was first tested with).
+Tested: **Doctolib 5.21.0 (versionCode 324585)**, package `fr.doctolib.www`, first written for
+5.19.0 (323696). Input is the [APKMirror](https://www.apkmirror.com/apk/doctolib/doctolib-prise-de-rendez-vous-en-ligne/doctolib-your-health-partner-5-21-0-release/) `.apkm` bundle.
+For a new Doctolib version, follow [UPDATING-doctolib.md](UPDATING-doctolib.md).
 
 | Item | Value |
 |---|---|

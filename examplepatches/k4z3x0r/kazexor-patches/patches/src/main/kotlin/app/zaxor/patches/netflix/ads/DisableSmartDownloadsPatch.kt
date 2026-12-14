@@ -29,19 +29,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val SMART_DOWNLOAD_CONTROLLER = "Lcom/netflix/mediaclient/ui/offline/SmartDownloadController;"
 
-@Suppress("unused")
-val disableSmartDownloadsPatch = patch(
-    name = "Disable Smart Downloads",
-    description = "Prevents unrequested Smart Downloads and Downloads For You background downloads.",
-    default = true,
-) {
-    category(CATEGORY_ADS)
-    compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        markNetflixFeatureApplied(NetflixFeatureId.DISABLE_SMART_DOWNLOADS)
+internal fun applyDisableSmartDownloads() {
+    markNetflixFeatureApplied(NetflixFeatureId.DISABLE_SMART_DOWNLOADS)
 
         var smartHooked = 0
         var d4uHooked = 0
@@ -84,5 +73,4 @@ val disableSmartDownloadsPatch = patch(
         if (smartHooked == 0 && d4uHooked == 0) {
             throw PatchException("Netflix SmartDownloadController & DownloadedForYouHelper hooks not found")
         }
-    }
 }

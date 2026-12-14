@@ -125,8 +125,8 @@ val photosSettingsMenuPatch = patch(
 
 @Suppress("unused")
 val photosStorageHygieneCleanerPatch = patch(
-    name = "Storage hygiene, duplicate & heavy-video cleaner",
-    description = "Full-gallery 3-zone SHA-256 duplicate finder, dHash blur/similar & corrupt sweeper, heavy video finder (>= 100 MB), aging screenshot auto-expire, swipe cleaner, and Android 11+ reversible System Trash.",
+    name = "Storage hygiene, cache & screenshot auto-expiry",
+    description = "Full-gallery 3-zone SHA-256 duplicate finder, dHash blur/similar & corrupt sweeper, heavy video finder (>= 100 MB), safe cache cleaner & .nomedia shield, aging screenshot/receipt auto-expiry (7/14/30/90d), swipe cleaner, and Android 11+ reversible System Trash.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -136,21 +136,7 @@ val photosStorageHygieneCleanerPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.STORAGE_HYGIENE_CLEANER)
-    }
-}
-
-@Suppress("unused")
-val photosCacheDiagnosticsCleanerPatch = patch(
-    name = "Storage cache cleaner & .nomedia shield",
-    description = "Inspects and safely clears temporary Photos caches with automatic external .nomedia protection and low-RAM thumbnail trim without touching local photos.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_PHOTOS)
-    category(CATEGORY_PRIVACY)
-    dependsOn(photosSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
         markPhotosFeatureApplied(PhotosFeatureId.CACHE_DIAGNOSTICS_CLEANER)
+        markPhotosFeatureApplied(PhotosFeatureId.SMART_SCREENSHOT_AUTO_EXPIRY)
     }
 }

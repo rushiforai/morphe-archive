@@ -398,7 +398,7 @@ public class WebManifestTest {
         assertFalse("VP9 already there", WebManifest.wanted(DashManifest.parse(manifest(
             video(AV1, 1080, 1920, 1_400_000, "a1080", "fbcdn.net") + video(VP9, 720, 1280, 800_000, "v720", "fbcdn.net"),
             ""))));
-        assertFalse("H.264 at the same size wins anyway", WebManifest.wanted(DashManifest.parse(manifest(
+        assertFalse("the higher-bitrate picture is H.264", WebManifest.wanted(DashManifest.parse(manifest(
             video(AV1, 1080, 1920, 1_400_000, "a1080", "fbcdn.net")
                 + video("avc1.640028", 1080, 1920, 2_000_000, "h1080", "fbcdn.net"), ""))));
         assertTrue("a larger AV1 beside H.264", WebManifest.wanted(DashManifest.parse(manifest(

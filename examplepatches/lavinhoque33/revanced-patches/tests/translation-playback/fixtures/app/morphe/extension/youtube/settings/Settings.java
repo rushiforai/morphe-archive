@@ -47,4 +47,8 @@ public class Settings {
             new Flag("GOOGLE_VOT_TRANSLATION_SERVICE");
     public static final Flag GOOGLE_VOT_CAPTION_LANGUAGE = new Flag("GOOGLE_VOT_CAPTION_LANGUAGE");
     public static final Flag GOOGLE_VOT_OPENROUTER_MODEL = new Flag("GOOGLE_VOT_OPENROUTER_MODEL");
+    public static final Flag GOOGLE_VOT_OPENROUTER_API_KEY = new Flag("GOOGLE_VOT_OPENROUTER_API_KEY");
+    public static final Flag GOOGLE_VOT_CUSTOM_BASE_URL = new Flag("GOOGLE_VOT_CUSTOM_BASE_URL");
+    public static final Flag GOOGLE_VOT_CUSTOM_API_KEY = new Flag("GOOGLE_VOT_CUSTOM_API_KEY");
+    public static final Flag GOOGLE_VOT_CUSTOM_MODEL = new Flag("GOOGLE_VOT_CUSTOM_MODEL");
 }

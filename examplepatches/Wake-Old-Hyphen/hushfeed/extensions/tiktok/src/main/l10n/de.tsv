@@ -664,7 +664,7 @@ Hide the description under the creator's name on the feed.	Die Beschreibung unte
 Hide the event badge	Event-Abzeichen ausblenden
 Hide the floating promotional badge over the feed.	Das schwebende Werbe-Abzeichen über dem Feed ausblenden.
 Hide the follow button on the feed	Folgen-Knopf im Feed ausblenden
-Hide the friend recommendation card and the other cards TikTok slots between videos.	Die Freundesvorschlagskarte und die anderen Karten ausblenden, die TikTok zwischen Videos einschiebt.
+Hide the People you may know card and the other cards TikTok slots between videos.	Die Karte „Personen, die du vielleicht kennst“ und die anderen Karten ausblenden, die TikTok zwischen Videos einschiebt.
 Hide the launcher shortcuts	Launcher-Verknüpfungen ausblenden
 Hide the music line	Musikzeile ausblenden
 Hide photo posts from the feed.	Fotobeiträge aus dem Feed ausblenden.
@@ -752,6 +752,7 @@ LIVE	LIVE
 LIVE replays	LIVE-Wiederholungen
 LIVE settings	Live-Einstellungen
 LIVE share actions	Share-Aktionen bei LIVE
+LIVE unmuted	LIVE-Ton wieder an
 LIVE videos	LIVE-Videos
 Lab data reset	Lab-Daten zurückgesetzt
 Lab data reset with no undo	Lab endgültig zurückgesetzt
@@ -1107,6 +1108,7 @@ Show gates	Schalter anzeigen
 Show last report	Letzten Bericht anzeigen
 Show the hide button on videos	Ausblenden-Schaltfläche auf Videos anzeigen
 Show the Not interested button	Knopf Kein Interesse anzeigen
+Mute	Stummschalten
 Mute feed videos	Feed-Videos stummschalten
 Muted	Stumm
 Sound on	Ton an
@@ -1204,10 +1206,12 @@ Feed tabs to keep	Feed-Tabs behalten
 Hide the streak button in a chat and the reminder message that goes with it.	Die Serien-Schaltfläche in einem Chat und die zugehörige Erinnerung ausblenden.
 Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.	Tippe das Herz eines Kommentars innerhalb von %1$d Sekunden zweimal an. Auch ein Doppeltippen auf den Kommentar braucht ein zweites. Das Entfernen eines Likes bleibt sofort.
 Tap a story's heart twice within %1$d seconds. Removing a like stays immediate.	Tippe das Herz einer Story innerhalb von %1$d Sekunden zweimal an. Das Entfernen eines Likes bleibt sofort.
-Tap Repost on the bar under a video twice within %1$d seconds. A repost with a note is left alone.	Tippe innerhalb von %1$d Sekunden zweimal auf Reposten in der Leiste unter einem Video. Ein Repost mit Notiz bleibt unberührt.
+Tap Repost on the bar under a video twice within %1$d seconds. Where holding Like reposts, hold it twice. A repost with a note is left alone.	Tippe innerhalb von %1$d Sekunden zweimal auf Reposten in der Leiste unter einem Video. Wo langes Drücken auf Gefällt mir repostet, halte zweimal. Ein Repost mit Notiz bleibt unberührt.
 Tap again to follow	Noch einmal tippen zum Folgen
 Tap again to like	Noch einmal tippen zum Liken
 Tap again to repost	Noch einmal tippen zum Reposten
+# context: Toast after a first hold on the feed's Like button when holding Like would repost the video; a second hold on it within a few seconds reposts
+Hold again to repost	Noch einmal halten zum Reposten
 Tap the feed Follow button twice within %1$d seconds.	Tippe die Folgen-Schaltfläche im Feed innerhalb von %1$d Sekunden zweimal an.
 Tap the like heart twice within %1$d seconds. Removing a like stays immediate.	Tippe das Like-Herz innerhalb von %1$d Sekunden zweimal an. Das Entfernen eines Likes bleibt sofort.
 Tap to start the feed	Zum Starten des Feeds tippen
@@ -1714,6 +1718,8 @@ LIVE viewers range	Spanne der LIVE-Zuschauer
 Show only LIVEs with this many people watching.	Nur LIVEs mit so vielen Zuschauern zeigen.
 LIVE followers range	Spanne der LIVE-Follower
 Show only LIVEs from creators with this many followers.	Nur LIVEs von Creatorn mit so vielen Followern zeigen.
+Minutes a LIVE has been on	Minuten seit LIVE-Beginn
+Show only LIVEs that started this many minutes ago.	Nur LIVEs zeigen, die vor so vielen Minuten begonnen haben.
 Hide the comment bar on opened videos	Kommentarleiste bei geöffneten Videos ausblenden
 Hide the Clear display controls	Steuerelemente der freien Ansicht ausblenden
 Keep the progress bar	Fortschrittsleiste behalten
@@ -1780,7 +1786,7 @@ Posts	Beiträge
 Show exact counts	Genaue Zahlen anzeigen
 Show counts as full numbers, like 1,234,567 instead of 1.2M.	Zeigt Zahlen vollständig an, etwa 1.234.567 statt 1.2M.
 Play SDR instead of HDR	SDR statt HDR abspielen
-HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. Videos with no standard version still play in HDR.	HDR-Videos lassen den Bildschirm extra hell leuchten. Stattdessen wird die Standardversion (SDR) abgespielt, damit der Bildschirm nicht auf volle Helligkeit springt. Videos ohne Standardversion laufen weiter in HDR.
+HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. On Android 13 and later it also draws videos inside TikTok instead of on a layer of their own, so one with no standard version (Dolby Vision, HDR10+) stays at normal brightness. It can use a little more battery.	HDR-Videos lassen den Bildschirm extra hell leuchten. Stattdessen wird die Standardversion (SDR) abgespielt, damit der Bildschirm nicht auf volle Helligkeit springt. Ab Android 13 werden Videos außerdem direkt in TikTok statt auf einer eigenen Ebene gezeichnet, damit auch eines ohne Standardversion (Dolby Vision, HDR10+) bei normaler Helligkeit bleibt. Kann etwas mehr Akku brauchen.
 Remove story rings	Story-Ringe entfernen
 Take the story ring off profile pictures on the feed, in comments and on profiles. Tapping a picture opens the profile instead of the story.	Den Story-Ring von Profilbildern im Feed, in Kommentaren und auf Profilen entfernen. Ein Tipp auf das Bild öffnet dann das Profil statt der Story.
 Remove the LIVE ring	LIVE-Ring entfernen
@@ -2327,6 +2333,7 @@ LIVE ended or dropped. Recording saved to %1$s	LIVE beendet oder getrennt. Gespe
 Storage almost full. Recording saved to %1$s	Speicher fast voll. Gespeichert unter %1$s
 Size limit reached. Recording saved to %1$s	Größenlimit erreicht. Gespeichert unter %1$s
 2 GB reached. Recording goes on in a new video.	2 GB erreicht. Aufnahme läuft im neuen Video weiter.
+Recording goes on in a new video	Die Aufnahme läuft in einem neuen Video weiter
 TikTok closed. What was recorded is saved to %1$s	TikTok geschlossen. Gespeichert unter %1$s
 Recording stopped early. Saved to %1$s	Aufnahme vorzeitig beendet. Gespeichert unter %1$s
 This LIVE's stream can't be saved	Der Stream dieses LIVE lässt sich nicht speichern
@@ -2596,6 +2603,7 @@ Under the @username on someone else's profile, show the month and year the accou
 Joined %s	Dabei seit %s
 Keep unsent messages	Zurückgezogene Nachrichten behalten
 When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Wenn jemand eine Nachricht zurückzieht, bleibt sie in deinem Chat, statt zu verschwinden. Nachrichten, die du selbst zurückziehst, werden weiterhin entfernt.
+Unmute	Ton einschalten
 Unsent messages	Zurückgezogene Nachrichten
 Mark kept messages	Behaltene Nachrichten markieren
 Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Fügt hinter dem Text einer behaltenen Nachricht (zurückgezogen) an, damit du sie von den übrigen unterscheiden kannst.
@@ -2622,7 +2630,9 @@ Sticker added to Saved	Zu deinen Stickern hinzugefügt
 Recently used	Zuletzt verwendet
 # context: A video's share sheet. Make sticker is a button Hushfeed adds after Save cover, and it turns the video's cover into one of your saved comment stickers. Keep it about as short as Save cover, since share sheet labels get two short lines under the icon
 Make sticker	Sticker erstellen
+TikTok refused the comment: %1$s	TikTok hat den Kommentar abgelehnt: %1$s
 TikTok refused the like: %1$s	TikTok hat das Like abgelehnt: %1$s
+TikTok refused the comment with code %1$s	TikTok hat den Kommentar mit Code %1$s abgelehnt
 TikTok refused the like with code %1$s	TikTok hat das Like mit Code %1$s abgelehnt
 Hide read receipts	Lesebestätigungen verbergen
 Stops TikTok telling people you've read their messages. Your own unread badges still clear as usual.	Verhindert, dass TikTok anderen mitteilt, dass du ihre Nachrichten gelesen hast. Deine eigenen Ungelesen-Markierungen verschwinden weiterhin wie gewohnt.
@@ -2763,6 +2773,10 @@ Checks your followers first and says how many it found, then unfollows them one 
 Checking who you follow: %1$d	Prüfe, wem du folgst: %1$d
 Checking your followers: %1$d	Prüfe deine Follower: %1$d
 Everyone you follow follows you back	Alle, denen du folgst, folgen dir zurück
+Couldn't change the sound. Reopen the LIVE.	Ton nicht geändert. LIVE neu öffnen.
+Follow	Folgen
+Followed the host	Du folgst dem Host jetzt
+Couldn't follow. Try again.	Folgen fehlgeschlagen. Versuch es erneut.
 Couldn't check who follows you back. Try again.	Konnte nicht prüfen, wer dir zurückfolgt. Versuch es noch mal.
 Accounts to unfollow: %1$d. Starting in %2$d	Zu entfolgende Konten: %1$d. Start in %2$d
 Unfollowed: %1$d	Entfolgt: %1$d
@@ -2964,7 +2978,7 @@ That list is full	Diese Liste ist voll
 # context: Row title of the switch that adds a search to the Liked and Favorites tabs of a profile
 Search Liked and Favorites grids	Raster mit „Gefällt mir“-Angaben und Favoriten durchsuchen
 # context: Summary under that switch; Search is the button's own label
-Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it.	Fügt oben in den Rastern mit „Gefällt mir“-Angaben und Favoriten eine Schaltfläche Suche hinzu. Gib ein Wort aus einer Beschreibung, einem Creator oder einem Sound ein, um nur die geladenen Videos zu sehen, die es enthalten.
+Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it. Each collection in Favorites gets one too, which searches only that collection.	Fügt oben in den Rastern mit „Gefällt mir“-Angaben und Favoriten eine Schaltfläche Suche hinzu. Gib ein Wort aus einer Beschreibung, einem Creator oder einem Sound ein, um nur die geladenen Videos zu sehen, die es enthalten. Jede Sammlung in den Favoriten bekommt auch eine, die nur in dieser Sammlung sucht.
 # context: Hint in the search box over a Liked or Favorites grid
 Caption, creator or sound	Beschreibung, Creator oder Sound
 # context: Row title of the switch that makes holding the Profile tab open TikTok's account switcher
@@ -2995,7 +3009,9 @@ Leave TikTok	TikTok verlassen
 You can continue now.	Du kannst jetzt weitermachen.
 # context: A checklist in Feed filter of the tabs along the top of TikTok's search results (Top, Shop, LIVE, Places...)
 Hide search result tabs	Suchergebnis-Tabs ausblenden
-Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you, and Top always stays.	Wähle die Tabs aus, die oben in den Suchergebnissen verschwinden sollen, etwa Shop, LIVE oder Orte. Die Liste enthält die Tabs, die TikTok dir gezeigt hat, und Top bleibt immer.
+Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you. With Top hidden, a search opens on Videos.	Wähle die Tabs aus, die oben in den Suchergebnissen verschwinden sollen, etwa Shop, LIVE oder Orte. Die Liste enthält die Tabs, die TikTok dir gezeigt hat. Ist Top ausgeblendet, öffnet sich eine Suche bei Videos.
+# context: Row label in the Hide search result tabs checklist for TikTok's Top tab, used when TikTok serves the tab without a name; Top is TikTok's own label of the first search results tab
+Top (the first tab)	Top (der erste Tab)
 # context: Shown in that checklist before TikTok has served any search tabs on this phone
 No search tabs have been seen yet	Noch keine Such-Tabs gesehen
 Search for something once, then return here to choose its tabs.	Suche einmal nach etwas und komm dann hierher zurück, um die Tabs auszuwählen.
@@ -3117,6 +3133,7 @@ Letting the host see you	Der Host bekommt dich zu sehen
 The host can see you now	Der Host sieht dich jetzt
 The host sees you next time you open it	Der Host sieht dich, wenn du es wieder öffnest
 Couldn't reach TikTok. Open this LIVE again.	TikTok nicht erreichbar. Öffne das LIVE erneut.
+LIVE muted	LIVE stummgeschaltet
 LIVE name alerts	Namens-Hinweise in LIVEs
 Tells you when your name comes up in a LIVE, in the chat or said out loud in a room with captions on. You get a notification when TikTok's notifications are on, and a banner in the room when they're off.	Sagt dir Bescheid, wenn dein Name in einem LIVE fällt, im Chat oder laut gesagt in einem Raum mit Untertiteln. Bei aktiven TikTok-Benachrichtigungen bekommst du eine Benachrichtigung, sonst ein Banner im Raum.
 Names to listen for	Namen, auf die geachtet wird
@@ -3973,3 +3990,189 @@ Not interested in this video?	Kein Interesse an diesem Video?
 Block this creator?	Diesen Ersteller blockieren?
 # context: Ask before sheet title, asked before TikTok's Following button unfollows an account (#639)
 Unfollow this account?	Diesem Konto entfolgen?
+# context: Feed screen page, under 'Show the country and date under the caption': the line under the caption shows a dot where the country goes, and a tap on the line shows the country or folds it back (#652)
+Fold the country into a dot	Land zu einem Punkt einklappen
+# context: Feed screen page: note under 'Fold the country into a dot' (#652). The line is the one 'Show the country and date under the caption' adds
+The line under the caption shows a dot in place of the country, so the date has room. Tap the line to show the country or fold it back, and it stays that way for the next videos.	Die Zeile unter der Beschreibung zeigt statt des Landes einen Punkt, damit das Datum Platz hat. Tippe auf die Zeile, um das Land zu zeigen oder wieder einzuklappen. So bleibt es auch bei den nächsten Videos.
+# context: Privacy page, the box a running account cleanup shows: its count, time left, hint and log lines (#650)
+Comments removed: %1$d of %2$d	Entfernte Kommentare: %1$d von %2$d
+Unfollowed: %1$d of %2$d	Entfolgt: %1$d von %2$d
+Checked: %1$d	Geprüft: %1$d
+About %1$d min left	Noch etwa %1$d Min.
+It keeps going if you close this box, and pauses while TikTok isn't on screen.	Es läuft weiter, wenn du dieses Feld schließt, und pausiert, solange TikTok nicht auf dem Bildschirm ist.
+Paused while TikTok wasn't on screen	Pausiert, solange TikTok nicht auf dem Bildschirm war
+Removed: %1$s	Entfernt: %1$s
+Unfollowed: %1$s	Entfolgt: %1$s
+Skipped %1$s: %2$s	Ausgelassen %1$s: %2$s
+TikTok refused it (code %1$d)	TikTok hat abgelehnt (Code %1$d)
+TikTok refused it	TikTok hat abgelehnt
+Left %1$s: no date	Behalten %1$s: kein Datum
+TikTok's answer: %1$s	Antwort von TikTok: %1$s
+# context: Privacy page, banner while 'Unfollow accounts that don't follow you back' reads the following list: %1$d accounts read so far out of the %2$d TikTok counts (#663)
+Checking who you follow: %1$d of %2$d	Prüfe, wem du folgst: %1$d von %2$d
+# context: Privacy page, 'Unfollow accounts that don't follow you back': %1$d is how many accounts TikTok says you follow, %2$d how many its following list gave, %3$d the difference, accounts the check never saw (#663)
+TikTok counts %1$d but listed %2$d. %3$d couldn't be checked.	TikTok zählt %1$d, hat aber %2$d aufgelistet. %3$d konnten nicht geprüft werden.
+# context: Privacy page, the box of 'Unfollow accounts that don't follow you back': why TikTok's following list is shorter than the number on the profile (#663)
+TikTok leaves banned, deactivated and hidden accounts out of its list.	TikTok lässt gesperrte, deaktivierte und verborgene Konten aus seiner Liste weg.
+# context: Privacy page, 'Unfollow accounts that don't follow you back': the following list was longer than the %1$d accounts one check reads (#663)
+Only the first %1$d accounts you follow were checked.	Nur die ersten %1$d Konten, denen du folgst, wurden geprüft.
+# context: Privacy page, the box of 'Unfollow accounts that don't follow you back' once the run ended: how many of the accounts it found are still followed (#663)
+Not unfollowed: %1$d	Nicht entfolgt: %1$d
+# context: Privacy page, button in the box of 'Unfollow accounts that don't follow you back' after TikTok refused part of the run: unfollows the accounts that are left, with longer pauses (#663)
+Try the rest again	Rest noch mal versuchen
+# context: Privacy page, first log line in the box when 'Try the rest again' started the run: it waits longer between unfollows (#663)
+Going slower this time	Diesmal langsamer
+# context: Comments page, title of the choice right under 'Open the comments at full height': how tall the comment sheet opens, as a share of the screen (#666)
+Comment sheet height	Höhe der Kommentare
+# context: Comments page, first choice of 'Comment sheet height': leave the comment sheet at the height TikTok picks. The other choices are numbers, 40% to 90% (#666)
+TikTok's height	TikToks Höhe
+# context: Comments page, note under the chosen value of 'Comment sheet height'. 'Open the comments at full height' is the switch right above it and keeps that switch's translated name (#666)
+How much of the screen the comment sheet opens at. Open the comments at full height wins while it's on.	Wie viel vom Bildschirm die Kommentare beim Öffnen einnehmen. Solange Kommentare in voller Höhe öffnen an ist, hat das Vorrang.
+# context: Feed screen page, Video info section, right under 'Hide the music line': the track name line under the caption may grow as wide as the free room beside it before it's cut off with an ellipsis (#682)
+Let the music line use the free width	Musikzeile nutzt die freie Breite
+# context: Feed screen page: note under 'Let the music line use the free width' (#682). TikTok gives the line a fixed shorter width of its own
+The track name runs on across the room beside the caption before it's cut off, rather than stopping at TikTok's shorter width.	Der Titelname läuft über den freien Platz neben der Beschreibung weiter, bevor er abgeschnitten wird, statt bei TikToks kürzerer Breite aufzuhören.
+# context: Feed screen page, Video info section: a number in dp that moves the caption, music line and the buttons on the right of the video up, away from the progress bar and the bottom tabs (#680)
+Raise the caption and buttons	Beschreibung und Schaltflächen anheben
+# context: Feed screen page: note under 'Raise the caption and buttons' (#680). dp is the unit the number is in; videos opened from a profile or search results aren't moved
+Lifts the caption, the music line and the buttons on the right this many dp on the main feed, away from the progress bar and the tabs. Videos you open from a profile or search keep their spot.	Hebt die Beschreibung, die Musikzeile und die Schaltflächen rechts im Hauptfeed um so viele dp an, weg von der Fortschrittsleiste und den Tabs. Videos, die du über ein Profil oder die Suche öffnest, bleiben an ihrem Platz.
+# context: Playback page, Auto-advance section: switch that shows TikTok's own Auto scroll row in the press-and-hold menu of a video without turning on Auto-advance (#674). Use the same word for Auto scroll as 'Hide TikTok's Auto scroll button'
+Show Auto scroll in the hold menu	Auto-Scroll im Halten-Menü anzeigen
+# context: note under 'Show Auto scroll in the hold menu' (#674). Auto-advance is the 'Auto-advance videos' switch; the last sentence matches the existing 'Restart TikTok to apply this.' entry
+Puts TikTok's own Auto scroll in the menu you get when you press and hold a video, without Auto-advance. Nothing scrolls until you turn Auto scroll on there. Restart TikTok to apply this.	Zeigt TikToks eigenes Auto-Scroll in dem Menü, das beim Gedrückthalten eines Videos erscheint, ohne automatisches Weiterschalten. Es scrollt nichts, bis du Auto-Scroll dort einschaltest. TikTok neu starten, damit das gilt.
+# context: Comments page: switch that hides TikTok's 'Comment refined by AI for faster answers' box under your own new comment, which offers a Post to feed button (#673)
+Hide the Post to feed prompt	Hinweis „Im Feed posten“ ausblenden
+# context: note under 'Hide the Post to feed prompt' (#673). 'Post to feed' and 'Post to get answers' are TikTok's own button and line labels
+Hide the box TikTok sometimes puts under a comment you just posted, with an AI rewrite of it and a Post to feed button, and the Post to get answers line it leaves once closed. Your comment posts as usual.	Blendet das Feld aus, das TikTok manchmal unter einem gerade geposteten Kommentar zeigt, mit einer KI-Umformulierung und einem Knopf zum Posten im Feed, und die Zeile zum Posten für Antworten, die nach dem Schließen bleibt. Dein Kommentar wird wie gewohnt gepostet.
+# context: Inbox > In a chat: hide TikTok's notes among a chat's messages (emoji game invite, Streak hint, turn on message notifications) and the row of shortcut buttons above the message box (Share post, Saved replies) (#681)
+Hide chat tips	Chat-Tipps ausblenden
+TikTok's own notes in a chat stop showing, like a new emoji game, how to unlock a Streak or turning on message notifications. Messages people send aren't touched.	TikToks eigene Hinweise im Chat werden nicht mehr angezeigt, etwa ein neues Emoji-Spiel, wie du einen Streak freischaltest oder das Einschalten von Nachrichtenbenachrichtigungen. Nachrichten, die Leute senden, bleiben unberührt.
+Hide the shortcuts above the message box	Kurzbefehle über dem Nachrichtenfeld ausblenden
+The row of buttons over the message box, like Share post and Saved replies, stops showing. The message box, the + button and your stickers work as before.	Die Reihe von Schaltflächen über dem Nachrichtenfeld, etwa Beitrag teilen und gespeicherte Antworten, wird nicht mehr angezeigt. Das Nachrichtenfeld, die Plus-Taste und deine Sticker funktionieren wie bisher.
+Excluded accounts	Ausgeschlossene Konten
+Ghost mode lets these accounts see your story views, profile visits, typing, LIVE joins, likes and shared links. Online status is sent for your whole account, so it still applies to everyone. Needs Ghost mode on.	Im Geistermodus sehen diese Konten deine Story-Aufrufe, Profilbesuche, Tippstatus, LIVE-Beitritte, Likes und geteilten Links. Der Online-Status wird für dein gesamtes Konto gesendet und gilt daher weiterhin für alle. Erfordert aktivierten Geistermodus.
+An exclusion names one account, so a pattern can't be one: %1$s	Ein Ausschluss nennt ein einzelnes Konto, daher ist kein Muster erlaubt: %1$s
+An exclusion takes a handle or id, not a display name: %1$s	Ein Ausschluss erwartet einen Benutzernamen oder eine ID, keinen Anzeigenamen: %1$s
+Search excluded accounts	Ausgeschlossene Konten durchsuchen
+Add an account	Konto hinzufügen
+Add excluded account	Ausgeschlossenes Konto hinzufügen
+Enter an account handle or id	Benutzernamen oder ID eines Kontos eingeben
+That account is already in the list	Dieses Konto steht bereits in der Liste
+No accounts are excluded yet. Add a handle or user ID above.	Noch keine Konten ausgeschlossen. Füge oben einen Benutzernamen oder eine Benutzer-ID hinzu.
+No excluded accounts match this search. Clear the search to see them all.	Keine ausgeschlossenen Konten passen zu dieser Suche. Lösche die Suche, um alle zu sehen.
+# context: label under the second picture in a setting's help sheet, the switch turned on
+On	An
+# context: screen reader text for a help sheet's two pictures: setting name, first label, second label
+Picture: %1$s, %2$s, then %3$s	Bild: %1$s, %2$s, dann %3$s
+# context: switch on the settings home page that leaves the all-settings list view
+Show settings by category	Einstellungen nach Kategorie zeigen
+# context: switch on the settings home page that turns the category grid back into rows
+Show categories as rows	Kategorien als Zeilen zeigen
+# context: row title in Feed navigation; picks a TikTok page for one more bottom-bar button
+Extra button in the bottom bar	Zusätzliche Schaltfläche in der unteren Leiste
+# context: note under Extra button in the bottom bar
+One more button after your last bottom tab. A tap opens the TikTok page picked here, and your other tabs stay where they are.	Eine weitere Schaltfläche nach deinem letzten unteren Tab. Ein Tippen öffnet die hier gewählte TikTok-Seite, und deine anderen Tabs bleiben, wo sie sind.
+# context: TikTok's own page name (Settings and privacy > Activity center > Watch history); use TikTok's label in this language
+Watch history	Wiedergabeverlauf
+# context: TikTok's own page name (profile menu > Settings and privacy); use TikTok's label in this language
+Settings and privacy	Einstellungen und Datenschutz
+# context: short name under the extra bottom-bar button that opens Watch history; as short as TikTok's tab names
+History	Verlauf
+# context: toast when the extra bottom-bar button's page fails to open; fits two lines of 28
+TikTok didn't open that page	TikTok hat die Seite nicht geöffnet
+# context: row title on the App page; dots at the screen edges that move with a car's motion, like iOS Vehicle Motion Cues
+Vehicle motion cues	Hinweise auf Fahrzeugbewegungen
+# context: description of Vehicle motion cues
+Dots along the sides of the screen sway as the car speeds up, brakes and turns, which can ease motion sickness when you watch as a passenger. They come in only while the phone feels the car moving, and the motion sensor is read only while TikTok is open.	Punkte an den Seiten des Bildschirms schwanken mit, wenn das Auto beschleunigt, bremst und abbiegt. Das kann Reiseübelkeit lindern, wenn du als Beifahrer schaust. Sie erscheinen nur, solange das Handy die Fahrt spürt, und der Bewegungssensor wird nur gelesen, solange TikTok offen ist.
+# context: row title on the Colors and language page (#676)
+Show descriptions under each setting	Beschreibungen unter jeder Einstellung zeigen
+# context: description of Show descriptions under each setting; ? is the help badge
+Prints what each setting does right under its name, the way these settings used to look, instead of behind a ? button.	Zeigt direkt unter dem Namen, was jede Einstellung macht, so wie diese Einstellungen früher aussahen, statt hinter einer ?-Schaltfläche.
+# context: switch above the Block popups checklist on the Feed screen page (#647)
+Hide every pop-up	Alle Pop-ups ausblenden
+# context: description of Hide every pop-up; below = the Block popups checklist under it
+Hides every prompt and promo sheet TikTok's pop-up layer tries to show, new ones included, so you don't have to tick them one by one below. Sign-in, CAPTCHA, verification, age, privacy and ban prompts still show. If something you tap stops opening, turn this off.	Blendet jede Meldung und jedes Werbefenster aus, das TikToks Pop-up-Ebene zeigen will, neue eingeschlossen, damit du sie unten nicht einzeln abhaken musst. Anmeldung, CAPTCHA, Bestätigung, Alter, Datenschutz und Sperren werden weiter angezeigt. Wenn sich etwas, das du antippst, nicht mehr öffnet, schalte das aus.
+# context: Feed screen page: Count my likes and follows; warns when this many likes went out in the last hour (#686)
+Hourly like limit	Stündliches Like-Limit
+Hourly follow limit	Stündliches Folgen-Limit
+The note after a like warns you once this many went out in the last hour, since quick bursts are what TikTok reacts to. The like still goes through. It needs Count my likes and follows on.	Der Hinweis nach einem Like warnt dich, sobald in der letzten Stunde so viele rausgegangen sind, denn auf schnelle Serien reagiert TikTok. Das Like geht trotzdem durch. Dafür muss „Meine Likes und Follows zählen“ an sein.
+The note after a follow warns you once this many went out in the last hour, since quick bursts are what TikTok reacts to. The follow still goes through. It needs Count my likes and follows on.	Der Hinweis nach einem Folgen warnt dich, sobald in der letzten Stunde so viele rausgegangen sind, denn auf schnelle Serien reagiert TikTok. Das Folgen geht trotzdem durch. Dafür muss „Meine Likes und Follows zählen“ an sein.
+# context: Feed screen page: a switch that counts the comments and replies you send (#686)
+Count my comments	Meine Kommentare zählen
+After each comment or reply you send, a short note says how many you've sent today. The count stays on this phone.	Nach jedem Kommentar oder jeder Antwort, die du sendest, zeigt ein kurzer Hinweis, wie viele es heute waren. Die Zählung bleibt auf diesem Handy.
+Daily comment limit	Tägliches Kommentar-Limit
+A reminder you set for yourself, not one from TikTok. The note after each comment says when you're close to it and when you've reached it, and the comment still goes through. It needs Count my comments on.	Ein Limit als Erinnerung, das du dir selbst setzt, keins von TikTok. Der Hinweis nach jedem Kommentar sagt, wann du nah dran bist und wann du es erreicht hast, und der Kommentar geht trotzdem durch. Dafür muss „Meine Kommentare zählen“ an sein.
+Hourly comment limit	Stündliches Kommentar-Limit
+The note after a comment warns you once this many went out in the last hour. The comment still goes through. It needs Count my comments on.	Der Hinweis nach einem Kommentar warnt dich, sobald in der letzten Stunde so viele rausgegangen sind. Der Kommentar geht trotzdem durch. Dafür muss „Meine Kommentare zählen“ an sein.
+# context: Feed screen page: when the like, follow and comment counts go back to 0; the choices are After 24 hours and At midnight (#686)
+Counts start over	Zählung beginnt neu
+After 24 hours	Nach 24 Stunden
+At midnight	Um Mitternacht
+# context: Counts start over: the note; After 24 hours and At midnight are the two choices above it, use their translations
+After 24 hours counts what you sent in the last 24 hours. At midnight starts the counts at 0 when your day starts. The history keeps each day either way.	„Nach 24 Stunden“ zählt, was du in den letzten 24 Stunden gesendet hast. „Um Mitternacht“ setzt die Zählung auf 0, wenn dein Tag beginnt. Der Verlauf behält jeden Tag in beiden Fällen.
+%1$d comments a day	%1$d Kommentare pro Tag
+%1$d likes an hour	%1$d Likes pro Stunde
+%1$d follows an hour	%1$d Follows pro Stunde
+%1$d comments an hour	%1$d Kommentare pro Stunde
+# context: Feed screen page: saves the per-day like, follow and comment counts to a file (#686)
+Export count history	Zählverlauf exportieren
+Saves how many likes, follows and comments you sent each day as a CSV or JSON file in Download/Hushfeed. Each day is kept on this phone for a year.	Speichert, wie viele Likes, Follows und Kommentare du jeden Tag gesendet hast, als CSV- oder JSON-Datei in Download/Hushfeed. Jeder Tag bleibt ein Jahr lang auf diesem Handy.
+No counts kept yet	Noch keine Zählung gespeichert
+Count history saved to %1$s	Zählverlauf gespeichert unter %1$s
+# context: Count my comments: toast after a comment with no daily comment limit set (#686)
+Comments today: %1$d	Kommentare heute: %1$d
+%1$d of %2$d comments today. Limit reached.	%1$d von %2$d Kommentaren heute. Limit erreicht.
+%1$d of %2$d comments today. Close to your limit.	%1$d von %2$d Kommentaren heute. Fast am Limit.
+%1$d of %2$d comments today	%1$d von %2$d Kommentaren heute
+# context: Hourly like limit: toast once the likes sent in the last hour reach the picked number (#686)
+%1$d likes in the last hour. Slow down.	%1$d Likes in der letzten Stunde. Mach langsamer.
+%1$d follows in the last hour. Slow down.	%1$d Follows in der letzten Stunde. Mach langsamer.
+%1$d comments in the last hour. Slow down.	%1$d Kommentare in einer Stunde. Mach langsamer.
+# context: Feed screen page, under 'Pages under the bar' with the other See-through bottom bar switches: a feed video whose shape is shorter than the screen sits between the status bar and the tabs instead of running on under them, the way TikTok lays it out on iPhones (#582)
+Only videos that fill the screen go under the bars	Nur bildschirmfüllende Videos laufen unter die Leisten
+# context: Feed screen page: note under 'Only videos that fill the screen go under the bars' (#582). 'See-through bottom bar' is the switch above it and keeps that switch's translated name
+A video shorter than the screen stays between the status bar and the tabs on the main feed, the way TikTok shows it on an iPhone. A taller one still runs on under them. Needs See-through bottom bar.	Ein Video, das kürzer als der Bildschirm ist, bleibt im Haupt-Feed zwischen Statusleiste und Tabs, so wie TikTok es auf dem iPhone zeigt. Ein höheres läuft weiter unter beide. Braucht Durchsichtige untere Leiste.
+# context: heading on Backup and restore over the preset rows
+Presets	Vorlagen
+Apply a preset	Vorlage anwenden
+Viewer, Privacy, Creator, Research or one of yours. Only its own settings change, and you see each change first.	Zuschauer, Datenschutz, Creator, Recherche oder eine eigene. Nur ihre eigenen Einstellungen ändern sich, und du siehst jede Änderung vorher.
+Save current settings as a preset	Aktuelle Einstellungen als Vorlage speichern
+Keeps every setting you changed from its default under a name, to apply later or share.	Speichert jede Einstellung, die du vom Standard geändert hast, unter einem Namen, um sie später anzuwenden oder zu teilen.
+Export a preset	Vorlage exportieren
+Saves a preset as a file in Download/Hushfeed, for another phone or a friend.	Speichert eine Vorlage als Datei in Download/Hushfeed, für ein anderes Handy oder Freunde.
+Import a preset	Vorlage importieren
+Choose a preset file. It's added to your presets, and you see what it changes before anything does.	Wähle eine Vorlagendatei. Sie kommt zu deinen Vorlagen, und du siehst, was sie ändert, bevor sich etwas ändert.
+Your settings already match this preset	Deine Einstellungen entsprechen dieser Vorlage schon
+%1$s deleted	%1$s gelöscht
+Couldn't delete that preset. Try again.	Die Vorlage konnte nicht gelöscht werden. Versuch es noch mal.
+# context: a preset preview's value for a typed text setting, after its row title and a colon
+your text	dein Text
+That preset couldn't be applied. Nothing was changed.	Die Vorlage konnte nicht angewendet werden. Nichts wurde geändert.
+Settings put back	Einstellungen zurückgesetzt
+# context: the field's label and hint in the Save current settings as a preset dialog
+Preset name	Name der Vorlage
+Preset saved	Vorlage gespeichert
+Type a name for the preset	Gib der Vorlage einen Namen
+A built-in preset has that name. Pick another.	Eine eingebaute Vorlage heißt schon so. Nimm einen anderen Namen.
+Every setting is at its default, so there's nothing to save.	Alle Einstellungen stehen auf Standard, also gibt es nichts zu speichern.
+You can keep %1$d presets. Delete one first.	Du kannst %1$d Vorlagen behalten. Lösch zuerst eine.
+The preset couldn't be saved. Try again.	Die Vorlage konnte nicht gespeichert werden. Versuch es noch mal.
+Preset saved to %1$s	Vorlage gespeichert in %1$s
+%1$s added	%1$s hinzugefügt
+%1$s added. Settings a preset can't change were left out: %2$d	%1$s hinzugefügt. Ausgelassene Einstellungen, die eine Vorlage nicht ändern darf: %2$d
+That file couldn't be read. Try again.	Die Datei konnte nicht gelesen werden. Versuch es noch mal.
+# context: a built-in preset's name: a clean feed for watching
+Viewer	Zuschauer
+# context: a built-in preset's name: pacing and numbers for your own account
+Creator	Creator
+# context: a built-in preset's name: countries, dates, exact numbers and detailed saves
+Research	Recherche
+That file is too large to be a preset	Die Datei ist zu groß für eine Vorlage
+That file isn't a Hushfeed preset	Die Datei ist keine Hushfeed-Vorlage
+That preset is from a newer Hushfeed. Update Hushfeed, then import it again.	Die Vorlage stammt aus einem neueren Hushfeed. Aktualisiere Hushfeed und importiere sie dann noch mal.
+Nothing in that preset can be changed here	Nichts aus dieser Vorlage lässt sich hier ändern
+# context: Feed filter > Limits row: hide posts from accounts younger than this many days
+Minimum account age	Mindestalter des Kontos
+Days. Zero keeps every account. Hides posts from accounts made more recently, like the brand new ones content farms post from. The age comes from the account's ID, and Creator exceptions still show.	Tage. Null lässt jedes Konto zu. Blendet Beiträge von Konten aus, die später erstellt wurden, etwa die ganz neuen, von denen Content-Farmen posten. Das Alter stammt aus der ID des Kontos, und Creator-Ausnahmen bleiben sichtbar.
+# context: a reason the feed filter names in its notice: posts hidden by Minimum account age
+Account age	Kontoalter

@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-24.
  * Modified by lavinhoque33, 2026-11-20.
@@ -71,11 +72,13 @@ import app.morphe.patches.youtube.utils.playservice.is_21_04_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.resourceid.sharedResourceIdPatch
 import app.morphe.util.findInstructionIndicesReversedOrThrow
+import app.morphe.util.indexOfFirstInstruction
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -220,6 +223,10 @@ internal val videoFlyoutMenuHookPatch = bytecodePatch(description = "Hooks video
 
         FeedPopupWindowFlyoutFingerprint.matchAll(2..4).forEach {
             it.method.apply {
+                val showIndex = indexOfFirstInstruction {
+                    getReference<MethodReference>()?.toString() ==
+                        "Landroid/widget/PopupWindow;->showAtLocation(Landroid/view/View;III)V"
+                }
                 // Other popup hooks can already have inserted instructions before the dismissal listener.
                 val instructionIndex = indexOfFirstInstructionOrThrow {
                     val reference = getReference<MethodReference>()
@@ -227,12 +234,21 @@ internal val videoFlyoutMenuHookPatch = bytecodePatch(description = "Hooks video
                         reference.name == "setOnDismissListener"
                 }
                 val instructionRegister = getInstruction<FiveRegisterInstruction>(instructionIndex).registerC
+                val setFlyout = "invoke-static {v$instructionRegister}, $EXTENSION_FLYOUT_UTILS_CLASS_DESCRIPTOR->" +
+                    "setPopupWindowFlyout(Landroid/widget/PopupWindow;)V"
 
-                addInstruction(
-                    instructionIndex,
-                    "invoke-static { v$instructionRegister }, $EXTENSION_FLYOUT_UTILS_CLASS_DESCRIPTOR->" +
-                            "setPopupWindowFlyout(Landroid/widget/PopupWindow;)V",
-                )
+                val hooks = mutableListOf(instructionIndex to setFlyout)
+                if (showIndex >= 0) {
+                    val show = getInstruction<Instruction>(showIndex) as? FiveRegisterInstruction
+                    if (show != null) {
+                        val setAnchor = "invoke-static {v${show.registerC}, v${show.registerD}}, " +
+                            "$EXTENSION_FLYOUT_UTILS_CLASS_DESCRIPTOR->" +
+                            "setPopupWindowAnchor(Landroid/widget/PopupWindow;Landroid/view/View;)V"
+                        hooks.add(showIndex to setAnchor)
+                    }
+                }
+
+                hooks.sortedByDescending { it.first }.forEach { (index, hook) -> addInstruction(index, hook) }
             }
         }
     }

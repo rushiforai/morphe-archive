@@ -2,14 +2,17 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-11-13.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.music.patches.crossfade;
 
 import android.media.session.MediaController;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.os.Build;
 
 import app.morphe.extension.music.patches.crossfade.CrossfadeEngine.NextAvailability;
+import app.morphe.extension.music.patches.utils.MusicMediaSession;
 
 /** Native MEDIA_NEXT capability, before notification presentation filters, never a gapless preload hint. */
 public final class QueueAdvanceBridge {
@@ -26,10 +29,13 @@ public final class QueueAdvanceBridge {
         if (owner != session) {
             session = owner;
             controller = owner == null ? null : owner.getController();
-            tag = controller == null ? null : controller.getTag();
+            tag = controller != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? controller.getTag() : null;
         }
-        MediaController.PlaybackInfo info = "YouTube playerlib".equals(tag) ? controller.getPlaybackInfo() : null;
-        local = localPlayer(tag, info == null ? 0 : info.getPlaybackType());
+        MediaController.PlaybackInfo info = controller == null ? null : controller.getPlaybackInfo();
+        int type = info == null ? 0 : info.getPlaybackType();
+        local = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                ? localPlayer(tag, type)
+                : type == MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL;
         playbackState = state;
     }
 
@@ -49,7 +55,10 @@ public final class QueueAdvanceBridge {
 
     public static synchronized NextAvailability availability() {
         PlaybackState state = playbackState;
-        return fromPlaybackState(local && session != null && session.isActive(), state != null,
+        // Metadata can arrive after the first state publication, so check the owner at the point of use.
+        boolean active = local && session != null && session.isActive()
+                && (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R || MusicMediaSession.isMetadataSession(session));
+        return fromPlaybackState(active, state != null,
                 state == null ? PlaybackState.STATE_NONE : state.getState(), state == null ? 0 : state.getActions());
     }
 

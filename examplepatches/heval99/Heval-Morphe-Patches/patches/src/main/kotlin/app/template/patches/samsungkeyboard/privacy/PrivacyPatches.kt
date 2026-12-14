@@ -107,8 +107,12 @@ val disableTelemetryPatch = bytecodePatch(
         versionChecks.forEach { mutable(it).returnFirst("const/4 v0, 0x0\nreturn v0") }
         log.info("DiagMon: $agentLookups agent lookups, ${versionChecks.size} version checks")
 
-        // Handwriting's usage survey to the diagnostics agent.
-        mutableClassDefBy(GSIM_LOGGER).methods.single { it.name == "insertLogData" }.returnFirst("return-void")
+        // Handwriting's usage survey to the diagnostics agent. 5.9.50.48 removed the GSIMLogger class,
+        // so the step is skipped when it is absent; the other telemetry surfaces below still run.
+        classDefByOrNull(GSIM_LOGGER)?.let { cls ->
+            mutableClassDefBy(cls.type).methods.singleOrNull { it.name == "insertLogData" }
+                ?.returnFirst("return-void")
+        }
 
         // Galaxy AI's consent upload (not in every build).
         whereBuilt("Galaxy AI consent upload", "canSyncNow=false isSamsungAccountLoggedIn=", ConsentSyncFingerprint) {
@@ -125,24 +129,22 @@ val disableTelemetryPatch = bytecodePatch(
 @Suppress("unused")
 val noGifTrackingPatch = bytecodePatch(
     name = "No GIF tracking",
-    description = "Stops GIPHY and Tenor view and share pings.",
+    description = "Stops GIPHY view and share pings.",
 ) {
     compatibleWith(COMPATIBILITY_SAMSUNG_KEYBOARD)
     dependsOn(samsungKeyboardControls.patch)
 
     execute {
         // Samsung's GIF revenue share: GIPHY's sessions are never sent (the queue's sender returns, or each session's
-        // request is never made -- its Future is unused), Tenor's register URL is never opened -- what each already
-        // does with nothing to send. Both returns sit behind the "No GIF tracking" switch; the switch is listed only
-        // when at least one of the two exists in this build.
+        // request is never made -- its Future is unused). 5.9.50.48 no longer ships the Tenor register code (both old
+        // strings have zero references), so only the GIPHY return remains; the switch is listed only when GIPHY exists.
         val giphy = whereBuilt("GIPHY pingbacks", "pingback_id", GiphyPingbackFingerprint) { returnNothingWhile(NO_GIF_TRACKING_ID) }
-        val tenor = whereBuilt("Tenor register", "GRS_TenorRegisterManager", TenorRegisterFingerprint) { returnNothingWhile(NO_GIF_TRACKING_ID) }
-        if (giphy || tenor) {
+        if (giphy) {
             samsungKeyboardControls.register(
                 HevalFeature(
                     id = NO_GIF_TRACKING_ID,
                     name = "No GIF tracking",
-                    description = "Stops GIPHY and Tenor view and share pings.",
+                    description = "Stops GIPHY view and share pings.",
                     category = SamsungKeyboardControlsCategory.PRIVACY,
                     default = true,
                     icon = "shield",

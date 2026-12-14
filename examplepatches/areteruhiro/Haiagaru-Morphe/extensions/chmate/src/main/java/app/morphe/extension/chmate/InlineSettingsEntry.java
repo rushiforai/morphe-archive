@@ -41,9 +41,54 @@ public final class InlineSettingsEntry {
                     oldVersion ? "o.pja" : "jp.syoboi.a2chMate.ui.setting.SettingPageFragment");
             android.os.Bundle args = (android.os.Bundle) preference.getMethod(oldVersion ? "HH_" : "f").invoke(row);
             args.putInt("layoutId", xml);
+            if (!oldVersion) {
+                Class<?> listenerType = loader.loadClass("androidx.preference.Preference$ComponentActivity");
+                Object listener = Proxy.newProxyInstance(loader, new Class<?>[]{listenerType}, (proxy, method, args1) -> {
+                    switch (method.getName()) {
+                        case "hashCode": return System.identityHashCode(proxy);
+                        case "equals": return proxy == args1[0];
+                        case "toString": return KEY;
+                        default: return openHaiagaru(context);
+                    }
+                });
+                preference.getMethod("c", listenerType).invoke(row, listener);
+            }
             group.getMethod("e",preference).invoke(screen,row);
             LEGACY.put(screen,new WeakReference<>(row));
         }catch(ReflectiveOperationException|RuntimeException error){Log.w("Haiagaru","Native settings entry unavailable",error);}
+    }
+
+    public static boolean selectHaiagaruHeader191(Object fragment, Object row) {
+        Activity host = Haiagaru.toolbarActivity(fragment);
+        if (host == null || row == null || !SettingsAppearance.usesHaiagaru(host)) return false;
+        for (WeakReference<Object> entry : LEGACY.values()) {
+            if (entry.get() == row) return openHaiagaru(host);
+        }
+        return false;
+    }
+
+    public static boolean selectHaiagaruRow242(Object row) {
+        if (row == null) return false;
+        try {
+            if (!KEY.equals(NativeFields.find(row.getClass(), "e").get(row))) return false;
+            return openHaiagaru(Haiagaru.toolbarActivity(null));
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            Log.w("Haiagaru", "Could not open Haiagaru settings directly", error);
+            return false;
+        }
+    }
+
+    private static boolean openHaiagaru(Context context) {
+        while (context instanceof android.content.ContextWrapper && !(context instanceof Activity)) {
+            Context base = ((android.content.ContextWrapper) context).getBaseContext();
+            if (base == context) return false;
+            context = base;
+        }
+        if (!(context instanceof Activity)) return false;
+        Activity activity = (Activity) context;
+        if (activity.isFinishing() || activity.isDestroyed() || !SettingsAppearance.usesHaiagaru(activity)) return false;
+        SettingsAppearance.openHaiagaru(activity);
+        return true;
     }
     public static List<?> catalog242(List<?> original){
         Context context=Haiagaru.applicationContextForExtension();

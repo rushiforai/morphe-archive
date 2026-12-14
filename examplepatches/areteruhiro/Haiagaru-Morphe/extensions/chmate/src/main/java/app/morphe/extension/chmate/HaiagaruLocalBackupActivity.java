@@ -28,6 +28,8 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
     public static final int MODE_FOLDER = 3;
     public static final int MODE_IMPORT_ARCHIVE = 4;
     public static final int MODE_IMPORT_ARCHIVE_ZIP = 5;
+    static final int MODE_SIKI = 6;
+    static final int MODE_SIKI_EXPORT = 7;
     private static final int REQUEST_DOCUMENT = 1;
     private int mode;
     private int categories;
@@ -46,7 +48,7 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
         categories = getIntent().getIntExtra(EXTRA_CATEGORIES, HaiagaruSyncSnapshot.DEFAULT)
                 & HaiagaruSyncSnapshot.ALL;
         pickerStarted = state != null && state.getBoolean("pickerStarted", false);
-        if (mode != MODE_SAVE && mode != MODE_OPEN && mode != MODE_FOLDER && mode != MODE_IMPORT_ARCHIVE && mode != MODE_IMPORT_ARCHIVE_ZIP) {
+        if (mode != MODE_SAVE && mode != MODE_OPEN && mode != MODE_FOLDER && mode != MODE_IMPORT_ARCHIVE && mode != MODE_IMPORT_ARCHIVE_ZIP && mode != MODE_SIKI && mode != MODE_SIKI_EXPORT) {
             finish();
             return;
         }
@@ -82,11 +84,14 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
                 startActivityForResult(folder,REQUEST_DOCUMENT);}
             catch(Exception e){showError("フォルダ選択画面を開けませんでした");}return;
         }
-        Intent picker = new Intent(mode == MODE_SAVE
+        Intent picker = new Intent(mode == MODE_SAVE || mode == MODE_SIKI_EXPORT
                 ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
         picker.addCategory(Intent.CATEGORY_OPENABLE);
         picker.setType("application/zip");
-        if (mode == MODE_SAVE) {
+        if (mode == MODE_SIKI_EXPORT) {
+            picker.setType("application/json");
+            picker.putExtra(Intent.EXTRA_TITLE, "chmate-reading-history.v1.json");
+        } else if (mode == MODE_SAVE) {
             picker.putExtra(Intent.EXTRA_TITLE, "haiagaru-backup-" +
                     BackupTime.filename(System.currentTimeMillis()) + ".zip");
         } else {
@@ -107,6 +112,21 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
         Uri uri = data == null ? null : data.getData();
         if (result != RESULT_OK || uri == null) {
             finish();
+            return;
+        }
+        if (mode == MODE_SIKI_EXPORT) {
+            run("Siki用の閲覧履歴を書き出しました", () -> SikiReadingHistory.export(this, uri));
+            return;
+        }
+        if (mode == MODE_SIKI) {
+            if (!"content".equals(uri.getScheme())) { showError("交換ファイルを選択してください"); return; }
+            run(null, () -> {
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    if (in == null) throw new IOException("交換ファイルを開けませんでした");
+                    java.util.List<SikiReadingHistory.Entry> entries = SikiReadingHistory.read(in);
+                    runOnUiThread(() -> SikiReadingHistory.show(this, entries));
+                }
+            });
             return;
         }
         if(mode==MODE_FOLDER){

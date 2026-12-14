@@ -14,8 +14,8 @@ private const val UPLOAD_DEBUG =
 
 /**
  * Shows the local file size just before Locket starts a Firebase Storage
- * upload. In 2.2.3 the upload entry point is Firebase Storage's
- * `putFile(Uri, metadata)` (`h3e.h`); the size is read from the Uri and shown
+ * upload. In 2.4.1 the upload entry point is Firebase Storage's
+ * `putFile(Uri, metadata)` (`wpe.h`); the size is read from the Uri and shown
  * as a toast plus a `LocketUpload` log line when the Extra switch is on.
  */
 @Suppress("unused")

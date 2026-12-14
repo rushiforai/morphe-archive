@@ -365,7 +365,12 @@ public final class LinimalConfig {
         return isEnabled(LinimalFeature.GOOGLE_DRIVE_BACKUP);
     }
 
-    /** 最後にチュートリアルを完了またはスキップした Linimal のバージョン。未表示なら null です。 */
+    /** 新規導入直後、初回ガイドの完了・スキップ前に限り true です。 */
+    public boolean isInitialGuidePending() {
+        return health == LinimalConfigHealth.OK && snapshot.isInitialGuidePending();
+    }
+
+    /** 初回ガイドまたは更新内容を最後に確認した Linimal のバージョン。未表示なら null です。 */
     public String getTutorialSeenVersion() {
         return health == LinimalConfigHealth.OK ? snapshot.tutorialSeenVersion() : null;
     }

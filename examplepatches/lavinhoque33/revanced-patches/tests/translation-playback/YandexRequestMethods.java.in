@@ -35,6 +35,10 @@ class YandexRequestBoundaries extends YandexPauseMethods {
             void onSessionRequired();
             void onWaiting(int wait, boolean first);
         }
+        static final java.util.Map<String, TranslationResult> translationCache = new java.util.HashMap<>();
+
+        // CACHE_METHODS
+
         static TranslationResult response;
         static int pollAction, requests, polls;
         static boolean error, livelyUnavailable, cancelled, retry;

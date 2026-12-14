@@ -15,16 +15,26 @@ public final class GboardQuickJsFeatureSourceTest {
                         + "GboardQuickJsFeature.java");
 
         String method = extractMethod(source, "private static void finishSlotScript(");
-        Assert.assertTrue(method.contains("boolean committed = commitScriptOutput("));
-        Assert.assertTrue(method.contains("if (!committed) {"));
+        Assert.assertTrue(method.contains("CommitOutcome outcome = commitScriptOutputDetailed("));
+        Assert.assertTrue(method.contains("if (!outcome.committed) {"));
         Assert.assertTrue(method.contains("commitFailed = true;"));
         Assert.assertTrue(method.contains(
-                "\"InputConnection rejected QuickJS top-row slot result commit\""));
+                "\"Failed to commit QuickJS top-row slot result\""));
 
         String commitMethod = extractMethod(
                 source, "public static boolean commitScriptOutput(");
-        Assert.assertTrue(commitMethod.contains("return inputConnection.commitText(output, 1);"));
-        Assert.assertTrue(commitMethod.contains("if (inputConnection == null || output == null)"));
+        Assert.assertTrue(commitMethod.contains("return commitScriptOutputTrackingReplace("));
+
+        String trackingMethod = extractMethod(
+                source, "static boolean commitScriptOutputTrackingReplace(");
+        Assert.assertTrue(trackingMethod.contains("return commitScriptOutputDetailed("));
+        Assert.assertTrue(trackingMethod.contains(".fullReplaced;"));
+
+        String detailedMethod = extractMethod(
+                source, "static CommitOutcome commitScriptOutputDetailed(");
+        Assert.assertTrue(detailedMethod.contains("if (inputConnection == null || output == null)"));
+        Assert.assertTrue(detailedMethod.contains("return new CommitOutcome(false, false, null);"));
+        Assert.assertTrue(detailedMethod.contains("boolean ok = inputConnection.commitText(output, 1);"));
 
         String replaceAllTextMethod = extractMethod(source, "public boolean replaceAllText(");
         Assert.assertTrue(replaceAllTextMethod.contains(

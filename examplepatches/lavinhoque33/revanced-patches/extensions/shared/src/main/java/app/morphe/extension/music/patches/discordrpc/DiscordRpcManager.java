@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.discordrpc;
@@ -263,6 +264,14 @@ final class DiscordRpcManager {
         publish();
     }
 
+    void onDiscordAvailabilityChanged() {
+        if (!active) return;
+        executor.execute(() -> {
+            if (DiscordRuntimeClient.isAvailable()) appClient.allowRetry();
+            if (!DiscordAuth.isLoggedIn() || accountRefusedForGood) requestUpdate();
+        });
+    }
+
     /**
      * Removes the presence and closes the connection.
      * Any later playback change connects again.
@@ -442,6 +451,11 @@ final class DiscordRpcManager {
             final PresenceTransport transport = PresenceTransport.choose(
                     DiscordAuth.isLoggedIn(), accountRefusedForGood, appClient.isUsable());
 
+            final PresenceOptions options = readOptions();
+            State current = state;
+            DiscordTrack currentTrack = current.track;
+            final boolean showActivity = currentTrack != null && options.shows(current.playing, current.stopped);
+
             @Nullable final String token;
             switch (transport) {
                 case ACCOUNT:
@@ -468,6 +482,10 @@ final class DiscordRpcManager {
                 case APP:
                     token = null;
                     disconnectGateway();
+                    if (!showActivity) {
+                        disconnectApp();
+                        return;
+                    }
                     appClient.connect();
                     // Once connected, the client calls onConnectionReady which updates again.
                     if (!appClient.isReady()) return;
@@ -480,14 +498,15 @@ final class DiscordRpcManager {
             }
 
             final boolean useApp = transport == PresenceTransport.APP;
-            final PresenceOptions options = readOptions();
-            State current = state;
-            DiscordTrack currentTrack = current.track;
             JSONObject activity = null;
-            if (currentTrack != null && options.shows(current.playing, current.stopped)) {
+            if (showActivity) {
                 final String videoId = currentTrack.videoId;
                 // The Discord app takes the artwork URL, the gateway an asset key of it.
                 String image = (useApp ? artworkUrls : artworkAssets).get(videoId);
+                if (image == null && useApp && appClient.usesRuntime()) {
+                    // The mounted-app fallback is local IPC; use the public thumbnail without fetching metadata.
+                    image = "https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg";
+                }
                 if (image == null && !videoId.equals(failedArtworkVideoId)) {
                     if (online) {
                         // Updates again when the artwork is found.

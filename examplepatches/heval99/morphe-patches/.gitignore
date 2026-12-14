@@ -142,6 +142,11 @@ CLAUDE.md
 .opencode/
 .codex/
 
+# Local MCP configuration and OpenCode installation artifacts
+/.mcp.json
+/MANIFEST.sha256
+/MORPHE-OPENCODE-SETUP.md
+
 # Local fingerprint probe (tools.FingerprintProbe, used by the .claude agents; skipped in normal runs)
 patches/src/test/kotlin/tools/
 

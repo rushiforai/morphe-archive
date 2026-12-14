@@ -65,6 +65,31 @@ class LinimalManifestComponentRegistrationTest {
     }
 
     @Test
+    fun `更新案内だけを非公開のダイアログとして登録する`() {
+        val document = manifestDocument("<application />")
+        LinimalManifestComponentRegistration.register(document)
+        val activities = document.getElementsByTagName("activity")
+        val modal = (0 until activities.length).map { activities.item(it) as org.w3c.dom.Element }
+            .single { it.getAttribute("android:theme").contains(".Dialog.") }
+        assertEquals("dev.utaa.linimal.extension.settings.LinimalUpdateActivity", modal.getAttribute("android:name"))
+        assertEquals("@android:style/Theme.Material.Light.Dialog.NoActionBar", modal.getAttribute("android:theme"))
+        assertEquals("false", modal.getAttribute("android:exported"))
+        assertEquals("true", modal.getAttribute("android:excludeFromRecents"))
+        assertEquals(0, modal.getElementsByTagName("intent-filter").length)
+    }
+
+    @Test
+    fun `更新案内が登録済みならほかの Activity を追加する前に止める`() {
+        val document = manifestDocument(
+            """<application><activity android:name="dev.utaa.linimal.extension.settings.LinimalUpdateActivity" /></application>""",
+        )
+        assertFailsWith<ManifestComponentRegistrationException> {
+            LinimalManifestComponentRegistration.register(document)
+        }
+        assertEquals(1, document.getElementsByTagName("activity").length)
+    }
+
+    @Test
     fun `already registered Tutorial Activity is rejected without duplication`() {
         val document = manifestDocument(
             """

@@ -200,6 +200,7 @@ public final class Shapes {
     public static void setHideAdsEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_HIDE_ADS, on).commit();
         HIDE_ADS = on && hideAdsPatched();
+        HideAds.onToggleChanged();
     }
 
     /**
@@ -918,6 +919,7 @@ public final class Shapes {
             refreshLightMap(base);
             refreshMapRegion(base);
             HIDE_ADS = hideAdsEnabled(base);
+            if (hideAdsPatched()) HideAds.track(base);
             HIDE_EXPLORE = hideExploreEnabled(base);
             HIDE_TABS = hideTabsEnabled(base);
             HIDE_DIRECTORY = hideDirectoryEnabled(base);

@@ -158,5 +158,15 @@ public class PhotosWave30ProEnginesTest {
         assertTrue(c.formatLine(true).contains("1325 mục (1240 ảnh · 85 video)"));
         assertTrue(c.formatLine(false).contains("1325 items (1240 photos · 85 videos)"));
         assertEquals("1325 đã sao lưu", c.formatShortBadge(true));
+        assertEquals("\u2601\uFE0F Tổng 1325 (1240 ảnh · 85 video)", c.formatCompactCloudSummary(true));
+        assertEquals("\u2601\uFE0F Total 1325 (1240 photos · 85 videos)", c.formatCompactCloudSummary(false));
+        assertEquals(
+                "\u2601\uFE0F Tổng 1325 (1240 ảnh · 85 video) • 35 tính năng",
+                PhotosWindowController.buildSettingsEntrySubtitle(true, 35, false, c)
+        );
+        assertEquals(
+                "\u2601\uFE0F Total 1325 (1240 photos · 85 videos) • 35 active",
+                PhotosWindowController.buildSettingsEntrySubtitle(false, 35, false, c)
+        );
     }
 }

@@ -10,6 +10,9 @@ namespace BaconReader.E2E.Infrastructure;
 /// - <c>E2E_VIDEO_DIR</c>: where a recorded run leaves its video and record (tools/e2e/record.sh sets it); unset, nothing
 ///   is recorded and nothing is paced;
 /// - <c>E2E_ACTION_GAP</c>: the least seconds between two steps of a recorded scenario (default 0.4);
+/// - <c>E2E_SWIPE</c>, <c>E2E_SWIPE_VIDEO</c>: how a run without video, and one with, swipes an Imgur album in a comment
+///   (<see cref="SwipeStyle"/>: <c>10x20</c>, ten Appium moves of 20 ms, or <c>input:150</c>, Android's
+///   <c>input swipe</c> in 150 ms; default <c>10x20</c>);
 /// - <c>E2E_BUNDLE</c>: the Morphe bundle (<c>.mpp</c>) to patch with, by default the newest one <c>./gradlew buildAndroid</c> builds;
 /// - <c>E2E_TEST_BUNDLE</c>: the <c>.mpp</c> of the test-only patches, by default the newest one <c>./gradlew buildAndroid</c>
 ///   builds in e2e-patches/ (never released);
@@ -39,6 +42,9 @@ public static class E2EDevice
         double.TryParse(Environment.GetEnvironmentVariable("E2E_ACTION_GAP"), System.Globalization.CultureInfo.InvariantCulture, out var seconds)
             ? TimeSpan.FromSeconds(seconds)
             : TimeSpan.FromSeconds(0.4);
+
+    /// <summary>How this run swipes an Imgur album: <c>E2E_SWIPE_VIDEO</c> when it records, <c>E2E_SWIPE</c> when not.</summary>
+    public static SwipeStyle Swipe => SwipeStyle.Parse(Environment.GetEnvironmentVariable(VideoDirectory is null ? "E2E_SWIPE" : "E2E_SWIPE_VIDEO"));
 
     public static string Bundle =>
         Environment.GetEnvironmentVariable("E2E_BUNDLE") is { Length: > 0 } bundle

@@ -193,6 +193,9 @@ private fun MutableMethod.deadAt(start: Int, registers: Set<Int>): String? {
     return null
 }
 
+/** Null when none of [registers] is read before being written from [start] on (see [deadAt]). */
+internal fun MutableMethod.registerDeadAt(start: Int, registers: Set<Int>): String? = deadAt(start, registers)
+
 @Suppress("unused")
 val notificationKeywordFilterPatch = patch(
     name = "Notification keyword filter",

@@ -36,7 +36,9 @@ import java.io.File
 
 /** Keep the reel above other sheets (#939): the Likes and plays, Share sheet and More menu hooks and the filled stubs, on each build. */
 class ReelAboveSheetsHookTest {
-    private val hooks = listOf(CHROME_HIDING, LIKES_OPENING, MORE_OPENING, MORE_SHEET_TOP, SHARE_STARTING, SHARE_ROUTE, SHARE_OPENING)
+    /** The More menu's height hook, written out so the test reads the same against a patch without it. */
+    private val growing = "$REEL_ABOVE_SHEETS->moreGrowing(Ljava/lang/Object;D)D"
+    private val hooks = listOf(CHROME_HIDING, LIKES_OPENING, MORE_OPENING, MORE_SHEET_TOP, growing, SHARE_STARTING, SHARE_ROUTE, SHARE_OPENING)
     private val stubs = listOf(
         "viewerOf(Ljava/lang/Object;)Ljava/lang/Object;",
         "pinnerOf(Ljava/lang/Object;)Ljava/lang/Object;",
@@ -198,8 +200,40 @@ class ReelAboveSheetsHookTest {
         val stockPresenter = likes.show.method.code()
         val stockMore = more.show.method.code()
         val stockPause = pause.check.method.code()
+        // The More menu's moves of its sheet: each sheet container (D)V call in the classes extending
+        // the menu and in the classes reading a field of one, found here, not by the patch's finder.
+        val container = pins.containerOf.returnType
+        val kinds = classes.filter { it.superclass == more.menu }.map { it.type }.toSet()
+        assertTrue("$name: a class extends the menu ${more.menu}", kinds.isNotEmpty())
+        val stockMoves = classes.filter { classDef ->
+            classDef.type in kinds || classDef.methods.any { method -> method.code().any { it.opcode == Opcode.IGET_OBJECT && it.fieldRef()?.type in kinds } }
+        }.flatMap { it.methods }.filter { method -> method.code().any { it.movesTheSheet(container) } }.associateWith { it.code() }
 
         context.reelAboveSheets(found)
+
+        // The More menu's moves: the menu and the share through the extension right before each, the
+        // share taking the answer, so a menu opened under the reel grows no higher than it opened.
+        var moved = 0
+        for ((method, stock) in stockMoves) {
+            val patched = context.code(method)
+            val moves = patched.indices.filter { patched[it].movesTheSheet(container) }
+            assertEquals("$name: ${method.text()} keeps its moves", stock.count { it.movesTheSheet(container) }, moves.size)
+            assertEquals("$name: ${method.text()} grew by a hook and its answer for each move", stock.counted() + 2 * moves.size, patched.counted())
+            val menuRegister = menuRegister(method, stock, kinds)
+            for (at in moves) {
+                val share = patched[at].registers()
+                assertEquals("$name: the container and the share's pair", 3, share.size)
+                assertEquals("$name: the hook right before the move in ${method.text()}", growing, patched[at - 2].referenceText())
+                assertEquals("$name: handed the menu and the share", listOf(menuRegister, share[1], share[2]), patched[at - 2].registers())
+                assertEquals("$name: the answer comes back", Opcode.MOVE_RESULT_WIDE, patched[at - 1].opcode)
+                assertEquals("$name: into the share", share[1], (patched[at - 1] as OneRegisterInstruction).registerA)
+                moved++
+            }
+        }
+        assertTrue("$name: the More menu moves its sheet", moved > 0)
+        if (name.contains("-458.0.0.58.163-")) {
+            assertEquals("$name: fitting its rows, putting its height back, and the runnable's: ${stockMoves.keys.map { it.text() }}", 3, moved)
+        }
 
         // The Share sheet: the opener handed over first, the route's answer through the extension
         // before its branch, and the built sheet and the activity right before the bottom sheet's show.
@@ -256,10 +290,14 @@ class ReelAboveSheetsHookTest {
         val handed = newMore[moreOpened].registers()
         assertEquals("$name: with the menu and the context", newMore[moreOpened + 1].registers(), handed.take(2))
         assertEquals("$name: and the helper", listOf(parameterRegister(more.show.method, more.helper)), handed.drop(2))
-        val helperClass = classes.single { it.type == more.helper }
-        assertTrue("$name: the helper loads the long press menu's tag", helperClass.methods.any { method ->
-            method.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == LONG_PRESS_MENU }
+        // The tag is the helper's own up to 457, and on 458 a lambda's the helper makes, which calls back into it.
+        val tagged = classes.flatMap { it.methods }.filter { method -> !method.isStringPool() && method.code().any { it.loadsTheTag() } }
+        assertTrue("$name: something loads the long press menu's tag", tagged.isNotEmpty())
+        assertTrue("$name: the helper loads the long press menu's tag, or the method loading it calls the helper", tagged.all { method ->
+            method.definingClass == more.helper || method.code().any { it.methodRef()?.definingClass == more.helper }
         })
+        assertEquals("$name: the helper keeps the viewer's buttons", more.helper, more.helperChrome.definingClass)
+        assertEquals(pins.chrome, more.helperChrome.type)
 
         // The More menu's listener: the helper and the sheet's top through the extension right before
         // its pause check, which returns next, and the extension's answer in the top's place.
@@ -336,6 +374,20 @@ class ReelAboveSheetsHookTest {
         return first + (if (static) 0 else 1) + sizes.take(index).sum()
     }
 
+    /** The register holding the menu in [method]: its `this` or parameter of one of [kinds], else the one register it reads a field of one into. */
+    private fun menuRegister(method: Method, stock: List<Instruction>, kinds: Set<String>): Int {
+        if (!AccessFlags.STATIC.isSet(method.accessFlags) && method.definingClass in kinds) return parameterRegister(method)
+        method.parameterTypes.map(Any::toString).firstOrNull { it in kinds }?.let { return parameterRegister(method, it) }
+        return stock.filter { it.opcode == Opcode.IGET_OBJECT && it.fieldRef()?.type in kinds }.map { (it as TwoRegisterInstruction).registerA }.distinct().single()
+    }
+
+    /** A virtual (D)V call on the sheet container, moving a sheet to a share of the screen. */
+    private fun Instruction.movesTheSheet(container: String): Boolean {
+        val called = methodRef() ?: return false
+        return opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) && called.definingClass == container &&
+            called.returnType == "V" && called.parameterTypes.map(Any::toString) == listOf("D")
+    }
+
     private fun bundle(): File =
         Fixtures.files { it.extension == "apks" && it.name.contains("-${Fixtures.VERSION}-") }.first()
 
@@ -351,7 +403,8 @@ class ReelAboveSheetsHookTest {
 
     /**
      * The classes the patch reads: those loading its four strings, with their pools, the types their
-     * code reaches, the types the sheet presenter's code reaches (the built sheet and the viewer's
+     * code reaches, the types the More helper reaches where a lambda it makes loads the long press
+     * menu's tag for it, the types the sheet presenter's code reaches (the built sheet and the viewer's
      * buttons), those classes' fields' types (the viewer the buttons keep), the answers of those
      * classes' static getters taking themselves (the viewer's media-pinned helper), and the extension.
      * Only the default build's are kept between tests, so one build's classes are in the heap at a time
@@ -368,6 +421,13 @@ class ReelAboveSheetsHookTest {
             return types.mapNotNull { have[it] }
         }
         val reached = add(have.values.flatMap { it.reached() }.toSet())
+        // Where a lambda loads the long press menu's tag (458), the class making that lambda and
+        // called from it is the More helper, which reaches the menu and its listener.
+        val taggers = have.values.flatMap { it.methods }.filter { method -> !method.isStringPool() && method.code().any { it.loadsTheTag() } }
+        val lambdas = taggers.map { it.definingClass }.toSet()
+        val makers = taggers.flatMap { it.code() }.mapNotNull { it.methodRef()?.definingClass }.toSet().mapNotNull { have[it] }
+            .filter { it.type !in lambdas && it.makesOneOf(lambdas) }
+        add(makers.flatMap { it.reached() }.toSet())
         val presenters = reached.filter { classDef ->
             classDef.methods.any { it.returnType == "V" && it.parameterTypes.map(Any::toString) == PRESENTER_SHAPE }
         }
@@ -380,6 +440,17 @@ class ReelAboveSheetsHookTest {
         // The classes above them, where Redex merged a listener's code (the More menu's sheet listener's).
         add(have.values.mapNotNull { it.superclass }.toSet())
         have.remove(REEL_ABOVE_SHEETS)
+        // The classes extending the More menu and those reading a field of one (458's runnable),
+        // which move the menu's sheet to fit its rows.
+        val menu = PatchContexts.of(have.values.toList() + ExtensionDex.classDef(REEL_ABOVE_SHEETS)).findReelAboveSheets().more?.menu
+        if (menu != null) {
+            val kinds = FixtureDex.subclasses(bundle, setOf(menu)).onEach { have.putIfAbsent(it.type, it) }.map { it.type }.toSet()
+            val readers = FixtureDex.methodsWhere(bundle, { dex -> dex.fieldSection.any { it.type in kinds } }) { method ->
+                method.code().any { it.opcode == Opcode.IGET_OBJECT && it.fieldRef()?.type in kinds }
+            }.map { it.definingClass }.toSet()
+            add(readers)
+            have.remove(REEL_ABOVE_SHEETS)
+        }
         return have.values.toList() + ExtensionDex.classDef(REEL_ABOVE_SHEETS)
     }
 
@@ -391,6 +462,10 @@ class ReelAboveSheetsHookTest {
             else -> emptyList()
         }
     }.filter { it.startsWith("L") }.toSet()
+
+    private fun ClassDef.makesOneOf(types: Set<String>): Boolean = methods.flatMap { it.code() }.any {
+        it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type in types
+    }
 
     private fun BytecodePatchContext.code(method: Method): List<Instruction> =
         mutableClassDefBy(method.definingClass).methods.single { it.sameAs(method) }.code()
@@ -411,6 +486,12 @@ class ReelAboveSheetsHookTest {
     }
 
     private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+    private fun Instruction.loadsTheTag(): Boolean = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string == LONG_PRESS_MENU
+
+    /** A string pool's lookup, which holds every pooled string and isn't anyone's use of one. */
+    private fun Method.isStringPool(): Boolean =
+        AccessFlags.STATIC.isSet(accessFlags) && returnType == "Ljava/lang/String;" && parameterTypes.map(Any::toString) == listOf("I")
 
     private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
 

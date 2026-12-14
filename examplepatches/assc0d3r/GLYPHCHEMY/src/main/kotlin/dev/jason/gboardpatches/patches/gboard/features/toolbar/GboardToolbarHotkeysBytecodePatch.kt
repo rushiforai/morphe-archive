@@ -3,6 +3,7 @@ package dev.jason.gboardpatches.patches.gboard.features.toolbar
 import app.morphe.patcher.patch.bytecodePatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_1
 
 @Suppress("unused")
 internal val gboardToolbarHotkeysBytecodePatch = bytecodePatch(
@@ -10,7 +11,7 @@ internal val gboardToolbarHotkeysBytecodePatch = bytecodePatch(
     description = "Add eight configurable hotkey slots to Gboard's toolbar.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(gboardCompatibility18_8_1())
     dependsOn(gboardPatchesExtensionCarrierPatch)
     dependsOn(gboardToolbarIdAdmissionPatch)
     // A tap commits through the captured service; without it every hotkey press is a no-op.

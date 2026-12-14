@@ -22,7 +22,8 @@ import android.content.SharedPreferences;
  */
 public final class GboardExpressiveLookSettings {
     public static final String PREF_KEY_ENABLED = "expressive_look_enabled";
-    public static final boolean DEFAULT_ENABLED = true;
+    public static final boolean DEFAULT_ENABLED = false;
+    private static final String PREF_KEY_JP_DEFAULT_MIGRATED = "expressive_look_jp_default_v133";
     public static final String PREF_KEY_KEY_BOUNCE_ENABLED = "expressive_key_bounce_enabled";
     public static final boolean DEFAULT_KEY_BOUNCE_ENABLED = true;
 
@@ -44,10 +45,21 @@ public final class GboardExpressiveLookSettings {
         return GboardPatchesSettings.preferences(context);
     }
 
+    private static void migrateDefaultIfNeeded(SharedPreferences preferences) {
+        if (preferences == null || preferences.getBoolean(PREF_KEY_JP_DEFAULT_MIGRATED, false)) {
+            return;
+        }
+        preferences.edit()
+                .putBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED)
+                .putBoolean(PREF_KEY_JP_DEFAULT_MIGRATED, true)
+                .apply();
+    }
+
     public static boolean readEnabled(SharedPreferences preferences) {
         if (preferences == null) {
             return DEFAULT_ENABLED;
         }
+        migrateDefaultIfNeeded(preferences);
         return preferences.getBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED);
     }
 
@@ -62,6 +74,7 @@ public final class GboardExpressiveLookSettings {
         if (preferences == null) {
             return;
         }
+        migrateDefaultIfNeeded(preferences);
         SharedPreferences.Editor editor = null;
         if (!preferences.contains(PREF_KEY_ENABLED)) {
             editor = preferences.edit().putBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED);
@@ -127,7 +140,10 @@ public final class GboardExpressiveLookSettings {
         if (preferences == null) {
             return false;
         }
-        boolean saved = preferences.edit().putBoolean(PREF_KEY_ENABLED, enabled).commit();
+        boolean saved = preferences.edit()
+                .putBoolean(PREF_KEY_ENABLED, enabled)
+                .putBoolean(PREF_KEY_JP_DEFAULT_MIGRATED, true)
+                .commit();
         invalidateCache();
         return saved;
     }

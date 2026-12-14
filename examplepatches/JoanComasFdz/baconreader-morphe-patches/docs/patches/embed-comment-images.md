@@ -18,7 +18,10 @@ links point to.
   than high. Back or the button closes the full screen, and the video plays on in the comment.
 - A bare YouTube link shows the channel and the video's title, such as "@e2ekitchen - Cooking pasta at home". A bare X
   or Bluesky link shows the post: its author, date, text and picture. A link written with its own words keeps them.
-- In a post's text, images start at full width. Image, GIF and video posts show their text under the media.
+- In a post's text, images start at full width. Image, GIF and video posts show their text under the media, with its
+  images, in a scroll that takes a third of the screen: the media keeps the rest.
+- At full width, an image taller than 80% of the screen is cut at its bottom instead of shrunk: double tap it to see it
+  whole.
 
 **Settings** (BaconReader → Settings → Patches, under "Images and videos"):
 - **Show images** (on by default): shows GIFs, image links and Imgur albums as images. Emotes show either way.

@@ -46,6 +46,7 @@ kotlin {
                     "app/morphe/patches/youtube/layout/fullscreen/**",
                     "app/morphe/patches/youtube/shared/Constants.kt",
                     "app/morphe/patches/instagram/layout/savedtab/**",
+                    "app/morphe/patches/brave/layout/hidestatusbar/**",
                     "app/morphe/patches/all/misc/version/**",
                     "app/morphe/util/**"
                 )

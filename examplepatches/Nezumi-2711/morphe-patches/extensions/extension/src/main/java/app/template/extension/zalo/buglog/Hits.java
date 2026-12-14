@@ -162,6 +162,10 @@ public final class Hits {
         NezumiLog.hit(Patch.SEND_PHOTOS_IN_ORIGINAL_QUALITY);
     }
 
+    public static void improveCameraCaptureQuality() {
+        NezumiLog.hit(Patch.IMPROVE_CAMERA_CAPTURE_QUALITY);
+    }
+
     public static void unlimitedQuickMessages() {
         NezumiLog.hit(Patch.UNLIMITED_QUICK_MESSAGES);
     }
@@ -192,5 +196,9 @@ public final class Hits {
 
     public static void customGalleryPicker() {
         NezumiLog.hit(Patch.CUSTOM_GALLERY_PICKER);
+    }
+
+    public static void deleteAllMedia() {
+        NezumiLog.hit(Patch.DELETE_ALL_MEDIA);
     }
 }

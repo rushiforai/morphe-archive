@@ -10,6 +10,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.youtube.settings.patchLabSettingsPatch
 import app.morphe.patches.youtube.settings.registerInstalledPatchKey
 import app.morphe.util.addInstructions
+import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.requireLocalRegisters
@@ -59,6 +60,12 @@ internal object CronetTelemetryListenerFingerprint : Fingerprint(
     ),
 )
 
+internal object YouTubePrimesNativeCrashSidecarFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/libraries/performance/primes/metrics/crash/NativeCrashHandlerImpl;",
+    returnType = "V",
+    strings = listOf("Primes-nativecrash-sidecar"),
+)
+
 internal object LoadControlBufferDurationsFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("I", "I", "I", "I"),
@@ -105,7 +112,8 @@ val memoryOptimizationPatch = patch(
 val cpuAndBatteryOptimizationPatch = patch(
     name = "CPU and battery optimization",
     description = "Adjusts Cronet network thread priority based on the active PatchLab performance profile " +
-        "(Battery Saver / Balanced / Performance) to reduce background CPU wakeups while keeping playback responsive.",
+        "(Battery Saver / Balanced / Performance), skips Cronet per-request telemetry listeners, and skips " +
+        "spawning the high-priority Primes native-crash sidecar thread at startup to reduce CPU wakeups.",
     default = true,
 ) {
     category("Performance")
@@ -173,6 +181,22 @@ val cpuAndBatteryOptimizationPatch = patch(
                     }
                 }
             }
+        }
+
+        // Skip spawning the high-priority Primes native-crash sidecar thread at startup when CPU/battery opt is enabled.
+        YouTubePrimesNativeCrashSidecarFingerprint.methodOrNull?.apply {
+            requireLocalRegisters(1)
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { }, $PERF_ENGINE_DESCRIPTOR->shouldSkipPrimesSidecar()Z
+                    move-result v0
+                    if-eqz v0, :patchlab_yt_primes_continue
+                    return-void
+                    :patchlab_yt_primes_continue
+                    nop
+                """.trimIndent(),
+            )
         }
     }
 }

@@ -12,6 +12,7 @@ import android.widget.TextView;
 import java.util.List;
 
 import app.template.extension.zalo.ui.ReorderList;
+import app.template.extension.zalo.settings.SearchIndex;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /**
@@ -24,8 +25,9 @@ public final class NavigationTabsPage {
 
     /** Settings row showing the visible tabs in order; {@code onChanged} runs when the page changed something. */
     public static View settingsRow(Context context, boolean darkMode, boolean vietnamese, Runnable onChanged) {
-        String title = vietnamese ? "Thanh điều hướng" : "Navigation tabs";
-        View row = ZaloUi.row(context, title, ZaloUi.icon(context, "nav_tabs", darkMode), true, darkMode, null);
+        SearchIndex.Entry entry = SearchIndex.of("navigation_tabs");
+        String title = entry.title(vietnamese);
+        View row = SearchIndex.row(context, entry, ZaloUi.icon(context, "nav_tabs", darkMode), true, darkMode, null);
         TextView label = ZaloUi.rowTitle(row);
         Runnable update = () -> ZaloUi.setRowNote(label, title, summary(context, vietnamese), darkMode);
         update.run();

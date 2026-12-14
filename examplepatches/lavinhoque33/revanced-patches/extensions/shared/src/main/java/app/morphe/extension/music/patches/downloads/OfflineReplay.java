@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-17.
@@ -341,7 +342,7 @@ public final class OfflineReplay {
             if (showVideos) item = OfflineReplayLogic.showingVideos(List.of(item), videos).get(0);
             if (!verifiedCopy(item.videoId())) continue;
 
-            byte[] endpoint = OfflineWatchCommand.build(item.videoId(), playlistId, index, item.musicVideoType());
+            byte[] endpoint = OnlineWatchCommand.savedQueueItem(item.videoId(), item.musicVideoType());
             tail.add(OfflineWatchNext.queueRow(item, endpoint, null));
         }
         return tail;
@@ -402,7 +403,7 @@ public final class OfflineReplay {
     private static void queueLooseSongs(Start start, List<OfflineWatchNext.Item> items, int index, String songId,
                                         @Nullable String paired) throws InterruptedException {
         List<String> following = OnlineQueueCommand.commandOrder(OnlineQueueCommand.following(
-                items.stream().map(OfflineWatchNext.Item::videoId).toList(), index));
+                items.stream().map(OfflineWatchNext.Item::videoId).collect(Collectors.toList()), index));
         if (following.isEmpty()) return;
 
         long deadline = android.os.SystemClock.elapsedRealtime() + QUEUE_WAIT_MS;

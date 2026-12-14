@@ -63,7 +63,8 @@ Mark a chat seen when you react	Đánh dấu đã xem khi bạn bày tỏ cảm 
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Hàng, công tắc và màu sắc đơn giản như phần cài đặt của chính Instagram, tối hoặc sáng theo Instagram. Thay cho Trang cài đặt màu đen và Trang cài đặt màu sáng khi đang bật.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Khi bạn bày tỏ cảm xúc với một tin nhắn trong cuộc trò chuyện, người kia sẽ thấy bạn đã đọc đến tin nhắn đó. Những gì họ gửi sau đó vẫn chưa được xem.
 No messages found to save.	Không có tin nhắn nào để lưu.
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	Chọn thời gian chờ từ 1 đến 72 giờ. Khi đã khóa, không có gì ở đây thay đổi được cho đến khi bạn yêu cầu mở khóa và hết thời gian chờ.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	Chọn thời gian chờ từ 1 đến 72 giờ, khóa điện thoại hoặc mã PIN HushGram. Khi đã khóa, không có gì ở đây thay đổi được cho đến khi bạn mở khóa các cài đặt này.
 Ask to unlock	Yêu cầu mở khóa
 Reels from chats are off	Đã tắt reel từ trò chuyện
 Reels on Home below the name	Reel trên trang chủ nằm dưới tên
@@ -3494,6 +3495,10 @@ Holding the left or right third plays at 2x. Holding the middle pauses the story
 Swipe through saved reels	Vuốt qua các reel đã lưu
 # context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
 A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	Reel bạn mở trong Reels từ bài viết đã lưu hoặc một bộ sưu tập, bằng Xem thêm thước phim hoặc một lần chạm, sẽ vuốt qua các reel bạn đã lưu ở đó thay vì các reel Instagram chọn, và dừng ở reel cuối cùng.
+# context: Settings > Reels: title of the switch that makes a reel opened from Your activity > Likes swipe through the reels liked there, in the order Likes shows them (#1143); liked reels are the ones on Instagram's Likes page
+Swipe through liked reels	Vuốt qua các reel đã thích
+# context: Settings > Reels: summary of Swipe through liked reels (#1143); Likes is Instagram's page in Your activity with the posts and reels you liked (use its label in your language, the same as the Likes row), and loaded means the reels Likes has shown so far as you scroll
+A reel you open from Likes swipes through the reels you liked, in the order Likes shows them, instead of ones Instagram picks, and stops at the last one it has loaded.	Reel bạn mở từ Lượt thích sẽ vuốt qua các reel bạn đã thích, theo thứ tự Lượt thích hiển thị, thay vì các reel Instagram chọn, và dừng ở reel cuối cùng đã tải.
 # context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
 Open Saved with a tab long press	Mở Đã lưu bằng cách nhấn giữ tab
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead

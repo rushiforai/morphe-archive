@@ -9,6 +9,7 @@
  * - kondratjev (https://github.com/kondratjev)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-17.
  *
  * ------------------------------------------------------------------------
@@ -90,6 +91,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.settings.AppLanguage;
 import app.morphe.extension.shared.ui.SheetBottomDialog;
 import app.morphe.extension.shared.utils.IntentUtils;
@@ -1252,7 +1254,7 @@ public final class GeminiManager {
             try {
                 String oembedUrl = "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=" + videoId + "&format=json";
                 URL url = new URL(oembedUrl);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                HttpURLConnection conn = Requester.openDirectConnection(url);
                 conn.setConnectTimeout(5000);
                 conn.setReadTimeout(5000);
 

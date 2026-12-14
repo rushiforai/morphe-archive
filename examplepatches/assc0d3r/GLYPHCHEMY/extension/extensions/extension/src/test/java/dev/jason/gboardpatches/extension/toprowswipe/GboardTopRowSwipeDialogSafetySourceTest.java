@@ -6,8 +6,15 @@ import org.junit.Test;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.regex.Pattern;
 
 public final class GboardTopRowSwipeDialogSafetySourceTest {
+    private static final Pattern LISTENER_CALL = Pattern.compile(
+            "\\.(setOnClickListener|setOnLongClickListener|setOnTouchListener"
+                    + "|setOnCheckedChangeListener"
+                    + "|setPositiveButton|setNegativeButton|setNeutralButton"
+                    + "|setOnShowListener|setOnDismissListener|setItems|setSingleChoiceItems)\\(");
+
     @Test
     public void slotActionsWrapDialogAndClipboardCallbacks() throws Exception {
         String source = readSource(

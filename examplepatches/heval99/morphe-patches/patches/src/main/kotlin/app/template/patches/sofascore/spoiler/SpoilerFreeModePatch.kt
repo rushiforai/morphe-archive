@@ -450,28 +450,30 @@ private fun BytecodePatchContext.composeRow(): ComposeRow {
     if (constructor.implementation!!.registerCount < 6) throw PatchException("$rowType.<init> has fewer registers than p1..p5")
 
     val mapper = EventRowModelMapperFingerprint.method
+    if (mapper.returnType != rowType) {
+        throw PatchException("${mapper.definingClass}->${mapper.name} returns ${mapper.returnType}, expected $rowType")
+    }
     val insns = mapper.implementation!!.instructions.toList()
     val creates = insns.indices.filter {
         insns[it].opcode == Opcode.NEW_INSTANCE && ((insns[it] as ReferenceInstruction).reference as? TypeReference)?.type == rowType
     }
     val index = creates.singleOrNull()
         ?: throw PatchException("${mapper.definingClass}->${mapper.name} creates $rowType ${creates.size} times, expected once")
-    val register = (insns[index] as OneRegisterInstruction).registerA
-    if (register > 15) throw PatchException("${mapper.definingClass}->${mapper.name}: the row model is built in v$register, above v15")
-    // The instruction before it that touches that register must hand it to an Event call: the new-instance
-    // reuses the register that held the Event until now.
-    val last = (index - 1 downTo 0).firstOrNull { register in insns[it].registers() }
-        ?: throw PatchException("${mapper.definingClass}->${mapper.name}: v$register is never used before the row model is built")
-    val ref = (insns[last] as? ReferenceInstruction)?.reference as? MethodReference
-    val firstIsEvent = ref != null && when (insns[last].opcode) {
-        Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE -> ref.parameterTypes.firstOrNull()?.toString() == EVENT
-        Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE -> ref.definingClass == EVENT
-        else -> false
-    } && insns[last].registers().first() == register
-    if (!firstIsEvent) {
-        throw PatchException("${mapper.definingClass}->${mapper.name}: v$register does not hold the Event before the row model is built (last use: ${insns[last].opcode} $ref)")
-    }
-    return ComposeRow(mapper, index, register, constructor, rowText)
+    // The Event register is no longer the row register in 26.11.30. Find the nearest preceding Event
+    // call whose first argument register is not overwritten before the row allocation.
+    val eventCall = (index - 1 downTo 0).firstOrNull { i ->
+        val ref = (insns[i] as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstOrNull false
+        val firstRegister = insns[i].registers().firstOrNull() ?: return@firstOrNull false
+        val isEvent = when (insns[i].opcode) {
+            Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE -> ref.parameterTypes.firstOrNull()?.toString() == EVENT
+            Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE -> ref.definingClass == EVENT
+            else -> false
+        }
+        isEvent && (i + 1 until index).none { later -> insns[later].writes(firstRegister) }
+    } ?: throw PatchException("${mapper.definingClass}->${mapper.name}: no Event call whose register survives to the row model")
+    val eventRegister = insns[eventCall].registers().first()
+    if (eventRegister > 15) throw PatchException("${mapper.definingClass}->${mapper.name}: the Event is in v$eventRegister, above v15")
+    return ComposeRow(mapper, index, eventRegister, constructor, rowText)
 }
 
 /**

@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2625
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.music.patches.lyrics.requests;
@@ -24,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
@@ -690,7 +692,8 @@ public final class NetEaseProvider implements LyricsProvider {
             if (i > 0) {
                 builder.append(':');
             }
-            builder.append(String.format("%02X", RANDOM.nextInt(256)));
+            // The signature is read by the server, so the digits must always be ASCII.
+            builder.append(String.format(Locale.US, "%02X", RANDOM.nextInt(256)));
         }
         return builder.toString();
     }

@@ -34,7 +34,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.Choreographer;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
@@ -265,6 +268,37 @@ public final class LiquidGlassDock {
             stripExistingTabItemPills(tabBar, controller);
         } catch (Throwable t) {
             Logger.printException(() -> "LiquidGlassDock: onFloatingTabBarStyled failed", t);
+        }
+    }
+
+    public static boolean onTabChildTouch(@Nullable View childView, @Nullable MotionEvent event) {
+        if (childView == null || event == null || !Pref.liquidGlassDock()) return false;
+        ViewParent parent = childView.getParent();
+        if (!(parent instanceof ViewGroup)) return false;
+        DockController controller = CONTROLLERS.get((View) parent);
+        if (controller == null) return false;
+        return controller.handleTouch(childView, event, false);
+    }
+
+    static float getAnimatedIndexForTest(@Nullable View tabBar) {
+        DockController controller = tabBar != null ? CONTROLLERS.get(tabBar) : null;
+        return controller != null ? controller.animatedIndex : -1f;
+    }
+
+    static float getPopProgressForTest(@Nullable View tabBar) {
+        DockController controller = tabBar != null ? CONTROLLERS.get(tabBar) : null;
+        return controller != null ? controller.popProgress : -1f;
+    }
+
+    static boolean isDraggingForTest(@Nullable View tabBar) {
+        DockController controller = tabBar != null ? CONTROLLERS.get(tabBar) : null;
+        return controller != null && controller.isDragging;
+    }
+
+    static void stepDockAnimForTest(@Nullable View tabBar, long frameTimeNanos) {
+        DockController controller = tabBar != null ? CONTROLLERS.get(tabBar) : null;
+        if (controller != null) {
+            controller.doFrame(frameTimeNanos);
         }
     }
 
@@ -587,6 +621,46 @@ public final class LiquidGlassDock {
         return new float[]{widthDelta, heightDelta};
     }
 
+    static float mapXToIndex(float localX, List<View> children) {
+        int count = children.size();
+        if (count <= 1) return 0f;
+        float[] centers = new float[count];
+        for (int i = 0; i < count; i++) {
+            View child = children.get(i);
+            centers[i] = child.getLeft() + child.getWidth() * 0.5f;
+        }
+        return mapXToIndex(localX, centers);
+    }
+
+    static float mapXToIndex(float localX, float[] centers) {
+        int count = centers.length;
+        if (count <= 1) return 0f;
+        boolean rtl = centers[count - 1] < centers[0];
+        if (!rtl) {
+            if (localX <= centers[0]) return 0f;
+            if (localX >= centers[count - 1]) return (float) (count - 1);
+            for (int i = 0; i < count - 1; i++) {
+                float c0 = centers[i];
+                float c1 = centers[i + 1];
+                if (c1 > c0 && localX <= c1) {
+                    return i + (localX - c0) / (c1 - c0);
+                }
+            }
+            return (float) (count - 1);
+        } else {
+            if (localX >= centers[0]) return 0f;
+            if (localX <= centers[count - 1]) return (float) (count - 1);
+            for (int i = 0; i < count - 1; i++) {
+                float c0 = centers[i];
+                float c1 = centers[i + 1];
+                if (c1 < c0 && localX >= c1) {
+                    return i + (c0 - localX) / (c0 - c1);
+                }
+            }
+            return (float) (count - 1);
+        }
+    }
+
     static float clamp(float value, float min, float max) {
         return Math.max(min, Math.min(max, value));
     }
@@ -902,11 +976,14 @@ public final class LiquidGlassDock {
     private static final class DockController implements
             ViewTreeObserver.OnPreDrawListener,
             View.OnAttachStateChangeListener,
-            Choreographer.FrameCallback {
+            Choreographer.FrameCallback,
+            View.OnTouchListener {
 
         private final float density;
+        private final int touchSlopPx;
         private final LiquidGlassCapsuleDrawable drawable;
         private final DropletOverlayDrawable overlayDrawable;
+        private final int[] tabBarScreenLoc = new int[2];
 
         private WeakReference<Activity> activityRef = new WeakReference<>(null);
         private WeakReference<View> tabBarRef = new WeakReference<>(null);
@@ -942,12 +1019,26 @@ public final class LiquidGlassDock {
         private float expandProgress = 0f;
         private float expandVelocity = 0f;
 
+        private float dragIndex = 0f;
+        private boolean isDragging = false;
+        private boolean touchActive = false;
+        private boolean touchVerticalCancelled = false;
+        private boolean dispatchingCancel = false;
+        private float touchDownRawX = 0f;
+        private float touchDownRawY = 0f;
+        private int lastHapticTabIndex = -1;
+
         private long pressLatchUntilMs = 0L;
         private long lastFrameNanos = 0L;
         private boolean initialized = false;
 
         DockController(Context context) {
             this.density = context.getResources().getDisplayMetrics().density;
+            int scaledSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+            this.touchSlopPx = Math.max(
+                    Math.round(6f * density),
+                    Math.min(scaledSlop, Math.round(10f * density))
+            );
             this.drawable = new LiquidGlassCapsuleDrawable(context, isNightMode(context));
             this.overlayDrawable = new DropletOverlayDrawable(this);
         }
@@ -1011,6 +1102,7 @@ public final class LiquidGlassDock {
             lastDensity = density;
             disableClippingForPop(tabBar);
             attachOverlayHost(tabBar);
+            tabBar.setOnTouchListener(this);
             View previous = tabBarRef.get();
             if (previous != tabBar) {
                 detachTreeListeners(previous);
@@ -1227,6 +1319,7 @@ public final class LiquidGlassDock {
         }
 
         void onTabSelected(View selectedChild) {
+            if (isDragging) return;
             View tabBar = tabBarRef.get();
             if (tabBar instanceof ViewGroup) {
                 collectVisibleChildren((ViewGroup) tabBar);
@@ -1248,6 +1341,7 @@ public final class LiquidGlassDock {
         }
 
         void syncSelectionImmediate(ViewGroup group) {
+            if (isDragging) return;
             collectVisibleChildren(group);
             int idx = findSelectedVisibleIndex();
             if (idx >= 0) {
@@ -1258,6 +1352,180 @@ public final class LiquidGlassDock {
                 }
                 updateSlotGeometry();
                 scheduleAnim();
+            }
+        }
+
+        @Override
+        public boolean onTouch(View v, MotionEvent event) {
+            if (!Pref.liquidGlassDock()) return false;
+            return handleTouch(v, event, true);
+        }
+
+        boolean handleTouch(View targetView, MotionEvent event, boolean fromBar) {
+            if (dispatchingCancel) return false;
+            View tabBar = tabBarRef.get();
+            if (!(tabBar instanceof ViewGroup)) return false;
+            collectVisibleChildren((ViewGroup) tabBar);
+            if (visibleChildren.isEmpty()) {
+                resetTouchState(tabBar);
+                return false;
+            }
+
+            int action = event.getActionMasked();
+            switch (action) {
+                case MotionEvent.ACTION_DOWN: {
+                    isDragging = false;
+                    touchVerticalCancelled = false;
+                    touchActive = true;
+                    touchDownRawX = event.getRawX();
+                    touchDownRawY = event.getRawY();
+                    dragIndex = mapXToIndex(
+                            resolveLocalX(tabBar, targetView, event, fromBar),
+                            visibleChildren
+                    );
+                    lastHapticTabIndex = clampInt(Math.round(dragIndex), 0, visibleChildren.size() - 1);
+                    setParentDisallowIntercept(tabBar, true);
+                    pressLatchUntilMs = Math.max(pressLatchUntilMs, SystemClock.uptimeMillis() + 180L);
+                    scheduleAnim();
+                    invalidateVisuals();
+                    return fromBar;
+                }
+                case MotionEvent.ACTION_MOVE: {
+                    if (!touchActive || touchVerticalCancelled) return false;
+                    float rawX = event.getRawX();
+                    float rawY = event.getRawY();
+                    float dx = rawX - touchDownRawX;
+                    float dy = rawY - touchDownRawY;
+                    if (!isDragging) {
+                        if (!fromBar
+                                && Math.abs(dy) > touchSlopPx * 1.4f
+                                && Math.abs(dy) > Math.abs(dx) * 1.35f) {
+                            touchVerticalCancelled = true;
+                            touchActive = false;
+                            setParentDisallowIntercept(tabBar, false);
+                            scheduleAnim();
+                            return false;
+                        }
+                        if (Math.abs(dx) >= touchSlopPx && Math.abs(dx) >= Math.abs(dy) * 0.7f) {
+                            isDragging = true;
+                            if (!fromBar) {
+                                cancelChildTouch(targetView, event);
+                            }
+                            dragIndex = mapXToIndex(
+                                    resolveLocalX(tabBar, targetView, event, fromBar),
+                                    visibleChildren
+                            );
+                            lastHapticTabIndex = clampInt(
+                                    Math.round(dragIndex),
+                                    0,
+                                    visibleChildren.size() - 1
+                            );
+                            pressLatchUntilMs = Math.max(
+                                    pressLatchUntilMs,
+                                    SystemClock.uptimeMillis() + 120L
+                            );
+                            scheduleAnim();
+                            invalidateVisuals();
+                            return true;
+                        }
+                        scheduleAnim();
+                        return fromBar;
+                    }
+                    dragIndex = mapXToIndex(
+                            resolveLocalX(tabBar, targetView, event, fromBar),
+                            visibleChildren
+                    );
+                    int snapped = clampInt(Math.round(dragIndex), 0, visibleChildren.size() - 1);
+                    if (snapped != lastHapticTabIndex) {
+                        lastHapticTabIndex = snapped;
+                        tabBar.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    }
+                    pressLatchUntilMs = Math.max(pressLatchUntilMs, SystemClock.uptimeMillis() + 120L);
+                    scheduleAnim();
+                    invalidateVisuals();
+                    return true;
+                }
+                case MotionEvent.ACTION_UP: {
+                    boolean wasDragging = isDragging;
+                    boolean shouldCommit = wasDragging || fromBar;
+                    resetTouchState(tabBar);
+                    if (shouldCommit) {
+                        dragIndex = mapXToIndex(
+                                resolveLocalX(tabBar, targetView, event, fromBar),
+                                visibleChildren
+                        );
+                        int targetIdx = clampInt(Math.round(dragIndex), 0, visibleChildren.size() - 1);
+                        selectedIndex = targetIdx;
+                        pressLatchUntilMs = Math.max(
+                                pressLatchUntilMs,
+                                SystemClock.uptimeMillis() + 140L
+                        );
+                        scheduleAnim();
+                        invalidateVisuals();
+                        int currentSelected = findSelectedVisibleIndex();
+                        if (targetIdx != currentSelected) {
+                            visibleChildren.get(targetIdx).performClick();
+                        }
+                        return true;
+                    }
+                    pressLatchUntilMs = Math.max(pressLatchUntilMs, SystemClock.uptimeMillis() + 140L);
+                    scheduleAnim();
+                    invalidateVisuals();
+                    return false;
+                }
+                case MotionEvent.ACTION_CANCEL: {
+                    boolean wasDragging = isDragging;
+                    resetTouchState(tabBar);
+                    int currentSelected = findSelectedVisibleIndex();
+                    if (currentSelected >= 0) {
+                        selectedIndex = currentSelected;
+                    }
+                    scheduleAnim();
+                    invalidateVisuals();
+                    return wasDragging || fromBar;
+                }
+                default:
+                    return fromBar && touchActive;
+            }
+        }
+
+        private void resetTouchState(View tabBar) {
+            isDragging = false;
+            touchActive = false;
+            touchVerticalCancelled = false;
+            lastHapticTabIndex = -1;
+            setParentDisallowIntercept(tabBar, false);
+        }
+
+        private float resolveLocalX(View tabBar, View targetView, MotionEvent event, boolean fromBar) {
+            if (tabBar.isAttachedToWindow()) {
+                tabBar.getLocationOnScreen(tabBarScreenLoc);
+                return event.getRawX() - tabBarScreenLoc[0];
+            }
+            return fromBar ? event.getX() : targetView.getLeft() + event.getX();
+        }
+
+        private void cancelChildTouch(View child, MotionEvent sourceEvent) {
+            dispatchingCancel = true;
+            try {
+                MotionEvent cancelEvent = MotionEvent.obtain(sourceEvent);
+                cancelEvent.setAction(MotionEvent.ACTION_CANCEL);
+                try {
+                    child.onTouchEvent(cancelEvent);
+                } finally {
+                    cancelEvent.recycle();
+                }
+                child.setPressed(false);
+                child.cancelPendingInputEvents();
+            } finally {
+                dispatchingCancel = false;
+            }
+        }
+
+        private static void setParentDisallowIntercept(View tabBar, boolean disallow) {
+            ViewParent parent = tabBar.getParent();
+            if (parent != null) {
+                parent.requestDisallowInterceptTouchEvent(disallow);
             }
         }
 
@@ -1317,7 +1585,7 @@ public final class LiquidGlassDock {
                 ViewGroup group = (ViewGroup) tabBar;
                 collectVisibleChildren(group);
                 int newSelected = findSelectedVisibleIndex();
-                if (newSelected >= 0 && newSelected != selectedIndex) {
+                if (!isDragging && newSelected >= 0 && newSelected != selectedIndex) {
                     selectedIndex = newSelected;
                     if (!initialized) {
                         animatedIndex = newSelected;
@@ -1326,7 +1594,7 @@ public final class LiquidGlassDock {
                         pressLatchUntilMs = Math.max(pressLatchUntilMs, SystemClock.uptimeMillis() + 180L);
                     }
                     scheduleAnim();
-                } else if (anyChildPressed()) {
+                } else if (isDragging || touchActive || anyChildPressed()) {
                     pressLatchUntilMs = Math.max(pressLatchUntilMs, SystemClock.uptimeMillis() + 180L);
                     scheduleAnim();
                 }
@@ -1357,14 +1625,14 @@ public final class LiquidGlassDock {
                     : clamp((frameTimeNanos - lastFrameNanos) / 1_000_000_000f, 0.001f, 0.05f);
             lastFrameNanos = frameTimeNanos;
 
-            if (tabBar instanceof ViewGroup) {
+            if (!isDragging && tabBar instanceof ViewGroup) {
                 collectVisibleChildren((ViewGroup) tabBar);
                 int idx = findSelectedVisibleIndex();
                 if (idx >= 0) selectedIndex = idx;
             }
 
             // Compose spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow = 400f)
-            float targetIdx = selectedIndex;
+            float targetIdx = isDragging ? dragIndex : selectedIndex;
             float idxStiffness = 400f;
             float idxDamping = 31.2f; // 2 * 0.78 * sqrt(400)
             float prevIndex = animatedIndex;
@@ -1376,13 +1644,15 @@ public final class LiquidGlassDock {
             float nextSmooth = smoothVelocity * 0.55f + instantaneous * 0.45f;
             smoothVelocity = Math.abs(nextSmooth) < 0.06f ? 0f : nextSmooth;
 
-            boolean switching = anyChildPressed()
+            boolean switching = isDragging
+                    || touchActive
+                    || anyChildPressed()
                     || SystemClock.uptimeMillis() < pressLatchUntilMs
                     || Math.abs(targetIdx - animatedIndex) > 0.03f;
 
             float targetPop = switching ? 1f : 0f;
-            float popStiffness = 380f;
-            float popDamping = 30.4f; // 2 * 0.78 * sqrt(380)
+            float popStiffness = 400f;
+            float popDamping = 31.2f; // 2 * 0.78 * sqrt(400)
 
             float popAccel = popStiffness * (targetPop - popProgress) - popDamping * popVelocity;
             popVelocity += popAccel * dt;
@@ -1392,7 +1662,11 @@ public final class LiquidGlassDock {
             expandVelocity += expAccel * dt;
             expandProgress += expandVelocity * dt;
 
-            boolean settled = Math.abs(targetIdx - animatedIndex) < 0.002f
+            boolean settled = !isDragging
+                    && !touchActive
+                    && !anyChildPressed()
+                    && SystemClock.uptimeMillis() >= pressLatchUntilMs
+                    && Math.abs(targetIdx - animatedIndex) < 0.002f
                     && Math.abs(indexVelocity) < 0.01f
                     && Math.abs(targetPop - popProgress) < 0.003f
                     && Math.abs(popVelocity) < 0.01f
@@ -1531,7 +1805,8 @@ public final class LiquidGlassDock {
                     frac
             );
             float slotWidth = lerp(leftChild.getWidth(), rightChild.getWidth(), frac);
-            float[] jelly = computeJellyDeltas(animatedIndex, selectedIndex, smoothVelocity);
+            float jellyTarget = isDragging ? dragIndex : selectedIndex;
+            float[] jelly = computeJellyDeltas(animatedIndex, jellyTarget, smoothVelocity);
 
             float clampedExpand = clamp(expandProgress, 0f, 1.15f);
             for (int i = 0; i < visibleChildren.size(); i++) {

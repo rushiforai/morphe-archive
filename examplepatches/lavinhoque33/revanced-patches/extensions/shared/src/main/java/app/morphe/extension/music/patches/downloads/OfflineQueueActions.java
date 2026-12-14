@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Written by lavinhoque33, 2026-11-26.
  */
@@ -540,12 +541,7 @@ public final class OfflineQueueActions {
         String id = stored.videoId();
         if (id.equals(original.videoId()) && original.watch() != null) return original.watch();
 
-        byte[] music = new ProtoWriter().int32(CommandRewrite.MUSIC_VIDEO_TYPE_FIELD, stored.musicVideoType())
-                .toByteArray();
-        byte[] config = new ProtoWriter().message(CommandRewrite.MUSIC_CONFIG_FIELD, music).toByteArray();
-        byte[] watch = new ProtoWriter().string(CommandRewrite.VIDEO_ID_FIELD, id)
-                .message(CommandRewrite.SUPPORTED_CONFIG_FIELD, config).toByteArray();
-        return new ProtoWriter().message(CommandRewrite.WATCH_ENDPOINT_FIELD, watch).toByteArray();
+        return OnlineWatchCommand.forQueueItem(id, stored.musicVideoType());
     }
 
     @Nullable
@@ -570,15 +566,20 @@ public final class OfflineQueueActions {
         }
     }
 
-    /** Before the stock wrapper can mistake an edited row's Watch for an external playlist launch. */
-    public static boolean onQueueRowClick(Object source) {
-        if (!(source instanceof TapSource presenter) || !offline()) return false;
+    /** Row-body clicks only: a retained offline endpoint must not reach the native download resolver on reconnect. */
+    public static boolean onQueueRowClick(Object source, Object endpoint) {
+        if (!(source instanceof TapSource presenter) || !supported() || !OfflineReplay.enabled()
+                || !LocalDownloadManager.downloadMode().streamCopy()) return false;
+
+        boolean connected = PlaybackConnectivity.reachable();
+        if (connected && (!(endpoint instanceof Command command)
+                || !OnlineWatchCommand.isSavedQueueItem(command.toByteArray()))) return false;
+
         Object row = presenter.rvxBoundQueueRow();
         if (row == null) return false;
-
         Object owner = presenter.rvxBoundQueueNavigator();
         Selection selected = select(owner, row, -1);
-        return selected != null && PlayerFallback.playEditedQueueRow(owner, selected);
+        return selected != null && PlayerFallback.playEditedQueueRow(owner, selected, connected);
     }
 
     @Nullable

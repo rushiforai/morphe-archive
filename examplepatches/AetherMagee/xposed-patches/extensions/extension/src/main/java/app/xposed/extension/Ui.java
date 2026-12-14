@@ -1,7 +1,9 @@
 package app.xposed.extension;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -44,15 +46,55 @@ final class Ui {
         bold = font(context, "chirp_bold_700", Typeface.BOLD);
     }
 
-    private static int themeBackground(Context context) {
+    static boolean isDark(Context context) {
+        return Color.luminance(themeBackground(context)) <= 0.5f;
+    }
+
+    static int themeBackground(Context context) {
+        // NewX renders its in-app theme (Light / Dim / Lights Out) in Compose and stores it in
+        // "<pkg>_preferences" rather than changing the Activity's XML window background.
+        if (Hooks.aboutFields() != null) {
+            return newXThemeBackground(context);
+        }
+
         TypedValue v = new TypedValue();
         if (context.getTheme().resolveAttribute(android.R.attr.colorBackground, v, true)
                 && v.type >= TypedValue.TYPE_FIRST_COLOR_INT && v.type <= TypedValue.TYPE_LAST_COLOR_INT) {
             return v.data;
         }
         boolean night = (context.getResources().getConfiguration().uiMode
-                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         return night ? Color.BLACK : Color.WHITE;
+    }
+
+    private static int newXThemeBackground(Context context) {
+        boolean systemDark = (context.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        try {
+            Context app = context.getApplicationContext();
+            if (app == null) app = context;
+            SharedPreferences host = app.getSharedPreferences(app.getPackageName() + "_preferences", Context.MODE_PRIVATE);
+            SharedPreferences legacy = app.getSharedPreferences("x_app_preferences", Context.MODE_PRIVATE);
+            String state = readStringPref(host, "dark_mode_state");
+            if (state == null) state = readStringPref(legacy, "dark_mode_state");
+            if (state == null) state = "2";
+            String appearance = readStringPref(host, "dark_mode_appearance");
+            if (appearance == null) appearance = readStringPref(legacy, "dark_mode_appearance");
+            if (appearance == null) appearance = "lights_out";
+            boolean dark = "1".equals(state) || ("2".equals(state) && systemDark);
+            if (!dark) return 0xFFFFFFFF;
+            return "dim".equals(appearance) ? 0xFF15202B : 0xFF000000;
+        } catch (Exception ignored) {
+            return systemDark ? Color.BLACK : Color.WHITE;
+        }
+    }
+
+    private static String readStringPref(SharedPreferences sp, String key) {
+        try {
+            return sp.getString(key, null);
+        } catch (ClassCastException ignored) {
+            return null;
+        }
     }
 
     private static Typeface font(Context context, String name, int fallbackStyle) {

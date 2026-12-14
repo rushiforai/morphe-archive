@@ -5,6 +5,8 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.reandroid.apk.ApkModule
 import java.io.File
@@ -36,14 +38,18 @@ fun main(args: Array<String>) {
     val before = original.instructions.toList()
     val after = patched.instructions.toList()
     check(before.size == after.size && original.registerCount == patched.registerCount)
-    val branch = before.indices.single { before[it].opcode != after[it].opcode }
-    check(before[branch].opcode == Opcode.IF_NEZ && after[branch].opcode == Opcode.GOTO_16)
-    val field = "${spec.value("controller")}->${spec.fieldName}:Z"
-    check((before[branch - 1] as ReferenceInstruction).reference.toString() == field)
+    val flag = before.indices.single {
+        (before[it] as? ReferenceInstruction)?.reference?.toString() == spec.anchorStrings.single()
+    }
+    val changed = before.indices.single { before[it].opcode != after[it].opcode }
+    check(changed in (flag + 4)..(flag + 5))
+    check(before[changed].opcode == Opcode.MOVE_RESULT)
+    check(after[changed].opcode == Opcode.CONST_4 && (after[changed] as WideLiteralInstruction).wideLiteral == 1L)
+    check((before[changed] as OneRegisterInstruction).registerA == (after[changed] as OneRegisterInstruction).registerA)
     for (index in before.indices) {
         check(before[index].codeUnits == after[index].codeUnits)
         check((before[index] as? ReferenceInstruction)?.reference == (after[index] as? ReferenceInstruction)?.reference)
         check((before[index] as? OffsetInstruction)?.codeOffset == (after[index] as? OffsetInstruction)?.codeOffset)
     }
-    println("Task switch verified: one UI branch changed, registers and targets preserved")
+    println("Task mode verified: shared feature reader changed, branch targets preserved")
 }

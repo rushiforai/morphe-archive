@@ -61,8 +61,8 @@ public final class ChatBubbleGlass {
     private ChatBubbleGlass() { }
 
     public static boolean isEnabled(Context context) {
-        boolean on = ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_BUBBLE_GLASS, false)
-            && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, true);
+        boolean on = !ZaxorPrefs.bool(context, ZaxorPrefs.MASTER_PAUSE, false)
+            && ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_BUBBLE_GLASS, false);
         lastKnownEnabled = on;
         return on;
     }
@@ -70,7 +70,7 @@ public final class ChatBubbleGlass {
     /** Pure translucent fill color helper for JVM unit tests and bubble rendering (visible on both wallpapers & AMOLED). */
     public static int resolveBubbleFillColor(boolean outgoing, boolean darkMode) {
         if (darkMode) {
-            return outgoing ? 0x881A5BB8 : 0x782D3C54;
+            return outgoing ? 0x9C1D60C4 : 0x902F405B;
         }
         return outgoing ? 0x7AC4E3FF : 0x78FFFFFF;
     }
@@ -86,7 +86,7 @@ public final class ChatBubbleGlass {
     /** Pure glass rim stroke color helper for JVM unit tests and bubble rendering. */
     public static int resolveBubbleRimColor(boolean outgoing, boolean darkMode) {
         if (darkMode) {
-            return outgoing ? 0x888CC8FF : 0x68C8DCFF;
+            return outgoing ? 0xAA9ED2FF : 0x88D0E4FF;
         }
         return outgoing ? 0xA6FFFFFF : 0x92FFFFFF;
     }

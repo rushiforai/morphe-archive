@@ -435,7 +435,11 @@ private val POINTER_RUNTIME_CALLS_BY_FEATURE = mapOf(
 private val gboardPointerOwnerComposerPatch = bytecodePatch(
     description = "Compose the admitted Gboard pointer-owner transformations in a verified order.",
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    // The 18.8.3 release renames the owner `Lagyw;` to `Lqmf;` and the dispatcher `Lagyx;` to
+    // `Lqmg;`, and the 18.8 table cannot resolve there. English QWERTY Flick Case and Zhuyin Slide
+    // Input stop at 18.8.1 until the English helper fingerprints for that owner are audited, so the
+    // composer claims 18.8.1 only.
+    compatibleWith(gboardCompatibility18_8())
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute { }

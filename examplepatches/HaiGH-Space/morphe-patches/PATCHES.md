@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.10.0** (`main`) · **24 patches** across **12 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0** (`main`) · **30 patches** across **14 apps** · back to [README](README.md)
 
 ---
 
@@ -54,6 +54,21 @@
 | **Bypass Security Warning** | Bypasses Foxit root and certificate security warnings and Intune MAM signature verification. |
 | **Fix AppComponentFactory** | Fixes ClassNotFoundException when launching app by replacing invalid appComponentFactory attribute with CoreComponentFactory in AndroidManifest.xml. |
 | **Unlock Foxit PDF Editor+** | Unlocks Foxit PDF Editor+ Pro features (AI is not include). |
+
+---
+
+## Gaminik (com.gaminik.i18n)
+
+<img src="https://publicmetadata.co.uk/com.gaminik.i18n" width="48" height="48" alt="">
+
+**Supported versions:** `6.1.1`
+
+| Patch | Details |
+|---|---|
+| **Ad &amp; Tracker Removal** | Bypasses rewarded ads by automatically granting rewards and finishing ad activities instantly, and strips ad trackers. |
+| **Bypass Unofficial Version Warning** | Completely bypasses Gaminik's native security verification, Play Integrity warmup, neutralizes unofficial version dialogs, and safely intercepts all error toasts. |
+| **Offline &amp; Local OCR Default** | Defaults OCR engine to local on-device ML Kit (FastLocal/AccurateLocal) for reliable offline translation and text recognition. |
+| **Unlock Pro &amp; Bypass Login** | Unlocks active points/trial windows, bypasses login checks, and enables offline translation unlimited. |
 
 ---
 
@@ -144,6 +159,19 @@
 |---|---|
 | **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
 | **Unlock Premium** | Unlocks VIP/Premium features, Manga mode, screen translation, removes ads, hides VIP icons, and purchase dialogs. |
+
+---
+
+## Video Converter (com.inverseai.video_converter)
+
+<img src="https://publicmetadata.co.uk/com.inverseai.video_converter" width="48" height="48" alt="">
+
+**Supported versions:** `20.19.0`
+
+| Patch | Details |
+|---|---|
+| **MicroG Auth &amp; Play Services Bypass** | Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In. |
+| **Unlock Pro** | Unlocks Pro / Premium features and removes restrictions in Video Converter. |
 
 ---
 

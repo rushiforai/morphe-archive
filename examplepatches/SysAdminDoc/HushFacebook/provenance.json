@@ -420,6 +420,15 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/MenuTileOrderRow.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #721: Menu tile order, the list that picks which tiles of Facebook's Menu go first, laid out the way 3-dot menu order's list is. Hide Menu promotions' bookmark list hook puts the picked tiles first, and the same builder's count of tiles above See more goes to the extension for Menu tiles before See more and Open See more in the Menu."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/MenuOrder.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/MenuOrderRow.java"
       ],
@@ -427,6 +436,17 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook, for issue #705: 3-dot menu order, a list for a post's three-dot menu and one for a reel's More sheet. It rides on Post menu items' hooks, the post menu sheet's holder and each reel sheet section's list, and puts the rows of the kinds listed first in each list, in the list's order, the rest after them in Facebook's order. Hushfacebook's own rows are placed by the ids their patches give them on a reel and by the MenuItem each one adds to a post's menu. The rows to pick use Tab order's tap control."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/search/GroupMembers.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/search/GroupSearchOrder.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/search/grouporder/SortGroupSearchResultsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook, for issue #683: Sort group search results. Each page of search results goes through the shared page hook, and its group results are put in member order, biggest first, among the places group results held. The count is read from the line under the group's name in any of the 16 languages Hushfacebook speaks, and a group whose line shows none keeps its place."
     },
     {
       "paths": [
@@ -965,6 +985,18 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/BulkDelete.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/OwnPosts.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/DeleteOwnPostsScreen.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/profile/DeleteOwnPostsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: deleting your own posts by hand from a reviewed list. In Facebook 589 and 590 the Activity log is a React Native screen, so the list comes from your own profile's timeline: the timeline story component Hide sponsored profile posts finds hands each story it draws to the extension first, which keeps the ones whose first actor is the signed-in account, read with getString, getTree and the field names' hashCodes. A post's Delete in its own menu runs one helper class made from nothing, whose delete takes the kept DeleteStoryMethod$Params and an FbUserSession and names itself DeleteStoryHelper; the patch fills the extension's stubs with that helper, a Context-to-session lookup, and nothing else. The extension builds the parameters from a Parcel in the order their Parcel constructor reads them (legacy API post id, story id, LOCAL_AND_SERVER), sends one delete every 3 seconds on its own thread, stops at a per-day count kept on the phone, and touches nothing outside the list you reviewed."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/LocalProfileCounts.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/profile/LocalProfileCountsPatch.kt"
       ],
@@ -1015,6 +1047,17 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook: the note bubble on profile pictures. Facebook 584 lays the top of a profile out with Bloks, and its two Bloks node classes are the only concrete classes keeping their attributes in an instance SparseArray that implement getBoolean, getId, getInt, getLong, getString and put under those names. Their child getters are their instance methods taking an int and answering a List, and the main node's layout getter wraps a lone child in Collections.singletonList. The patch hands every list they return to the extension, which leaves out a node whose own string attributes name com.bloks.www.bloks.profile.note. (the bubble's tap action) or com.bloks.www.bloks.profile.async.fetch.note_bubble (the action that loads its content)."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/BloksFacts.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/BloksNode.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/profile/BloksNodeFactsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: the hooks on the Bloks node class's child getters run before every Bloks list Facebook lays out, a few hundred thousand times in a short session (#727). The patch gives each Bloks node class the extension's BloksNode interface: a method answering the instance SparseArray the node keeps its attributes in, and a volatile int field with a getter and a setter. The extension reads a node through the interface instead of reflection and keeps each hook's answer about the node in that int, so a node is read once and a list that is neither the Menu nor a profile comes back unchanged at the cost of a field read per child."
     },
     {
       "paths": [
@@ -1483,6 +1526,16 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook: Video buffer, for issue #526, from Facebook 588. Facebook's players ask a load control two things over and over: whether enough of a video has loaded to start or to play on after a stall, and whether to load more. HeroPlayer's own load control, found by the shouldContinueLoading trace its keep-loading check opens with, and ExoPlayer's DefaultLoadControl, found by the warning its keep-loading check gives, each have a start check beside it taking the same parameters and loading C.TIME_UNSET. The start check's hook goes on the nearest jump target at or before that constant, where every way to the wait meets, under that spot's label so the jumps there run it too, and hands the extension the wait that the following Math.min caps with the parameters' first boolean, the after-a-stall flag. HeroPlayer's keep-loading check stores its final low mark in a wide field of its own once, and the low and high marks go to the extension right after that store, which is made again with the answer. ExoPlayer's raises its low mark with its one Math.max and compares against a high mark loaded as a constant right before that compare, so the low mark goes after the Math.max and the high one at its compare. Each check is found and checked before any is changed, and a check of another shape keeps Facebook's numbers with a warning. The extension's VideoBuffer caps every number at the Low size's and raises them to the Medium and Maximum sizes', never puts the high mark under the low one, and hands every number back as it came at Facebook's choice, while paused, before the settings are ready, or when anything in it fails. The byte and memory caps on what a player may hold are left alone."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/feed/PhotoUpload.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/upload/UploadPhotosInHdPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: Upload photos in HD, for issue #725, from Facebook 589 and 590. The kept Spectrum resizer (com.facebook.bitmaps.SpectrumImageResizerImpl) takes its upload settings next to the session and the UploadFile, and one builder makes those settings with a flag that picks Facebook's own HD upload (6144 pixels on the long side) over the plain one (2048). The patch asks the extension first in that builder, and the extension sets the flag for a feed photo while the switch is on."
     },
     {
       "paths": [
@@ -2031,6 +2084,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/ReelPhoto.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/reel/ReelPhotoRow.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #715: a Save photo row in a reel's More sheet, under Download. The sheet builder's first call adds the row through a helper, drawn with the photo download icon Facebook's own icon enum names, while Download any reel is on. The tap finds the video surface of the reel filling the screen, copies the picture it shows with PixelCopy or the TextureView's own copy, and saves it as a JPEG photo through the ordinary save path."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/ClipboardLink.java"
       ],
       "origin": "original",
@@ -2048,6 +2111,16 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook: Hide read receipts, an idea shared with HushMessenger's Hide read receipts, written here from Facebook 577, 580 and 581. Mailbox's mark-read, found by its API name, asks the extension once its future is made and hands that future back unsent while the switch is on."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/chats/AppearOffline.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/chats/AppearOfflinePatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: Appear offline, an idea shared with HushMessenger's Appear offline, written here from Facebook 589 and 590. The presence manager's self-report, found by its kept trace name, the presence stream's six-parameter write request and both MQTT clients' client-settings publishers, found by their preference-listener shape and single boolean put, each hand your own status to the extension, which sends it as away while the switch is on; other people's status is never read."
     },
     {
       "paths": [
@@ -2164,6 +2237,26 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook: Block screenshot detection, an idea ReVanced's universal Prevent screenshot detection patch, Loukious and NexAlloy share, written here from Facebook 577, 580 and 581. A check goes first in the kept com.facebook.screenshot.ScreenshotContentObserver's onChange(boolean, Uri), the photo library observer every screenshot detector shares, and every registerScreenCaptureCallback call on an Activity and every WindowManager add/removeScreenRecordingCallback call outside the extension becomes a static call of the extension on the same registers, which doesn't make it while the switch is on."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/comments/PostBlock.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/comments/options/PostBlockPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #714: Block in a post's menu. Facebook 589 and 590 fill a post's three-dot menu through the hook Download any video already uses; the row added there hands the post's one actor to the same profile Block helper Block button on comments calls, so Facebook's own block dialog asks before anything is blocked."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/SearchTab.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/navigation/bottomtabbar/SearchTabFlag.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #706: Search tab. Facebook 589 and 590 already build a Search tab for accounts that get one, behind a MobileConfig flag the tab bar reads; the patch answers that flag's reads from the switch, and the top bar's search button goes when the tab is on."
     },
     {
       "paths": [
@@ -2417,6 +2510,16 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook from Facebook 588 and 589 (#649): Text size on the Reels tab. The patch gives the Reels tab's themed context class (the one VideoHomeFragmentThemedContextHolder makes) a getResources() that asks the extension first, and the extension answers with Facebook's resources at the chosen font scale over the same assets, handing strings, drawables and layouts back to Facebook's own resources."
+    },
+    {
+      "paths": [
+        "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/ads/HideSponsoredPosts.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebooklite/ads/HideSponsoredPostsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook Lite 542 (#92, #451): Hide sponsored posts in Lite, the first Lite patch. The patch finds the feed unit (the parameter of the method that logs nre_first_feed_unit_received), the feed category enum (the one holding SPONSORED and ORGANIC) and the category text the row factory parses, all from kept names and literals, and puts a hook at the top of the unit's getHeight() that answers 0 for a sponsored unit. Giving an ad no height follows the README of BlazeFTL/FaceBook-Lite-Morphe, whose code works in Lite's props decoder; none of it was taken."
     }
   ]
 }

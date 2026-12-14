@@ -38,8 +38,11 @@ val google178215Sa = google178215Ve.copy(
                 "45770026" to "Lxsv;->cx()Lbtyu;",
                 "45773888" to "Lxtr;->mo()Z",
                 "45795017" to "Lxtq;->dr()Z",
+                "45800160" to "Lxth;->ja()Z",
+                "45806255" to "Licfw;->u()Z",
                 "45806994" to "Lxth;->fx()Z",
                 "45807599" to "Lxth;->hJ()Z",
+                "45808993" to "Lxww;->l()Lcbsp;",
                 "45819415" to "Lxtr;->lB()Z",
                 "45828457" to "Licfq;->af(Lxrh;)Z",
                 "45832874" to "Lxtq;->dQ()Z",
@@ -48,11 +51,12 @@ val google178215Sa = google178215Ve.copy(
                 "45848502" to "Licfq;->bZ(Lxrh;)Z",
                 "45849928" to "Lxtr;->hQ()Z",
                 "45851158" to "Lxtr;->ns()Z",
+                "45851975" to "Lxth;->hC()Z",
                 "45857032" to "Lxtr;->lC()Z",
                 "45877583" to "Lxoh;->es()Lbgaw;",
                 "45877723" to "Lxoh;->es()Lbgaw;",
                 "45880374" to "Lxsv;->kt()Z",
-                "45883590" to "Lxth;->ma()Z"
+                "45883590" to "Lxth;->ma()Z",
             )
         ),
         HookId.GEMINI_MANAGED_PROFILE_GATE to previous.getValue(HookId.GEMINI_MANAGED_PROFILE_GATE).copy(
@@ -78,12 +82,9 @@ val google178215Sa = google178215Ve.copy(
                 "olderGoalsDispatch" to "Lawlw;->dc(Lawlw;Ljava/lang/String;Lidkt;Lj\$/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lhdua;Lhcjs;Lkotlin/jvm/functions/Function1;Lifmt;I)Ljava/lang/Object;"
             )
         ),
-        HookId.GEMINI_TASK_SWITCH to previous.getValue(HookId.GEMINI_TASK_SWITCH).copy(
-            className = "Lbhup;",
-            values = mapOf(
-                "controller" to "Lbhzq;"
-            )
-        ),
+        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget("Lbbns;", "c", "d", "Lbbnt;"),
+        HookId.GEMINI_PRIMARY_LOCALE to primaryLocaleTarget("Laqio;", "d", "(Ljava/util/Locale;Lifmt;)Ljava/lang/Object;", "e", "f"),
+        HookId.GEMINI_TASK_SWITCH to taskSwitchTarget("Licey;->bv()Z", 4),
         HookId.CONVERSATION_UPDATE_WARNING to previous.getValue(HookId.CONVERSATION_UPDATE_WARNING).copy(
             className = "Lavrm;",
             methodSignatures = listOf(

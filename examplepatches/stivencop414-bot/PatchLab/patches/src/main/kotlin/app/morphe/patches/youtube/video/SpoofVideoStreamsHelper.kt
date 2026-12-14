@@ -1519,7 +1519,7 @@ private val FETCH_STREAMS_CALLABLE_SMALI = """
 .end method
 
 .method private requestVr()[B
-    .registers 10
+    .locals 12
 
     .line 250
     iget-object v0, p0, Lapp/patchlab/video/FetchStreamsCallable;->videoId:Ljava/lang/String;
@@ -1532,13 +1532,19 @@ private val FETCH_STREAMS_CALLABLE_SMALI = """
     const-string v5, "com.google.android.apps.youtube.vr.pico/1.64.34 (Linux; U; Android 10; en_US; A8110 Build/5.13.7) gzip"
 
     .line 252
-    nop
+    const-string v9, "\"clientName\":\"ANDROID_VR\",\"clientVersion\":\"1.64.34\",\"deviceMake\":\"Pico\",\"deviceModel\":\"A8110\",\"osName\":\"Android\",\"osVersion\":\"10\",\"androidSdkVersion\":29"
+
+    const/4 v10, 0x0
+
+    :goto_vr_loop
+    const/4 v1, 0x3
+
+    const/4 v11, 0x0
+
+    if-ge v10, v1, :cond_vr_done
 
     .line 253
     sget-object v1, Lapp/patchlab/video/FetchStreamsCallable;->vrVisitorId:Ljava/lang/String;
-
-    .line 254
-    const-string v2, "\"clientName\":\"ANDROID_VR\",\"clientVersion\":\"1.64.34\",\"deviceMake\":\"Pico\",\"deviceModel\":\"A8110\",\"osName\":\"Android\",\"osVersion\":\"10\",\"androidSdkVersion\":29"
 
     if-eqz v1, :cond_18
 
@@ -1564,7 +1570,7 @@ private val FETCH_STREAMS_CALLABLE_SMALI = """
 
     const-string v4, "ANDROID_VR"
 
-    invoke-static {v4, v1, v3, v5, v2}, Lapp/patchlab/video/FetchStreamsCallable;->fetchVisitorId(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-static {v4, v1, v3, v5, v9}, Lapp/patchlab/video/FetchStreamsCallable;->fetchVisitorId(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v1
 
@@ -1595,7 +1601,7 @@ private val FETCH_STREAMS_CALLABLE_SMALI = """
 
     move-result-object v3
 
-    invoke-virtual {v3, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v3, v9}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     .line 260
     if-eqz v6, :cond_56
@@ -1635,12 +1641,12 @@ private val FETCH_STREAMS_CALLABLE_SMALI = """
 
     invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    move-result-object v0
+    move-result-object v2
 
     .line 264
-    const-string v2, "\",\"contentCheckOk\":true,\"racyCheckOk\":true}"
+    const-string v3, "\",\"contentCheckOk\":true,\"racyCheckOk\":true}"
 
-    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     .line 265
     const-string v2, "ANDROID_VR"
@@ -1659,18 +1665,74 @@ private val FETCH_STREAMS_CALLABLE_SMALI = """
 
     invoke-direct/range {v1 .. v8}, Lapp/patchlab/video/FetchStreamsCallable;->executePlayer(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)[B
 
-    move-result-object v0
+    move-result-object v1
 
     .line 266
-    if-nez v0, :cond_7a
+    if-nez v1, :cond_vr_check_pcm
 
-    const/4 v1, 0x0
+    sput-object v11, Lapp/patchlab/video/FetchStreamsCallable;->vrVisitorId:Ljava/lang/String;
 
-    sput-object v1, Lapp/patchlab/video/FetchStreamsCallable;->vrVisitorId:Ljava/lang/String;
+    goto :goto_vr_next
 
-    .line 267
-    :cond_7a
-    return-object v0
+    :cond_vr_check_pcm
+    const-string v2, "pcm2=yes"
+
+    invoke-static {v1, v2}, Lapp/patchlab/video/FetchStreamsCallable;->containsAscii([BLjava/lang/String;)Z
+
+    move-result v2
+
+    if-eqz v2, :cond_vr_ok
+
+    new-instance v2, Ljava/lang/StringBuilder;
+
+    invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v3, "ANDROID_VR pcm2=yes A/B visitor, rotating visitorId for "
+
+    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v2
+
+    iget-object v3, p0, Lapp/patchlab/video/FetchStreamsCallable;->videoId:Ljava/lang/String;
+
+    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v2
+
+    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v2
+
+    const-string v3, "PatchLab-Spoof"
+
+    invoke-static {v3, v2}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
+
+    sput-object v11, Lapp/patchlab/video/FetchStreamsCallable;->vrVisitorId:Ljava/lang/String;
+
+    :goto_vr_next
+    add-int/lit8 v10, v10, 0x1
+
+    goto/16 :goto_vr_loop
+
+    :cond_vr_ok
+    return-object v1
+
+    :cond_vr_done
+    return-object v11
+.end method
+
+.method public static resetVisitorIds()V
+    .locals 1
+
+    const/4 v0, 0x0
+
+    sput-object v0, Lapp/patchlab/video/FetchStreamsCallable;->visionOsVisitorId:Ljava/lang/String;
+
+    sput-object v0, Lapp/patchlab/video/FetchStreamsCallable;->vrVisitorId:Ljava/lang/String;
+
+    sput-object v0, Lapp/patchlab/video/FetchStreamsCallable;->iosVisitorId:Ljava/lang/String;
+
+    return-void
 .end method
 
 
@@ -1694,13 +1756,29 @@ private val FETCH_STREAMS_CALLABLE_SMALI = """
 .method private requestVisionOsVersions()[B
     .locals 4
 
+    # Upstream Morphe default: VISIONOS 1.02 on RealityDevice14,1 (stable VP9/H264 DASH, no AV1 403 wall)
+    const-string v0, "26.6.1"
+
+    const-string v1, "26_6_1"
+
+    const-string v2, "1.02"
+
+    const-string v3, "RealityDevice14,1"
+
+    invoke-direct {p0, v2, v3, v0, v1}, Lapp/patchlab/video/FetchStreamsCallable;->requestVisionOs(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)[B
+
+    move-result-object v0
+
+    if-eqz v0, :visionos_106
+
+    return-object v0
+
+    :visionos_106
     const-string v0, "27.2"
 
     const-string v1, "27_2"
 
     const-string v2, "1.06"
-
-    const-string v3, "RealityDevice17,1"
 
     invoke-direct {p0, v2, v3, v0, v1}, Lapp/patchlab/video/FetchStreamsCallable;->requestVisionOs(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)[B
 
@@ -1716,6 +1794,8 @@ private val FETCH_STREAMS_CALLABLE_SMALI = """
     const-string v1, "26_6_1"
 
     const-string v2, "1.03"
+
+    const-string v3, "RealityDevice17,1"
 
     invoke-direct {p0, v2, v3, v0, v1}, Lapp/patchlab/video/FetchStreamsCallable;->requestVisionOs(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)[B
 
@@ -1774,7 +1854,8 @@ private val FETCH_STREAMS_CALLABLE_SMALI = """
 .method public call()[B
     .locals 3
 
-    # The preferred client first, then the others in the default order.
+    # The preferred client first, then the others in reliability order:
+    # VISIONOS (1.02/1.06/1.03) -> ANDROID_VR (1.64.34 Pico) -> ANDROID_CREATOR -> IOS.
     invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->getSpoofClient()I
 
     move-result v0
@@ -1790,22 +1871,9 @@ private val FETCH_STREAMS_CALLABLE_SMALI = """
     :try_visionos
     const/4 v2, 0x1
 
-    if-eq v0, v2, :try_creator
-
-    invoke-direct {p0}, Lapp/patchlab/video/FetchStreamsCallable;->requestVisionOsVersions()[B
-
-    move-result-object v1
-
-    if-eqz v1, :try_creator
-
-    return-object v1
-
-    :try_creator
-    const/4 v2, 0x2
-
     if-eq v0, v2, :try_vr
 
-    invoke-direct {p0}, Lapp/patchlab/video/FetchStreamsCallable;->requestCreator()[B
+    invoke-direct {p0}, Lapp/patchlab/video/FetchStreamsCallable;->requestVisionOsVersions()[B
 
     move-result-object v1
 
@@ -1816,9 +1884,22 @@ private val FETCH_STREAMS_CALLABLE_SMALI = """
     :try_vr
     const/4 v2, 0x3
 
-    if-eq v0, v2, :try_ios
+    if-eq v0, v2, :try_creator
 
     invoke-direct {p0}, Lapp/patchlab/video/FetchStreamsCallable;->requestVr()[B
+
+    move-result-object v1
+
+    if-eqz v1, :try_creator
+
+    return-object v1
+
+    :try_creator
+    const/4 v2, 0x2
+
+    if-eq v0, v2, :try_ios
+
+    invoke-direct {p0}, Lapp/patchlab/video/FetchStreamsCallable;->requestCreator()[B
 
     move-result-object v1
 
@@ -2719,6 +2800,10 @@ private val SPOOF_VIDEO_STREAMS_HELPER_SMALI = """
     goto :cond_start_fetch
 
     :cond_replace_fetch
+    # Replacing a finished fetch for the same videoId (e.g. YouTube reloaded after 403/stall):
+    # rotate cached visitorIds so we escape any attestation/403 A/B visitor bucket.
+    invoke-static {}, Lapp/patchlab/video/FetchStreamsCallable;->resetVisitorIds()V
+
     invoke-virtual {p1, p0, v3, p2}, Ljava/util/concurrent/ConcurrentHashMap;->replace(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z
 
     move-result v0
@@ -2745,6 +2830,30 @@ private val SPOOF_VIDEO_STREAMS_HELPER_SMALI = """
     .line 110
     :cond_5c
     :goto_5c
+    return-void
+.end method
+
+.method public static clearCache()V
+    .locals 1
+
+    invoke-static {}, Lapp/patchlab/video/FetchStreamsCallable;->resetVisitorIds()V
+
+    sget-object v0, Lapp/patchlab/video/SpoofVideoStreamsHelper;->CACHE:Ljava/util/concurrent/ConcurrentHashMap;
+
+    invoke-virtual {v0}, Ljava/util/concurrent/ConcurrentHashMap;->clear()V
+
+    sget-object v0, Lapp/patchlab/video/SpoofVideoStreamsHelper;->FETCH_TIMES:Ljava/util/concurrent/ConcurrentHashMap;
+
+    invoke-virtual {v0}, Ljava/util/concurrent/ConcurrentHashMap;->clear()V
+
+    sget-object v0, Lapp/patchlab/video/SpoofVideoStreamsHelper;->SPOOFED_VIDEOS:Ljava/util/concurrent/ConcurrentHashMap;
+
+    invoke-virtual {v0}, Ljava/util/concurrent/ConcurrentHashMap;->clear()V
+
+    const/4 v0, 0x0
+
+    sput-boolean v0, Lapp/patchlab/video/SpoofVideoStreamsHelper;->lastSpoofSucceeded:Z
+
     return-void
 .end method
 
@@ -3423,11 +3532,13 @@ private val SPOOF_VIDEO_STREAMS_HELPER_SMALI = """
 
     invoke-virtual {p0, v1}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
 
-    move-result p0
+    move-result v1
 
-    if-eqz p0, :cond_2d
+    if-eqz v1, :cond_2d
 
     :cond_2c
+    invoke-static {p0}, Lapp/patchlab/youtube/diag/PatchLabDiagnostics;->logVideoPlaybackIfDebug(Ljava/lang/String;)V
+
     const/4 v0, 0x1
 
     :cond_2d

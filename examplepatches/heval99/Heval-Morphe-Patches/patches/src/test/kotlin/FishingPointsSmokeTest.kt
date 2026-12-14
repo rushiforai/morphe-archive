@@ -56,7 +56,7 @@ class FishingPointsSmokeTest {
         assertTrue(aggregates.size >= 3, "expected >= 3 premium aggregates, found $aggregates")
 
         val classes = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "4.8.2",
+            apk = apk, workDir = workDir, pkg = PKG, version = "4.8.3",
             patchNames = setOf("Enable Premium", "Spoof signature", "GmsCore support"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

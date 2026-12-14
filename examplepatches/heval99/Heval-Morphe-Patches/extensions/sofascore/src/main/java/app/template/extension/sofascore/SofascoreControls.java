@@ -325,6 +325,44 @@ public final class SofascoreControls {
         }
     }
 
+    // ---------------------------------------------------------------------------------------
+    // Favorites tabs: the favourites screen's tab list (EVENTS, TICKET_TRACKER, TEAMS,
+    // COMPETITIONS, ATHLETES). The Ticket Tracker is a pro page a re-signed build cannot use.
+    // ---------------------------------------------------------------------------------------
+
+    static final String HIDE_TICKET_TRACKER = "sofascore.hide_ticket_tracker";
+
+    /**
+     * The pure rule: drops the TICKET_TRACKER entry, never the whole list. Public only to the
+     * extension tests; the app calls {@link #filterFavoriteTabs}.
+     */
+    static java.util.ArrayList<Object> withoutFavoriteTicketTracker(java.util.ArrayList<Object> tabs) {
+        if (tabs == null || tabs.size() <= 1) return tabs;
+        java.util.Iterator<Object> iterator = tabs.iterator();
+        while (iterator.hasNext()) {
+            Object tab = iterator.next();
+            if (tab instanceof Enum && "TICKET_TRACKER".equals(((Enum<?>) tab).name())) {
+                iterator.remove();
+            }
+        }
+        return tabs;
+    }
+
+    /**
+     * Patched before the favourites tab list is handed to the pager adapter: drops the Ticket
+     * Tracker page while the switch is on. The list drives both the tab strip and the pages, so
+     * the empty page and its tab disappear together; with the switch off it is returned unchanged.
+     */
+    public static java.util.ArrayList<Object> filterFavoriteTabs(java.util.ArrayList<Object> tabs) {
+        if (tabs == null || !HevalSettings.isEnabled(HIDE_TICKET_TRACKER)) return tabs;
+        try {
+            return withoutFavoriteTicketTracker(tabs);
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure(HIDE_TICKET_TRACKER, failure);
+            return tabs;
+        }
+    }
+
     /**
      * Patched in before the main tab list is returned: drops the tabs whose switch is on. The sport
      * tab has no switch, so the list never ends up empty. Opening a dropped tab (a notification or

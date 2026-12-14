@@ -147,9 +147,20 @@ public final class LiveUnseen {
                 return;
             }
             boolean revealed = room != null && REVEALED.contains(room);
-            if (!GhostMode.holdLiveEnter(revealed)) {
+            boolean excluded = false;
+            if (!revealed && GhostModeExclusions.hasAny()) {
+                String ownerId = FollowDiagnostics.requestValue(request, "anchor_id");
+                if (ownerId == null) ownerId = FollowDiagnostics.requestValue(request, "owner_id");
+                if (ownerId == null) ownerId = FollowDiagnostics.requestValue(request, "user_id");
+                String secOwnerId = FollowDiagnostics.requestValue(request, "sec_anchor_id");
+                if (secOwnerId == null) secOwnerId = FollowDiagnostics.requestValue(request, "sec_user_id");
+                excluded = GhostModeExclusions.isLiveRoomExcluded(room, ownerId, secOwnerId, null);
+            }
+            if (!GhostMode.holdLiveEnter(revealed || excluded)) {
                 if (room != null) BUILT.add(room);
-                if (revealed) ENTERED.add(room);
+                // An excluded host sees you as if the eye had been tapped, so the eye says so (#655).
+                if (excluded && room != null) REVEALED.add(room);
+                if ((revealed || excluded) && room != null) ENTERED.add(room);
                 return;
             }
             long now = SystemClock.elapsedRealtime();
@@ -381,11 +392,21 @@ public final class LiveUnseen {
         return false;
     }
 
-    /** The eye tapped again: the room's next enter is held again. The host already saw this one. */
-    public static void hideAgain(String room) {
-        if (room == null) return;
+    /**
+     * The eye tapped again: the room's next enter is held again. The host already saw this one.
+     * Returns false, changing nothing, for a host on Excluded accounts, who sees every visit
+     * (#655).
+     */
+    public static boolean hideAgain(String room) {
+        if (room == null || hostExcluded(room)) return false;
         REVEALED.remove(room);
         ENTERED.remove(room);
+        return true;
+    }
+
+    /** Whether the host of {@code room} is on Excluded accounts, as far as the room's enter said. */
+    static boolean hostExcluded(String room) {
+        return room != null && GhostModeExclusions.isLiveRoomExcluded(room, null, null, null);
     }
 
     static int heldForTests() {

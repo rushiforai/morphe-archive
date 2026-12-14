@@ -46,6 +46,7 @@ val hideFeedAdsPatch = patch(
         registerApplied(PatchId.HIDE_FEED_ADS)
         val matches = mutableListOf<FeedListMatch>()
         classDefForEach { classDef ->
+            if (classDef.isExtensionClass()) return@classDefForEach
             classDef.methods
                 .filter { it.accessFlags and AccessFlags.ABSTRACT.value == 0 && it.implementation != null }
                 .forEach { original ->

@@ -781,6 +781,228 @@ public final class MapsX0RSettingsActivity extends Activity {
                     () -> MapsPhenotypeLab.open(this, isViUi()));
         }
 
+        // 3b. KazeXor Apex Expansion Suite (13 New Feature Modules — Strictly isApplied-Gated)
+        boolean anyApexExpansion = ZaxorMapsPrefs.navLayoutPolishPatched()
+                || ZaxorMapsPrefs.mapPoiDiscoveryPatched()
+                || ZaxorMapsPrefs.vehicleAvatarPatched()
+                || ZaxorMapsPrefs.hybridAndStatusPatched()
+                || ZaxorMapsPrefs.universalMediaPanelPatched()
+                || ZaxorMapsPrefs.accountVaultPatched()
+                || ZaxorMapsPrefs.permissionPriorityPatched()
+                || ZaxorMapsPrefs.onlineCameraFeedsPatched()
+                || ZaxorMapsPrefs.elevenLabsVoicePatched()
+                || ZaxorMapsPrefs.c5AndAutoCatcherPatched()
+                || ZaxorMapsPrefs.androidAutoProPatched()
+                || ZaxorMapsPrefs.bydAutomotivePatched();
+        if (anyApexExpansion) {
+            addSectionTitle(box, t("Mở rộng Dẫn đường, Media, AI Voice, AA Pro & BYD EV", "Navigation Polish, Media, AI Voice, AA Pro & BYD EV"));
+        }
+        if (ZaxorMapsPrefs.navLayoutPolishPatched()) {
+            addBoolToggle(box, t("Thu gọn thẻ Tìm kiếm khi mở app", "Start with Collapsed Search Card"),
+                    t("Mở Maps là gập gọn bảng khám phá dưới đáy để lộ toàn bộ bản đồ", "Starts Maps with bottom search sheet cleanly collapsed"),
+                    ZaxorMapsPrefs.COLLAPSE_SEARCH_START,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_COLLAPSE_SEARCH_START, on));
+            addBoolToggle(box, t("Đẩy cụm nút bên phải lên cao khi dẫn đường", "Elevate Right Navigation Buttons"),
+                    t("Nâng các nút điều khiển cạnh phải lên cao hơn giúp thao tác 1 tay dễ dàng", "Lifts right-side navigation controls upward for easier reach"),
+                    ZaxorMapsPrefs.ELEVATE_NAV_BUTTONS,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_ELEVATE_NAV_BUTTONS, on));
+            addBoolToggle(box, t("Ẩn nút Google Assistant / Micro tìm kiếm giọng nói", "Hide Google Assistant Button"),
+                    t("Loại bỏ nút Assistant thừa trên thanh tìm kiếm và giao diện lái xe", "Hides redundant Assistant voice trigger buttons"),
+                    ZaxorMapsPrefs.HIDE_ASSISTANT_BUTTON,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_HIDE_ASSISTANT_BUTTON, on));
+        }
+        if (ZaxorMapsPrefs.mapPoiDiscoveryPatched()) {
+            addBoolToggle(box, t("Bật tòa nhà 3D & hiện toàn bộ icon POI khi dẫn đường", "3D Buildings & Show All Map POI Icons"),
+                    t("Giữ hiển thị tòa nhà 3D và biểu tượng quán ăn/trạm xăng kể cả khi đang chạy xe", "Keeps 3D buildings and map POI icons visible while navigating"),
+                    ZaxorMapsPrefs.FORCE_3D_BUILDINGS || ZaxorMapsPrefs.SHOW_ALL_NAV_ICONS,
+                    on -> {
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_FORCE_3D_BUILDINGS, on);
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_SHOW_ALL_NAV_ICONS, on);
+                    });
+            addBoolToggle(box, t("Hiện số lượt đánh giá & gợi ý nhãn (Label) khi tìm kiếm", "Review Counts & Label Search Suggestions"),
+                    t("Hiển thị nhanh thẻ nhãn đã lưu ngay đầu màn hình tìm kiếm & badge đánh giá", "Surfaces saved Label quick chips and search review counts"),
+                    ZaxorMapsPrefs.LABEL_SEARCH_SUGGESTIONS,
+                    on -> {
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_LABEL_SEARCH_SUGGESTIONS, on);
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_NAV_SEARCH_REVIEW_COUNTS, on);
+                    });
+        }
+        if (ZaxorMapsPrefs.vehicleAvatarPatched()) {
+            addActionRow(box, t("Biểu tượng Xe dẫn đường (Mọi chế độ / Ditto / Moto)", "Nav Vehicle Avatar (All Modes / Ditto / Moto)"),
+                    MapsVehicleAvatarAndFreeformEngine.avatarLabel(ZaxorMapsPrefs.NAV_VEHICLE_AVATAR, isViUi()),
+                    () -> MapsVehicleAvatarAndFreeformEngine.showVehicleAvatarDialog(this));
+            addBoolToggle(box, t("Làm mượt mũi tên & Nhịp dự đoán chui hầm (Tunnel Rhythm)", "Smooth Arrow & Tunnel Rhythm Pulse"),
+                    t("Làm mượt góc xoay 60/120Hz và giữ nhịp dẫn đường khi mất GPS trong hầm", "Smooths 60/120Hz heading rotation with tunnel rhythm indicator"),
+                    ZaxorMapsPrefs.SMOOTH_NAV_ARROW || ZaxorMapsPrefs.TUNNEL_ARROW_RHYTHM,
+                    on -> {
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_SMOOTH_NAV_ARROW, on);
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_TUNNEL_ARROW_RHYTHM, on);
+                    });
+        }
+        if (ZaxorMapsPrefs.hybridAndStatusPatched()) {
+            addBoolToggle(box, t("Hiện biểu tượng Pin & Biển báo tốc độ trên bản đồ", "Show Battery Icon & Speed-Limit Sign"),
+                    t("Gắn pill % pin trực tiếp và biển báo tốc độ tối đa gọn ở góc trên phải", "Compact battery percentage pill and speed-limit traffic sign overlay"),
+                    ZaxorMapsPrefs.SHOW_BATTERY_ICON || ZaxorMapsPrefs.FORCE_SPEED_LIMIT_BADGE,
+                    on -> {
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_SHOW_BATTERY_ICON, on);
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_FORCE_SPEED_LIMIT_BADGE, on);
+                    });
+            addActionRow(box, t("Mở Google Maps cửa sổ nổi (Floating Freeform)", "Launch Floating Maps Window (Freeform)"),
+                    t("Thu gọn Maps thành cửa sổ nổi đa nhiệm trên màn hình lớn / xe hơi", "Opens Maps inside a resizable Android Freeform floating window"),
+                    () -> MapsVehicleAvatarAndFreeformEngine.launchFreeformWindow(this));
+        }
+        if (ZaxorMapsPrefs.universalMediaPanelPatched()) {
+            addBoolToggle(box, t("Thẻ Live Now Playing (Mọi app nhạc / Morphe YTM + Nút đóng)", "Live Now-Playing Card (Any App / Morphe YTM + Close)"),
+                    t("Tự theo dõi mọi trình phát nhạc kể cả Morphe/ReVanced YouTube Music và có nút X đóng gọn", "Follows any media app including Morphe YTM with dismissible close button"),
+                    ZaxorMapsPrefs.UNIVERSAL_MEDIA_LIVE_CARD,
+                    on -> {
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_UNIVERSAL_MEDIA_LIVE_CARD, on);
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_FOLLOW_ANY_MEDIA_APP, on);
+                        if (on) MapsUniversalMediaAndAccountEngine.resetMediaCardDismissal();
+                    });
+        }
+        if (ZaxorMapsPrefs.accountVaultPatched()) {
+            addBoolToggle(box, t("Dọn sạch bảng Tài khoản Google (Account Sheet Cleanup)", "Deep Account Sheet Cleanup"),
+                    t("Ẩn Timeline, Location Sharing, Profile, Help thừa trong bảng hồ sơ", "Trims Timeline, Location Sharing, Profile, and Help bloat"),
+                    ZaxorMapsPrefs.DEEP_ACCOUNT_TRIM,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_DEEP_ACCOUNT_TRIM, on));
+            addActionRow(box, t("Chuyển nhanh Tài khoản Google / MicroG", "Google / MicroG Account Switcher"),
+                    t("Liệt kê tài khoản đang gắn và mở nhanh trang quản lý đồng bộ", "Lists attached Google/MicroG accounts for quick switching"),
+                    () -> MapsUniversalMediaAndAccountEngine.showAccountSwitcherDialog(this));
+            addActionRow(box, t("Kho Dữ Liệu Bản Đồ (Restore Data) & Gửi sang Xe (Send to Car)", "Map Data Vault (Backup/Restore) & Send to Car"),
+                    t("Sao lưu/khôi phục dữ liệu cục bộ hoặc gửi nhanh tọa độ sang đầu xe", "Backup/restore local vault snapshot or push pin to car"),
+                    () -> MapsUniversalMediaAndAccountEngine.showMapDataVaultDialog(this));
+        }
+        if (ZaxorMapsPrefs.permissionPriorityPatched()) {
+            addActionRow(box, t("Độ ưu tiên định vị & Vị trí nền (Position Priority)", "Position Priority & Background Location"),
+                    MapsUniversalMediaAndAccountEngine.positionPriorityLabel(ZaxorMapsPrefs.POSITION_PRIORITY_MODE, isViUi()),
+                    () -> MapsUniversalMediaAndAccountEngine.showPositionPriorityDialog(this));
+        }
+        if (ZaxorMapsPrefs.onlineCameraFeedsPatched()) {
+            addBoolToggle(box, t("Camera Phạt Nguội & Đèn Đỏ Trực Tuyến (OSM / Blitzer)", "Live Online Speed & Red-Light Cameras (OSM / Blitzer)"),
+                    t("Tự động tải điểm bắn tốc độ & camera đèn đỏ OSM Overpass theo tọa độ (cache 15 phút)", "Fetches nearby OSM fixed speed & red-light cameras with 15-min spatial cache"),
+                    ZaxorMapsPrefs.OSM_LIVE_CAMERAS || ZaxorMapsPrefs.BLITZER_LIVE_CAMERAS,
+                    on -> {
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_OSM_LIVE_CAMERAS, on);
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_BLITZER_LIVE_CAMERAS, on);
+                    });
+        }
+        if (ZaxorMapsPrefs.elevenLabsVoicePatched()) {
+            addActionRow(box, t("Giọng chỉ đường AI ElevenLabs (BYOK)", "ElevenLabs AI Navigation Voice (BYOK)"),
+                    ZaxorMapsPrefs.ELEVENLABS_ENABLED
+                            ? t("Đang bật • Voice: ", "Enabled • Voice: ") + ZaxorMapsPrefs.ELEVENLABS_VOICE_ID
+                            : t("Chạm để nhập API Key cục bộ & chọn giọng AI", "Tap to configure local API key & AI voice ID"),
+                    () -> MapsOnlineCameraFeedAndVoiceEngine.showElevenLabsConfigDialog(this));
+        }
+        if (ZaxorMapsPrefs.c5AndAutoCatcherPatched()) {
+            addBoolToggle(box, t("Xuất chỉ đường sang màn hình C5 (Turn-by-Turn Bridge)", "Navigation Info to C5 External Display"),
+                    t("Phát broadcast chỉ đường rẽ trái/phải/khoảng cách/ETA cho màn hình phụ C5", "Broadcasts live Turn-by-Turn maneuver & ETA to C5 companion apps"),
+                    ZaxorMapsPrefs.C5_TBT_BRIDGE,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_C5_TBT_BRIDGE, on));
+            addBoolToggle(box, t("Thống kê Pokémon GO Auto-Catcher", "Pokémon GO Auto-Catcher Stats Strip"),
+                    t("Hiện pill đếm số lần bắt/quay PokéStop gọn gàng ở góc trái dưới", "Compact Catch/Spin telemetry counter strip at bottom-left"),
+                    ZaxorMapsPrefs.AUTO_CATCHER_STATS,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_AUTO_CATCHER_STATS, on));
+        }
+        if (ZaxorMapsPrefs.androidAutoProPatched()) {
+            addActionRow(box, t("Android Auto Pro (Xe Máy / Mọi Phương Tiện / Find Hub)", "Android Auto Pro (Two-Wheeler / Any Mode / Find Hub)"),
+                    t("Mở khóa chế độ Xe Máy, bỏ qua nhắc kết nối riêng tư & bật Find Hub trên AA", "Unlock Two-Wheeler/All travel modes, skip private car prompt & Find Hub"),
+                    () -> MapsExternalDisplayAndAutoProEngine.showAndroidAutoProDialog(this));
+        }
+        if (ZaxorMapsPrefs.bydAutomotivePatched()) {
+            addBoolToggle(box, t("Thẻ Pin & Quãng đường Xe Điện BYD EV trên bản đồ", "BYD DiLink EV Battery & Range Card"),
+                    t("Đọc % pin & số km còn lại qua BYDAuto/CarPropertyManager gắn thẳng lên góc bản đồ", "Displays live BYD/AAOS EV SoC (%) & range (km) card on navigation"),
+                    ZaxorMapsPrefs.BYD_EV_NAV_CARD,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_BYD_EV_NAV_CARD, on));
+            addActionRow(box, t("BYD DiLink Studio (Chống giật GPS, Chu kỳ & Âm lượng)", "BYD DiLink Studio (GPS Anti-Flicker, Interval & Audio)"),
+                    t("Cấu hình chống nhảy GPS BYD, chu kỳ cập nhật, âm lượng chỉ đường & Probe EV", "Configure BYD GPS anti-flicker, update interval, nav voice volume & EV probe"),
+                    () -> MapsBydAutomotiveEngine.showBydStudioDialog(this));
+        }
+
+        // 3c. KazeXor Apex Ultimate Wave (21 Exclusive Pro Features — Strictly isApplied-Gated)
+        boolean anyUltimateWave = ZaxorMapsPrefs.timelineRegionUnlockerPatched()
+                || ZaxorMapsPrefs.ultraCleanCanvasPatched()
+                || ZaxorMapsPrefs.joystickAndEphemeralPatched()
+                || ZaxorMapsPrefs.sectionControlPatched()
+                || ZaxorMapsPrefs.weatherAndSunGlarePatched()
+                || ZaxorMapsPrefs.gloveLockHardwarePatched()
+                || ZaxorMapsPrefs.obdVehicleLedgerPatched()
+                || ZaxorMapsPrefs.surveyFieldToolkitPatched();
+        if (anyUltimateWave) {
+            addSectionTitle(box, t("Tinh Hoa Độc Quyền (Timeline, Joystick, Thời tiết, OBD-II & Địa chính)", "Apex Exclusive Toolkit (Timeline, Joystick, Weather, OBD-II & Survey)"));
+        }
+        if (ZaxorMapsPrefs.timelineRegionUnlockerPatched()) {
+            addBoolToggle(box, t("Mở khóa Vùng Timeline & SIM Country Spoof (US)", "Unlock Timeline Region (SIM Country Spoof: US)"),
+                    t("Giả lập mã quốc gia SIM sang US không cần root để mở Timeline & tốc độ bị khóa vùng", "Non-root TelephonyManager SIM country spoof to unlock restricted Timeline & speed limits"),
+                    !ZaxorMapsPrefs.SPOOF_SIM_COUNTRY.isEmpty(),
+                    on -> ZaxorMapsPrefs.setString(this, ZaxorMapsPrefs.KEY_SPOOF_SIM_COUNTRY, on ? "us" : ""));
+        }
+        if (ZaxorMapsPrefs.ultraCleanCanvasPatched()) {
+            addBoolToggle(box, t("Bản đồ tràn viền 100% (Ẩn Bottom Bar, Chips & Live View AR)", "Ultra-Clean Full-Bleed Map Canvas (Hide Bar, Chips & AR)"),
+                    t("Ẩn thanh điều hướng đáy, chip danh mục và nút Live View AR cho tầm nhìn tối đa", "Hides bottom nav bar, search category chips, and Live View AR buttons"),
+                    ZaxorMapsPrefs.HIDE_BOTTOM_NAV_BAR || ZaxorMapsPrefs.HIDE_CATEGORY_CHIPS || ZaxorMapsPrefs.HIDE_LIVE_VIEW_AR,
+                    on -> {
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_HIDE_BOTTOM_NAV_BAR, on);
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_HIDE_CATEGORY_CHIPS, on);
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_HIDE_LIVE_VIEW_AR, on);
+                    });
+            addBoolToggle(box, t("Tự động Định Tâm Xe sau 8 giây (Smart Auto-Recenter)", "Smart Auto-Recenter After 8s"),
+                    t("Tự bấm về vị trí xe nếu lỡ tay quẹt lệch bản đồ lúc đang chạy", "Automatically taps Re-center 8 seconds after panning away while driving"),
+                    ZaxorMapsPrefs.AUTO_RECENTER_SEC > 0,
+                    on -> ZaxorMapsPrefs.setInt(this, ZaxorMapsPrefs.KEY_AUTO_RECENTER_SEC, on ? 8 : 0));
+        }
+        if (ZaxorMapsPrefs.joystickAndEphemeralPatched()) {
+            addBoolToggle(box, t("Cần gạt GPS Joystick nổi trên bản đồ", "Floating Virtual GPS Joystick"),
+                    t("Hiện cụm phím điều hướng ▲▼◀▶ giả lập di chuyển mượt ngay trong Maps", "On-screen directional joystick to step virtual GPS coordinates live"),
+                    ZaxorMapsPrefs.GPS_JOYSTICK_ENABLED,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_GPS_JOYSTICK_ENABLED, on));
+            addBoolToggle(box, t("Phiên Ẩn Danh Tự Dọn Dấu Vết khi thoát app", "Ephemeral Privacy Session Auto-Purge"),
+                    t("Tự xóa sạch ghi chú tạm & dấu vết cục bộ mỗi khi đóng Maps", "Automatically clears temporary local session notes on app exit"),
+                    ZaxorMapsPrefs.EPHEMERAL_PRIVACY_SESSION,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_EPHEMERAL_PRIVACY_SESSION, on));
+        }
+        if (ZaxorMapsPrefs.sectionControlPatched()) {
+            addBoolToggle(box, t("Đo tốc độ trung bình cao tốc (Section Control Pill)", "Average Speed Section Control Pill"),
+                    t("Hiện pill 1 chạm đo vận tốc trung bình đoạn đường tránh phạt nguội cao tốc", "1-tap highway average-speed zone tracker pill to avoid section-control tickets"),
+                    ZaxorMapsPrefs.SECTION_CONTROL_ENABLED,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_SECTION_CONTROL_ENABLED, on));
+        }
+        if (ZaxorMapsPrefs.weatherAndSunGlarePatched()) {
+            addBoolToggle(box, t("Pill Thời tiết Open-Meteo & La bàn Chống Ngược Nắng", "Live Open-Meteo Weather Pill & Sun-Glare Compass"),
+                    t("Hiện nhiệt độ/mưa miễn phí (0 API key) kèm góc mặt trời cảnh báo ngược nắng", "Zero-key Open-Meteo weather pill plus offline solar azimuth glare warning"),
+                    ZaxorMapsPrefs.LIVE_WEATHER_PILL || ZaxorMapsPrefs.SUN_GLARE_COMPASS,
+                    on -> {
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_LIVE_WEATHER_PILL, on);
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_SUN_GLARE_COMPASS, on);
+                    });
+        }
+        if (ZaxorMapsPrefs.gloveLockHardwarePatched()) {
+            addBoolToggle(box, t("Khóa cảm ứng trời mưa (Rain & Glove Touch Lock)", "Rain & Glove Touch Lock Shield"),
+                    t("Chặn giọt mưa bấm loạn màn hình (nhấn giữ góc trên 2 giây để mở khóa)", "Absorbs stray raindrop touches with a 2-second hold-to-unlock badge"),
+                    ZaxorMapsPrefs.RAIN_TOUCH_LOCK,
+                    on -> {
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_RAIN_TOUCH_LOCK, on);
+                        MapsGloveLockAndHardwareEngine.setRainTouchLock(this, on);
+                    });
+            addBoolToggle(box, t("Zoom bằng phím Âm lượng & Tự hạ sáng khi dừng đèn đỏ", "Volume-Key Zoom & Stationary Auto-Dim"),
+                    t("Dùng Vol+/Vol- để zoom khi đeo găng tay và tự hạ sáng bảo vệ OLED khi dừng > 45s", "Glove-friendly Volume-Key zoom plus automatic OLED dim when stopped > 45s"),
+                    ZaxorMapsPrefs.VOLUME_KEY_ZOOM || ZaxorMapsPrefs.STATIONARY_AUTO_DIM,
+                    on -> {
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_VOLUME_KEY_ZOOM, on);
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_STATIONARY_AUTO_DIM, on);
+                    });
+        }
+        if (ZaxorMapsPrefs.obdVehicleLedgerPatched()) {
+            addActionRow(box, t("OBD-II ELM327, Odometer Bảo dưỡng & Sổ Chi Phí Chuyến Đi", "OBD-II Telemetry, Odometer & Trip Expense Ledger"),
+                    t("Theo dõi km thay nhớt, ghi nhanh phí BOT/xăng/gửi xe & giải mã PID OBD-II", "Track maintenance odometer, log Toll/Fuel/Parking expenses & decode OBD-II PIDs"),
+                    () -> MapsObdAndVehicleLedgerEngine.showVehicleLedgerDialog(this));
+        }
+        if (ZaxorMapsPrefs.surveyFieldToolkitPatched()) {
+            addActionRow(box, t("Hệ tọa độ VN-2000 / UTM / DMS & Mã Chốt Đoàn Phượt", "VN-2000 / UTM / DMS Survey & Convoy Rendezvous Toolkit"),
+                    t("Đổi tọa độ địa chính VN-2000, UTM, DMS & tạo mã chốt đoàn phượt siêu gọn", "Convert live GPS to VN-2000/UTM/DMS and copy compact Convoy codes"),
+                    () -> MapsSurveyRulerAndFieldToolkitEngine.showFieldToolkitDialog(this));
+        }
+
         // 4. Language, Backup, Support & Diagnostics
         addSectionTitle(box, t("Ngôn ngữ, Sao lưu, Hỗ trợ & Chẩn đoán", "Language, Backup, Support & Diagnostics"));
         addActionRow(box, t("Ngôn ngữ giao diện (248 ngôn ngữ / 17 RTL)", "UI Language (248 Locales / 17 RTL)"),
@@ -939,6 +1161,9 @@ public final class MapsX0RSettingsActivity extends Activity {
         if (MapsThemeAndShapeEngine.MODE_MIN_POWER_SAVING.equals(norm)) {
             return t("Tiết kiệm pin tối giản (2D Đơn sắc)", "Minimalist Power-Saving (2D Mono)");
         }
+        if (MapsThemeAndShapeEngine.MODE_HYBRID_DARK_UI_LIGHT_MAP.equals(norm)) {
+            return t("Lai Hybrid (Menu Tối AMOLED + Bản đồ Sáng)", "Hybrid Theme (Dark AMOLED Menus + Light Map)");
+        }
         return t("Theo hệ thống (System)", "Follow System");
     }
 
@@ -948,12 +1173,14 @@ public final class MapsX0RSettingsActivity extends Activity {
             MapsThemeAndShapeEngine.MODE_AMOLED_BLACK,
             MapsThemeAndShapeEngine.MODE_LIGHT_MAP,
             MapsThemeAndShapeEngine.MODE_MIN_POWER_SAVING,
+            MapsThemeAndShapeEngine.MODE_HYBRID_DARK_UI_LIGHT_MAP,
         };
         String[] labels = {
             mapThemeModeLabel(values[0]),
             mapThemeModeLabel(values[1]),
             mapThemeModeLabel(values[2]),
             mapThemeModeLabel(values[3]),
+            mapThemeModeLabel(values[4]),
         };
         String cur = MapsThemeAndShapeEngine.normalizeThemeMode(ZaxorMapsPrefs.MAP_THEME_MODE);
         int idx = 0;

@@ -1,0 +1,627 @@
+diff --git a/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/voiceovertranslation/VOTBottomSheet.java b/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/voiceovertranslation/VOTBottomSheet.java
+index a2309e0f3714cb1f3aa9150ba011b664814d8da9..a68cd61b017f586443728a0ebf3aac6679697d5d 100644
+--- a/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/voiceovertranslation/VOTBottomSheet.java
++++ b/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/voiceovertranslation/VOTBottomSheet.java
+@@ -19,6 +19,9 @@ import static app.morphe.extension.youtube.patches.voiceovertranslation.VoiceOve
+
+ import android.content.Context;
+ import android.content.res.ColorStateList;
++import android.graphics.Color;
++import android.graphics.drawable.ShapeDrawable;
++import android.graphics.drawable.shapes.OvalShape;
+ import android.graphics.drawable.RippleDrawable;
+ import android.util.Pair;
+ import android.view.Gravity;
+@@ -27,6 +30,7 @@ import android.widget.ImageView;
+ import android.widget.LinearLayout;
+ import android.widget.ListView;
+ import android.widget.ScrollView;
++import android.widget.SeekBar;
+ import android.widget.TextView;
+
+ import java.util.ArrayList;
+@@ -34,11 +38,15 @@ import java.util.Collections;
+ import java.util.HashSet;
+ import java.util.List;
+ import java.util.Set;
++import java.util.function.IntConsumer;
+
+ import app.morphe.extension.shared.ResourceType;
+ import app.morphe.extension.shared.ResourceUtils;
+ import app.morphe.extension.shared.Utils;
++import app.morphe.extension.shared.settings.IntegerSetting;
+ import app.morphe.extension.shared.settings.preference.CustomDialogListPreference;
++import app.morphe.extension.shared.settings.preference.SeekBarPreference;
++import app.morphe.extension.shared.settings.preference.SeekBarPreference.SeekBarConfig;
+ import app.morphe.extension.shared.theme.ThemeUtils;
+ import app.morphe.extension.shared.ui.CustomDialog;
+ import app.morphe.extension.shared.ui.Dim;
+@@ -106,21 +114,21 @@ public final class VOTBottomSheet {
+         content.addView(translationRow);
+         content.addView(engineRow);
+         content.addView(SheetBottomDialog.createDivider(context));
+-        content.addView(SheetBottomDialog.createSliderRow(context,
++        content.addView(makeSliderRow(context,
+                 str("morphe_vot_original_audio_volume_title"),
+                 Settings.VOT_ORIGINAL_AUDIO_VOLUME,
+                 value -> {
+                     Settings.VOT_ORIGINAL_AUDIO_VOLUME.save(value);
+                     VoiceOverTranslationPatch.updateOriginalAudioMultiplier();
+                 }));
+-        content.addView(SheetBottomDialog.createSliderRow(context,
++        content.addView(makeSliderRow(context,
+                 str("morphe_vot_translation_volume_title"),
+                 Settings.VOT_TRANSLATION_VOLUME,
+                 value -> {
+                     Settings.VOT_TRANSLATION_VOLUME.save(value);
+                     VoiceOverTranslationPatch.updatePlaybackVolume();
+                 }));
+-        content.addView(SheetBottomDialog.createSliderRow(context,
++        content.addView(makeSliderRow(context,
+                 str("morphe_vot_max_speech_rate_title"),
+                 Settings.VOT_MAX_SPEECH_RATE,
+                 Settings.VOT_MAX_SPEECH_RATE::save));
+@@ -402,4 +410,100 @@ public final class VOTBottomSheet {
+         }
+         return langEntries[0];
+     }
++
++    private static LinearLayout makeSliderRow(Context context, String label, IntegerSetting setting,
++                                               IntConsumer onChanged) {
++        final SeekBarConfig config = SeekBarPreference.configFor(setting);
++        if (config == null) throw new IllegalStateException("No SeekBarConfig registered for " + setting.key);
++        final int initialValue = setting.get();
++        final int fgColor = ThemeUtils.getDialogTextColor();
++
++        LinearLayout outer = new LinearLayout(context);
++        outer.setOrientation(LinearLayout.VERTICAL);
++        LinearLayout.LayoutParams outerParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
++        outerParams.setMargins(0, Dim.dp16, 0, 0);
++        outer.setLayoutParams(outerParams);
++
++        outer.addView(CustomDialog.createBoldText(context, label, 16));
++
++        LinearLayout seekRow = new LinearLayout(context);
++        seekRow.setOrientation(LinearLayout.HORIZONTAL);
++        seekRow.setGravity(Gravity.CENTER_VERTICAL);
++        LinearLayout.LayoutParams seekRowParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
++        seekRowParams.topMargin = Dim.dp16;
++        seekRow.setLayoutParams(seekRowParams);
++
++        final TextView minusButton = makeValueStepButton(context, "−", fgColor);
++        seekRow.addView(minusButton);
++
++        SeekBar seekBar = SheetBottomDialog.createSlider(context);
++        // Keep every integer position available so +/- can display exact values.
++        // User dragging is snapped separately to a coarser, convenient step.
++        seekBar.setMax(config.max() - config.min());
++        seekBar.setProgress(initialValue - config.min());
++        seekRow.addView(seekBar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
++
++        TextView valueView = new TextView(context);
++        valueView.setText(SeekBarPreference.formatLabel(initialValue, config));
++        valueView.setTextColor(fgColor);
++        valueView.setTextSize(14);
++        valueView.setMinWidth(Dim.dp40);
++        valueView.setGravity(Gravity.END);
++        seekRow.addView(valueView, new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
++
++        final TextView plusButton = makeValueStepButton(context, "+", fgColor);
++        seekRow.addView(plusButton);
++
++        outer.addView(seekRow);
++
++        final IntConsumer applyValue = requestedValue -> {
++            final int value = Math.max(config.min(), Math.min(config.max(), requestedValue));
++            seekBar.setProgress(value - config.min());
++            valueView.setText(SeekBarPreference.formatLabel(value, config));
++            onChanged.accept(value);
++        };
++
++        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
++            @Override
++            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
++                if (fromUser) {
++                    final int rawValue = config.min() + progress;
++                    final int dragStep = setting == Settings.VOT_MAX_SPEECH_RATE ? 1 : 5;
++                    final int value = config.min() + Math.round(
++                            (rawValue - config.min()) / (float) dragStep) * dragStep;
++                    applyValue.accept(value);
++                }
++            }
++            @Override public void onStartTrackingTouch(SeekBar bar) { }
++            @Override public void onStopTrackingTouch(SeekBar bar) { }
++        });
++
++        minusButton.setOnClickListener(v -> applyValue.accept(setting.get() - 1));
++        plusButton.setOnClickListener(v -> applyValue.accept(setting.get() + 1));
++
++        return outer;
++    }
++
++    private static TextView makeValueStepButton(Context context, String text, int fgColor) {
++        TextView button = new TextView(context);
++        button.setText(text);
++        button.setTextColor(fgColor);
++        button.setTextSize(22);
++        button.setGravity(Gravity.CENTER);
++        button.setClickable(true);
++        button.setFocusable(true);
++
++        ShapeDrawable background = new ShapeDrawable(new OvalShape());
++        background.getPaint().setColor(Color.argb(36,
++                Color.red(fgColor), Color.green(fgColor), Color.blue(fgColor)));
++        button.setBackground(background);
++
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(Dim.dp36, Dim.dp36);
++        params.setMargins(Dim.dp4, 0, Dim.dp4, 0);
++        button.setLayoutParams(params);
++        return button;
++    }
+ }
+diff --git a/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/voiceovertranslation/yandex/YandexVotBottomSheet.java b/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/voiceovertranslation/yandex/YandexVotBottomSheet.java
+index cea7dff5b0041f74d4d490522c0248133f1055ae..8e57590e586596b40a9cea464b97d0bdcaf32b6a 100644
+--- a/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/voiceovertranslation/yandex/YandexVotBottomSheet.java
++++ b/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/voiceovertranslation/yandex/YandexVotBottomSheet.java
+@@ -15,7 +15,7 @@
+ package app.morphe.extension.youtube.patches.voiceovertranslation.yandex;
+
+ import static app.morphe.extension.shared.StringRef.str;
+-import static app.morphe.extension.youtube.videoplayer.LegacyPlayerControlButton.getDialogBackgroundColor;
++import static app.morphe.extension.shared.theme.ThemeUtils.getDialogBackgroundColor;
+
+ import android.annotation.SuppressLint;
+ import android.content.Context;
+@@ -28,7 +28,6 @@ import android.graphics.drawable.shapes.RoundRectShape;
+ import android.view.Gravity;
+ import android.widget.Button;
+ import android.widget.LinearLayout;
+-import android.widget.ScrollView;
+ import android.widget.SeekBar;
+ import android.widget.Switch;
+ import android.widget.TextView;
+@@ -95,12 +94,10 @@ public class YandexVotBottomSheet {
+                 existing.dismiss();
+             }
+
+-            final int bgColor = getDialogBackgroundColor();
+             final int fgColor = getAppForegroundColor();
+
+-            // Create main layout.
+-            SheetBottomDialog.DraggableLinearLayout mainLayout =
+-                    SheetBottomDialog.createMainLayout(context, bgColor);
++            LinearLayout mainLayout = SheetBottomDialog.createMainLayout(context);
++            SheetBottomDialog.setContentPadding(mainLayout);
+
+             // --- Title ---
+             TextView titleText = new TextView(context);
+@@ -117,14 +114,8 @@ public class YandexVotBottomSheet {
+
+             // Keep the title and drag handle visible while allowing all controls to remain
+             // reachable on short landscape screens. This mirrors the official VoT sheet.
+-            ScrollView scroll = new ScrollView(context);
+-            scroll.setFillViewport(true);
+-            scroll.setClipToPadding(false);
+-
+             LinearLayout contentLayout = new LinearLayout(context);
+             contentLayout.setOrientation(LinearLayout.VERTICAL);
+-            contentLayout.setPadding(0, 0, 0, Dim.dp16);
+-            scroll.addView(contentLayout);
+
+             // --- Status indicator ---
+             TextView statusText = new TextView(context);
+@@ -164,7 +155,7 @@ public class YandexVotBottomSheet {
+                     YandexVoTSettings.DUAL_VOT_YANDEX_AUDIO_PROXY_ENABLED,
+                     YandexVoiceOverTranslationPatch::restartTranslationIfActive);
+             contentLayout.addView(proxyRow);
+-            mainLayout.addView(scroll);
++            SheetBottomDialog.addScrollableContent(mainLayout, contentLayout);
+
+             // Create dialog.
+             SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(
+diff --git a/extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/PlayerButtonsLayoutPreference.java b/extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/PlayerButtonsLayoutPreference.java
+index 942065456cd09b9a74af5b3f78a1366185161bcb..2cef0193dc152018446674fb9a8d6bf3a962bcf3 100644
+--- a/extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/PlayerButtonsLayoutPreference.java
++++ b/extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/PlayerButtonsLayoutPreference.java
+@@ -373,6 +373,7 @@ public final class PlayerButtonsLayoutPreference extends Preference {
+                 // Turned on by the setting of the whole feature, which has no title of its own.
+                 case NICONICO_COMMENTS -> "morphe_niconico_comments_screen_title";
+                 case VOICE_OVER_TRANSLATION -> "morphe_vot_screen_title";
++                case YANDEX_VOICE_OVER_TRANSLATION -> "dualvot_yandex_screen_title";
+                 default -> button.setting.key + "_title";
+             }));
+             view.setFocusable(true);
+diff --git a/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerButton.java b/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerButton.java
+index d7544bf92767e79cbc70b3f6c05104540d16c792..2bd9c8c0cb3777281a7d4bde799b87933adfc745 100644
+--- a/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerButton.java
++++ b/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerButton.java
+@@ -16,6 +16,7 @@ import app.morphe.extension.shared.ResourceType;
+ import app.morphe.extension.shared.ResourceUtils;
+ import app.morphe.extension.shared.settings.BooleanSetting;
+ import app.morphe.extension.youtube.settings.Settings;
++import app.morphe.extension.youtube.settings.YandexVoTSettings;
+
+ /**
+  * Buttons that can be moved between the top and the bottom of the player.
+@@ -55,7 +56,8 @@ public enum PlayerButton {
+     VIDEO_BOOKMARK(false, Settings.VIDEO_BOOKMARKS_BUTTON, "morphe_video_bookmark"),
+     VIDEO_DELAY(false, Settings.VIDEO_DELAY_OVERLAY_BUTTON, null),
+     VIDEO_QUALITY(false, Settings.VIDEO_QUALITY_DIALOG_BUTTON, null),
+-    VOICE_OVER_TRANSLATION(false, Settings.VOT_ENABLED, "morphe_yt_vot");
++    VOICE_OVER_TRANSLATION(false, Settings.VOT_ENABLED, "morphe_yt_vot"),
++    YANDEX_VOICE_OVER_TRANSLATION(false, YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED, "dualvot_yt_yandex_vot");
+
+     final boolean topByDefault;
+
+@@ -119,6 +121,8 @@ public enum PlayerButton {
+      * @return If the button is turned on in the settings.
+      */
+     public boolean isTurnedOn() {
+-        return setting.isAvailable() && setting.get();
++        return setting.isAvailable() && setting.get()
++                && (this != YANDEX_VOICE_OVER_TRANSLATION
++                || ResourceUtils.getIdentifier(ResourceType.DRAWABLE, iconBaseName) != 0);
+     }
+ }
+diff --git a/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/VoiceOverTranslationButton.java b/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/VoiceOverTranslationButton.java
+index 3a581a389d1d84410713b1588ac78084c701d0f6..ea17a243d1c886b90dff216030133fa67d8ec458 100644
+--- a/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/VoiceOverTranslationButton.java
++++ b/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/VoiceOverTranslationButton.java
+@@ -16,12 +16,15 @@ import app.morphe.extension.shared.Logger;
+ import app.morphe.extension.shared.ResourceUtils;
+ import app.morphe.extension.shared.Utils;
+ import app.morphe.extension.youtube.patches.voiceovertranslation.VOTBottomSheet;
+-import app.morphe.extension.youtube.patches.voiceovertranslation.VoiceOverTranslationPatch;
++import app.morphe.extension.youtube.patches.voiceovertranslation.VoiceOverTranslationCoordinator;
+ import app.morphe.extension.youtube.settings.Settings;
+
+ @SuppressWarnings("unused")
+ public final class VoiceOverTranslationButton {
+
++    private static final Runnable STATE_REFRESH_CALLBACK =
++            VoiceOverTranslationButton::refreshActivatedState;
++
+     private static WeakReference<ImageView> overlayButtonRef = new WeakReference<>(null);
+
+     /** Injection point. */
+@@ -29,15 +32,14 @@ public final class VoiceOverTranslationButton {
+         try {
+             if (!Settings.VOT_ENABLED.get()) return;
+
+-            VoiceOverTranslationPatch.addOnTranslationStateChangeCallback(
+-                    VoiceOverTranslationButton::refreshActivatedState);
++            VoiceOverTranslationCoordinator.addOnStateChangeCallback(STATE_REFRESH_CALLBACK);
+
+             ImageView button = PlayerOverlayButton.addButton(
+                     controlsView,
+                     PlayerButton.VOICE_OVER_TRANSLATION,
+                     PlayerIcons.name("morphe_yt_vot"),
+                     view -> {
+-                        VoiceOverTranslationPatch.toggleTranslation();
++                        VoiceOverTranslationCoordinator.toggleOfficial();
+                         refreshActivatedState();
+                     },
+                     view -> {
+@@ -47,7 +49,7 @@ public final class VoiceOverTranslationButton {
+             overlayButtonRef = new WeakReference<>(button);
+             if (button != null) {
+                 button.setContentDescription(ResourceUtils.getString("morphe_vot_screen_title"));
+-                PlayerOverlayButton.setToggleAccessibilityDelegate(button, VoiceOverTranslationPatch::isSessionEnabled);
++                PlayerOverlayButton.setToggleAccessibilityDelegate(button, VoiceOverTranslationCoordinator::isOfficialActive);
+             }
+             refreshActivatedState();
+         } catch (Exception ex) {
+@@ -58,7 +60,7 @@ public final class VoiceOverTranslationButton {
+     private static void refreshActivatedState() {
+         Utils.verifyOnMainThread();
+         try {
+-            final int alpha = VoiceOverTranslationPatch.isSessionEnabled() ? 255 : 128;
++            final int alpha = VoiceOverTranslationCoordinator.isOfficialActive() ? 255 : 128;
+             ImageView overlay = overlayButtonRef.get();
+             if (overlay != null) {
+                 overlay.setImageAlpha(alpha);
+diff --git a/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/YandexVoiceOverTranslationButton.java b/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/YandexVoiceOverTranslationButton.java
+index 6cb750603da77f3bed9b9d8af3daec0cdc6d57fe..badc82d6e75be2da71f4babae3d3a9e4fea8ebe1 100644
+--- a/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/YandexVoiceOverTranslationButton.java
++++ b/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/YandexVoiceOverTranslationButton.java
+@@ -46,7 +46,6 @@
+ package app.morphe.extension.youtube.videoplayer;
+
+ import static app.morphe.extension.shared.StringRef.str;
+-import static app.morphe.extension.youtube.patches.LegacyPlayerControlsPatch.RESTORE_OLD_PLAYER_BUTTONS;
+
+ import android.content.Context;
+ import android.graphics.Canvas;
+@@ -61,7 +60,6 @@ import android.os.Build;
+ import android.os.SystemClock;
+ import android.util.AttributeSet;
+ import android.view.View;
+-import android.view.ViewGroup;
+ import android.widget.ImageView;
+
+ import androidx.annotation.Nullable;
+@@ -81,16 +79,6 @@ public final class YandexVoiceOverTranslationButton {
+     private static final long DETERMINATE_FRAME_DELAY_MS = 250;
+     private static final long INDETERMINATE_FRAME_DELAY_MS = 50;
+     private static final int ERROR_COLOR = 0xFFFF3B30;
+-    private static final int LEGACY_BUTTON_WIDTH_DP = 48;
+-    private static final int LEGACY_FULLSCREEN_BUTTON_WIDTH_DP = 60;
+-    private static final String[] LEGACY_BOTTOM_BUTTON_IDS = {
+-            "morphe_playback_speed_dialog_button_container",
+-            "morphe_video_quality_dialog_button_container",
+-            "morphe_copy_video_link_button",
+-            "morphe_vot_button",
+-            "dualvot_yandex_vot_button"
+-    };
+-
+     private static final Runnable STATE_REFRESH_CALLBACK =
+             YandexVoiceOverTranslationButton::refreshActivatedState;
+     private static final Runnable PROGRESS_TICK =
+@@ -99,20 +87,16 @@ public final class YandexVoiceOverTranslationButton {
+     @Nullable
+     private static WeakReference<YandexCountdownButton> overlayButtonRef;
+
+-    @Nullable
+-    private static WeakReference<YandexCountdownButton> legacyButtonRef;
+-
+-    @Nullable
+-    private static LegacyPlayerControlButton legacy;
+-
+     public static void initializeButton(View controlsView) {
+         try {
+-            if (RESTORE_OLD_PLAYER_BUTTONS || !YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED.get()) return;
++            if (!YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED.get()) return;
+             VoiceOverTranslationCoordinator.addOnStateChangeCallback(STATE_REFRESH_CALLBACK);
+             YandexCountdownButton button = PlayerOverlayButton.addButton(
+                     controlsView,
++                    PlayerButton.YANDEX_VOICE_OVER_TRANSLATION,
+                     new YandexCountdownButton(controlsView.getContext()),
+-                    "dualvot_yt_yandex_vot_bold",
++                    PlayerButton.YANDEX_VOICE_OVER_TRANSLATION.getIconName(),
++                    null,
+                     view -> {
+                         VoiceOverTranslationCoordinator.toggleYandex();
+                         refreshActivatedState();
+@@ -123,6 +107,9 @@ public final class YandexVoiceOverTranslationButton {
+                     });
+             overlayButtonRef = button != null ? new WeakReference<>(button) : null;
+             if (button != null) {
++                button.setContentDescription(str("dualvot_yandex_screen_title"));
++                PlayerOverlayButton.setToggleAccessibilityDelegate(
++                        button, VoiceOverTranslationCoordinator::isYandexActive);
+                 button.post(STATE_REFRESH_CALLBACK);
+             }
+             refreshActivatedState();
+@@ -131,61 +118,12 @@ public final class YandexVoiceOverTranslationButton {
+         }
+     }
+
+-    /** Injection point for the restored thin player controls. */
+-    public static void initializeLegacyButton(View controlsView) {
+-        try {
+-            if (!RESTORE_OLD_PLAYER_BUTTONS) return;
+-
+-            VoiceOverTranslationCoordinator.addOnStateChangeCallback(STATE_REFRESH_CALLBACK);
+-
+-            legacy = new LegacyPlayerControlButton(
+-                    controlsView,
+-                    "dualvot_yandex_vot_button",
+-                    null,
+-                    "dualvot_yt_yandex_vot",
+-                    YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED,
+-                    view -> {
+-                        VoiceOverTranslationCoordinator.toggleYandex();
+-                        refreshActivatedState();
+-                    },
+-                    view -> {
+-                        YandexVotBottomSheet.show(view.getContext());
+-                        return true;
+-                    });
+-
+-            View view = Utils.getChildViewByResourceName(
+-                    controlsView,
+-                    "dualvot_yandex_vot_button"
+-            );
+-            if (view instanceof YandexCountdownButton button) {
+-                legacyButtonRef = new WeakReference<>(button);
+-                button.getViewTreeObserver().addOnPreDrawListener(() -> {
+-                    updateLegacyButtonWidths(controlsView);
+-                    return true;
+-                });
+-                button.post(STATE_REFRESH_CALLBACK);
+-            } else {
+-                legacyButtonRef = null;
+-                Logger.printException(() -> "Unexpected Yandex legacy button view: " + view);
+-            }
+-
+-            refreshActivatedState();
+-        } catch (Exception ex) {
+-            Logger.printException(() -> "YandexVoiceOverTranslationButton initializeLegacyButton failure", ex);
+-        }
+-    }
+-
+     private static void refreshActivatedState() {
+         Utils.verifyOnMainThread();
+         try {
+             boolean active = VoiceOverTranslationCoordinator.isYandexActive();
+             int alpha = active ? 255 : 128;
+             updateButton(overlayButtonRef, alpha);
+-            updateButton(legacyButtonRef, alpha);
+-            LegacyPlayerControlButton leg = legacy;
+-            if (leg != null) {
+-                leg.setImageAlpha(alpha);
+-            }
+         } catch (Exception ex) {
+             Logger.printException(() -> "refreshActivatedState failure", ex);
+         }
+@@ -231,49 +169,6 @@ public final class YandexVoiceOverTranslationButton {
+         }
+     }
+
+-    private static void updateLegacyButtonWidths(View controlsView) {
+-        int visibleButtonCount = 0;
+-        View[] buttons = new View[LEGACY_BOTTOM_BUTTON_IDS.length];
+-        for (int i = 0; i < LEGACY_BOTTOM_BUTTON_IDS.length; i++) {
+-            View button = Utils.getChildViewByResourceName(
+-                    controlsView,
+-                    LEGACY_BOTTOM_BUTTON_IDS[i]
+-            );
+-            buttons[i] = button;
+-            if (button != null && button.getVisibility() == View.VISIBLE) {
+-                visibleButtonCount++;
+-            }
+-        }
+-
+-        float density = controlsView.getResources().getDisplayMetrics().density;
+-        int defaultWidthPx = Math.round(LEGACY_BUTTON_WIDTH_DP * density);
+-        int widthPx = defaultWidthPx;
+-        if (visibleButtonCount >= LEGACY_BOTTOM_BUTTON_IDS.length) {
+-            View fullscreenButton = Utils.getChildViewByResourceName(
+-                    controlsView,
+-                    "fullscreen_button"
+-            );
+-            int sourceWidth = fullscreenButton != null && fullscreenButton.getWidth() > 0
+-                    ? fullscreenButton.getWidth()
+-                    : Math.round(LEGACY_FULLSCREEN_BUTTON_WIDTH_DP * density);
+-            widthPx = Math.min(
+-                    defaultWidthPx,
+-                    Math.round(sourceWidth * PlayerOverlayButton.getButtonWidthPercentage(
+-                            visibleButtonCount,
+-                            controlsView
+-                    ))
+-            );
+-        }
+-        for (View button : buttons) {
+-            if (button == null) continue;
+-            ViewGroup.LayoutParams params = button.getLayoutParams();
+-            if (params != null && params.width != widthPx) {
+-                params.width = widthPx;
+-                button.setLayoutParams(params);
+-            }
+-        }
+-    }
+-
+     public static final class YandexCountdownButton extends ImageView {
+         private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+         private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+@@ -418,8 +313,8 @@ public final class YandexVoiceOverTranslationButton {
+             // visible overlay action button, while the ImageView itself can
+             // include a larger transparent touch target.
+             float viewSize = Math.min(getWidth(), getHeight());
+-            float buttonSize = PlayerOverlayButton.BUTTON_WIDTH > 0
+-                    ? Math.min(viewSize, PlayerOverlayButton.BUTTON_WIDTH)
++            float buttonSize = PlayerOverlayButton.BUTTON_SIZE > 0
++                    ? Math.min(viewSize, PlayerOverlayButton.BUTTON_SIZE)
+                     : viewSize;
+             setCenteredSquare(
+                     buttonCircleBounds,
+diff --git a/patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt b/patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt
+index a97f9310a245c0a711026c10f62e0dcdb59dd55e..7d05642adc753fb63085379ce253ea8752e1e9c1 100644
+--- a/patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt
++++ b/patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt
+@@ -20,13 +20,14 @@ import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
+ import app.morphe.patches.youtube.misc.playertype.playerTypeHookPatch
+ import app.morphe.patches.youtube.misc.settings.PreferenceScreen
+ import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
++import app.morphe.patches.youtube.video.information.onCreateHook
+ import app.morphe.patches.youtube.video.information.videoInformationPatch
+ import app.morphe.patches.youtube.video.information.videoTimeHook
+ import app.morphe.patches.youtube.video.videoid.hookVideoId
+ import app.morphe.patches.youtube.video.volume.playerVolumeHookPatch
+
+ private const val EXTENSION_CLASS =
+-    "Lapp/morphe/extension/youtube/patches/voiceovertranslation/VoiceOverTranslationPatch;"
++    "Lapp/morphe/extension/youtube/patches/voiceovertranslation/VoiceOverTranslationCoordinator;"
+
+ private const val EXTENSION_BUTTON =
+     "Lapp/morphe/extension/youtube/videoplayer/VoiceOverTranslationButton;"
+@@ -76,8 +77,9 @@ val voiceOverTranslationPatch = patch(
+             )
+         )
+
+-        hookVideoId("$EXTENSION_CLASS->newVideoLoaded(Ljava/lang/String;)V")
+-        videoTimeHook(EXTENSION_CLASS, "videoTimeChanged")
++        onCreateHook(EXTENSION_CLASS, "initialize")
++        hookVideoId("$EXTENSION_CLASS->onVideoIdChanged(Ljava/lang/String;)V")
++        videoTimeHook(EXTENSION_CLASS, "onVideoTimeChanged")
+
+         addPlayerBottomButton(EXTENSION_BUTTON)
+     }
+diff --git a/patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/YandexVoiceOverTranslationPatch.kt b/patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/YandexVoiceOverTranslationPatch.kt
+index 64961e0f51cd03f7ee98df0176a44a66a3ac22b6..c25b1cad7d7bc0406fcb558c53ad278e69eaa351 100644
+--- a/patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/YandexVoiceOverTranslationPatch.kt
++++ b/patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/YandexVoiceOverTranslationPatch.kt
+@@ -16,9 +16,6 @@ import app.morphe.patches.shared.misc.settings.preference.TextPreference
+ import app.morphe.patches.youtube.layout.player.buttons.addPlayerBottomButton
+ import app.morphe.patches.youtube.layout.player.buttons.playerOverlayButtonsHookPatch
+ import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
+-import app.morphe.patches.youtube.misc.playercontrols.addLegacyBottomControl
+-import app.morphe.patches.youtube.misc.playercontrols.initializeLegacyBottomControl
+-import app.morphe.patches.youtube.misc.playercontrols.legacyPlayerControlsPatch
+ import app.morphe.patches.youtube.misc.settings.PreferenceScreen
+ import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
+ import app.morphe.util.ResourceGroup
+@@ -28,8 +25,6 @@ private const val YANDEX_BUTTON =
+     "Lapp/morphe/extension/youtube/videoplayer/YandexVoiceOverTranslationButton;"
+
+ private val yandexVoiceOverTranslationResourcePatch = resourcePatch {
+-    dependsOn(legacyPlayerControlsPatch)
+-
+     execute {
+         copyResources(
+             "yandexvoiceovertranslationbutton",
+@@ -39,8 +34,6 @@ private val yandexVoiceOverTranslationResourcePatch = resourcePatch {
+                 "dualvot_yt_yandex_vot_bold.xml",
+             )
+         )
+-
+-        addLegacyBottomControl("yandexvoiceovertranslationbutton")
+     }
+ }
+
+@@ -58,7 +51,6 @@ val yandexVoiceOverTranslationPatch = bytecodePatch(
+         voiceOverTranslationPatch,
+         sharedExtensionPatch,
+         playerOverlayButtonsHookPatch,
+-        legacyPlayerControlsPatch,
+         yandexVoiceOverTranslationResourcePatch,
+         yandexVotPlayerMediaTransportPatch,
+     )
+@@ -125,6 +117,5 @@ val yandexVoiceOverTranslationPatch = bytecodePatch(
+         )
+
+         addPlayerBottomButton(YANDEX_BUTTON)
+-        initializeLegacyBottomControl(YANDEX_BUTTON)
+     }
+ }
+diff --git a/patches/src/main/resources/yandexvoiceovertranslationbutton/host/layout/youtube_controls_bottom_ui_container.xml b/patches/src/main/resources/yandexvoiceovertranslationbutton/host/layout/youtube_controls_bottom_ui_container.xml
+deleted file mode 100644
+index 49cc49fffa2ca7c7ce6138e1bce9139062569448..0000000000000000000000000000000000000000
+--- a/patches/src/main/resources/yandexvoiceovertranslationbutton/host/layout/youtube_controls_bottom_ui_container.xml
++++ /dev/null
+@@ -1,22 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<android.support.constraint.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+-    xmlns:yt="http://schemas.android.com/apk/res-auto"
+-    android:id="@+id/youtube_controls_bottom_ui_container"
+-    android:layout_width="match_parent"
+-    android:layout_height="wrap_content"
+-    android:layoutDirection="ltr">
+-
+-    <view
+-        class="app.morphe.extension.youtube.videoplayer.YandexVoiceOverTranslationButton$YandexCountdownButton"
+-        android:id="@+id/dualvot_yandex_vot_button"
+-        style="@style/YouTubePlayerButton"
+-        android:layout_width="48.0dip"
+-        android:layout_height="60.0dip"
+-        android:paddingTop="6.0dp"
+-        android:paddingBottom="0dp"
+-        android:scaleType="center"
+-        android:src="@drawable/dualvot_yt_yandex_vot_bold"
+-        yt:layout_constraintBottom_toTopOf="@+id/quick_actions_container"
+-        yt:layout_constraintRight_toLeftOf="@+id/fullscreen_button" />
+-
+-</android.support.constraint.ConstraintLayout>

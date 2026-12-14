@@ -90,6 +90,20 @@ final class HaiagaruMegaSync {
         local.setText("ローカルバックアップ");
         local.setOnClickListener(view -> BackupSettingsActivity.open(activity, false));
         parent.addView(local);
+        Button siki = new Button(activity);
+        siki.setText("Siki PC版の閲覧履歴を開く（試験中）");
+        siki.setOnClickListener(view -> activity.startActivity(new Intent(activity, HaiagaruLocalBackupActivity.class)
+                .putExtra(HaiagaruLocalBackupActivity.EXTRA_MODE, HaiagaruLocalBackupActivity.MODE_SIKI)));
+        parent.addView(siki);
+        Button export = new Button(activity);
+        export.setText("Siki PC版へ閲覧履歴を書き出す（試験中）");
+        export.setOnClickListener(view -> activity.startActivity(new Intent(activity, HaiagaruLocalBackupActivity.class)
+                .putExtra(HaiagaruLocalBackupActivity.EXTRA_MODE, HaiagaruLocalBackupActivity.MODE_SIKI_EXPORT)));
+        parent.addView(export);
+        Button schedule = new Button(activity);
+        schedule.setText("Siki PC版とのMEGA同期（試験中）");
+        schedule.setOnClickListener(view -> SikiSyncJob.settings(activity));
+        parent.addView(schedule);
         Button mega = new Button(activity);
         mega.setText("MEGAバックアップ・同期");
         mega.setOnClickListener(view -> {

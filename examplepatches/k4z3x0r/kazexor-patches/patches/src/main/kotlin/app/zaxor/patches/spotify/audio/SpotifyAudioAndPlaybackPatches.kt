@@ -44,8 +44,8 @@ internal fun isCapturePolicyHelper(m: Method): Boolean {
 
 @Suppress("unused")
 val smartSleepTimerProPatch = patch(
-    name = "Smart Sleep Timer Pro with fade-out & shake extend",
-    description = "Adds a countdown sleep timer with smooth 20s volume fade-out, automatic volume restoration and accelerometer shake-to-extend (+5 min).",
+    name = "Smart Sleep Timer Pro & Fade-In Morning Alarm",
+    description = "Combines countdown Sleep Timer Pro (20s fade-out + shake extend) with a Gentle Fade-In Morning Wake Alarm — each toggleable inside Aurora Hub.",
     default = true,
 ) {
     category(CATEGORY_AUDIO)
@@ -55,13 +55,14 @@ val smartSleepTimerProPatch = patch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.SMART_SLEEP_TIMER_PRO)
+        markSpotifyFeatureApplied(SpotifyFeatureId.FADE_IN_MORNING_ALARM)
     }
 }
 
 @Suppress("unused")
 val perDeviceAudioProfilesPatch = patch(
-    name = "Per-device Bluetooth & wired audio volume profiles",
-    description = "Automatically saves and restores your preferred volume level for each connected Bluetooth device, wired headset or speaker.",
+    name = "Per-Device Audio & Day/Night Profile Scheduler",
+    description = "Saves per-device Bluetooth/wired volume profiles and runs automatic Day/Night audio & bedtime veil scheduling (22:00–06:00).",
     default = true,
 ) {
     category(CATEGORY_AUDIO)
@@ -71,13 +72,14 @@ val perDeviceAudioProfilesPatch = patch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.PER_DEVICE_AUDIO_PROFILES)
+        markSpotifyFeatureApplied(SpotifyFeatureId.DAY_NIGHT_AUDIO_SCHEDULER)
     }
 }
 
 @Suppress("unused")
 val earHealthGuardPatch = patch(
-    name = "Ear Health safe volume ceiling & session guard",
-    description = "Enforces a configurable maximum headphone volume ceiling and notifies you after extended continuous headphone listening.",
+    name = "Ear Health Guard & Low-Battery Eco Mode",
+    description = "Enforces a configurable safe headphone volume ceiling and activates Low-Battery Eco playback mode below 15% battery.",
     default = true,
 ) {
     category(CATEGORY_AUDIO)
@@ -87,13 +89,14 @@ val earHealthGuardPatch = patch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.EAR_HEALTH_GUARD)
+        markSpotifyFeatureApplied(SpotifyFeatureId.LOW_BATTERY_ECO_GUARD)
     }
 }
 
 @Suppress("unused")
 val audioClarityEqPatch = patch(
-    name = "Audio Clarity EQ & Loudness Studio",
-    description = "Provides non-root 5-band Android AudioEffect presets (Bass Boost, Vocal Clarity, Late Night, Acoustic Hi-Fi) and loudness enhancement.",
+    name = "Audio Clarity EQ, Sub-Bass Boost & Stereo Balance",
+    description = "Combines 5-Band Audio Clarity EQ, dedicated Sub-Bass Boost DSP (0–100%), and Stereo Balance / Single-Ear Mono downmix inside Aurora Hub.",
     default = true,
 ) {
     category(CATEGORY_AUDIO)
@@ -103,29 +106,15 @@ val audioClarityEqPatch = patch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.AUDIO_CLARITY_EQ)
-    }
-}
-
-@Suppress("unused")
-val touchLockAndVolSkipPatch = patch(
-    name = "Now Playing touch lock & volume-key track skip",
-    description = "Adds a 1-tap screen touch lock overlay to prevent pocket taps plus long-press Volume Up/Down to skip Next/Previous tracks.",
-    default = true,
-) {
-    category(CATEGORY_AUDIO)
-    compatibleWith(COMPATIBILITY_SPOTIFY)
-    dependsOn(spotifySettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        markSpotifyFeatureApplied(SpotifyFeatureId.TOUCH_LOCK_VOL_SKIP)
+        markSpotifyFeatureApplied(SpotifyFeatureId.DEDICATED_BASS_BOOST_DSP)
+        markSpotifyFeatureApplied(SpotifyFeatureId.STEREO_BALANCE_MONO_STUDIO)
     }
 }
 
 @Suppress("unused")
 val noisyAutoPauseShieldPatch = patch(
-    name = "Auto-pause on disconnect & car auto-play shield",
-    description = "Instantly pauses playback on headphone/Bluetooth disconnect and suppresses unwanted auto-resume immediately after reconnecting.",
+    name = "Auto-Pause Shield, Multipoint Guard & Focus Recovery",
+    description = "Pauses on headphone disconnect, suppresses Bluetooth Multipoint pause/resume loops, and recovers playback after transient audio-focus interruptions.",
     default = true,
 ) {
     category(CATEGORY_AUDIO)
@@ -135,6 +124,8 @@ val noisyAutoPauseShieldPatch = patch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.NOISY_AUTO_PAUSE_SHIELD)
+        markSpotifyFeatureApplied(SpotifyFeatureId.BT_MULTIPOINT_LOOP_GUARD)
+        markSpotifyFeatureApplied(SpotifyFeatureId.AUDIO_FOCUS_AUTO_RESUME)
     }
 }
 

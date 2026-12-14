@@ -11,7 +11,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
  * Skips client-side reCAPTCHA gates for the supported account and social flows.
- * Native 2.2.3 uses the `android_recaptcha_disabled_actions` JSON action list
+ * Native 2.4.1 uses the `android_recaptcha_disabled_actions` JSON action list
  * rather than the old Hermes per-flow flags. Server-side verification may still
  * apply. Applies after restart.
  *

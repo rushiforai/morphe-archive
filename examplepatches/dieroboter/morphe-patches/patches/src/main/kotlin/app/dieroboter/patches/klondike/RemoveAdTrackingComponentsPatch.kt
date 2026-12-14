@@ -7,7 +7,7 @@ import app.dieroboter.patches.shared.Constants.COMPATIBILITY_KLONDIKE
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 
-/** Ad/tracking permissions removed outright (all five present in 5.9). */
+/** Ad/tracking permissions removed outright (all five present in 6.0). */
 private val TRACKING_PERMISSIONS = setOf(
     "com.google.android.gms.permission.AD_ID",
     "android.permission.ACCESS_ADSERVICES_AD_ID",
@@ -52,7 +52,7 @@ private fun expect(what: String, actual: Int, expected: Int) {
 }
 
 /**
- * Remove ad and tracking components (Klondike Solitaire 5.9, manifest).
+ * Remove ad and tracking components (Klondike Solitaire 6.0, manifest).
  *
  * Structural counterpart to the two bytecode patches: it removes what would
  * otherwise start the ad and analytics stacks before or independently of
@@ -72,7 +72,7 @@ private fun expect(what: String, actual: Int, expected: Int) {
  * FirebaseInitProvider removal stops auto-init).
  *
  * Every removal is counted and asserted, so a manifest that no longer
- * matches the analyzed 5.9 shape fails the patch instead of silently
+ * matches the analyzed 6.0 shape fails the patch instead of silently
  * half-applying.
  */
 @Suppress("unused")

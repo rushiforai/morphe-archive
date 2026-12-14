@@ -279,8 +279,21 @@ public final class MessengerMediaAndMenusHelpers {
         return listObj;
     }
 
-    /** Shared chat-list long-press seam hook target (kept safe no-op for preview/hide-chat coexistence). */
-    public static void filterChatLongPressRows(ArrayList<?> rows) {}
+    /** Shared chat-list long-press seam: removes Mark-as-read rows when X0R Hide Mark as Read is active. */
+    public static void filterChatLongPressRows(ArrayList<?> rows) {
+        if (rows == null || rows.isEmpty()) return;
+        if (!MessengerSettings.isActive(MessengerPatchFeature.X0R_HIDE_MARK_AS_READ_ACTION)) return;
+        try {
+            for (int i = rows.size() - 1; i >= 0; i--) {
+                Object row = rows.get(i);
+                if (row == null) continue;
+                String s = row.toString().toLowerCase(Locale.US);
+                if (s.contains("mark_as_read") || s.contains("mark as read") || s.contains("đánh dấu là đã đọc")) {
+                    rows.remove(i);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
 
     private static int dp(Context ctx, int d) {
         return Math.round(d * ctx.getResources().getDisplayMetrics().density);

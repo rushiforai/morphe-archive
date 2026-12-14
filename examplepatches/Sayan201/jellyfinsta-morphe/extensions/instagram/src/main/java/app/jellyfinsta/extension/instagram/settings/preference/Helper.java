@@ -114,6 +114,12 @@ public final class Helper {
         if (Settings.LIQUID_GLASS_DOCK.key.equals(key)) return Settings.LIQUID_GLASS_DOCK;
         if (Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key.equals(key)) return Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE;
         if (Settings.LIQUID_GLASS_DOCK_REELS_LIFT.key.equals(key)) return Settings.LIQUID_GLASS_DOCK_REELS_LIFT;
+        if (Settings.PREVIEW_CHATS.key.equals(key)) return Settings.PREVIEW_CHATS;
+        if (Settings.PREVIEW_CHATS_REPLY.key.equals(key)) return Settings.PREVIEW_CHATS_REPLY;
+        if (Settings.PREVIEW_CHATS_MARK_READ.key.equals(key)) return Settings.PREVIEW_CHATS_MARK_READ;
+        if (Settings.PREVIEW_CHATS_TIMESTAMPS.key.equals(key)) return Settings.PREVIEW_CHATS_TIMESTAMPS;
+        if (Settings.PREVIEW_CHATS_HIDE_ACTION_LOGS.key.equals(key)) return Settings.PREVIEW_CHATS_HIDE_ACTION_LOGS;
+        if (Settings.PREVIEW_CHATS_MENU_PLACEMENT.key.equals(key)) return Settings.PREVIEW_CHATS_MENU_PLACEMENT;
         return null;
     }
 }

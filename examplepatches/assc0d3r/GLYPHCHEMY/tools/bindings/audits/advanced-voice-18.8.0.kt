@@ -1,7 +1,7 @@
-// Re-derived targets for Gboard 18.8.1.1022711984-beta-arm64-v8a, kept so the next person does not
+// Re-derived targets for Gboard 18.8.1.1022711984-arm64-v8a, kept so the next person does not
 // repeat the audit. This file is input for tools/bindings/BindingAudit.java and is never compiled.
 //
-// Audited APK: com.google.android.inputmethod.latin_18.8.1.1022711984-beta-arm64-v8a-176124934
+// Audited APK: com.google.android.inputmethod.latin_18.8.1.1022711984-arm64-v8a-176124934
 //
 // Twelve of these are consumed by GboardAdvancedVoiceTargets.kt for Advanced Voice Typing & zh-TW punctuation.
 
@@ -87,3 +87,4 @@ class AdvancedVoice1880 {
         type = "Z",
     )
 }
+

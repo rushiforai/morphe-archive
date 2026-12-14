@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import arpit.morphe.patches.macrofactor.diet.shared.Constants.COMPATIBILITY_MACROFACTOR_DIET_5813
+import arpit.morphe.patches.macrofactor.shared.Constants.COMPATIBILITY_MACROFACTOR_WORKOUTS
 import arpit.morphe.util.replaceBlockAtLabel
 
 private const val INTEGRITY_MANAGER_FACTORY = "Lcom/google/android/play/core/integrity/IntegrityManagerFactory;"
@@ -81,15 +82,17 @@ private fun ClassDef.implementsTokenProviderInterface(all: Map<String, ClassDef>
     }
 
 /**
- * MacroFactor gates its AI food search on Firebase App Check with the Play Integrity provider
+ * MacroFactor gates its AI features on Firebase App Check with the Play Integrity provider
  * (`deviceIntegrityStatusProvider` -> `appCheckTestResultProvider` -> pigeon
  * `FirebaseAppCheckHostApi.getToken`). On a patched (re-signed) install Play Integrity can never
  * return a verdict, so every token fetch fails and the app reports "Device integrity can't be
- * verified".
+ * verified". Applies to MacroFactor diet 5.8.13 and MacroFactor Workouts 1.5.0; the Workouts
+ * 1.5.0 shapes (`nv4`/`ge`/`o62`/`hb1`) are documented in
+ * `analysis/macrofactor-workouts/notes/targets-1.5.0.md` Target 4.
  *
  * The provider is a plain Java class in the dex (the Dart side is AOT and out of reach), so this
  * stubs its token task to succeed immediately with a throwaway token. That clears the client-side
- * integrity state; the server still validates the token it is sent, so AI food search keeps
+ * integrity state; the server still validates the token it is sent, so AI features keep
  * failing there -- this patch only strips the client-side check.
  *
  * Everything is found by shape, not name (R8 renames every class each build):
@@ -103,10 +106,10 @@ val stubAppCheckPatch = bytecodePatch(
     name = "Stub App Check tokens",
     description = "Makes Firebase App Check's Play Integrity token fetch succeed with a throwaway " +
         "token, so the app no longer reports \"Device integrity can't be verified\". The server " +
-        "still rejects the token, so AI food search keeps failing there. Client-side check only.",
+        "still rejects the token, so AI features keep failing there. Client-side check only.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_MACROFACTOR_DIET_5813)
+    compatibleWith(COMPATIBILITY_MACROFACTOR_DIET_5813, COMPATIBILITY_MACROFACTOR_WORKOUTS)
 
     execute {
         val allClasses = mutableMapOf<String, ClassDef>()

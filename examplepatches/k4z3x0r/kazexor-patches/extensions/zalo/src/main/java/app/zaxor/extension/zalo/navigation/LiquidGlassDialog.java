@@ -108,6 +108,7 @@ public final class LiquidGlassDialog {
     private Dialog dialog;
     private PreviewBackdrop backdrop;
     private LiquidGlassView pill;
+    private FakeTabBar previewBar;
     private GlassTabIndicator indicator;
     private final TextView[] bgChips = new TextView[3];
     private TextView runChip;
@@ -120,6 +121,7 @@ public final class LiquidGlassDialog {
     private CompoundButton dropSwitch;
     private CompoundButton dragSwitch;
     private CompoundButton pressSwitch;
+    private CompoundButton hideTabLabelsSwitch;
     private View dragRow;
     private TextView dragNote;
     private boolean binding;
@@ -222,6 +224,8 @@ public final class LiquidGlassDialog {
         LiquidGlassNav.applyDockPrismLook(pill, context, draft, dark);
 
         FakeTabBar bar = new FakeTabBar(context, s.tabs, textColor, accent);
+        bar.setHideLabels(draft.hideTabLabels);
+        previewBar = bar;
         pill.addView(bar, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         try {
@@ -325,6 +329,8 @@ public final class LiquidGlassDialog {
         dragRow = drag.row;
         dragNote = drag.note;
         pressSwitch = toggle(list, s.press, null, checked -> draft.press = checked).toggle;
+        hideTabLabelsSwitch = toggle(list, s.hideTabLabels, s.hideTabLabelsNote,
+            checked -> draft.hideTabLabels = checked).toggle;
 
         TextView note = ZaloUi.text(context, s.note, dark);
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -402,6 +408,7 @@ public final class LiquidGlassDialog {
         binding = true;
         try {
             LiquidGlassNav.applyDockPrismLook(pill, context, draft, dark);
+            if (previewBar != null) previewBar.setHideLabels(draft.hideTabLabels);
             if (indicator != null) indicator.applyConfig(draft, true);
             int preset = draft.preset();
             styleHeader.setText(preset >= 0 && preset < s.presets.length ? s.style : s.style + " · " + s.custom);
@@ -418,6 +425,7 @@ public final class LiquidGlassDialog {
                 dispersionSlider.set(draft.dispersion);
                 dropSwitch.setChecked(draft.drop);
                 pressSwitch.setChecked(draft.press);
+                if (hideTabLabelsSwitch != null) hideTabLabelsSwitch.setChecked(draft.hideTabLabels);
             }
             // Without the drop there is nothing to drag: shown off and disabled, the saved choice is kept.
             dragSwitch.setChecked(draft.drop && draft.drag);
@@ -646,6 +654,8 @@ public final class LiquidGlassDialog {
         final String drag;
         final String dragNote;
         final String press;
+        final String hideTabLabels;
+        final String hideTabLabelsNote;
         final String note;
         final String defaults;
         final String cancel;
@@ -679,6 +689,9 @@ public final class LiquidGlassDialog {
             drag = vi ? "Kéo giọt kính để chuyển mục" : "Drag the drop to switch tabs";
             dragNote = vi ? "Cần bật giọt kính" : "Needs the glass drop";
             press = vi ? "Hiệu ứng khi nhấn" : "Press effect";
+            hideTabLabels = vi ? "Ẩn chữ tiêu đề tab (chỉ hiện icon)" : "Hide tab titles (icons only)";
+            hideTabLabelsNote = vi ? "Ẩn chữ Tin nhắn, Cá nhân... để tránh đè lên biểu tượng trên thanh kính lỏng"
+                : "Hides bottom tab labels to prevent text overlapping icons on the liquid glass dock";
             note = vi ? "Thay đổi áp dụng ngay cho thanh điều hướng, kính lỏng Chat/Tìm kiếm & thanh lọc tin nhắn."
                 : "Changes apply immediately to the navigation bar, Chat/Search glass, and inbox filter bar.";
             defaults = vi ? "Mặc định" : "Default";
@@ -1021,6 +1034,10 @@ public final class LiquidGlassDialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
 
+        void setHideLabels(boolean hide) {
+            for (FakeTab tab : tabs) tab.setHideLabel(hide);
+        }
+
         void select(int index) {
             if (index == selected) return;
             selected = index;
@@ -1057,6 +1074,7 @@ public final class LiquidGlassDialog {
         private final Path path = new Path();
         private final RectF rect = new RectF();
         float progress;
+        boolean hideLabel;
 
         FakeTab(Context context, int kind, String label, int textColor, int accent) {
             super(context);
@@ -1080,6 +1098,12 @@ public final class LiquidGlassDialog {
             invalidate();
         }
 
+        void setHideLabel(boolean hide) {
+            if (hideLabel == hide) return;
+            hideLabel = hide;
+            invalidate();
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             float density = getResources().getDisplayMetrics().density;
@@ -1088,7 +1112,8 @@ public final class LiquidGlassDialog {
             Paint.FontMetrics metrics = labelPaint.getFontMetrics();
             float labelHeight = metrics.descent - metrics.ascent;
             float cx = getWidth() / 2f;
-            float iconTop = (getHeight() - icon) / 2f - (labelHeight + density) / 2f * progress;
+            float effectiveProgress = hideLabel ? 0f : progress;
+            float iconTop = (getHeight() - icon) / 2f - (labelHeight + density) / 2f * effectiveProgress;
             int save = canvas.save();
             canvas.translate(cx - icon / 2f, iconTop);
             float scale = icon / 24f;
@@ -1097,7 +1122,7 @@ public final class LiquidGlassDialog {
             stroke.setStrokeWidth(1.6f);
             drawIcon(canvas);
             canvas.restoreToCount(save);
-            if (progress > 0.01f) {
+            if (!hideLabel && progress > 0.01f) {
                 labelPaint.setColor(color);
                 labelPaint.setAlpha(Math.round(255 * progress));
                 CharSequence text = TextUtils.ellipsize(label, labelPaint, Math.max(0f, getWidth() - 4f * density),

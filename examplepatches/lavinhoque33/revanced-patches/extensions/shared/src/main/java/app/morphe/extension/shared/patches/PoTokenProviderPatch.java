@@ -7,13 +7,17 @@
  * https://github.com/anddea/revanced-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.shared.patches;
 
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.IBinder;
 
+import app.morphe.extension.shared.runtime.RuntimeClient;
+import app.morphe.extension.shared.runtime.RuntimeProtocol;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.spoof.SpoofVideoStreamsPatch;
@@ -30,7 +34,10 @@ public class PoTokenProviderPatch {
     }
 
     private static final String PO_TOKEN_SERVICE_SUFFIX = ".potokens.service.START";
-    public static final String LOCAL_PO_TOKEN_SERVICE_ACTION = "app.morphe.extension.potokens.service.START";
+    public static final String LOCAL_PO_TOKEN_SERVICE_ACTION = RuntimeProtocol.PROVIDER_ACTION;
+
+    private static final Uri RUNTIME_PROVIDER = new Uri.Builder().scheme("content")
+            .authority(RuntimeProtocol.PROVIDER_AUTHORITY).build();
 
     /** The authority is derived from the final application package in the patched manifest. */
     public static final String LOCAL_PO_TOKEN_PROVIDER_AUTHORITY_SUFFIX = ".morphe.potoken.chimera";
@@ -68,6 +75,7 @@ public class PoTokenProviderPatch {
     }
 
     private static Uri getLocalProviderAuthority() {
+        if (RuntimeClient.status().localProvider) return RUNTIME_PROVIDER;
         if (cachedLocalAuthority == null) {
             synchronized (PoTokenProviderPatch.class) {
                 if (cachedLocalAuthority == null) {
@@ -83,11 +91,16 @@ public class PoTokenProviderPatch {
         return cachedLocalAuthority;
     }
 
+    public static IBinder runtimeBroker() {
+        return RuntimeClient.status().localProvider && useBuiltInPoTokenProvider(LOCAL_PO_TOKEN_SERVICE_ACTION)
+                ? PoTokenService.BROKER : null;
+    }
+
     private static boolean useBuiltInPoTokenProvider(String serviceAction) {
-        return serviceAction != null
-                && serviceAction.endsWith(PO_TOKEN_SERVICE_SUFFIX)
-                && SharedYouTubeSettings.POTOKEN_PROVIDER.get()
-                && isPoTokenProviderAvailable();
+        if (serviceAction == null || !serviceAction.endsWith(PO_TOKEN_SERVICE_SUFFIX)) return false;
+        var context = Utils.getContext();
+        return context != null && SharedYouTubeSettings.POTOKEN_PROVIDER.get() && isPoTokenProviderAvailable()
+                && (!RuntimeClient.isMounted(context) || RuntimeClient.status().localProvider);
     }
 
     private static boolean isPoTokenProviderAvailable() {

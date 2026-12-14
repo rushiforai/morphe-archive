@@ -86,6 +86,7 @@ public final class ZaxorPrefs {
     public static final String LIQUID_GLASS_DRAG = "liquid_glass_drag";
     /** Lens press depth and drop lift on touch. */
     public static final String LIQUID_GLASS_PRESS = "liquid_glass_press";
+    public static final String LIQUID_GLASS_HIDE_TAB_LABELS = "liquid_glass_hide_tab_labels";
     public static final String CALL_RECORDING = "call_recording_button";
     /** Start recording calls automatically once they connect (1-1 by voice/video child, group by its own child). Independent of the button toggle. */
     public static final String CALL_RECORDING_AUTO = "call_recording_auto";

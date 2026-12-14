@@ -621,6 +621,7 @@ public final class DjSettings {
             fallback.remove("extraHeadersJson");
             root.put("brain_fallback", fallback);
             root.put("voice_provider", getVoiceProvider().name());
+            root.put("share_brain_key_voice", isShareBrainKeyForVoice());
             root.put("local_voice_fallback", isLocalVoiceFallbackEnabled());
             root.put("cloud_voice_fallback", isCloudVoiceFallbackEnabled());
             root.put("deepgram_voice_es", getDeepgramVoiceEs());
@@ -691,6 +692,7 @@ public final class DjSettings {
             JSONObject bf = r.optJSONObject("brain_fallback");
             if (bf != null) setBrainFallbackConfig(LlmProviderConfig.fromJson(bf.toString()));
             setVoiceProvider(VoiceProvider.fromName(r.optString("voice_provider")));
+            if (r.has("share_brain_key_voice")) setShareBrainKeyForVoice(r.optBoolean("share_brain_key_voice", true));
             if (r.has("voice_endpoint")) setVoiceEndpoint(importedVoiceEndpoint);
             setLocalVoiceFallbackEnabled(r.optBoolean("local_voice_fallback", true));
             setCloudVoiceFallbackEnabled(r.optBoolean("cloud_voice_fallback", true));

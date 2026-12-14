@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-13T13:35:12",
-  "description": "## 1.0.0 (2026-11-13)\n\n### 🐛 Bug Fixes\n\n* make Gradle wrapper executable ([14e215b](https://github.com/timtkdb/archivetune-microg-patches/commit/14e215bfdcc05fae4a86bd519c43c8366db3baa0))",
-  "download_url": "https://github.com/timtkdb/archivetune-microg-patches/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "created_at": "2026-12-14T02:27:36",
+  "description": "## [1.2.0](https://github.com/timtkdb/archivetune-microg-patches/compare/v1.1.0...v1.2.0) (2026-12-14)\n\n### ✨ New Features\n\n* add Always show playlist shuffle patch ([303c8c4](https://github.com/timtkdb/archivetune-microg-patches/commit/303c8c4009331e59d861b0cb15796a9d700143b2))\n* add Disable forced updates patch ([c63e1fe](https://github.com/timtkdb/archivetune-microg-patches/commit/c63e1feeb25180ac8a8d439b5528271ff8e09d4c))\n* add Disable gatekeeper patch (off by default, any version) ([e9d9ebc](https://github.com/timtkdb/archivetune-microg-patches/commit/e9d9ebc8a716bffea41c244891bc7efb73a2387b))\n\n### 🐛 Bug Fixes\n\n* warn that shuffling long playlists can take a while ([6516fec](https://github.com/timtkdb/archivetune-microg-patches/commit/6516fec096d703c041abcee7e231a15689f0ce5d))",
+  "download_url": "https://github.com/timtkdb/archivetune-microg-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.0"
+  "version": "1.2.0"
 }

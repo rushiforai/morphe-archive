@@ -7,8 +7,8 @@ import app.morphe.patcher.patch.rawResourcePatch
 
 @Suppress("unused")
 val modMenuPatch = rawResourcePatch(
-    name = "Add mod menu",
-    description = "Adds ModMenu, an in-game menu that changes the settings of the other mods while playing.",
+    name = "ModMenu",
+    description = "In-game menu that changes the other mods' settings while playing.",
     default = true,
 ) {
     compatibleWith(GTASA_DE)
@@ -18,10 +18,8 @@ val modMenuPatch = rawResourcePatch(
 
 @Suppress("unused")
 val propFixPatch = rawResourcePatch(
-    name = "Fix prop physics",
-    description = "Adds GTA Prop Fix, which restores the original game's physics for knocked-over props: lamp posts, " +
-        "traffic lights, signs, bins and hydrants fall and roll with world and car collision instead of DE's " +
-        "physics, and broken pieces land on the ground instead of falling through the map.",
+    name = "GTA Prop Fix",
+    description = "Original game physics for knocked-over props: lamp posts, traffic lights, signs, bins and hydrants fall and roll with collision, and broken pieces stop falling through the map.",
     default = true,
 ) {
     compatibleWith(GTASA_DE)
@@ -31,9 +29,8 @@ val propFixPatch = rawResourcePatch(
 
 @Suppress("unused")
 val skyGfxPatch = rawResourcePatch(
-    name = "Add PS2 graphics",
-    description = "Adds SkyGfx: PS2 colours and timecyc, radiosity, distant lamp coronas and post effects, the PC " +
-        "graphics settings the phone menu hides (draw distance, shadows, anti-aliasing and more), a 60 FPS / unlimited frame rate option and AMD FSR 1 upscaling.",
+    name = "SkyGFX",
+    description = "PS2 colours and timecyc, radiosity, distant lamp coronas and post effects, the hidden PC graphics settings (draw distance, shadows, anti-aliasing), 60 FPS or unlimited frame rate and AMD FSR 1.",
     default = true,
 ) {
     compatibleWith(GTASA_DE)
@@ -43,9 +40,8 @@ val skyGfxPatch = rawResourcePatch(
 
 @Suppress("unused")
 val projectPropsPatch = rawResourcePatch(
-    name = "Add extra map props",
-    description = "Adds about 16,000 map props from Project Props 4 by user-grinch. Downloads the placements from " +
-        "github.com/user-grinch/Project-Props while patching, so it needs internet.",
+    name = "Project Props",
+    description = "About 16,000 map props from Project Props 4 by user-grinch, downloaded from GitHub while patching (needs internet).",
     default = true,
 ) {
     compatibleWith(GTASA_DE)
@@ -59,10 +55,8 @@ val projectPropsPatch = rawResourcePatch(
 
 @Suppress("unused")
 val cleoPatch = rawResourcePatch(
-    name = "Add CLEO script support",
-    description = "Adds CLEO Android 2.0.1, which runs CLEO scripts with the swipe-down CLEO menu. Installs 14 GTA SA " +
-        "scripts in Android/data/com.rockstargames.gtasa.de/cleo/; the .csa ones, such as invincibility and " +
-        "regeneration, always run, so delete the ones you don't want.",
+    name = "CLEO",
+    description = "CLEO Android 2.0.1 with the swipe-down script menu. Installs 14 SA scripts in Android/data/com.rockstargames.gtasa.de/cleo/; the .csa ones (invincibility, regeneration and more) always run, so delete those you don't want.",
     default = false,
 ) {
     compatibleWith(GTASA_DE)
@@ -76,10 +70,8 @@ val cleoPatch = rawResourcePatch(
 
 @Suppress("unused")
 val pakLoaderPatch = rawResourcePatch(
-    name = "Load pak mods",
-    description = "Loads Unreal .pak mod files from Android/data/com.rockstargames.gtasa.de/paks/ when the game " +
-        "starts, above the game's own paks, so PC Definitive Edition pak mods work as-is. Copy the .pak files there " +
-        "and restart the game.",
+    name = "Pak Loader",
+    description = "Loads Unreal .pak mods from Android/data/com.rockstargames.gtasa.de/paks/ above the game's own, so PC Definitive Edition pak mods work as-is.",
     default = true,
 ) {
     compatibleWith(GTASA_DE)
@@ -89,9 +81,8 @@ val pakLoaderPatch = rawResourcePatch(
 
 @Suppress("unused")
 val loadingMusicPatch = rawResourcePatch(
-    name = "Play loading screen music",
-    description = "Plays one of the game's eight loading-screen themes while a save loads, like the PC " +
-        "SALoadingMusic mod.",
+    name = "SALoadingMusic",
+    description = "Plays one of the game's eight loading-screen themes while a save loads, as the PC mod does.",
     default = true,
 ) {
     compatibleWith(GTASA_DE)
@@ -101,10 +92,8 @@ val loadingMusicPatch = rawResourcePatch(
 
 @Suppress("unused")
 val qolPatch = rawResourcePatch(
-    name = "Add quality-of-life tools",
-    description = "Adds QoL: save anywhere, teleport to the map waypoint, keep weapons after death or arrest, " +
-        "auto-reload when switching weapons, a HUD toggle for screenshots and pedestrian and traffic density, and " +
-        "skips the startup logos, legal and privacy screens. Its settings are on the pause menu's mods page.",
+    name = "QoL",
+    description = "Save anywhere, teleport to waypoint, keep weapons after death or arrest, auto-reload, HUD toggle, ped and traffic density, skip startup logos. Settings on the pause menu's mods page.",
     default = true,
 ) {
     compatibleWith(GTASA_DE)
@@ -114,9 +103,8 @@ val qolPatch = rawResourcePatch(
 
 @Suppress("unused")
 val rubbishPatch = rawResourcePatch(
-    name = "Add blowing litter",
-    description = "Adds Rubbish-DE by H4V3NART: loose litter on the streets that blows around when vehicles pass. " +
-        "Builds its model pak from the game's own files at the first start, so no game files are shipped.",
+    name = "Rubbish-DE",
+    description = "Litter by H4V3NART that blows around when vehicles pass. Builds its pak from the game's own files at the first start.",
     default = true,
 ) {
     compatibleWith(GTASA_DE)
@@ -130,10 +118,8 @@ val rubbishPatch = rawResourcePatch(
 
 @Suppress("unused")
 val coopPatch = rawResourcePatch(
-    name = "Add online co-op",
-    description = "Adds SA:COOP DE, which lets two to four players play the story together over the network. A phone " +
-        "joins a PC or phone host and hosts other phones; the SA:COOP button at the top of the screen opens it. " +
-        "Installs its animation packs in Android/data/com.rockstargames.gtasa.de/coop/packs/.",
+    name = "SA:COOP DE",
+    description = "Two to four players play the story together online. A phone joins a PC or phone host, or hosts phones; open it with the SA:COOP button at the top of the screen.",
     default = true,
 ) {
     compatibleWith(GTASA_DE)

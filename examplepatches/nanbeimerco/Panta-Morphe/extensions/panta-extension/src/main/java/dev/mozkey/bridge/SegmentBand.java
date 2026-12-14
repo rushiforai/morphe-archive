@@ -56,7 +56,8 @@ final class SegmentBand extends View {
 
     // Sizes (px).
     private final float stepX, stepY, kanaCell;
-    private final float cell, padX, minChip, outer, lineGap, slop, target;
+    private final float cell, padX, minChip, lineGap, slop, target;
+    private float outer;
     private float chipH;
 
     // The sentence: segments {value, reading}, their reading code points, starts.
@@ -915,6 +916,12 @@ final class SegmentBand extends View {
     }
 
     private int dragLines = 3;
+
+    void setCornerRadius(float r) {
+        if (Math.abs(r - outer) < 0.5f) return;
+        outer = r;
+        invalidate();
+    }
 
     /** Lines the lifted panel may grow to (the setting, never fewer than the strip's own). */
     void setDragLines(int lines) {

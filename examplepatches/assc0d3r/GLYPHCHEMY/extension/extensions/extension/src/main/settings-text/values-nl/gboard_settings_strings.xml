@@ -56,4 +56,20 @@
     <string name="gboard_patches_whats_new_key_effects">Visuele effecten in Samsung Keys Cafe-stijl: 8 achtergrondeffecten onder het toetsenbord + 6 toetskleureffecten, met onafhankelijke kleurenpaletten, visuele 4-kleuren HSV-kiezer en live voorbeelden.</string>
     <string name="gboard_patches_whats_new_custom_sounds">Aangepaste toetsgeluiden in Keys Cafe-stijl: importeer .zip-pakketten (toets, backspace, functie), eigen volumeregelaar, automatisch dempen van standaardgeluid en volledige back-up.</string>
     <string name="gboard_patches_whats_new_suggestion_ui">Suggestie-animatiestudio &amp; UI-polijstwerk: 6 Keys Cafe-stijl animaties met live voorbeeld, prullenbakchip gesynchroniseerd met de bovenbalk, extra ruimte onder schuifregelaars en inklapbare versiegeschiedenis.</string>
+    <string name="gboard_edit_ap_autocorrect">Autocorrectie aan/uit</string>
+    <string name="gboard_edit_ap_label_autocorrect">Autocorrectie</string>
+    <string name="gboard_edit_ap_autocorrect_on">Autocorrectie aan</string>
+    <string name="gboard_edit_ap_autocorrect_off">Autocorrectie uit</string>
+    <string name="gboard_edit_ap_label_select_all">Alles selecteren</string>
+    <string name="gboard_edit_ap_label_copy">Kopiëren</string>
+    <string name="gboard_edit_ap_label_cut">Knippen</string>
+    <string name="gboard_edit_ap_label_paste">Plakken</string>
+    <string name="gboard_edit_ap_label_forward_delete">Vooruit verwijderen</string>
+    <string name="gboard_edit_ap_label_paste_plain_text">Plakken als tekst</string>
+    <string name="gboard_edit_ap_label_home">Begin</string>
+    <string name="gboard_edit_ap_label_end">Einde</string>
+    <string name="gboard_edit_ap_label_arrow_left">Links</string>
+    <string name="gboard_edit_ap_label_arrow_right">Rechts</string>
+    <string name="gboard_edit_ap_label_arrow_up">Omhoog</string>
+    <string name="gboard_edit_ap_label_arrow_down">Omlaag</string>
 </resources>

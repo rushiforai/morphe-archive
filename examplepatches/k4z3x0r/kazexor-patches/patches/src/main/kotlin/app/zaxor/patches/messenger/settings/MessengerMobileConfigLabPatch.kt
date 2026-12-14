@@ -36,16 +36,19 @@ val messengerMobileConfigLabPatch = bytecodePatch(
         markMessengerFeatureApplied(MessengerFeatureId.MOBILECONFIG_DEV_LAB)
         val labClass = "${EXTENSION_PREFIX}MessengerMobileConfigLab;"
         var hooked = 0
-        val maxHooks = 48
+        val maxHooks = 128
+        val metaConfigTokens = listOf("mobileconfig", "quickexperiment")
 
         classDefForEach { cls ->
             if (hooked >= maxHooks) return@classDefForEach
             val type = cls.type
             if (StructuralFlagHookEngine.isFrameworkOrExtensionClass(type)) return@classDefForEach
-            val lower = type.lowercase()
-            val isMobileConfig = lower.contains("mobileconfig") || lower.contains("quickexperiment")
-            if (!isMobileConfig) return@classDefForEach
             if (AccessFlags.INTERFACE.isSet(cls.accessFlags) || AccessFlags.ABSTRACT.isSet(cls.accessFlags)) return@classDefForEach
+            val lower = type.lowercase()
+            // Match both un-obfuscated classes AND Redex-obfuscated LX/xxx; classes implementing MobileConfigUnsafeContext
+            val isMobileConfig = metaConfigTokens.any { lower.contains(it) } ||
+                StructuralFlagHookEngine.matchesInterfaceOrSuper(cls, metaConfigTokens)
+            if (!isMobileConfig) return@classDefForEach
 
             val mutCls = mutableClassDefBy(type)
             for (m in mutCls.methods) {
@@ -57,10 +60,16 @@ val messengerMobileConfigLabPatch = bytecodePatch(
                 val applied = when {
                     m.returnType == "Z" && (params == listOf("J") || params == listOf("J", "Z")) ->
                         StructuralFlagHookEngine.hookLongIdBooleanReturn(m, firstSlot, labClass)
+                    m.returnType == "J" && (params == listOf("J") || params == listOf("J", "J")) ->
+                        StructuralFlagHookEngine.hookLongIdLongReturn(m, firstSlot, labClass)
                     m.returnType == "Ljava/lang/String;" && (params == listOf("J") || params == listOf("J", "Ljava/lang/String;")) ->
                         StructuralFlagHookEngine.hookLongIdStringReturn(m, firstSlot, labClass)
                     m.returnType == "Z" && params == listOf("Ljava/lang/String;", "Z") ->
                         StructuralFlagHookEngine.hookNamedBooleanReturn(m, firstSlot, labClass)
+                    m.returnType == "I" && params == listOf("Ljava/lang/String;", "I") ->
+                        StructuralFlagHookEngine.hookNamedIntReturn(m, firstSlot, labClass)
+                    m.returnType == "J" && params == listOf("Ljava/lang/String;", "J") ->
+                        StructuralFlagHookEngine.hookNamedLongReturn(m, firstSlot, labClass)
                     m.returnType == "Ljava/lang/String;" && params == listOf("Ljava/lang/String;", "Ljava/lang/String;") ->
                         StructuralFlagHookEngine.hookNamedStringReturn(m, firstSlot, labClass)
                     else -> false

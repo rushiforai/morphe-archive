@@ -44,7 +44,7 @@ class MangoSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.74",
+            version = "1.75",
             patchNames = setOf("Enable Premium", "Disable license check", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

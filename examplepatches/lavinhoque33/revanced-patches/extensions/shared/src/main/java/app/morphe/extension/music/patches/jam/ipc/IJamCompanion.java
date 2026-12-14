@@ -6,8 +6,6 @@ import android.os.IInterface;
 import android.os.Parcel;
 import android.os.RemoteException;
 
-import androidx.annotation.NonNull;
-
 public interface IJamCompanion extends IInterface {
     /** Default implementation for IJamCompanion. */
     class Default implements IJamCompanion {
@@ -65,7 +63,7 @@ public interface IJamCompanion extends IInterface {
         @Override
         public boolean onTransact(
                 int code,
-                @NonNull Parcel data,
+                Parcel data,
                 Parcel reply,
                 int flags
         ) throws android.os.RemoteException {

@@ -36,6 +36,11 @@ public class Settings extends BaseSettings {
             this.creatorList = creatorList;
         }
 
+        FeedRuleStringSetting(String key, boolean creatorList, Availability availability) {
+            super(key, "", availability);
+            this.creatorList = creatorList;
+        }
+
         @Override
         protected String coerce(String newValue) {
             return creatorList ? FeedRuleLimits.requireCreators(newValue)
@@ -210,7 +215,11 @@ public class Settings extends BaseSettings {
     public static final StringSetting PLAYBACK_QUALITY_METERED = new StringSetting("playback_quality_metered", "off");
     /** The heaviest video to play, in Mb/s, or "off" (#454). */
     public static final StringSetting PLAYBACK_BITRATE_LIMIT = new StringSetting("playback_bitrate_limit", "off");
-    public static final BooleanSetting PLAY_SDR = new BooleanSetting("play_sdr", FALSE);
+    /**
+     * Restart: on Android 13 and later it also has TikTok draw videos in its window (#575), and
+     * TikTok picks the player's view as it starts.
+     */
+    public static final BooleanSetting PLAY_SDR = new BooleanSetting("play_sdr", FALSE, true);
     public static final BooleanSetting PREFER_H264 = new BooleanSetting("prefer_h264", FALSE);
     public static final StringSetting DOWNLOAD_VIDEO_QUALITY = new StringSetting("download_video_quality", "auto");
     /** At the same height a save takes H.264 first ("auto"), HEVC first ("hevc") or H.264 alone ("h264"). */
@@ -358,6 +367,17 @@ public class Settings extends BaseSettings {
      * A choice about the screen, so it's read with savedValue(): Pause doesn't change the layout.
      */
     public static final BooleanSetting SETTINGS_AS_LIST = new BooleanSetting("settings_as_list", FALSE);
+    /**
+     * The settings home shows its categories as a grid of tiles rather than rows on cards. Read
+     * with savedValue() like the list view, and the list view wins while both are on.
+     */
+    public static final BooleanSetting SETTINGS_CATEGORY_GRID = new BooleanSetting("settings_category_grid", FALSE);
+    /**
+     * Every row on a settings page prints its description under its name, the old way, and the
+     * "?" badges go (#676). Read as each row binds.
+     */
+    public static final BooleanSetting SETTINGS_DESCRIPTIONS_UNDER_TITLES =
+            new BooleanSetting("settings_descriptions_under_titles", FALSE);
     /**
      * Got it on the settings' risk notice: the card stays off the main page from then on. A note
      * about this phone's screen rather than a setting, so it stays out of backups.
@@ -532,6 +552,11 @@ public class Settings extends BaseSettings {
     public static final StringSetting SETTINGS_ROW_CATALOG = new StringSetting("settings_row_catalog", "");
     /** A message of the reader's own, shown each time TikTok opens (#347). */
     public static final BooleanSetting STARTUP_MESSAGE = new BooleanSetting("startup_message", FALSE);
+    /**
+     * Dots at the sides of the screen that sway with a car's motion (#651), drawn while a TikTok
+     * screen is in front and the phone feels a steady push. Off until turned on. Read on each resume.
+     */
+    public static final BooleanSetting VEHICLE_MOTION_CUES = new BooleanSetting("vehicle_motion_cues", FALSE);
     public static final StringSetting STARTUP_MESSAGE_TITLE = new StringSetting(
             "startup_message_title", "", false, Setting.parent(STARTUP_MESSAGE));
     public static final StringSetting STARTUP_MESSAGE_TEXT = new StringSetting(
@@ -710,6 +735,19 @@ public class Settings extends BaseSettings {
             Setting.parent(COUNT_LIKES_FOLLOWS));
     public static final StringSetting DAILY_FOLLOW_LIMIT = new StringSetting("daily_follow_limit", "0", false,
             Setting.parent(COUNT_LIKES_FOLLOWS));
+    /** How many in the last hour the note warns at, "0" for no warning (#686). */
+    public static final StringSetting HOURLY_LIKE_LIMIT = new StringSetting("hourly_like_limit", "0", false,
+            Setting.parent(COUNT_LIKES_FOLLOWS));
+    public static final StringSetting HOURLY_FOLLOW_LIMIT = new StringSetting("hourly_follow_limit", "0", false,
+            Setting.parent(COUNT_LIKES_FOLLOWS));
+    /** Comments sent, counted apart from likes and follows, with their own limits (#686). */
+    public static final BooleanSetting COUNT_COMMENTS = new BooleanSetting("count_comments", FALSE);
+    public static final StringSetting DAILY_COMMENT_LIMIT = new StringSetting("daily_comment_limit", "0", false,
+            Setting.parent(COUNT_COMMENTS));
+    public static final StringSetting HOURLY_COMMENT_LIMIT = new StringSetting("hourly_comment_limit", "0", false,
+            Setting.parent(COUNT_COMMENTS));
+    /** When the counts start over: "rolling" keeps the last 24 hours, "midnight" starts each day at 0 (#686). */
+    public static final StringSetting COUNT_RESET = new StringSetting("count_reset", "rolling");
     /** Seconds a like or follow tap waits after the last one, "0" for no wait. */
     public static final StringSetting LIKE_FOLLOW_WAIT = new StringSetting("like_follow_wait", "0");
     public static final BooleanSetting CONFIRM_QUICK_REPOST = new BooleanSetting("confirm_quick_repost", FALSE);
@@ -743,6 +781,9 @@ public class Settings extends BaseSettings {
             new IntegerSetting("max_video_seconds", 0).withRange(0, 86400);
     public static final IntegerSetting MAX_PUBLICATION_AGE_DAYS =
             new IntegerSetting("max_publication_age_days", 0).withRange(0, 3650);
+    /** Hide posts from accounts younger than this many days, read from the author's id (#687); 0 is off. */
+    public static final IntegerSetting MIN_ACCOUNT_AGE_DAYS =
+            new IntegerSetting("min_account_age_days", 0).withRange(0, 3650);
     public static final IntegerSetting MAX_VIEWS_PER_LIKE =
             new IntegerSetting("max_views_per_like", 0).withRange(0, 1000000);
     public static final IntegerSetting MAX_VIEWS_PER_COMMENT =
@@ -871,6 +912,12 @@ public class Settings extends BaseSettings {
      * Friends, Inbox and Profile stay. It steps aside while Search instead of Home is on.
      */
     public static final BooleanSetting SEARCH_BOTTOM_TAB = new BooleanSetting("search_bottom_tab", FALSE);
+    /**
+     * One more bottom button, after TikTok's last tab and after Search in the bottom bar, that
+     * opens a TikTok page the reader picks (#659): Watch history, Activity center, Favorites or
+     * Settings and privacy. "off" adds none.
+     */
+    public static final StringSetting BOTTOM_SHORTCUT_TAB = new StringSetting("bottom_shortcut_tab", "off");
     /**
      * A long press on the Profile tab opens TikTok's Watch history (#199). Off by default: on some
      * accounts that press is TikTok's account switcher, which this takes over while it's on.
@@ -1356,7 +1403,7 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting FAVORITES_JUMP_TO_DATE = new BooleanSetting("favorites_jump_to_date", FALSE);
     /** Keeps what each video in the reader's Favorites looked like, for the day one is deleted (#516). */
     public static final BooleanSetting REMEMBER_SAVED_VIDEOS = new BooleanSetting("remember_saved_videos", FALSE);
-    /** A chip on Liked and Favorites grids that narrows the loaded videos to a search. */
+    /** A chip on Liked and Favorites grids and in each collection (#672) that narrows the loaded videos to a search. */
     public static final BooleanSetting GRID_SEARCH = new BooleanSetting("grid_search", FALSE);
     public static final BooleanSetting GRID_POSITION_CONTROLS = new BooleanSetting("grid_position_controls", FALSE);
     public static final BooleanSetting SHOW_EXACT_COUNTS = new BooleanSetting("show_exact_counts", FALSE);
@@ -1406,6 +1453,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting AUTO_ADVANCE_HIDE_PANEL_ACTION = new BooleanSetting(
             "auto_advance_hide_panel_action", FALSE, true);
+    /**
+     * Shows TikTok's own Auto scroll row in the press-and-hold menu, for accounts outside its
+     * rollout, without Auto-advance (#674, #638). Auto-advance shows the row too, but it also turns
+     * auto scroll on by itself every time TikTok starts; with this alone nothing scrolls until you
+     * pick Auto scroll in the menu, and TikTok runs it from there. The hide switch above wins.
+     */
+    public static final BooleanSetting AUTO_SCROLL_IN_MENU = new BooleanSetting(
+            "auto_scroll_in_menu", FALSE, true, Setting.parentNot(AUTO_ADVANCE_HIDE_PANEL_ACTION));
     /**
      * Answers yes to TikTok's search_auto_scroll flag. Search results get auto scroll from that
      * flag rather than the For You one, and their feed runs the same component Auto-advance starts.
@@ -1597,6 +1652,11 @@ public class Settings extends BaseSettings {
     /** The band behind that same text: off, or one of the colors in FeedTextStyle. */
     public static final StringSetting FEED_TEXT_BACKDROP = new StringSetting("feed_text_backdrop", "off");
     public static final BooleanSetting HIDE_FEED_MUSIC = new BooleanSetting("hide_feed_music", FALSE);
+    /** The music line runs on across the free width instead of TikTok's fixed one (#682). */
+    public static final BooleanSetting WIDE_FEED_MUSIC = new BooleanSetting("wide_feed_music", FALSE);
+    /** Lifts the caption, the music line and the buttons beside them on the main feed, in dp (#680). */
+    public static final IntegerSetting FEED_TEXT_RAISE =
+            new IntegerSetting("feed_text_raise_dp", 0).withRange(0, 64);
     public static final BooleanSetting HIDE_FEED_ACTION_BAR = new BooleanSetting("hide_feed_action_bar", FALSE);
     public static final BooleanSetting HIDE_FEED_SURVEYS = new BooleanSetting("hide_feed_surveys", FALSE);
     /** The Footnotes banner TikTok lays over a video that carries a note. */
@@ -1686,6 +1746,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting PAGES_UNDER_BOTTOM_BAR = new BooleanSetting(
             "pages_under_bottom_bar", FALSE, false, Setting.parent(SEE_THROUGH_BOTTOM_BAR));
+    /**
+     * With See-through bottom bar, a feed video whose picture is shorter than its cell stays between
+     * the bars instead of being grown under them, the way TikTok lays it out on an iPhone (#582).
+     * SeeThroughStatusBar.fill reads it on each pass. One as tall as the cell fills as before.
+     */
+    public static final BooleanSetting ONLY_FULL_VIDEOS_UNDER_BARS = new BooleanSetting(
+            "only_full_videos_under_bars", FALSE, false, Setting.parent(SEE_THROUGH_BOTTOM_BAR));
     /**
      * With See-through bottom bar, draws the tabs on a rounded see-through pill inset from the
      * bar's sides and bottom instead of nothing (#124). Only the bar's background changes, so the
@@ -1872,6 +1939,16 @@ public class Settings extends BaseSettings {
     /** A dark shadow under that line's letters, so it reads on a bright video (#500). */
     public static final BooleanSetting COUNTRY_DATE_SHADOW = new BooleanSetting("country_date_shadow", FALSE,
             Setting.parent(COUNTRY_DATE_UNDER_CAPTION));
+    /** That line shows a dot for the country, and a tap opens it or folds it back (#652). */
+    public static final BooleanSetting COUNTRY_DATE_FOLD_COUNTRY = new BooleanSetting("country_date_fold_country", FALSE,
+            Setting.parent(COUNTRY_DATE_UNDER_CAPTION));
+    /**
+     * Whether a tap opened the folded country on that line, kept for the next videos (#652). No
+     * row of its own. How one phone's screen was left, so it stays out of backups like
+     * {@link #LIVE_ROOM_INFO_COLLAPSED}.
+     */
+    public static final BooleanSetting COUNTRY_DATE_COUNTRY_OPENED =
+            new BooleanSetting("country_date_country_opened", FALSE, false, false);
     public static final BooleanSetting SHOW_AUTHOR_HANDLE = new BooleanSetting("show_author_handle", FALSE);
     public static final BooleanSetting SHOW_ENGAGEMENT_RATE = new BooleanSetting("show_engagement_rate", FALSE);
     public static final BooleanSetting BLOCK_AUTHOR_BUTTON =
@@ -1980,6 +2057,12 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hide_chat_call_buttons", FALSE);
     public static final BooleanSetting HIDE_CHAT_STICKER_BANNER =
             new BooleanSetting("hide_chat_sticker_banner", FALSE);
+    /** TikTok's own notes among a chat's messages (#681). See ChatTips. */
+    public static final BooleanSetting HIDE_CHAT_TIPS =
+            new BooleanSetting("hide_chat_tips", FALSE);
+    /** The row of shortcuts above a chat's message box (#681). See ChatActionBar. */
+    public static final BooleanSetting HIDE_CHAT_ACTION_BAR =
+            new BooleanSetting("hide_chat_action_bar", FALSE);
     /** A message's double tap and sideways swipe in a chat, read at each gesture. */
     public static final BooleanSetting TURN_OFF_CHAT_DOUBLE_TAP =
             new BooleanSetting("turn_off_chat_double_tap", FALSE);
@@ -2066,6 +2149,9 @@ public class Settings extends BaseSettings {
             "live_min_max_viewers", "0-" + Long.MAX_VALUE, false, Setting.parent(LIVE_FEED_FILTER));
     public static final StringSetting LIVE_MIN_MAX_FOLLOWERS = new StringSetting(
             "live_min_max_followers", "0-" + Long.MAX_VALUE, false, Setting.parent(LIVE_FEED_FILTER));
+    /** How long a LIVE has been on, in minutes, read from its start time or its ID (#57). */
+    public static final StringSetting LIVE_MIN_MAX_MINUTES = new StringSetting(
+            "live_min_max_minutes", "0-" + Long.MAX_VALUE, false, Setting.parent(LIVE_FEED_FILTER));
     // The countries the LIVE feed asks for rooms from (#355). TikTok sends no room's country, so
     // nothing can filter on it; the region patch's request hooks put these in each LIVE feed
     // page's region fields instead, as each page is asked for, so no restart.
@@ -2102,6 +2188,11 @@ public class Settings extends BaseSettings {
     // and read at each link, so no restart.
     public static final BooleanSetting GHOST_PRIVATE_LINKS =
             new BooleanSetting("ghost_private_links", FALSE, false, Setting.parent(GHOST_MODE));
+    // Accounts whose story views, profile visits, typing, LIVE joins, likes and shared links
+    // Ghost mode leaves alone. Online status is a single global signal, so it still applies to
+    // everyone. Read at each call, so no restart.
+    public static final StringSetting GHOST_MODE_EXCLUSIONS =
+            new FeedRuleStringSetting("ghost_mode_exclusions", true, Setting.parent(GHOST_MODE));
     public static final BooleanSetting DISABLE_ANALYTICS = new BooleanSetting("disable_analytics", FALSE);
     // Stop on-device AI profiling, in the default selection with this off. TikTok starts the
     // engine during launch, so a restart applies it.
@@ -2146,9 +2237,10 @@ public class Settings extends BaseSettings {
     // The store those installer reads name, by package. A restart for the same reason (#112).
     public static final StringSetting STORE_IDENTITY_INSTALLER =
             new StringSetting("store_identity_installer", "com.android.vending", true);
-    // Skip passkey sign-in (#102), in the default selection with this off. Read each time a
-    // sign-in screen asks whether this phone can use passkeys, so no restart.
-    public static final BooleanSetting SKIP_PASSKEY_SIGN_IN = new BooleanSetting("skip_passkey_sign_in", FALSE);
+    // Skip passkey sign-in (#102), in the default selection with this on, since a passkey can't
+    // finish in a patched app (#648). Read each time a sign-in screen asks whether this phone can
+    // use passkeys, so no restart.
+    public static final BooleanSetting SKIP_PASSKEY_SIGN_IN = new BooleanSetting("skip_passkey_sign_in", TRUE);
     // Keep the app language (#61), in the default selection with this off. TikTok's reset runs
     // once early in each start, so a change counts from the next one, with no restart asked for.
     public static final BooleanSetting KEEP_APP_LANGUAGE = new BooleanSetting("keep_app_language", FALSE);
@@ -2237,7 +2329,9 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_LOCATION_LABELS = new BooleanSetting("hide_location_labels", FALSE, true);
     // Read each time TikTok builds a video's caption strips, so no restart.
     public static final BooleanSetting HIDE_CREATION_TAGS = new BooleanSetting("hide_creation_tags", FALSE);
-    public static final BooleanSetting HIDE_SEARCH_SUGGESTIONS = new BooleanSetting("hide_search_suggestions", FALSE);
+    // Restart: the search page keeps the "You may like" list and the trending card it loaded
+    // before the switch changed. Only the hint word in the box follows it straight away.
+    public static final BooleanSetting HIDE_SEARCH_SUGGESTIONS = new BooleanSetting("hide_search_suggestions", FALSE, true);
     // Answered each time the search page's Lynx card asks, so no restart (#610).
     public static final BooleanSetting HIDE_SEARCH_POPULAR_LIVE = new BooleanSetting("hide_search_popular_live", FALSE);
     // The Discover page checks it before each draw, so no restart (#338).
@@ -2313,6 +2407,9 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_COMMENT_REPLY_PREVIEWS = new BooleanSetting("hide_comment_reply_previews", FALSE);
     /** Answers no survey from TikTok's comment survey config, so a comment list carries none. */
     public static final BooleanSetting HIDE_COMMENT_SURVEYS = new BooleanSetting("hide_comment_surveys", FALSE);
+    /** Keeps the "Comment refined by AI" box with Post to feed from showing under your comments (#673). */
+    public static final BooleanSetting HIDE_COMMENT_TO_POST_PROMPT =
+            new BooleanSetting("hide_comment_to_post_prompt", FALSE);
     /** Keeps the photo, @ and gift buttons in the comment box gone. Emoji and sending stay. */
     public static final BooleanSetting HIDE_COMMENT_BOX_BUTTONS = new BooleanSetting("hide_comment_box_buttons", FALSE);
     /** Keeps the "Add comment..." bar at the foot of the comment sheet gone, so the list takes its place (#622). */
@@ -2364,6 +2461,11 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hide_tiktok_sticker_sets", FALSE);
     public static final BooleanSetting COMMENT_SORT_CONTROLS = new BooleanSetting("comment_sort_controls", FALSE);
     public static final BooleanSetting COMMENTS_FULL_HEIGHT = new BooleanSetting("comments_full_height", FALSE);
+    /**
+     * How tall the comment sheet opens while Open the comments at full height is off: "off" for
+     * TikTok's own height, or the share of the screen in percent, "40" to "90" (#666).
+     */
+    public static final StringSetting COMMENT_SHEET_HEIGHT = new StringSetting("comment_sheet_height", "off");
     // Share sheet tools.
     public static final BooleanSetting HIDE_SHARE_CONTACTS = new BooleanSetting("hide_share_contacts", FALSE);
     public static final BooleanSetting SHARE_TAP_COPIES_LINK = new BooleanSetting("share_tap_copies_link", FALSE);
@@ -2406,6 +2508,8 @@ public class Settings extends BaseSettings {
     // Popup labels (TikTok's own popup layer): the labels ticked in the checklist, and the ones
     // TikTok has tried to show on this phone, which the checklist offers.
     public static final StringSetting POPUP_LABEL_PICKS = new StringSetting("popup_label_picks", "");
+    /** Every labeled popup and Pop Suite campaign dropped at once, new ones too (#647); safety prompts stay. */
+    public static final BooleanSetting HIDE_EVERY_POPUP = new BooleanSetting("hide_every_popup", FALSE);
     public static final BooleanSetting HIDE_LIVE_BUBBLE = new BooleanSetting("hide_live_bubble", FALSE);
     // TikTok's bedtime wind-down, breathing exercise and daily-limit screens over the feed, kept
     // back only on an account TikTok treats as an adult's (WindDownScreens).

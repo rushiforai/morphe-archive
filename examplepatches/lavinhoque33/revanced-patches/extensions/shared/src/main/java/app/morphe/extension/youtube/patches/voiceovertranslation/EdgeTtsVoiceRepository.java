@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/3840
+ * Modified by lavin33, 2026-12-04
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
@@ -27,6 +28,7 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
@@ -131,7 +133,7 @@ final class EdgeTtsVoiceRepository {
                 + "&Sec-MS-GEC=" + EdgeTtsV2Token.generate(System.currentTimeMillis(), token)
                 + "&Sec-MS-GEC-Version=" + EdgeTtsConfig.SEC_MS_GEC_VERSION;
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(query).openConnection();
+        HttpURLConnection conn = Requester.openConnection(new URL(query));
         conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
         conn.setReadTimeout(READ_TIMEOUT_MS);
         conn.setRequestProperty("User-Agent", EdgeTtsConfig.USER_AGENT);

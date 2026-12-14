@@ -22,7 +22,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rE2eePinnedBannerPatch = patch(
-    name = "X0R E2EE pinned message banner",
+    name = "E2EE pinned message banner",
     description = "Displays a compact floating pinned-message bar at the top of end-to-end encrypted conversations with one-tap view, copy, and unpin. [Toggle in Settings: Live]",
     default = true,
 ) {

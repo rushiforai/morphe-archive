@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/5197
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -205,6 +205,7 @@ private fun linkExternalLinks(): Boolean {
             nop
         """
     )
+    setExtensionIsPatchIncluded(EXTERNAL_LINKS)
     return true
 }
 

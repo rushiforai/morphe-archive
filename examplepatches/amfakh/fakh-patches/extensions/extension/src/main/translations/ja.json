@@ -277,6 +277,7 @@
   "Required": "必須",
   "Submit new issue": "新しいIssueを送信",
   "Could not create the issue": "Issueを作成できませんでした",
+  "Could not open the editor": "エディターを開けませんでした",
   "Show repository age": "リポジトリの経過年数を表示",
   "Repositories": "リポジトリ",
   "Overview": "概要",

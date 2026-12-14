@@ -63,7 +63,8 @@ Mark a chat seen when you react	Chat als gesehen markieren, wenn du reagierst
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Schlichte Zeilen, Schalter und Farben wie in Instagrams eigenen Einstellungen, dunkel oder hell wie Instagram. Ersetzt die Schwarze und die Helle Einstellungsseite, solange sie an ist.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Wenn du in einem Chat auf eine Nachricht reagierst, sieht die andere Person, dass du bis zu dieser Nachricht gelesen hast. Was sie danach gesendet hat, bleibt für sie ungesehen.
 No messages found to save.	Keine Nachrichten zum Speichern.
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	Wähle eine Wartezeit von 1 bis 72 Stunden. Gesperrt ändert sich hier nichts, bis du das Entsperren anforderst und die Wartezeit vorbei ist.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	Wähle eine Wartezeit von 1 bis 72 Stunden, deine Handy-Sperre oder eine HushGram-PIN. Gesperrt ändert sich hier nichts, bis du diese Einstellungen entsperrst.
 Ask to unlock	Entsperren anfordern
 Reels from chats are off	Reels aus Chats sind aus
 Reels on Home below the name	Reels auf der Startseite unter dem Namen
@@ -3571,6 +3572,10 @@ Holding the left or right third plays at 2x. Holding the middle pauses the story
 Swipe through saved reels	Durch gespeicherte Reels wischen
 # context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
 A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	Ein Reel, das du aus deinen gespeicherten Beiträgen oder einer Sammlung mit „Mehr Reels ansehen“ oder per Tippen in Reels öffnest, wischt durch die Reels, die du dort gespeichert hast, statt durch die, die Instagram auswählt, und hält beim letzten an.
+# context: Settings > Reels: title of the switch that makes a reel opened from Your activity > Likes swipe through the reels liked there, in the order Likes shows them (#1143); liked reels are the ones on Instagram's Likes page
+Swipe through liked reels	Durch Reels mit „Gefällt mir“ wischen
+# context: Settings > Reels: summary of Swipe through liked reels (#1143); Likes is Instagram's page in Your activity with the posts and reels you liked (use its label in your language, the same as the Likes row), and loaded means the reels Likes has shown so far as you scroll
+A reel you open from Likes swipes through the reels you liked, in the order Likes shows them, instead of ones Instagram picks, and stops at the last one it has loaded.	Ein Reel, das du aus deinen „Gefällt mir“-Angaben öffnest, wischt in deren Reihenfolge durch die Reels, die dir gefallen, statt durch die, die Instagram auswählt, und hält beim letzten geladenen an.
 # context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
 Open Saved with a tab long press	„Gespeichert“ durch langes Drücken auf einen Tab öffnen
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
@@ -3851,10 +3856,9 @@ These settings are locked. Tap to unlock them with your fingerprint, face or pho
 These settings are locked. Tap to unlock them with your PIN.	Diese Einstellungen sind gesperrt. Tippe, um sie mit deiner PIN zu entsperren.
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	HushGram-Einstellungen entsperren
-# Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
+# Muthu build: Liquid Glass, Translate chat messages, developer options, chat glass
 Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	Wähle Instagrams id_name_mapping-JSON. Starte Instagram nach dem Hochladen neu, damit MetaConfig die Namen zeigt.
 Choose the Ghost mode button tint. Restart Instagram to see a change.	Wähle die Farbe der Geistmodus-Taste. Starte Instagram neu, um die Änderung zu sehen.
-Continue through liked Reels	Durch gelikte Reels weiterwischen
 Developer options	Entwickleroptionen
 Directly open MetaConfig	MetaConfig direkt öffnen
 Ghost mode button color	Farbe der Geistmodus-Taste
@@ -3865,7 +3869,6 @@ Instagram	Instagram
 Invisible Share touch area	Unsichtbarer Teilen-Tippbereich
 No app can translate this	Keine App kann das übersetzen
 Open MetaConfig directly when long pressing Home.	MetaConfig direkt öffnen, wenn du lange auf Startseite tippst.
-Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	Öffne ein Reel unter Deine Aktivität > „Gefällt mir“-Angaben, und Hochwischen führt durch die Reels, die dir gefallen haben, statt durch den Reels-Feed. Öffne das Reel nach einer Änderung erneut.
 Puts a ring of glass round the profile picture in a chat's top bar.	Legt einen Glasring um das Profilbild oben im Chat.
 Takes away the round button a reel shows in clear mode. Leave clear mode from the reel's menu, or with a pinch when Pinch for clear mode is on.	Entfernt die runde Taste, die ein Reel im Klarmodus zeigt. Verlasse den Klarmodus über das Menü des Reels oder mit einer Kneifgeste, wenn „Kneifen für Klarmodus“ an ist.
 That mapping file couldn't be read. No changes were made.	Diese Zuordnungsdatei konnte nicht gelesen werden. Es wurde nichts geändert.
@@ -3895,3 +3898,51 @@ Restart	Neu starten
 Later	Später
 Red dot for new hidden messages	Roter Punkt für neue versteckte Nachrichten
 A red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it.	Ein roter Punkt auf der Nachrichten-Taste, wenn ein versteckter Chat eine Nachricht bekommt. Er verschwindet, sobald du deine versteckten Chats anzeigst.
+# context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
+Scrub through stories	Stories durchblättern
+# context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
+Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.	Damit wischst du am unteren Rand der Stories einer Person entlang, um zwischen ihnen zu wechseln, so wie es bei Highlights schon geht. Es erscheint ab der nächsten Story, die du öffnest.
+# context: Profiles settings: title of the switch that adds a Likes row to the top of Settings and activity, the screen the three lines on your own profile open (#1030). Likes is Instagram's own page in Your activity; use the name Instagram shows for it in this language
+Likes in the profile menu	„Gefällt mir“-Angaben im Profilmenü
+# context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
+Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	Fügt „Gefällt mir“-Angaben oben in den Bildschirm ein, den die drei Striche in deinem Profil öffnen. Es öffnet die Beiträge und Reels, die dir gefallen haben, denselben Bildschirm wie unter Deine Aktivitäten.
+# context: Label of the row HushGram adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+Likes	„Gefällt mir“-Angaben
+# context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
+Couldn't open Likes.	„Gefällt mir“ ließ sich nicht öffnen.
+# context: Stories settings: title of the switch that makes a tap on a reel someone shared to their story pause the story, as Tap the middle to pause does, instead of opening the reel (#1067). Reel as Instagram names it in this language
+Tap a shared reel to pause	Zum Pausieren auf ein geteiltes Reel tippen
+# context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
+A tap on a reel shared in a story pauses the story instead of opening the reel, and another tap plays it on. Watch full reel still opens the reel.	Ein Tippen auf ein in einer Story geteiltes Reel pausiert die Story, statt das Reel zu öffnen, und ein weiteres Tippen spielt sie weiter ab. „Ganzes Reel ansehen“ öffnet das Reel weiterhin.
+# context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
+Highlight cover and details	Highlight-Titelbild und Details
+# context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	Halte bei einem Highlight die Download-Taste gedrückt für Titelbild ansehen, das das Titelbild im Vollbild zum Speichern öffnet, und Zeilen dazu, wie viele Stories es enthält und wann es erstellt wurde. Es zeigt nur, was Instagram schon geschickt hat.
+# context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
+View the cover	Titelbild ansehen
+# context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number
+Stories: %1$d	Stories: %1$d
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date the highlight was made (#1035). %1$s is the date in the phone's format
+Created: %1$s	Erstellt: %1$s
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
+Newest story: %1$s	Neueste Story: %1$s
+# context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
+Reset all settings	Alle Einstellungen zurücksetzen
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause HushGram switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how HushGram comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Setzt jede Einstellung auf den Stand zurück, mit dem HushGram kommt. Sperren, Pause, Schriftarten und Bilder bleiben, wie sie sind, ebenso gespeicherte Profile.
+# context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
+Every setting is already at its default.	Alle Einstellungen sind bereits auf Standard.
+# context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines
+All settings are back to their defaults.	Alle Einstellungen sind wieder auf Standard.
+# context: Sentence added to the import receipt when a settings file left settings out and they went back to their defaults (#1091); %1$d is how many
+Put %1$d settings the file doesn't name back to their defaults.	%1$d Einstellungen, die die Datei nicht nennt, sind wieder auf Standard.
+# context: Sharing > title of the switch under Hide people until you search that keeps the share sheet's people showing once you've searched on that sheet (#1074)
+Keep people after a search	Personen nach einer Suche behalten
+# context: Sharing > summary of Keep people after a search (#1074); Instagram clears the share sheet's search bar when you tick someone, which used to hide the people again
+Once you search on a share sheet, its people stay until you close it, so the ones you ticked don't vanish when the search clears.	Sobald du im Teilen-Menü suchst, bleiben die Personen, bis du es schließt. So verschwinden die angehakten nicht, wenn die Suche geleert wird.
+# context: Home page > row over If your account gets suspended that opens a page listing every switch marked with the red ! (the ones Meta can see), and that page's name (#1094)
+Settings Meta can see	Einstellungen, die Meta sehen kann
+# context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
+Every switch with the red ! in one list, each with the category it's in.	Jeder Schalter mit dem roten ! in einer Liste, jeweils mit seiner Kategorie.
+# context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
+Space above the tab bar	Abstand über der Tab-Leiste

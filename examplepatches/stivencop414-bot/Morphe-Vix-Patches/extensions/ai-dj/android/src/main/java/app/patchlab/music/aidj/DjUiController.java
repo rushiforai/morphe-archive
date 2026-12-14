@@ -125,8 +125,12 @@ public final class DjUiController {
             int savedY = DjSettings.getPillPosY();
             if (savedX >= 0 && savedY >= 0) {
                 lp.gravity = Gravity.TOP | Gravity.START;
-                lp.leftMargin = savedX;
-                lp.topMargin = savedY;
+                int screenW = activity.getResources().getDisplayMetrics().widthPixels;
+                int screenH = activity.getResources().getDisplayMetrics().heightPixels;
+                int maxSavedX = Math.max((int) (6 * dp), screenW - (int) (110 * dp));
+                int maxSavedY = Math.max((int) (36 * dp), screenH - (int) (80 * dp));
+                lp.leftMargin = Math.max((int) (6 * dp), Math.min(maxSavedX, savedX));
+                lp.topMargin = Math.max((int) (36 * dp), Math.min(maxSavedY, savedY));
             } else {
                 lp.gravity = Gravity.TOP | Gravity.END;
                 lp.topMargin = (int) (112 * dp);
@@ -218,9 +222,16 @@ public final class DjUiController {
     }
 
     private static void handleLongPress(Activity activity) {
+        DjCore core = DjCore.get();
+        if (core.getStateMachine().isSpeakingOrDucking() || core.getAudioMixer().isDucking()) {
+            DjOrchestrator orch = core.getOrchestrator();
+            if (orch != null) orch.cancelSpeechNow();
+            Toast.makeText(activity, "Voz del DJ detenida · música al 100%", Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (DjSettings.isLongPressSpeakEnabled()) {
             Toast.makeText(activity, "DJ hablando sobre la pista…", Toast.LENGTH_SHORT).show();
-            DjCore.get().triggerDjNowAsync((ok, msg) -> MAIN.post(() -> {
+            core.triggerDjNowAsync((ok, msg) -> MAIN.post(() -> {
                 if (!ok && msg != null && !msg.isEmpty()) {
                     Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();
                 }

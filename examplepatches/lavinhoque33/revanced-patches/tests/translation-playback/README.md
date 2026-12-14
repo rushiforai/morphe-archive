@@ -5,8 +5,11 @@ Requires Python 3 and JDK 21. The first run downloads checksum-pinned JUnit and 
 ```sh
 python3 tests/translation-playback/run.py --java-home "$JAVA_HOME"
 python3 tests/translation-playback/run.py --java-home "$JAVA_HOME" --mutation
+python3 tests/translation-playback/run.py --java-home "$JAVA_HOME" --yandex-audio
 ```
 
+`--yandex-audio` runs the Yandex seek, pause, and recovery suites against the production playback controller
+and state machine. It does not download the Kotlin compiler.
 The normal Android unit suite also runs `TranslationPlaybackStateTest` through `:extensions:shared:testDebugUnitTest`.
 
 ## Scope
@@ -15,7 +18,8 @@ The normal Android unit suite also runs `TranslationPlaybackStateTest` through `
 - Extract the actual Yandex and Google pause-related method bodies from the current checkout on every run. The generated classes change only the enclosing class and private method visibility; the bodies are not maintained as test copies.
 - Extract both Yandex prepared-audio callbacks, the native playback-state reader, and the shared Google audio player's start/resume/speed methods. Model an accepted play command that leaves the video idle, delayed speech preparation, stale callbacks, and Android's implicit start when playback parameters change. Voice previews remain independent of video playback.
 - Extract Yandex synchronization, speed updates, completion listeners and replay/resume methods. Model Android restarting completed audio when nonzero playback parameters are applied, including completion between state checks, delayed resume ticks, shorter/longer translation tracks, replay, backward seeks and replacement players. Verify completion-listener registration in both Yandex paths and the shared native/Edge TTS player.
-- Extract the Yandex request/poll/failure paths with a deterministic service boundary, and compile the actual Kotlin click, activation and accessibility methods. Test cancellation during loading, preparation and recreation, error recovery, stale failures after retry, per-video suppression, and automatic translation on the next video.
+- Exercise delayed Yandex seeks where pause, a new scrub target, or a replacement request arrives before the callback.
+- Extract the Yandex request/poll/failure paths with a deterministic service boundary, and compile the actual Kotlin click, activation and accessibility methods. Test cancellation during loading, preparation and recreation, direct fallback and one cache-invalidating audio retry without pausing native playback, stale failures after retry, per-video suppression, and automatic translation on the next video.
 - Exercise automatic-only startup holds, unselected manual playback, manual-request recreation, pre-request settings changes, suppressed autoplay recovery on a new manual-mode video, metadata ownership, manual play/pause, completion during player recreation, duplicate metadata, provider switching, cancellation/failure, automatic dispatch, watch-page loading, both Google speech engines, voice changes, transcript replacement, native synthesis completion, stale audio reads, and same/new-video transitions.
 - Exercise the actual preference listener and YouTube callback against storage/UI stand-ins, including cache synchronization before dispatch. These 11 integration tests are outside the PIT pause-method target set.
 - Mutate all compiled pause methods with PIT's `ALL` operators. Include generated request-handler and accessibility classes. Exclude test classes, deterministic boundary implementations, harness entry points and two logging lambdas, listed explicitly in `run.py`. Kotlin methods are mutated as JVM bytecode; this does not use a Kotlin-specific mutation plugin.

@@ -20,6 +20,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -86,8 +87,8 @@ public final class SettingLinkActivity extends HaiagaruComposeActivity {
         HaiagaruUi.showModel(this, request == null && batch == null ? "設定リンクを作成" : "設定リンク", root);
 
         Set<String> categories = new LinkedHashSet<>();
-        if (batch != null) for (SettingLinkRequest change : batch.changes) categories.add(change.category);
-        else if (request != null && !request.category.isEmpty()) categories.add(request.category);
+        if (batch != null) for (SettingLinkRequest change : batch.changes) addRelatedCategories(categories, change.category);
+        else if (request != null && !request.category.isEmpty()) addRelatedCategories(categories, request.category);
         else for (SettingsSections.Category category : SettingsSections.Category.values()) categories.add(category.name());
         List<String> loading = new ArrayList<>(categories);
         handler.post(() -> load(loading, 0));
@@ -128,13 +129,47 @@ public final class SettingLinkActivity extends HaiagaruComposeActivity {
         return category + ":" + SettingLinkRequest.normalize(name);
     }
 
+    private static void addRelatedCategories(Set<String> categories, String category) {
+        categories.add(category);
+        categories.addAll(movedCategories(category));
+    }
+
+    private static List<String> movedCategories(String category) {
+        switch (category) {
+            case "GENERAL": return Arrays.asList("LANGUAGE", "TABLET", "NOTIFICATIONS", "EXTERNAL");
+            case "ADVANCED": return Arrays.asList("TABLET", "EXTERNAL");
+            case "DISPLAY": return Arrays.asList("TABLET", "NOTIFICATIONS");
+            case "ARCHIVE": return Collections.singletonList("TABLET");
+            default: return Collections.emptyList();
+        }
+    }
+
     private SettingLinkEntry resolve(SettingLinkRequest change) {
         if (batch != null) {
             String key = key(change.category, change.name);
-            return ambiguous.contains(key) ? null : matches.get(key);
+            if (ambiguous.contains(key)) return null;
+            SettingLinkEntry direct = matches.get(key);
+            if (direct != null) return direct;
+            SettingLinkEntry moved = null;
+            for (String category : movedCategories(change.category)) {
+                String candidate = key(category, change.name);
+                if (ambiguous.contains(candidate)) return null;
+                SettingLinkEntry entry = matches.get(candidate);
+                if (entry == null) continue;
+                if (moved != null) return null;
+                moved = entry;
+            }
+            return moved;
         }
         SettingLinkEntry found = null;
         for (SettingLinkEntry entry : entries) if (entry.matches(change)) {
+            if (found != null) return null;
+            found = entry;
+        }
+        if (found != null) return found;
+        List<String> destinations = movedCategories(change.category);
+        for (SettingLinkEntry entry : entries) {
+            if (!destinations.contains(entry.category) || !entry.matchesName(change)) continue;
             if (found != null) return null;
             found = entry;
         }

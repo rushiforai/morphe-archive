@@ -50,6 +50,16 @@ public class AnimanchProtocolTest {
   var other=AnimanchProtocol.thread(sample.replace("href='#res2'","href='https://evil.test/#res2'"),url);ok(other.replies.get(0).html.contains("https://evil.test/#res2"),"foreign link never becomes a local reply anchor");
   ok(AnimanchProtocol.postingError("<p class='alert bg-danger'>Error: posting is closed</p><script>secret()</script><form><input value=private></form>").equals("\nError: posting is closed"),"only the explicit server error is surfaced, not scripts/forms");
   ok(AnimanchProtocol.postingError("{\"error\":\"本文が長すぎます\"}").contains("本文が長すぎます"),"JSON rejection text remains visible");ok(AnimanchProtocol.postingError("<html>arbitrary thread page</html>").isEmpty(),"ordinary page is not treated as an error message");ok(AnimanchProtocol.postingError("x".repeat(32769)).isEmpty(),"large error body never dumped into native dialog");
+  ok(AnimanchProtocol.postingError("Error:Prohibit empty text.").contains("Prohibit empty text."),
+      "explicit plain-text rejection is displayed");
+  String newReply = "<li id=res2><div class=resheader><button class=delete data='fixture'></button></div>"
+      + "<div class=resbody>投稿本文<br>次の行</div></li>";
+  String updated = sample.replace("</ul>", newReply + "</ul>");
+  ok(AnimanchProtocol.latestReply(sample,url).orElse(0)==1, "before-post snapshot");
+  ok(AnimanchProtocol.confirmedReply(updated,url,1,"投稿本文\n次の行")==2, "own exact new reply confirms POST");
+  ok(AnimanchProtocol.confirmedReply(updated.replace("class=delete","class=other"),url,1,"投稿本文\n次の行")==0,
+      "same text from another author is not confirmed");
+  ok(AnimanchProtocol.confirmedReply(updated,url,2,"投稿本文\n次の行")==0, "previously existing reply is not confirmed");
   ok(AnimanchProtocol.cloudflareChallenge("<title>Just a moment...</title><script src='https://challenges.cloudflare.com/turnstile/v0/api.js'></script>"),"Cloudflare action challenge is identified for a specific auth message");
   ok(!AnimanchProtocol.cloudflareChallenge("<title>普通のページ</title><p>本文</p>")&&!AnimanchProtocol.cloudflareChallenge("x".repeat(32769)),"ordinary and oversized pages are not mislabeled as auth challenges");
   if(args.length>2){String rejected=AnimanchProtocol.postingError(Files.readString(Path.of(args[2])));ok(rejected.contains("Cloudflare")&&rejected.contains("あにまんの認証"),"actual preCheck challenge explains normal authentication entry");ok(!rejected.contains("nonce-")&&!rejected.contains("<script"),"challenge markup and nonce are not dumped into native error UI");}

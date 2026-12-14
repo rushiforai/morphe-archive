@@ -17,6 +17,7 @@ import java.lang.ref.WeakReference;
 
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
+import app.zaxor.extension.zalo.call.CallConfirmation;
 import app.zaxor.extension.zalo.ui.VoiceModeAccessibility;
 
 /** Reflection helpers for Zalo's runtime: app context, signed-in account, language, coroutines. */
@@ -52,6 +53,7 @@ public final class ZaloEnv {
                     topActivityRef = new WeakReference<>(a);
                     resumedActivityRef = new WeakReference<>(a);
                     VoiceModeAccessibility.attachToActivity(a);
+                    CallConfirmation.attachContactsCallGuard(a);
                 }
                 @Override public void onActivityPaused(Activity a) {
                     lastActivityPausedAtMs = System.currentTimeMillis();

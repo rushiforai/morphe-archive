@@ -1,0 +1,114 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.1",
+  "patches": [
+    {
+      "name": "Remove promo and review prompts",
+      "description": "Skips the sale prompt and the in-app review prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hindsightlabs.paprika.android.v3",
+          "name": "Paprika 4",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9C2014",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.19",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove tracking",
+      "description": "Disables Sentry reporting, the statistics upload and the billing experiment reports.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hindsightlabs.paprika.android.v3",
+          "name": "Paprika 4",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9C2014",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.19",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show hidden debug menu",
+      "description": "Reveals the hidden Debug entry in Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hindsightlabs.paprika.android.v3",
+          "name": "Paprika 4",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9C2014",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.19",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Reports the Premium purchase mode so every premium feature is unlocked.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hindsightlabs.paprika.android.v3",
+          "name": "Paprika 4",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9C2014",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.19",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

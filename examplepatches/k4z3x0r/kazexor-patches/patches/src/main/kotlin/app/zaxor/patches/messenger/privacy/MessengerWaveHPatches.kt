@@ -30,7 +30,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rHideActiveNowBarPatch = bytecodePatch(
-    name = "X0R Hide Active Now green-dot carousel",
+    name = "Hide Active Now green-dot carousel",
     description = "Hides the horizontal Active Now online friends bar while optionally keeping Stories intact. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -46,7 +46,7 @@ val x0rHideActiveNowBarPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rHideChannelSuggestionsPatch = bytecodePatch(
-    name = "X0R Hide Broadcast Channel & Community suggestions",
+    name = "Hide Broadcast Channel & Community suggestions",
     description = "Removes unsolicited Broadcast Channel and Community recommendation cards from inbox and search. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -62,7 +62,7 @@ val x0rHideChannelSuggestionsPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rHideMarketplaceThreadsPatch = bytecodePatch(
-    name = "X0R Hide Marketplace inbox banners",
+    name = "Hide Marketplace inbox banners",
     description = "Hides Marketplace commerce folder banners and promotional cards cluttering the main inbox. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -78,7 +78,7 @@ val x0rHideMarketplaceThreadsPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rDisableLinkPreviewsPatch = bytecodePatch(
-    name = "X0R Disable rich URL link previews",
+    name = "Disable rich URL link previews",
     description = "Prevents generating or fetching rich link preview cards in chats to save mobile data and prevent preview-fetcher IP/metadata leaks. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -94,7 +94,7 @@ val x0rDisableLinkPreviewsPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rDisableAutoPlayGifsPatch = bytecodePatch(
-    name = "X0R Disable auto-playing GIFs & animated stickers",
+    name = "Disable auto-playing GIFs & animated stickers",
     description = "Stops GIFs and animated sticker loops from playing automatically in chats to save battery and reduce distraction. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -110,7 +110,7 @@ val x0rDisableAutoPlayGifsPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rCopyWithoutFormattingPatch = bytecodePatch(
-    name = "X0R Clean copy (Strip invisible trackers & formatting)",
+    name = "Clean copy (Strip invisible trackers & formatting)",
     description = "Automatically strips invisible zero-width tracking characters (ZWSP/BOM) and tracking URL parameters when copying text from Messenger. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -126,7 +126,7 @@ val x0rCopyWithoutFormattingPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rIncognitoKeyboardPatch = bytecodePatch(
-    name = "X0R Incognito keyboard (No keyboard learning)",
+    name = "Incognito keyboard (No keyboard learning)",
     description = "Sets Android's IME_FLAG_NO_PERSONALIZED_LEARNING on Messenger's chat composer so Gboard and Samsung Keyboard never learn or cache your private chat words. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -142,7 +142,7 @@ val x0rIncognitoKeyboardPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rPreventAccidentalVoiceRecordPatch = bytecodePatch(
-    name = "X0R Prevent accidental pocket voice recordings",
+    name = "Prevent accidental pocket voice recordings",
     description = "Guards the composer microphone trigger against brief accidental brushes so you never send 1-second pocket audio clips. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -158,7 +158,7 @@ val x0rPreventAccidentalVoiceRecordPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rKeepScreenOnInChatPatch = bytecodePatch(
-    name = "X0R Keep screen awake while reading chats",
+    name = "Keep screen awake while reading chats",
     description = "Applies FLAG_KEEP_SCREEN_ON while reading long conversations or documents inside Messenger and releases it automatically on exit. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -181,7 +181,7 @@ val x0rKeepScreenOnInChatPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rBlockAdAttributionLinksPatch = bytecodePatch(
-    name = "X0R Strip Meta ad-attribution parameters",
+    name = "Strip Meta ad-attribution parameters",
     description = "Removes extended Meta ad-attribution query parameters (mibextid, sfnsn, fb_source, fb_action_ids, __cft__, __tn__, ref) from outbound links. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -197,7 +197,7 @@ val x0rBlockAdAttributionLinksPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rVaultAutoPrunePolicyPatch = bytecodePatch(
-    name = "X0R Vault retention & auto-prune policy",
+    name = "Vault retention & auto-prune policy",
     description = "Configures automatic retention hygiene (Forever / 30 days / 90 days) for your local Recalled Message Vault via a Liquid Glass sheet. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -213,7 +213,7 @@ val x0rVaultAutoPrunePolicyPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rSessionDiagnosticsDashboardPatch = bytecodePatch(
-    name = "X0R Live system diagnostics cockpit (Zero PII)",
+    name = "Live Messenger diagnostics cockpit (Zero PII)",
     description = "Adds a Liquid Glass diagnostics dashboard displaying live applied patch count, heap memory, Vault stats, and 1-tap redacted report copy. [Toggle in Settings: Live]",
     default = true,
 ) {

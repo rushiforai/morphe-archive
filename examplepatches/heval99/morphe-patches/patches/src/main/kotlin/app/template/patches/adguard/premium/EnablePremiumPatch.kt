@@ -3,8 +3,10 @@ package app.template.patches.adguard.premium
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.template.patches.shared.Constants.COMPATIBILITY_ADGUARD
+import app.template.patches.shared.Constants.COMPATIBILITY_ADGUARD_TV
 import app.template.patches.shared.addInstructionsChecked
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
@@ -22,15 +24,15 @@ private const val HELPER_NAME = "getPaidLicense"
  *  5. fetchPlusStateForPromo() returns it (promo / check-license dialog);
  *  6. activateLicenseKey(key) returns early, skipping backend re-verification.
  *
- * The last layer is optional: if a build lacks the method the patch still applies and layers 2-5
- * keep the premium state intact.
+ * The last layer is optional: it is resolved by shape inside PlusManager, so a build without it
+ * (the Android TV build) still applies and layers 2-5 keep the premium state intact.
  */
 @Suppress("unused")
 val adGuardEnablePremiumPatch = bytecodePatch(
     name = "Enable Premium",
     description = "Opens the paid features and removes the license prompts.",
 ) {
-    compatibleWith(COMPATIBILITY_ADGUARD)
+    compatibleWith(COMPATIBILITY_ADGUARD, COMPATIBILITY_ADGUARD_TV)
 
     execute {
         // A re-patched APK already has the helper; appending the blocks again would grow the
@@ -102,7 +104,18 @@ val adGuardEnablePremiumPatch = bytecodePatch(
         // fetchPlusStateForPromo
         FetchPlusStateForPromo.method.addInstructionsChecked(0, returnHelper)
 
-        // activateLicenseKey (optional)
-        ActivateLicenseKey.methodOrNull?.addInstructionsChecked(0, "return-void")
+        // activateLicenseKey (optional). Deliberately NOT a Fingerprint: on morphe-patcher 2.3.0
+        // matchOrNull() throws "Failed to match the fingerprint" when nothing matches, so a build
+        // that simply lacks the method (the Android TV build of 4.16.1, issue #221) failed the whole
+        // patch. The shape is stable and unique in PlusManager: one String parameter, void, and a
+        // backend call through INVOKE_INTERFACE.
+        GetPlusState.classDef.methods
+            .filter { method ->
+                method.implementation != null &&
+                    method.returnType == "V" &&
+                    method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") &&
+                    method.implementation!!.instructions.any { it.opcode == Opcode.INVOKE_INTERFACE }
+            }
+            .forEach { method -> method.addInstructionsChecked(0, "return-void") }
     }
 }

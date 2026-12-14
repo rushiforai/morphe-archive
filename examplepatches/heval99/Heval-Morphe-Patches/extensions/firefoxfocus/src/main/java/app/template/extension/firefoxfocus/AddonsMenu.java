@@ -24,6 +24,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -33,10 +34,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import kotlin.jvm.functions.Function0;
-
 /**
- * The browser menu's add-on entries. Focus (159 and 160) builds its menu with Android Components' Compose
+ * The browser menu's add-on entries. Focus builds its menu with Android Components' Compose
  * menu (BrowserMenu.menuGroupsFor), which has no add-on support, so this adds one row before
  * Settings: each enabled add-on's browser action (its popup) and "Extensions" (the manager).
  *
@@ -44,8 +43,9 @@ import kotlin.jvm.functions.Function0;
  * Focus's MenuMiddleware matches none of its own items and only dismisses the menu, and
  * {@link #onMenuAction} runs ours after that.
  *
- * <p>Focus and Android Components classes are reached by reflection: R8 narrows their
- * constructors per release, so the StandardMenuItem constructor is filled by parameter type. Any
+ * <p>Focus and Android Components classes are reached by reflection. Since 162.0 R8 renames the
+ * Android Components ones, so their names come from {@link FocusSymbols} (resolved by the patch);
+ * R8 narrows constructors per release, so the StandardMenuItem constructor is filled by parameter type. Any
  * mismatch leaves the menu as Focus built it and is logged (a failed Api lookup only once).
  */
 final class AddonsMenu {
@@ -108,7 +108,7 @@ final class AddonsMenu {
         Api a = api;
         if (action == null || a == null || !a.tapped.isInstance(action)) return;
         try {
-            Object item = a.tappedItem.get(action);
+            Object item = a.tappedItem.invoke(action);
             if (item == null || !Proxy.isProxyClass(item.getClass())) return;
             InvocationHandler handler = Proxy.getInvocationHandler(item);
             if (!(handler instanceof Tap)) return;
@@ -172,11 +172,7 @@ final class AddonsMenu {
         Map<?, ?> extensions = (Map<?, ?>) a.extensions.get(browserState);
         if (extensions == null) return actions;
         Object tab = a.selectedTab.invoke(null, browserState);
-        Map<?, ?> tabStates = null;
-        if (tab != null) {
-            Method getExtensionState = tab.getClass().getMethod("getExtensionState");
-            tabStates = (Map<?, ?>) getExtensionState.invoke(tab);
-        }
+        Map<?, ?> tabStates = tab == null ? null : (Map<?, ?>) a.tabExtensionState.get(tab);
         for (Object state : extensions.values()) {
             if (state == null || !a.extensionEnabled.getBoolean(state) || a.extensionBuiltIn.getBoolean(state)) continue;
             Object action = a.browserAction.get(state);
@@ -211,10 +207,14 @@ final class AddonsMenu {
         void run() {
             if (MANAGER_KEY.equals(key)) {
                 AddonsManager.open();
-            } else if (onClick instanceof Function0) {
-                // Android Components' Action.onClick: WebExtension.Action.click(), whose popup
-                // reaches FocusAddons.onOpenPopup.
-                ((Function0<?>) onClick).invoke();
+            } else if (onClick != null && api != null) {
+                // Android Components' Action.onClick (a Function0, renamed by R8 in 162.0):
+                // WebExtension.Action.click(), whose popup reaches FocusAddons.onOpenPopup.
+                try {
+                    api.click(onClick);
+                } catch (Throwable t) {
+                    Log.e(FocusAddons.TAG, "action click " + key, t);
+                }
             }
         }
 
@@ -250,77 +250,121 @@ final class AddonsMenu {
         return api;
     }
 
-    /** The Focus 159 / 160 Android Components members the menu entries use, resolved once. */
+    /**
+     * The Android Components members the menu entries use, resolved once. Their classes and
+     * members come from {@link FocusSymbols} (resolved by the patch; R8 renames them since Focus
+     * 162.0); Focus's own classes (org.mozilla.focus.*) keep their names.
+     */
     private static final class Api {
-        final Class<?> text = cls("mozilla.components.compose.base.text.Text");
-        final Constructor<?> textString = cls("mozilla.components.compose.base.text.Text$String").getConstructor(String.class);
-        // 160 wraps the title: StandardMenuItem takes a MenuItemTitle(Text) where 159 took a Text.
-        final Class<?> menuItemTitle = optionalCls("mozilla.components.compose.menu.data.MenuItemTitle");
-        final Constructor<?> titleWrap = menuItemTitle == null ? null : menuItemTitle.getConstructor(text);
-        final Class<?> menuEvent = cls("mozilla.components.compose.menu.store.MenuEvent");
-        final Class<?> menuItemIcon = cls("mozilla.components.compose.menu.ui.MenuItemIcon");
-        final Constructor<?> iconDrawable = cls("mozilla.components.compose.menu.ui.MenuItemIconDrawable").getConstructor(Drawable.class);
-        final Class<?> menuItemState = cls("mozilla.components.compose.menu.ui.MenuItemState");
-        final Object stateDefault = menuItemState.getField("DEFAULT").get(null);
-        final Object stateDisabled = menuItemState.getField("DISABLED").get(null);
-        final Method groupId = cls("mozilla.components.compose.menu.data.MenuItemsGroup").getMethod("getId");
-        final Constructor<?> row = cls("mozilla.components.compose.menu.data.MenuItemsGroup$Row").getConstructor(String.class, List.class);
-        final Constructor<?> standardItem = standardItemConstructor();
+        final Class<?> menuItemTitle = cls(FocusSymbols.get("menu.title"));
+        final Constructor<?> textString = cls(FocusSymbols.get("menu.textString")).getConstructor(String.class);
+        final Constructor<?> titleWrap = constructorTaking(menuItemTitle, textString.getDeclaringClass());
+        final Class<?> menuEvent = cls(FocusSymbols.get("menu.event"));
+        final Class<?> menuItemIcon = cls(FocusSymbols.get("menu.icon"));
+        final Constructor<?> iconDrawable = cls(FocusSymbols.get("menu.iconDrawable")).getConstructor(Drawable.class);
+        final Class<?> menuItemState = cls(FocusSymbols.get("menu.state"));
+        // R8 renames the enum constants' fields, not their names.
+        final Object stateDefault = enumConstant(menuItemState, "DEFAULT");
+        final Object stateDisabled = enumConstant(menuItemState, "DISABLED");
+        final Method groupId = accessible(cls(FocusSymbols.get("menu.group")).getMethod(FocusSymbols.get("menu.group.id")));
+        final Constructor<?> row = cls(FocusSymbols.get("menu.row")).getConstructor(String.class, List.class);
+        final Constructor<?> standardItem = standardItemConstructor(cls(FocusSymbols.get("menu.item")));
 
         final Class<?> focusMenuItem = cls("org.mozilla.focus.menu.ToolbarMenu$FocusMenuItem");
         final Class<?> tapped = cls("org.mozilla.focus.menu.MenuItemTapped");
         final Constructor<?> tappedConstructor = tapped.getConstructor(focusMenuItem);
-        final Field tappedItem = tapped.getField("item");
+        final Method tappedItem = tapped.getMethod("getItem");
 
-        final Class<?> browserState = cls("mozilla.components.browser.state.state.BrowserState");
-        final Field extensions = browserState.getField("extensions");
-        final Method selectedTab = cls("mozilla.components.browser.state.selector.SelectorsKt").getMethod("getSelectedTab", browserState);
-        final Class<?> extensionState = cls("mozilla.components.browser.state.state.WebExtensionState");
-        final Field extensionId = extensionState.getField("id");
-        final Field extensionName = extensionState.getField("name");
-        final Field extensionEnabled = extensionState.getField("enabled");
-        final Field extensionBuiltIn = extensionState.getField("isBuiltIn");
-        final Field browserAction = extensionState.getField("browserAction");
-        final Class<?> action = cls("mozilla.components.concept.engine.webextension.Action");
-        final Field actionTitle = action.getField("title");
-        final Field actionEnabled = action.getField("enabled");
-        final Field actionOnClick = action.getField("onClick");
+        final Class<?> browserState = cls(FocusSymbols.get("browserState"));
+        final Field extensions = field(browserState, "browserState.extensions", Map.class);
+        final Method selectedTab = accessible(cls(FocusSymbols.get("selectedTab.owner"))
+                .getDeclaredMethod(FocusSymbols.get("selectedTab.name"), browserState));
+        final Field tabExtensionState = field(cls(FocusSymbols.get("tab")), "tab.extensionState", Map.class);
+        final Class<?> extensionState = cls(FocusSymbols.get("extensionState"));
+        final Field extensionId = field(extensionState, "extensionState.id", String.class);
+        final Field extensionName = field(extensionState, "extensionState.name", String.class);
+        final Field extensionEnabled = field(extensionState, "extensionState.enabled", boolean.class);
+        final Field extensionBuiltIn = field(extensionState, "extensionState.isBuiltIn", boolean.class);
+        final Class<?> action = cls(FocusSymbols.get("action"));
+        final Field browserAction = field(extensionState, "extensionState.browserAction", action);
+        final Field actionTitle = field(action, "action.title", String.class);
+        final Field actionEnabled = field(action, "action.enabled", Boolean.class);
+        final Field actionOnClick = field(action, "action.onClick", null);
+        final Method onClickInvoke = accessible(actionOnClick.getType().getMethod(FocusSymbols.get("action.onClick.invoke")));
 
         Api() throws Exception {
-            if (!Function0.class.isAssignableFrom(actionOnClick.getType())) {
-                throw new IllegalStateException("Action.onClick is " + actionOnClick.getType() + ", not a Function0");
+            if (!Modifier.isStatic(selectedTab.getModifiers()) || selectedTab.getReturnType() != tabExtensionState.getDeclaringClass()) {
+                throw new IllegalStateException("selected-tab selector " + selectedTab + " does not return the tab class");
             }
+            if (onClickInvoke.getParameterCount() != 0) {
+                throw new IllegalStateException("Action.onClick invoke " + onClickInvoke + " takes arguments");
+            }
+        }
+
+        /** Action.onClick.invoke(): Android Components' Function0 for the browser action. */
+        void click(Object onClick) throws Exception {
+            onClickInvoke.invoke(onClick);
         }
 
         private static Class<?> cls(String name) throws ClassNotFoundException {
             return Class.forName(name, false, AddonsMenu.class.getClassLoader());
         }
 
-        private static Class<?> optionalCls(String name) {
-            try {
-                return cls(name);
-            } catch (ClassNotFoundException e) {
-                return null;
+        private static <T extends java.lang.reflect.AccessibleObject> T accessible(T member) {
+            member.setAccessible(true);
+            return member;
+        }
+
+        /** The field named by symbol [key] on [owner], of [type] when given. */
+        private static Field field(Class<?> owner, String key, Class<?> type) throws NoSuchFieldException {
+            Field field = accessible(owner.getDeclaredField(FocusSymbols.get(key)));
+            if (type != null && field.getType() != type) {
+                throw new IllegalStateException(key + " is " + field.getType() + ", not " + type);
             }
+            return field;
+        }
+
+        private static Object enumConstant(Class<?> type, String name) {
+            Object[] constants = type.getEnumConstants();
+            if (constants != null) {
+                for (Object constant : constants) {
+                    if (name.equals(((Enum<?>) constant).name())) return constant;
+                }
+            }
+            throw new IllegalStateException(type + " has no constant " + name);
+        }
+
+        /** The one public constructor of [owner] taking a single [argument] (or a supertype of it). */
+        private static Constructor<?> constructorTaking(Class<?> owner, Class<?> argument) {
+            Constructor<?> found = null;
+            for (Constructor<?> candidate : owner.getConstructors()) {
+                Class<?>[] types = candidate.getParameterTypes();
+                if (types.length != 1 || !types[0].isAssignableFrom(argument)) continue;
+                if (found != null) throw new IllegalStateException(owner + " has two constructors taking " + argument);
+                found = candidate;
+            }
+            if (found == null) throw new IllegalStateException(owner + " has no constructor taking " + argument);
+            return found;
         }
 
         /** The widest public StandardMenuItem constructor naming title, event, icon and state. */
-        private Constructor<?> standardItemConstructor() throws ClassNotFoundException {
+        private Constructor<?> standardItemConstructor(Class<?> standardMenuItem) {
             Constructor<?> best = null;
-            for (Constructor<?> candidate : cls("mozilla.components.compose.menu.data.StandardMenuItem").getConstructors()) {
+            for (Constructor<?> candidate : standardMenuItem.getConstructors()) {
                 List<Class<?>> types = Arrays.asList(candidate.getParameterTypes());
-                if (!types.contains(menuItemTitle != null ? menuItemTitle : text) || !types.contains(menuEvent) || !types.contains(menuItemIcon)
+                if (!types.contains(menuItemTitle) || !types.contains(menuEvent) || !types.contains(menuItemIcon)
                         || !types.contains(menuItemState)) continue;
                 if (best == null || candidate.getParameterCount() > best.getParameterCount()) best = candidate;
             }
-            if (best == null) throw new IllegalStateException("no StandardMenuItem(MenuItemTitle or Text, MenuEvent, MenuItemIcon, MenuItemState) constructor");
+            if (best == null) throw new IllegalStateException("no StandardMenuItem(MenuItemTitle, MenuEvent, MenuItemIcon, MenuItemState) constructor");
             return best;
         }
 
         /**
-         * new StandardMenuItem(...): the title (a MenuItemTitle wrapping a Text on 160, a bare Text on 159) comes first, then the event, icon and state;
-         * every other reference is null (content description, badge) and every int is 0, so R8's
-         * default mask marks nothing as defaulted.
+         * new StandardMenuItem(...): the title (a MenuItemTitle wrapping a Text.String), the event, icon
+         * and state; every other reference is null (content description, badge) and every int is 0,
+         * so R8's default mask marks nothing as defaulted (162.0: StandardMenuItem(MenuItemTitle,
+         * MenuEvent, Text.Resource, MenuItemIcon, MenuItemBadge, MenuItemState, int mask)).
          */
         Object item(String title, Drawable icon, Object state, Tap tap) throws Exception {
             Object item = Proxy.newProxyInstance(focusMenuItem.getClassLoader(), new Class<?>[]{focusMenuItem}, tap);
@@ -334,9 +378,8 @@ final class AddonsMenu {
                 if (type == int.class) args[i] = 0;
                 else if (type == boolean.class) args[i] = false;
                 else if (type == long.class) args[i] = 0L;
-                else if (!titleSet && (menuItemTitle != null ? type == menuItemTitle : type == text)) {
-                    Object titleText = textString.newInstance(title);
-                    args[i] = titleWrap != null ? titleWrap.newInstance(titleText) : titleText;
+                else if (!titleSet && type == menuItemTitle) {
+                    args[i] = titleWrap.newInstance(textString.newInstance(title));
                     titleSet = true;
                 } else if (type == menuEvent) args[i] = event;
                 else if (type == menuItemIcon) args[i] = menuIcon;

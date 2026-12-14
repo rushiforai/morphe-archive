@@ -10,6 +10,9 @@ public class YandexAudioMethodsTest {
     @Before public void before() {
         Settings.VOT_ENABLED.value = true;
         mediaPlayer.set(audio = new MediaPlayer());
+        translationRequestGeneration.set(1);
+        VideoInformation.id = "a";
+        clearAudioSeek();
         mainHandler = new Handler();
         isPaused = shortsPlaybackPaused = RootView.shorts = false;
         lastAppliedPlaybackSpeed = 1;
@@ -248,6 +251,101 @@ public class YandexAudioMethodsTest {
             assertEquals(1, audio.rateChanges);
         }
     }
+    @Test public void delayedResumeWaitsForSeekAndAppliesSpeedOnlyAtTheTarget() {
+        audio.playing = false;
+        audio.delaySeek = true;
+        isPaused = true;
+        VideoInformation.speed = 1.5f;
+        resumeAudio(5000);
+        resumeAudio(5100);
+
+        assertFalse(audio.playing);
+        assertEquals(0, audio.rateChanges);
+        assertEquals(1, audio.seeks);
+        audio.finishSeek();
+        assertTrue(audio.playing);
+        assertEquals(5000, audio.position);
+        assertEquals(1.5f, audio.speed, 0);
+    }
+
+    @Test public void pauseThenResumeCannotStartFromTheFirstSeeksCallback() {
+        audio.playing = false;
+        audio.delaySeek = true;
+        isPaused = true;
+        resumeAudio(5000);
+        pauseAudio();
+        resumeAudio(8000);
+
+        audio.finishSeek();
+        assertFalse(audio.playing);
+        assertEquals(8000, audio.inFlightSeek);
+        audio.finishSeek();
+        assertTrue(audio.playing);
+        assertEquals(8000, audio.position);
+    }
+
+    @Test public void scrubWhileWaitingStartsOnlyAtTheLatestTarget() {
+        audio.playing = false;
+        audio.delaySeek = true;
+        isPaused = true;
+        resumeAudio(5000);
+        resumeAudio(12000);
+        resumeAudio(1000);
+
+        audio.finishSeek();
+        assertFalse(audio.playing);
+        audio.finishSeek();
+        assertEquals(1, audio.starts);
+        assertEquals(1000, audio.position);
+    }
+
+    @Test public void newerNativePositionWinsEvenBeforeTheDelayedResumeTickRuns() {
+        audio.playing = false;
+        audio.delaySeek = true;
+        isPaused = true;
+        VideoInformation.time = 5000;
+        resumeAudio(-1);
+
+        VideoInformation.time = 30000;
+        audio.finishSeek();
+        assertFalse(audio.playing);
+        audio.finishSeek();
+        assertTrue(audio.playing);
+        assertEquals(30000, audio.position);
+    }
+
+    @Test public void pausedVideoOrRetiredRequestCannotStartSpeechOnSeekCompletion() {
+        for (int change = 0; change < 4; change++) {
+            before();
+            audio.playing = false;
+            audio.delaySeek = true;
+            isPaused = true;
+            resumeAudio(5000);
+            switch (change) {
+                case 0 -> VideoInformation.playing = false;
+                case 1 -> translationRequestGeneration.incrementAndGet();
+                case 2 -> VideoInformation.id = "b";
+                case 3 -> mediaPlayer.set(new MediaPlayer());
+            }
+            audio.finishSeek();
+            assertFalse(audio.playing);
+            assertEquals(0, audio.starts);
+        }
+    }
+
+    @Test public void failedSeekDoesNotStartAudioAndCanBeRetried() {
+        audio.playing = false;
+        audio.failSeek = true;
+        isPaused = true;
+        resumeAudio(5000);
+        assertFalse(audio.playing);
+
+        audio.failSeek = false;
+        resumeAudio(6000);
+        assertTrue(audio.playing);
+        assertEquals(6000, audio.position);
+    }
+
     @Test public void driftAndSeekBoundariesPreserveNormalPlayback() {
         long[][] cases = {{-1, 1000, 1000, 0}, {0, 3001, 3001, 1},
                 {10000, 9500, 9500, 0}, {10000, 9499, 9499, 1},

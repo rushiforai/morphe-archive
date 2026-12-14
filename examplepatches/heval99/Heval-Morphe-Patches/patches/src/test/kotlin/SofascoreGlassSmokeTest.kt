@@ -103,7 +103,7 @@ class SofascoreGlassSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.sofascore.results",
-            version = "26.11.23",
+            version = "26.11.30",
             patchNames = setOf("Glass navigation bar", "AMOLED black"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

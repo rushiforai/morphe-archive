@@ -19,6 +19,8 @@ import java.util.concurrent.Future;
 final class WordStore {
     /** A word is suggested only after it has been typed this many times. */
     static final int MIN_COUNT = 2;
+    /** After a single letter only words typed at least this often are suggested (real habits). */
+    static final int STRONG_COUNT = 6;
     private static final int MAX_WORDS = 20000;
     private static final String DB_NAME = "learned_words.db";
 
@@ -184,9 +186,10 @@ final class WordStore {
             return out;
         }
         String prefixKey = WordText.key(typedPrefix);
+        int minCount = WordText.letterCount(typedPrefix) >= 2 ? MIN_COUNT : STRONG_COUNT;
         synchronized (lock) {
             for (WordIndex.Entry entry
-                    : index.suggest(prefixKey, limit, MIN_COUNT, System.currentTimeMillis())) {
+                    : index.suggest(prefixKey, limit, minCount, System.currentTimeMillis())) {
                 out.add(entry.display);
             }
         }

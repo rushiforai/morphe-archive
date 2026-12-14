@@ -20,12 +20,12 @@ object NetflixConstants {
     const val PACKAGE_NAME = "com.netflix.mediaclient"
     const val EXTENSION_FILE = "extensions/netflix.mpe"
 
-    const val CATEGORY_SETUP = "Setup"
-    const val CATEGORY_SETTINGS = "Settings"
-    const val CATEGORY_PLAYBACK = "Playback & Controls"
-    const val CATEGORY_ADS = "Ads & Declutter"
-    const val CATEGORY_APPEARANCE = "Appearance & Categories"
-    const val CATEGORY_PRIVACY = "Privacy & Network"
+    const val CATEGORY_SETTINGS = "00 · Core Settings Hub"
+    const val CATEGORY_PLAYBACK = "01 · Playback & Cinema Controls"
+    const val CATEGORY_ADS = "02 · Ads & Declutter"
+    const val CATEGORY_APPEARANCE = "03 · Appearance & Categories"
+    const val CATEGORY_PRIVACY = "04 · Privacy & Network"
+    const val CATEGORY_SETUP = "05 · Setup & Coexistence"
 
     const val EXTENSION_PREFIX = "Lapp/zaxor/extension/netflix/"
     const val RUNTIME_CLASS = "${EXTENSION_PREFIX}NetflixRuntime;"
@@ -96,6 +96,7 @@ internal object NetflixFeatureId {
     const val HIDE_CONTENT_ADVISORY = "hide_content_advisory"
     const val DISABLE_POST_PLAY_SHRINK = "disable_post_play_shrink"
     const val BLOCK_UMA_POPUPS = "block_uma_popups"
+    const val HOUSEHOLD_PROMPT_GUARD = "household_prompt_guard"
     const val SANITIZE_SHARE_LINKS = "sanitize_share_links"
     const val AUDIO_VOLUME_BOOST = "audio_volume_boost"
     const val HIDE_PLAYER_BUTTONS = "hide_player_buttons"
@@ -135,4 +136,14 @@ internal object NetflixFeatureId {
     const val NF_HIGH_CONTRAST_SUBTITLE_BOX = "nf_high_contrast_subtitle_box"
     const val NF_THERMAL_PLAYBACK_GOVERNOR = "nf_thermal_playback_governor"
     const val EXPERIMENTS_FLAG_LAB = "experiments_flag_lab"
+
+    // 8 New Clean-Room Features (Consolidated 50-Patch Architecture)
+    const val CLONE_PACKAGE = "clone_package"
+    const val TRAKT_SCROBBLER = "trakt_scrobbler"
+    const val AI_SUB_TRANSLATOR = "ai_sub_translator"
+    const val RANDOM_EPISODE_PICKER = "random_episode_picker"
+    const val CUSTOM_ASPECT_ZOOM = "custom_aspect_zoom"
+    const val STUDY_AUTO_PAUSE = "study_auto_pause"
+    const val PIN_MY_LIST_TOP = "pin_my_list_top"
+    const val INLINE_WORD_LOOKUP = "inline_word_lookup"
 }

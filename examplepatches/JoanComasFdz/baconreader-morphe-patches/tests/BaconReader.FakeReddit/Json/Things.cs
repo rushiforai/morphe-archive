@@ -79,6 +79,13 @@ internal sealed class Things(RedditWorld world)
     public Thing Comment(Comment comment, Account? viewer) => Comment(comment, viewer, CommentTree.Whole);
 
     /// <summary>
+    /// The thread a link to one comment shows: the comment and its replies, cut with "continue this thread" as deep as
+    /// <see cref="RedditWorld.ThreadDepth"/> says, counted from the comment.
+    /// </summary>
+    public Thing Thread(Comment comment, Account? viewer) =>
+        Comment(comment, viewer, CommentTree.Whole.CutBelow(comment.Depth, world.ThreadDepth));
+
+    /// <summary>
     /// A comment and, recursively, the replies <paramref name="tree"/> shows, the rest behind a "load more comments"
     /// (<see cref="More"/>); with <see cref="CommentTree.Flat"/>, none, as <c>api/morechildren</c> sends comments.
     /// </summary>
@@ -129,6 +136,11 @@ internal sealed class Things(RedditWorld world)
             return [];
         }
 
+        if (tree.Cuts(depth))
+        {
+            return comments.Any() ? [ContinueThisThread(parent, depth)] : [];
+        }
+
         var all = tree.InOrder(comments).ToList();
         var things = all.Where(tree.Shows).Select(comment => Comment(comment, viewer, tree)).ToList();
         var left = all.Where(comment => !tree.Shows(comment)).ToList();
@@ -149,6 +161,12 @@ internal sealed class Things(RedditWorld world)
             parent,
             depth,
             [.. left.Select(comment => comment.Id)]));
+
+    /// <summary>
+    /// "continue this thread", where Reddit cuts a deep thread: a <c>more</c> under <paramref name="parent"/>, its last
+    /// comment sent, with no children and the id "_".
+    /// </summary>
+    public static Thing ContinueThisThread(string parent, int depth) => new("more", new MoreData(0, "t1__", "_", parent, depth, []));
 
     public Thing Subreddit(Subreddit subreddit, Account? viewer)
     {

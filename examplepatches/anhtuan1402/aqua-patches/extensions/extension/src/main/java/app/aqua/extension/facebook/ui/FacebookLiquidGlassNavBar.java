@@ -47,20 +47,52 @@ public final class FacebookLiquidGlassNavBar {
         );
     }
 
+    /** Live auto-hide on scroll check used by {@link GlassBar}. */
+    public static boolean isHideOnScrollEnabled(Activity activity) {
+        return FacebookPrefs.bool(
+            activity,
+            FacebookPrefs.HIDE_TAB_BAR_ON_SCROLL,
+            FacebookPrefs.DEFAULT_HIDE_TAB_BAR_ON_SCROLL
+        );
+    }
+
     /** Called live when the user toggles Bottom Navigation Bar in Aqua Settings. */
     public static void toggleBottomTabBar(Activity activity, boolean enabled) {
         FacebookPrefs.setBool(activity, FacebookPrefs.BOTTOM_NAV_BAR, enabled);
         GlassBar.refreshAll();
         boolean vi = FacebookEnv.isVietnamese(activity);
+        recreateMainTabOrToast(
+            activity,
+            vi
+                ? (enabled ? "Đã chuyển thanh điều hướng xuống dưới" : "Đã chuyển thanh điều hướng lên trên")
+                : (enabled ? "Moved navigation bar to bottom" : "Moved navigation bar to top"),
+            vi ? "Mở lại Facebook để áp dụng vị trí thanh điều hướng"
+                : "Reopen Facebook to apply navigation bar position"
+        );
+    }
+
+    /** Called live when the user toggles Hide Tab Bar On Scroll in Aqua Settings. */
+    public static void toggleHideOnScroll(Activity activity, boolean enabled) {
+        FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_TAB_BAR_ON_SCROLL, enabled);
+        GlassBar.refreshAll();
         Activity mainTab = FacebookEnv.mainTabActivity();
         if (mainTab != null && !mainTab.isFinishing() && !mainTab.isDestroyed()) {
-            Toast.makeText(
-                activity,
-                vi
-                    ? (enabled ? "Đã chuyển thanh điều hướng xuống dưới" : "Đã chuyển thanh điều hướng lên trên")
-                    : (enabled ? "Moved navigation bar to bottom" : "Moved navigation bar to top"),
-                Toast.LENGTH_SHORT
-            ).show();
+            MAIN.postDelayed(() -> {
+                try {
+                    if (!mainTab.isFinishing() && !mainTab.isDestroyed()) {
+                        mainTab.recreate();
+                    }
+                } catch (Throwable failure) {
+                    Log.w(TAG, "Unable to recreate FbMainTabActivity", failure);
+                }
+            }, 180L);
+        }
+    }
+
+    private static void recreateMainTabOrToast(Activity activity, String liveMsg, String reopenMsg) {
+        Activity mainTab = FacebookEnv.mainTabActivity();
+        if (mainTab != null && !mainTab.isFinishing() && !mainTab.isDestroyed()) {
+            Toast.makeText(activity, liveMsg, Toast.LENGTH_SHORT).show();
             MAIN.postDelayed(() -> {
                 try {
                     if (!mainTab.isFinishing() && !mainTab.isDestroyed()) {
@@ -71,12 +103,7 @@ public final class FacebookLiquidGlassNavBar {
                 }
             }, 180L);
         } else {
-            Toast.makeText(
-                activity,
-                vi ? "Mở lại Facebook để áp dụng vị trí thanh điều hướng"
-                    : "Reopen Facebook to apply navigation bar position",
-                Toast.LENGTH_SHORT
-            ).show();
+            Toast.makeText(activity, reopenMsg, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -88,9 +115,10 @@ public final class FacebookLiquidGlassNavBar {
             MAIN_ACTIVITY,
             ViewTabs.FACEBOOK,
             FacebookLiquidGlassNavBar::isGlassEnabled,
+            FacebookLiquidGlassNavBar::isHideOnScrollEnabled,
             true,
-            true,
-            false
+            false,
+            true
         );
     }
 
@@ -102,6 +130,7 @@ public final class FacebookLiquidGlassNavBar {
             MAIN_ACTIVITY,
             ViewTabs.FACEBOOK,
             FacebookLiquidGlassNavBar::isGlassEnabled,
+            FacebookLiquidGlassNavBar::isHideOnScrollEnabled,
             true,
             true,
             true

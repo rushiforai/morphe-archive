@@ -3,8 +3,6 @@
 # test runs on every build and this file is the only thing that can excuse a failure. Entries are
 # `fully.qualified.Class#method`, then `  #` and the reason. The list may only shrink: the checker
 # names any entry whose test now passes or no longer exists, so remove it in that same change.
-dev.jason.gboardpatches.extension.customtheme.GboardCustomThemePreviewRepositoryTest#publishedV1ArchiveMatchesRuntimeInstallerContract  # release-assets/custom-theme-previews/v1/custom-theme-previews-v1.zip is not in this checkout
-dev.jason.gboardpatches.extension.editingaccesspoints.GboardEditingAccessPointLabelsTest#everyBuiltInLanguageTranslatesEveryLabel  # ar has no text_edit_select_all translation yet
-dev.jason.gboardpatches.extension.lanftp.runtime.fs.LocalLanFtpDocumentStoreTest#symlinksAreNotExposedOrFollowed  # expects symlink creation to fail; the filesystem on this machine allows it
-dev.jason.gboardpatches.extension.languagemodels.GboardDictionaryLanguagesFeatureTest#broadSearchDoesNotTruncateAtThirtyAndExactLocaleFilters  # IndexOutOfBoundsException reading the locale list of the current data
-dev.jason.gboardpatches.extension.languagemodels.GboardDictionaryLanguagesFeatureTest#emptyQueryShowsEveryLocaleAndSeparatesSearchFromResults  # IndexOutOfBoundsException reading the locale list of the current data
+#
+# The list is empty: every test must pass. Add an entry only for a failure this platform cannot
+# cause, and say why.

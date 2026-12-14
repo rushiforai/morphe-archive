@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-26.
@@ -72,7 +73,7 @@ public class OfflineQueueActionsTest {
         assertEquals(1, OfflineQueueActions.nativeOccurrenceIndex(queue, second, 1));
         assertEquals(-1, OfflineQueueActions.nativeOccurrenceIndex(queue, second, 0));
         assertEquals(-1, OfflineQueueActions.nativeOccurrenceIndex(queue, externalPlaylistRow, -1));
-        assertFalse(OfflineQueueActions.onQueueRowClick(externalPlaylistRow));
+        assertFalse(OfflineQueueActions.onQueueRowClick(externalPlaylistRow, null));
     }
 
     @Test public void nativeCommitUsesLiveSelectedOccurrenceDespiteIdenticalRendererBytes() {

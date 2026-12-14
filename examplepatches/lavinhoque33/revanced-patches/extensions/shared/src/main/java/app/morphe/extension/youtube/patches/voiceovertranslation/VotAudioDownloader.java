@@ -9,6 +9,7 @@
  * - COOLak (https://github.com/COOLak)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -91,6 +92,7 @@ import java.util.UUID;
 
 import app.morphe.extension.youtube.patches.voiceovertranslation.VotAudioSourceCache.Source;
 import app.morphe.extension.shared.innertube.utils.AuthUtils;
+import app.morphe.extension.shared.requests.Requester;
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -332,7 +334,7 @@ public final class VotAudioDownloader {
     }
 
     private static HttpURLConnection openAudioConnection(String audioUrl, long start, long end, String userAgent) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(audioUrl).openConnection();
+        HttpURLConnection connection = Requester.openConnection(new URL(audioUrl));
         connection.setRequestMethod("GET");
         connection.setRequestProperty("Range", "bytes=" + start + "-" + end);
         connection.setRequestProperty("Accept", "*/*");

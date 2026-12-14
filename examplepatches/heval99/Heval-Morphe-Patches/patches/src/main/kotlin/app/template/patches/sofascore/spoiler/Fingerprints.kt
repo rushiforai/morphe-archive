@@ -67,15 +67,18 @@ internal object MatchTabBuilderFingerprint : Fingerprint(
     ),
 )
 
-// The mapper that builds EventRowModel from an Event (26.11.09: mi7.m(IILjava/lang/Object;)Object).
-// Its shape plus three kept model calls make it unique; the only other EventRowModel constructor
-// caller copies a finished row and has a different shape.
+// The mapper that builds EventRowModel from an Event (26.11.30: ct7.a(Context, mu1, ht7, fn3,
+// Integer)et7). The old (I, I, Object) -> Object shape is gone; the Event now comes from the
+// mu1.f() call. The three kept model calls make it unique; the custom block keeps the shape.
 internal object EventRowModelMapperFingerprint : Fingerprint(
-    returnType = "Ljava/lang/Object;",
-    parameters = listOf("I", "I", "Ljava/lang/Object;"),
     filters = listOf(
         methodCall(definingClass = "Lcom/sofascore/model/mvvm/model/Event;", name = "getHomeTeamSeed\$default"),
         methodCall(definingClass = "Lcom/sofascore/model/mvvm/model/Event;", name = "getStreamContentGeoRestrictions"),
         methodCall(definingClass = "Lcom/sofascore/model/mvvm/model/FootballEvent;", name = "isVarInProgress\$default"),
     ),
+    custom = { method, _ ->
+        method.parameterTypes.size == 5 &&
+            method.parameterTypes.first().toString() == "Landroid/content/Context;" &&
+            method.parameterTypes.last().toString() == "Ljava/lang/Integer;"
+    },
 )

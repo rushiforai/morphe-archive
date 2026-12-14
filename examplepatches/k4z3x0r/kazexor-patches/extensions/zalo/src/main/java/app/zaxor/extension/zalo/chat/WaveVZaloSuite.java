@@ -204,6 +204,7 @@ public final class WaveVZaloSuite {
             @Override
             public void onActivityPaused(Activity activity) {
                 captureActiveDraftIfEnabled(activity);
+                ZaloPhotosZeroMbSync.onAppBackgrounded(activity);
             }
 
             @Override public void onActivityStopped(Activity activity) { }

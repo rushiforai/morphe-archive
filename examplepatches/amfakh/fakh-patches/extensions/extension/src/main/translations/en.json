@@ -277,6 +277,7 @@
   "Required": "Required",
   "Submit new issue": "Submit new issue",
   "Could not create the issue": "Could not create the issue",
+  "Could not open the editor": "Could not open the editor",
   "Show repository age": "Show repository age",
   "Repositories": "Repositories",
   "Overview": "Overview",

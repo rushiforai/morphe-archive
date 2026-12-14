@@ -40,6 +40,11 @@ import dev.vortexnode.sbrowserx.extension.settings.SBrowserXExtensionsActivity;
 public final class SBrowserXHooks {
     private static final String TAG = "SBrowserXHooks";
 
+    /** Patched to true at build time by SBrowserXCorePatch when gradle.properties version contains "-test". */
+    public static boolean isTestBuild() {
+        return false;
+    }
+
     // --- v1.0.0: Hot-path Reflection Caches (Zero per-frame Class.forName / getMethod overhead) ---
     private static volatile Object sDmuInstance;
     private static volatile Method sDmuIsDarkMode;
@@ -158,6 +163,7 @@ public final class SBrowserXHooks {
                 SBrowserXLogManager.installCrashHandler(activity);
                 decor.postDelayed(() -> {
                     SBrowserXChangelogDialog.showIfNeeded(activity);
+                    SBrowserXUpdateDialog.checkAndShowIfNeeded(activity);
                     SBrowserXLogManager.showPendingCrashDialogIfNeeded(activity);
                 }, 950L);
             }
@@ -1202,18 +1208,29 @@ public final class SBrowserXHooks {
         } catch (Throwable ignored) {}
     }
 
+    private static volatile boolean sCachedAutofillEnabled = false;
+    private static volatile long sCachedAutofillCheckMs = 0L;
+
     private static boolean hasActiveSystemAutofillService(Context ctx) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (sCachedAutofillCheckMs != 0L && (now - sCachedAutofillCheckMs) < 3000L) {
+            return sCachedAutofillEnabled;
+        }
+        boolean enabled = false;
         Context[] candidates = new Context[] { ctx, sMainActivityRef.get(), SBrowserXPrefs.getAppContext() };
         for (Context c : candidates) {
             if (c == null) continue;
             try {
                 android.view.autofill.AutofillManager afm = c.getSystemService(android.view.autofill.AutofillManager.class);
                 if (afm != null && afm.isEnabled()) {
-                    return true;
+                    enabled = true;
+                    break;
                 }
             } catch (Throwable ignored) {}
         }
-        return false;
+        sCachedAutofillEnabled = enabled;
+        sCachedAutofillCheckMs = now;
+        return enabled;
     }
 
     public static boolean shouldEnableAutofillManagerWrapper(boolean isDisabled) {
@@ -4011,7 +4028,8 @@ public final class SBrowserXHooks {
             applyTealDotToKey(findPref, fragment, "layout_and_menu",
                     (SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BOTTOM_BLUR)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_MORE_MENU_BLUR)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_POPUP_BLUR)));
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_POPUP_BLUR)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_TABS_LONG_PRESS)));
             applyTealDotToKey(findPref, fragment, "privacy",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_WEBRTC)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_FINGERPRINT));
@@ -4023,7 +4041,8 @@ public final class SBrowserXHooks {
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_CLOSE_LAST_TAB_SP)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_PER_SITE_ZOOM)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_EXPERIMENTAL_PIP)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_PILL_TIMEOUT));
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_PILL_TIMEOUT)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_PIP_IGNORE_AUDIO_FOCUS));
             try {
                 boolean spNew = SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY);
                 Object mainScreen = fragment.getClass().getMethod("getPreferenceScreen").invoke(fragment);
@@ -4058,6 +4077,21 @@ public final class SBrowserXHooks {
                 aboutSupport.getClass().getMethod("setTitle", CharSequence.class).invoke(aboutSupport, sTitle);
                 setAccentSummary(aboutSupport, ctx, SBrowserXStrings.getSupportSubtitle());
                 bindSupportDialogClick(aboutSupport, fragment, ctx);
+            }
+            Object testLangPref = findPref.invoke(fragment, "sbrowserx_test_language");
+            if (testLangPref != null) {
+                if (isTestBuild()) {
+                    String lang = SBrowserXStrings.getAppLang();
+                    String tTitle = "ru".equals(lang) ? "Тестовый язык"
+                            : ("uk".equals(lang) ? "Тестова мова" : "Test language");
+                    testLangPref.getClass().getMethod("setTitle", CharSequence.class).invoke(testLangPref, tTitle);
+                    setAccentSummary(testLangPref, ctx, getCurrentTestLanguageLabel(ctx));
+                    bindTestLanguageClick(testLangPref, fragment, ctx);
+                } else {
+                    try {
+                        testLangPref.getClass().getMethod("setVisible", boolean.class).invoke(testLangPref, false);
+                    } catch (Throwable ignored) {}
+                }
             }
 
             String onLbl = SBrowserXStrings.get(SBrowserXStrings.BTN_ENABLE);
@@ -4142,6 +4176,15 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isHomeLongPressCloseBgEnabled(ctx),
                     checked -> SBrowserXPrefs.setHomeLongPressCloseBgEnabled(ctx, checked));
 
+            bindNativeSwitch(findPref, fragment, "sbrowserx_tabs_long_press_close_bg",
+                    SBrowserXStrings.get(SBrowserXStrings.TABS_LONG_PRESS_TITLE),
+                    SBrowserXStrings.get(SBrowserXStrings.TABS_LONG_PRESS_SUMMARY),
+                    SBrowserXPrefs.isTabsLongPressCloseBgEnabled(ctx),
+                    checked -> SBrowserXPrefs.setTabsLongPressCloseBgEnabled(ctx, checked));
+            applyTealDotToKey(findPref, fragment, "sbrowserx_tabs_long_press_close_bg",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_TABS_LONG_PRESS));
+
+
             // Always bind every SBrowserX settings intent to the live runtime package name
             // so arbitrary custom package names (e.g. com.sec.android.app.sbrowsers) never crash.
             String livePkg = ctx.getPackageName();
@@ -4215,6 +4258,14 @@ public final class SBrowserXHooks {
                     });
             applyTealDotToKey(findPref, fragment, "sbrowserx_va_experimental_pip",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_EXPERIMENTAL_PIP));
+
+            bindNativeSwitch(findPref, fragment, "sbrowserx_va_pip_ignore_audio_focus",
+                    SBrowserXVideoLocales.getPipIgnoreAudioFocusTitle(),
+                    SBrowserXVideoLocales.getPipIgnoreAudioFocusSummary(),
+                    SBrowserXPrefs.isVaPipIgnoreAudioFocusEnabled(ctx),
+                    checked -> SBrowserXPrefs.setVaPipIgnoreAudioFocusEnabled(ctx, checked));
+            applyTealDotToKey(findPref, fragment, "sbrowserx_va_pip_ignore_audio_focus",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_PIP_IGNORE_AUDIO_FOCUS));
 
             try {
                 final Object stepPref = findPref.invoke(fragment, "sbrowserx_va_double_tap_step");
@@ -4957,9 +5008,12 @@ public final class SBrowserXHooks {
     public static void onSearchWindowAdapterChanged(Object searchWindowView, Integer type) {
         if (!(searchWindowView instanceof View)) return;
         final View rootView = (View) searchWindowView;
-        disableAutofillTree(rootView);
-        rootView.post(() -> {
+        final int tagAutofillDisabled = 0x7F0B9921;
+        if (!Boolean.TRUE.equals(rootView.getTag(tagAutofillDisabled))) {
             disableAutofillTree(rootView);
+            rootView.setTag(tagAutofillDisabled, Boolean.TRUE);
+        }
+        rootView.post(() -> {
             applySearchWindowShortcutsUi(searchWindowView, rootView, type);
         });
     }
@@ -6150,7 +6204,67 @@ public final class SBrowserXHooks {
             if (actionHomeId == 0 || menuId != actionHomeId) {
                 return false;
             }
+            return performCloseBgTabsAndOpenStartPage(handler, ctx, activity);
+        } catch (Throwable t) {
+            Log.e(TAG, "onToolbarButtonLongClick failed", t);
+            return false;
+        }
+    }
 
+    public static boolean onToolbarTabsLongClick(Object handler) {
+        if (handler == null) return false;
+        try {
+            Context ctx = null;
+            Activity activity = null;
+            try {
+                Field fAct = handler.getClass().getDeclaredField("mActivity");
+                fAct.setAccessible(true);
+                Object a = fAct.get(handler);
+                if (a instanceof Activity) {
+                    activity = (Activity) a;
+                    ctx = activity;
+                }
+            } catch (Throwable ignored) {}
+            if (ctx == null) {
+                try {
+                    Field fCtx = handler.getClass().getDeclaredField("mContext");
+                    fCtx.setAccessible(true);
+                    Object c = fCtx.get(handler);
+                    if (c instanceof Context) ctx = (Context) c;
+                } catch (Throwable ignored) {}
+            }
+            if (ctx == null) ctx = SBrowserXPrefs.getAppContext();
+            if (ctx == null) return false;
+            if (!SBrowserXPrefs.isTabsLongPressCloseBgEnabled(ctx)) {
+                return false;
+            }
+            return performCloseBgTabsAndOpenStartPage(handler, ctx, activity);
+        } catch (Throwable t) {
+            Log.e(TAG, "onToolbarTabsLongClick failed", t);
+            return false;
+        }
+    }
+
+    public static String applyAmoledToReaderThemeJs(String js) {
+        if (js == null || !isAmoledBlackEnabled()) return js;
+        return js + ";(function(){function sbxApplyReaderAmoled(){try{"
+                + "var b=document.body,h=document.documentElement;if(!b)return;"
+                + "var bg=getComputedStyle(b).backgroundColor||(h?getComputedStyle(h).backgroundColor:'')||'';"
+                + "var m=bg.match(/\\d+/g);"
+                + "if(m&&m.length>=3){"
+                + "var r=+m[0],g=+m[1],bl=+m[2];"
+                + "var st=document.getElementById('sbx-reader-amoled');"
+                + "if(r<80&&g<80&&bl<80){"
+                + "if(!st){st=document.createElement('style');st.id='sbx-reader-amoled';"
+                + "st.textContent='html,body,#container,#content,.article,[class*=\"reader\"]{background-color:#000000 !important;background:#000000 !important;}body{-webkit-font-smoothing:antialiased !important;text-rendering:optimizeLegibility !important;}';"
+                + "(document.head||h).appendChild(st);}"
+                + "}else if(st){st.remove();}"
+                + "}"
+                + "}catch(e){}}sbxApplyReaderAmoled();setTimeout(sbxApplyReaderAmoled,50);})();";
+    }
+
+    private static boolean performCloseBgTabsAndOpenStartPage(Object handler, Context ctx, Activity activity) {
+        try {
             // Subtle haptic feedback on the window decor view
             if (activity != null && activity.getWindow() != null) {
                 try {
@@ -6306,7 +6420,7 @@ public final class SBrowserXHooks {
 
             return true;
         } catch (Throwable t) {
-            Log.e(TAG, "onToolbarButtonLongClick failed", t);
+            Log.e(TAG, "performCloseBgTabsAndOpenStartPage failed", t);
             return false;
         }
     }
@@ -6380,6 +6494,129 @@ public final class SBrowserXHooks {
                 setClick.invoke(pref, proxy);
             }
         } catch (Throwable ignored) {}
+    }
+
+    private static final String[][] TEST_LANG_OPTIONS = new String[][] {
+        { "", "System default" },
+        { "en", "English (en)" },
+        { "ru", "Русский (ru)" },
+        { "uk", "Українська (uk)" },
+        { "es", "Español (es)" },
+        { "pt", "Português (pt)" },
+        { "de", "Deutsch (de)" },
+        { "fr", "Français (fr)" },
+        { "it", "Italiano (it)" },
+        { "pl", "Polski (pl)" },
+        { "tr", "Türkçe (tr)" },
+        { "ar", "العربية (ar)" },
+        { "fa", "فارسی (fa)" },
+        { "hi", "हिन्दी (hi)" },
+        { "zh-CN", "中文 (zh-CN)" },
+        { "ja", "日本語 (ja)" },
+        { "ko", "한국어 (ko)" },
+        { "id", "Bahasa Indonesia (id)" },
+        { "vi", "Tiếng Việt (vi)" },
+        { "nl", "Nederlands (nl)" },
+        { "sw", "Kiswahili (sw)" }
+    };
+
+    private static String getActiveAppLocaleTag(Context ctx) {
+        try {
+            if (ctx != null && android.os.Build.VERSION.SDK_INT >= 33) {
+                android.app.LocaleManager lm = (android.app.LocaleManager) ctx.getSystemService(Context.LOCALE_SERVICE);
+                if (lm != null) {
+                    android.os.LocaleList locs = lm.getApplicationLocales();
+                    if (locs != null && !locs.isEmpty()) {
+                        return locs.get(0).toLanguageTag();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    private static String getCurrentTestLanguageLabel(Context ctx) {
+        String active = getActiveAppLocaleTag(ctx);
+        if (active == null || active.isEmpty()) return "System default";
+        String low = active.toLowerCase(java.util.Locale.US);
+        for (int i = 1; i < TEST_LANG_OPTIONS.length; i++) {
+            String tag = TEST_LANG_OPTIONS[i][0].toLowerCase(java.util.Locale.US);
+            if (low.equals(tag) || low.startsWith(tag + "-") || tag.startsWith(low + "-")) {
+                return TEST_LANG_OPTIONS[i][1];
+            }
+        }
+        return active;
+    }
+
+    private static void bindTestLanguageClick(Object pref, Object fragment, Context ctx) {
+        if (pref == null) return;
+        try {
+            Method setClick = null;
+            for (Method m : pref.getClass().getMethods()) {
+                if ("setOnPreferenceClickListener".equals(m.getName()) && m.getParameterTypes().length == 1) {
+                    setClick = m;
+                    break;
+                }
+            }
+            if (setClick != null) {
+                Class<?> iface = setClick.getParameterTypes()[0];
+                Object proxy = Proxy.newProxyInstance(
+                        iface.getClassLoader(),
+                        new Class<?>[] { iface },
+                        (p, m, args) -> {
+                            try {
+                                Object actObj = fragment.getClass().getMethod("getActivity").invoke(fragment);
+                                if (actObj instanceof Activity) {
+                                    showTestLanguagePicker((Activity) actObj);
+                                }
+                            } catch (Throwable ignored) {}
+                            return Boolean.TRUE;
+                        });
+                setClick.invoke(pref, proxy);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void showTestLanguagePicker(Activity act) {
+        if (act == null || act.isFinishing() || act.isDestroyed()) return;
+        String[] labels = new String[TEST_LANG_OPTIONS.length];
+        String active = getActiveAppLocaleTag(act).toLowerCase(java.util.Locale.US);
+        int checked = 0;
+        for (int i = 0; i < TEST_LANG_OPTIONS.length; i++) {
+            labels[i] = TEST_LANG_OPTIONS[i][1];
+            if (i > 0 && !active.isEmpty()) {
+                String tag = TEST_LANG_OPTIONS[i][0].toLowerCase(java.util.Locale.US);
+                if (active.equals(tag) || active.startsWith(tag + "-") || tag.startsWith(active + "-")) {
+                    checked = i;
+                }
+            }
+        }
+        String lang = SBrowserXStrings.getAppLang();
+        String title = "ru".equals(lang) ? "Тестовый язык"
+                : ("uk".equals(lang) ? "Тестова мова" : "Test language");
+        String cancel = "ru".equals(lang) ? "Отмена"
+                : ("uk".equals(lang) ? "Скасувати" : "Cancel");
+        new android.app.AlertDialog.Builder(act)
+                .setTitle(title)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which < 0 || which >= TEST_LANG_OPTIONS.length) return;
+                    String tag = TEST_LANG_OPTIONS[which][0];
+                    if (android.os.Build.VERSION.SDK_INT >= 33) {
+                        try {
+                            android.app.LocaleManager lm = (android.app.LocaleManager) act.getSystemService(Context.LOCALE_SERVICE);
+                            if (lm != null) {
+                                android.os.LocaleList list = tag.isEmpty()
+                                        ? android.os.LocaleList.getEmptyLocaleList()
+                                        : android.os.LocaleList.forLanguageTags(tag);
+                                lm.setApplicationLocales(list);
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                    act.recreate();
+                })
+                .setNegativeButton(cancel, null)
+                .show();
     }
 
 
@@ -6608,6 +6845,10 @@ public final class SBrowserXHooks {
     /**
      * Ensures soft keyboard hides reliably on non-Samsung devices (e.g. OnePlus + Gboard) after pressing Enter.
      */
+    public static long clampKeyboardDelay(long delayMs) {
+        return Math.min(delayMs, 16L);
+    }
+
     public static void forceHideKeyboardCompat(android.app.Activity activity) {
         if (activity == null) return;
         try {
@@ -6926,5 +7167,9 @@ public final class SBrowserXHooks {
 
     public static int forceAddToMenuWebApk(int pwaType) {
         return 5;
+    }
+
+    public static String coerceToString(Object o) {
+        return o == null ? null : o.toString();
     }
 }

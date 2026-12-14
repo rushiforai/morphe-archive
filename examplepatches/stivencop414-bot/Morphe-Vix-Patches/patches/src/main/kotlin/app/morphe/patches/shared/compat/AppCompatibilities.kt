@@ -3,6 +3,7 @@ package app.morphe.patches.shared.compat
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.FormFactor
 
 internal object AppCompatibilities {
     const val VIX_NAME = "ViX"
@@ -50,6 +51,9 @@ internal object AppCompatibilities {
     // 21.49.124 is the Android 12L+ (API 32) build (versionCode 1561319576).
     const val YOUTUBE_21_49_124_VERSION_CODE = 1561319576
     const val YOUTUBE_21_49_124_MIN_SDK = 32
+    // 21.49.128 is the Android 10+ (API 29) build (versionCode 1561319616).
+    const val YOUTUBE_21_49_128_VERSION_CODE = 1561319616
+    const val YOUTUBE_21_49_128_MIN_SDK = 29
 
     fun youtube(): Array<Compatibility> = arrayOf(
         Compatibility(
@@ -59,6 +63,11 @@ internal object AppCompatibilities {
             appIconColor = YOUTUBE_COLOR,
             signatures = setOf(YOUTUBE_SIGNER_SHA256, YOUTUBE_SIGNER_SHA256_V31),
             targets = listOf(
+                AppTarget(
+                    version = "21.49.128",
+                    versionCode = YOUTUBE_21_49_128_VERSION_CODE,
+                    minSdk = YOUTUBE_21_49_128_MIN_SDK,
+                ),
                 AppTarget(
                     version = "21.49.124",
                     versionCode = YOUTUBE_21_49_124_VERSION_CODE,
@@ -108,6 +117,8 @@ internal object AppCompatibilities {
     const val YOUTUBE_MUSIC_SIGNER_SHA256_LEGACY = "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
     const val YOUTUBE_MUSIC_9_47_53_VERSION_CODE = 94753240
     const val YOUTUBE_MUSIC_9_47_53_MIN_SDK = 32
+    const val YOUTUBE_MUSIC_9_50_51_VERSION_CODE = 95051240
+    const val YOUTUBE_MUSIC_9_50_51_MIN_SDK = 29
 
     fun youtubeMusic(): Array<Compatibility> = arrayOf(
         Compatibility(
@@ -118,9 +129,43 @@ internal object AppCompatibilities {
             signatures = setOf(YOUTUBE_MUSIC_SIGNER_SHA256, YOUTUBE_MUSIC_SIGNER_SHA256_LEGACY),
             targets = listOf(
                 AppTarget(
+                    version = "9.50.51",
+                    versionCode = YOUTUBE_MUSIC_9_50_51_VERSION_CODE,
+                    minSdk = YOUTUBE_MUSIC_9_50_51_MIN_SDK,
+                ),
+                AppTarget(
                     version = "9.47.53",
                     versionCode = YOUTUBE_MUSIC_9_47_53_VERSION_CODE,
                     minSdk = YOUTUBE_MUSIC_9_47_53_MIN_SDK,
+                ),
+            ),
+        ),
+    )
+
+    const val YOUTUBE_TV_NAME = "YouTube for Android TV"
+    const val YOUTUBE_TV_PACKAGE = "com.google.android.youtube.tv"
+    const val YOUTUBE_TV_COLOR = 0xFF0000
+    // Official Google YouTube for Android TV (CN=ytandroidtv) SHA-256 certificate digest
+    const val YOUTUBE_TV_SIGNER_SHA256 = "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+    const val YOUTUBE_TV_8_05_300_VERSION_CODE = 805300320
+    const val YOUTUBE_TV_8_05_300_MIN_SDK = 29
+
+    fun youtubeTv(): Array<Compatibility> = arrayOf(
+        Compatibility(
+            name = YOUTUBE_TV_NAME,
+            packageName = YOUTUBE_TV_PACKAGE,
+            description = "Experimental PatchLab support for YouTube for Android TV (Chrobalt).",
+            apkFileType = ApkFileType.APKM,
+            appIconColor = YOUTUBE_TV_COLOR,
+            signatures = setOf(YOUTUBE_TV_SIGNER_SHA256),
+            formFactor = FormFactor.TV,
+            targets = listOf(
+                AppTarget(
+                    version = "8.05.300",
+                    versionCode = YOUTUBE_TV_8_05_300_VERSION_CODE,
+                    isExperimental = true,
+                    minSdk = YOUTUBE_TV_8_05_300_MIN_SDK,
+                    description = "Experimental Chrobalt TV build (armeabi-v7a). Bytecode, V8 JS engine, and Android 15 extension UI verified; physical TV hardware testing recommended.",
                 ),
             ),
         ),

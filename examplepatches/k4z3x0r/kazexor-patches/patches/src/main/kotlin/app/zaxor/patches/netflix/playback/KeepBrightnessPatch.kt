@@ -25,19 +25,8 @@ import app.morphe.patcher.patch.patch
 
 private const val LAYOUT_PARAMS_TYPE = "Landroid/view/WindowManager\$LayoutParams;"
 
-@Suppress("unused")
-val keepBrightnessPatch = patch(
-    name = "Preserve System Screen Brightness",
-    description = "Prevents Netflix from overriding your system brightness level.",
-    default = true,
-) {
-    category(CATEGORY_PLAYBACK)
-    compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        markNetflixFeatureApplied(NetflixFeatureId.KEEP_BRIGHTNESS)
+internal fun applyKeepBrightness() {
+    markNetflixFeatureApplied(NetflixFeatureId.KEEP_BRIGHTNESS)
         bindMatchingVoidMethods(
             description = "WindowManager.LayoutParams.screenBrightness writer",
             spec = VoidGuardSpec(
@@ -48,5 +37,4 @@ val keepBrightnessPatch = patch(
             method.paramTypeStrings() == listOf("Landroid/content/Context;", "F") &&
                 NetflixPolicyBinder.writesInstanceField(method, LAYOUT_PARAMS_TYPE, "screenBrightness")
         }
-    }
 }

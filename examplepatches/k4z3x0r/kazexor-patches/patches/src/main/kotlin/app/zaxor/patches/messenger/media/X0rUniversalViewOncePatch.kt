@@ -21,7 +21,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rUniversalViewOncePatch = patch(
-    name = "X0R Universal view-once composer",
+    name = "Universal view-once composer",
     description = "Enables the View-Once ephemeral photo capability across all chats where Messenger normally hides the option. [Toggle in Settings: Live]",
     default = true,
 ) {

@@ -546,6 +546,28 @@ public final class NetflixRuntime {
     }
 
     /** Pauses active playback cleanly when headphones disconnect (ACTION_AUDIO_BECOMING_NOISY). */
+    public static void pausePlaybackForStudy() {
+        WeakReference<Activity> playerRef = activePlayerRef;
+        Activity player = playerRef != null ? playerRef.get() : null;
+        boolean playerAlive = player != null && !player.isFinishing() && !player.isDestroyed();
+        if (!playerAlive) {
+            return;
+        }
+        Context app = NetflixSettings.getAppContext();
+        if (app == null) {
+            return;
+        }
+        try {
+            AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) {
+                long t = monotonicNowMs();
+                am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+                am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void pausePlaybackForNoisyOutput(Context ctx) {
         if (!NetflixSettings.isActive(NetflixPatchFeature.AUTO_PAUSE_NOISY)) {
             return;
@@ -1038,10 +1060,12 @@ public final class NetflixRuntime {
     public static List filterHomeRows(List rows) {
         boolean hideGames = NetflixSettings.isActive(NetflixPatchFeature.HIDE_GAMES_ROWS);
         boolean declutter = NetflixSettings.isActive(NetflixPatchFeature.DECLUTTER_HOME_FEED);
-        if (rows == null || rows.isEmpty() || (!hideGames && !declutter)) {
+        boolean pinMyList = NetflixSettings.isActive(NetflixPatchFeature.PIN_MY_LIST_TOP);
+        if (rows == null || rows.isEmpty() || (!hideGames && !declutter && !pinMyList)) {
             return rows;
         }
         try {
+            ArrayList<Object> pinned = pinMyList ? new ArrayList<>(rows.size()) : null;
             ArrayList<Object> filtered = new ArrayList<>(rows.size());
             for (Object item : rows) {
                 if (item == null) {
@@ -1054,7 +1078,16 @@ public final class NetflixRuntime {
                 if (declutter && (isDeclutteredRowText(lower) || isBlacklistedHomeItem(item, lower))) {
                     continue;
                 }
-                filtered.add(item);
+                if (pinned != null && (lower.contains("mylist") || lower.contains("my_list")
+                        || lower.contains("continuewatching") || lower.contains("continue_watching"))) {
+                    pinned.add(item);
+                } else {
+                    filtered.add(item);
+                }
+            }
+            if (pinned != null && !pinned.isEmpty()) {
+                pinned.addAll(filtered);
+                filtered = pinned;
             }
             if (filtered.size() != rows.size()) {
                 String sig = rows.size() + "->" + filtered.size();
@@ -3493,7 +3526,19 @@ public final class NetflixRuntime {
     }
 
     public static boolean shouldAllowUmaAlert(boolean original, Object umaAlert) {
-        if (!original || !NetflixSettings.isActive(NetflixPatchFeature.BLOCK_UMA_POPUPS)) {
+        if (!original) {
+            return false;
+        }
+        if (NetflixSettings.isActive(NetflixPatchFeature.HOUSEHOLD_PROMPT_GUARD)
+                && isHouseholdOrTravelPrompt(umaAlert)) {
+            String sig = "uma_mhu:" + (umaAlert == null ? "null" : umaAlert.getClass().getSimpleName());
+            if (!sig.equals(lastUmaBlockLog)) {
+                lastUmaBlockLog = sig;
+                NetflixLogger.info("Suppressed Household/Travel UMA alert");
+            }
+            return false;
+        }
+        if (!NetflixSettings.isActive(NetflixPatchFeature.BLOCK_UMA_POPUPS)) {
             return original;
         }
         if (umaAlert != null && !NetflixSettings.isBlockHardUma() && isUmaBlockingAlert(umaAlert)) {
@@ -3508,6 +3553,11 @@ public final class NetflixRuntime {
     }
 
     public static boolean shouldBlockUmaDialog(Object umaDialogFrag) {
+        if (NetflixSettings.isActive(NetflixPatchFeature.HOUSEHOLD_PROMPT_GUARD)
+                && isHouseholdOrTravelPrompt(umaDialogFrag)) {
+            NetflixLogger.info("Suppressed Household/Travel UmaDialogFrag modal");
+            return true;
+        }
         if (!NetflixSettings.isActive(NetflixPatchFeature.BLOCK_UMA_POPUPS)) {
             return false;
         }
@@ -3528,6 +3578,55 @@ public final class NetflixRuntime {
         }
         NetflixLogger.info("Blocked UmaDialogFrag modal popup");
         return true;
+    }
+
+    public static boolean shouldSuppressClcsScreen(Object screen) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.HOUSEHOLD_PROMPT_GUARD)) {
+            return false;
+        }
+        if (screen == null) {
+            return false;
+        }
+        if (isHouseholdOrTravelPrompt(screen)) {
+            NetflixLogger.info("Suppressed CLCS Household/Travel interstitial screen");
+            return true;
+        }
+        return false;
+    }
+
+    public static boolean shouldSuppressMultihouseholdNudge(Object nudgeInstance) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.HOUSEHOLD_PROMPT_GUARD)) {
+            return false;
+        }
+        NetflixLogger.info("Suppressed MultihouseholdNudgeImpl CTA modal");
+        return true;
+    }
+
+    static boolean isHouseholdOrTravelPrompt(Object obj) {
+        if (obj == null) {
+            return false;
+        }
+        try {
+            String raw = obj.toString();
+            if (raw == null || raw.isEmpty()) {
+                return false;
+            }
+            String lower = raw.toLowerCase(java.util.Locale.ROOT);
+            return lower.contains("household")
+                    || lower.contains("multihousehold")
+                    || lower.contains("updateprimaryhome")
+                    || lower.contains("manageprimaryhome")
+                    || lower.contains("verifytravel")
+                    || lower.contains("mhuverifytravel")
+                    || lower.contains("mhuupdatehousehold")
+                    || lower.contains("mhunudge")
+                    || lower.contains("misdetectionresolution")
+                    || lower.contains("extramemberloss")
+                    || lower.contains("update-household-cta")
+                    || lower.contains("manage-household-cta");
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private static boolean isUmaBlockingAlert(Object umaAlert) {

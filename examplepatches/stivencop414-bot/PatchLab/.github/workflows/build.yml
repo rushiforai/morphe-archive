@@ -40,6 +40,7 @@ jobs:
           bash extensions/obsidian/build_extensions.sh
           bash extensions/ai-dj/build_extensions.sh
           bash extensions/youtube/build_extensions.sh
+          bash extensions/youtube-tv/build_extensions.sh
 
       - name: Build patches
         env:

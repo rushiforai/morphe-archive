@@ -54,6 +54,7 @@ val priorityQueuePatch = patch(
 ) {
     compatibleWith(otoTarget)
     dependsOn(coverSliding)
+    dependsOn(catalogExtension)
     extendWith("extensions/queue.mpe")
     execute {
         verifyTarget()
@@ -98,6 +99,14 @@ val priorityQueuePatch = patch(
         val explicit = method("comando casuale", COMMANDS, "a̋(ILjava/lang/String;Ljava/util/List;)V",
             SHUFFLE, "Ljava/util/Random;->nextInt(I)I")
         val libraryTap = method("tocco brano nella raccolta", "Lοⷣ;", "à(Ljava/util/ArrayList;ILо̸;)V", PLAY_LIBRARY_ROW)
+        val searchPlay = method("avvio lista dal player", COMMANDS, "a̍(Ljava/util/List;IZLjava/lang/String;)V",
+            "$HELPER->a̙(Lcom/piyush/music/models/ShuffleMode;)V", "Lo⃒;->à(Lo⃒;I)V")
+        searchPlay.addInstructions(0, """
+            invoke-static {p0, p1, p2}, $EXT->playOnline(Ljava/util/List;IZ)Z
+            move-result v0
+            if-eqz v0, :native
+            return-void
+        """, ExternalLabel("native", searchPlay.implementation!!.instructions.first()))
         method("generi del brano", SONG, "getGenres()Ljava/util/List;", "$SONG->genres:Ljava/util/List;")
         method("genere del brano", SONG, "getGenre()Ljava/lang/String;", "$SONG->genre:Ljava/lang/String;")
         val launch = method("scorciatoia casuale", SERVICE, "a̅(${SERVICE}Landroid/content/Intent;)V",
@@ -177,7 +186,7 @@ val priorityQueuePatch = patch(
             "invoke-static {p1}, $EXT->start(Ljava/lang/Object;)V")
         val shuffleRows = shuffle.reference("ordine della riproduzione automatica", SHUFFLE_ROWS)
         shuffle.addInstructions(shuffleRows, """
-            invoke-static {p1}, $EXT->orderByGenre(Ljava/lang/Object;)Z
+            invoke-static {p1}, $EXT->orderInitialQueue(Ljava/lang/Object;)Z
             move-result v2
             if-nez v2, :ordered
         """, ExternalLabel("ordered", shuffle.implementation!!.instructions[shuffleRows + 1]))

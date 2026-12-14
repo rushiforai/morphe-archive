@@ -64,7 +64,8 @@ Mark a chat seen when you react	ทำเครื่องหมายว่า
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	แถว สวิตช์ และสีเรียบๆ แบบการตั้งค่าของ Instagram เอง มืดหรือสว่างตาม Instagram ใช้แทนหน้าการตั้งค่าสีดำและหน้าการตั้งค่าสีสว่างขณะที่เปิดอยู่
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	การแสดงความรู้สึกต่อข้อความในแชทจะทำให้อีกฝ่ายเห็นว่าคุณได้อ่านถึงข้อความนั้นแล้ว ส่วนข้อความที่พวกเขาส่งมาหลังจากนั้นจะยังคงไม่ขึ้นว่าอ่านแล้วสำหรับพวกเขา
 No messages found to save.	ไม่พบข้อความที่จะบันทึก
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	เลือกระยะเวลารอตั้งแต่ 1 ถึง 72 ชั่วโมง เมื่อล็อกแล้ว จะไม่สามารถเปลี่ยนสิ่งใดที่นี่ได้จนกว่าคุณจะขอปลดล็อกและระยะเวลารอสิ้นสุดลง
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	เลือกระยะเวลารอตั้งแต่ 1 ถึง 72 ชั่วโมง การล็อกโทรศัพท์ หรือ PIN ของ HushGram เมื่อล็อกแล้ว จะไม่สามารถเปลี่ยนสิ่งใดที่นี่ได้จนกว่าคุณจะปลดล็อกการตั้งค่าเหล่านี้
 Ask to unlock	ขอปลดล็อก
 Reels from chats are off	ปิดรีลส์จากแชทอยู่
 Reels on Home below the name	รีลส์ในหน้าหลักอยู่ใต้ชื่อ
@@ -3568,6 +3569,10 @@ Holding the left or right third plays at 2x. Holding the middle pauses the story
 Swipe through saved reels	ปัดดูรีลส์ที่บันทึกไว้
 # context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
 A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	รีลที่คุณเปิดใน Reels จากโพสต์ที่บันทึกไว้หรือคอลเลกชัน ด้วยปุ่มดูรีลส์เพิ่มเติมหรือการแตะ จะปัดไปตามรีลส์ที่คุณบันทึกไว้ในนั้นแทนรีลส์ที่ Instagram เลือก และหยุดที่รีลสุดท้าย
+# context: Settings > Reels: title of the switch that makes a reel opened from Your activity > Likes swipe through the reels liked there, in the order Likes shows them (#1143); liked reels are the ones on Instagram's Likes page
+Swipe through liked reels	ปัดดูรีลส์ที่ถูกใจ
+# context: Settings > Reels: summary of Swipe through liked reels (#1143); Likes is Instagram's page in Your activity with the posts and reels you liked (use its label in your language, the same as the Likes row), and loaded means the reels Likes has shown so far as you scroll
+A reel you open from Likes swipes through the reels you liked, in the order Likes shows them, instead of ones Instagram picks, and stops at the last one it has loaded.	รีลที่คุณเปิดจากการกดถูกใจ จะปัดไปตามรีลส์ที่คุณกดถูกใจตามลำดับที่หน้านั้นแสดง แทนรีลส์ที่ Instagram เลือก และหยุดที่รีลสุดท้ายที่โหลดแล้ว
 # context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
 Open Saved with a tab long press	เปิด "บันทึกแล้ว" ด้วยการกดค้างที่แท็บ
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
@@ -3848,10 +3853,9 @@ These settings are locked. Tap to unlock them with your fingerprint, face or pho
 These settings are locked. Tap to unlock them with your PIN.	การตั้งค่าเหล่านี้ถูกล็อกไว้ แตะเพื่อปลดล็อกด้วย PIN ของคุณ
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	ปลดล็อกการตั้งค่า HushGram
-# Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
+# Muthu build: Liquid Glass, Translate chat messages, developer options, chat glass
 Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	เลือกไฟล์ JSON id_name_mapping ของ Instagram รีสตาร์ท Instagram หลังอัปโหลดเพื่อแสดงชื่อใน MetaConfig
 Choose the Ghost mode button tint. Restart Instagram to see a change.	เลือกสีปุ่มโหมดผี รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
-Continue through liked Reels	ดู Reels ที่ถูกใจต่อไป
 Developer options	ตัวเลือกสำหรับนักพัฒนา
 Directly open MetaConfig	เปิด MetaConfig โดยตรง
 Ghost mode button color	สีปุ่มโหมดผี
@@ -3862,7 +3866,6 @@ Instagram	Instagram
 Invisible Share touch area	พื้นที่แตะแชร์ที่มองไม่เห็น
 No app can translate this	ไม่มีแอปที่แปลข้อความนี้ได้
 Open MetaConfig directly when long pressing Home.	เปิด MetaConfig โดยตรงเมื่อแตะค้างที่หน้าหลัก
-Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	เปิด reel จากกิจกรรมของคุณ > การถูกใจ แล้วปัดขึ้นจะไปต่อที่ reel ที่คุณถูกใจแทนฟีด Reels เปิด reel ใหม่หลังเปลี่ยนการตั้งค่า
 Puts a ring of glass round the profile picture in a chat's top bar.	ใส่วงแหวนกระจกรอบรูปโปรไฟล์ในแถบด้านบนของแชท
 Takes away the round button a reel shows in clear mode. Leave clear mode from the reel's menu, or with a pinch when Pinch for clear mode is on.	เอาปุ่มกลมที่ reel แสดงในโหมดเคลียร์ออก ออกจากโหมดเคลียร์ได้จากเมนูของ reel หรือด้วยการบีบเมื่อเปิดบีบเพื่อโหมดเคลียร์
 That mapping file couldn't be read. No changes were made.	อ่านไฟล์จับคู่นั้นไม่ได้ ไม่มีการเปลี่ยนแปลงใดๆ
@@ -3892,3 +3895,51 @@ Restart	รีสตาร์ท
 Later	ภายหลัง
 Red dot for new hidden messages	จุดแดงสำหรับข้อความใหม่ที่ซ่อนไว้
 A red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it.	จุดแดงบนปุ่มข้อความเมื่อแชทที่ซ่อนไว้ได้รับข้อความ จุดจะหายไปเมื่อคุณแสดงแชทที่ซ่อนไว้
+# context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
+Scrub through stories	เลื่อนดูสตอรี่
+# context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
+Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.	ให้คุณเลื่อนไปตามด้านล่างของสตอรี่ของใครสักคนเพื่อย้ายไปมาระหว่างสตอรี่ แบบเดียวกับที่ไฮไลต์ทำได้อยู่แล้ว จะแสดงตั้งแต่สตอรี่ถัดไปที่คุณเปิด
+# context: Profiles settings: title of the switch that adds a Likes row to the top of Settings and activity, the screen the three lines on your own profile open (#1030). Likes is Instagram's own page in Your activity; use the name Instagram shows for it in this language
+Likes in the profile menu	การกดถูกใจในเมนูโปรไฟล์
+# context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
+Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	เพิ่มการกดถูกใจไว้ด้านบนสุดของหน้าจอที่เปิดจากเส้นสามเส้นในโปรไฟล์ของคุณ ซึ่งจะเปิดโพสต์และรีลที่คุณกดถูกใจ เป็นหน้าจอเดียวกับที่กิจกรรมของคุณแสดง
+# context: Label of the row HushGram adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+Likes	การกดถูกใจ
+# context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
+Couldn't open Likes.	เปิดการกดถูกใจไม่ได้
+# context: Stories settings: title of the switch that makes a tap on a reel someone shared to their story pause the story, as Tap the middle to pause does, instead of opening the reel (#1067). Reel as Instagram names it in this language
+Tap a shared reel to pause	แตะรีลส์ที่แชร์เพื่อหยุดชั่วคราว
+# context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
+A tap on a reel shared in a story pauses the story instead of opening the reel, and another tap plays it on. Watch full reel still opens the reel.	แตะรีลส์ที่แชร์ในสตอรี่เพื่อหยุดสตอรี่ชั่วคราวแทนการเปิดรีลส์ และแตะอีกครั้งเพื่อเล่นต่อ ดูรีลส์แบบเต็มยังคงเปิดรีลส์ได้
+# context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
+Highlight cover and details	ปกและรายละเอียดไฮไลท์
+# context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	ในไฮไลท์ กดปุ่มดาวน์โหลดค้างไว้เพื่อเลือก ดูปก ซึ่งเปิดปกแบบเต็มจอให้บันทึกได้ และบรรทัดที่บอกจำนวนสตอรี่และวันที่สร้าง แสดงเฉพาะสิ่งที่ Instagram ส่งมาแล้วเท่านั้น
+# context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
+View the cover	ดูปก
+# context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number
+Stories: %1$d	สตอรี่: %1$d
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date the highlight was made (#1035). %1$s is the date in the phone's format
+Created: %1$s	สร้างเมื่อ: %1$s
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
+Newest story: %1$s	สตอรี่ล่าสุด: %1$s
+# context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
+Reset all settings	รีเซ็ตการตั้งค่าทั้งหมด
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause HushGram switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how HushGram comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	คืนการตั้งค่าทุกอย่างเป็นค่าเริ่มต้นของ HushGram การล็อก การหยุดชั่วคราว ฟอนต์ และรูปภาพยังคงเดิม รวมถึงโปรไฟล์ที่บันทึกไว้
+# context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
+Every setting is already at its default.	การตั้งค่าทั้งหมดเป็นค่าเริ่มต้นอยู่แล้ว
+# context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines
+All settings are back to their defaults.	การตั้งค่าทั้งหมดกลับเป็นค่าเริ่มต้นแล้ว
+# context: Sentence added to the import receipt when a settings file left settings out and they went back to their defaults (#1091); %1$d is how many
+Put %1$d settings the file doesn't name back to their defaults.	รีเซ็ตการตั้งค่าที่ไม่มีในไฟล์ %1$d รายการเป็นค่าเริ่มต้นแล้ว
+# context: Sharing > title of the switch under Hide people until you search that keeps the share sheet's people showing once you've searched on that sheet (#1074)
+Keep people after a search	แสดงบุคคลต่อหลังการค้นหา
+# context: Sharing > summary of Keep people after a search (#1074); Instagram clears the share sheet's search bar when you tick someone, which used to hide the people again
+Once you search on a share sheet, its people stay until you close it, so the ones you ticked don't vanish when the search clears.	เมื่อคุณค้นหาในแผ่นแชร์แล้ว รายชื่อบุคคลจะแสดงอยู่จนกว่าจะปิด คนที่คุณติ๊กไว้จึงไม่หายไปเมื่อช่องค้นหาถูกล้าง
+# context: Home page > row over If your account gets suspended that opens a page listing every switch marked with the red ! (the ones Meta can see), and that page's name (#1094)
+Settings Meta can see	การตั้งค่าที่ Meta มองเห็นได้
+# context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
+Every switch with the red ! in one list, each with the category it's in.	สวิตช์ทุกตัวที่มีเครื่องหมาย ! สีแดงในรายการเดียว พร้อมหมวดหมู่ที่อยู่
+# context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
+Space above the tab bar	ระยะห่างเหนือแถบแท็บ

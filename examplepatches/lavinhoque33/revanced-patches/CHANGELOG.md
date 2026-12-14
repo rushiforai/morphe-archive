@@ -1,15 +1,95 @@
 ## Unreleased
 
+## [1.69.1](https://github.com/lavinhoque33/revanced-patches/compare/v1.69.0...v1.69.1) (2026-12-14)
+
+### Bug Fixes
+
+* **Morphe Manager and UP Manager:** Fix the v1.69.0 bundle import failure (#185). Refresh the repository
+  source or replace your local file with `patches-1.69.1.mpp`. Apps already patched with the desktop CLI
+  do not need to be reinstalled for the import fix.
+
+* **Music – Android 13 and earlier:** Fix a background crash while syncing downloaded playlists.
+  The same fix covers offline queues and Android Auto playlists. Thanks to BlackDamage-Plugin (#183).
+* **Music – Older Android versions:** Fix crashes when showing playlist errors, displaying romanized
+  lyrics or checking whether crossfade can advance to the next song.
+* **YouTube – Downloads:** Fix crashes on older Android versions when opening the offline library,
+  checking VP9 support, merging tracks, saving voice-over tags or handling subtitle and file errors.
+
+### Translations
+
+* **YouTube and Music:** Updated Russian and Ukrainian translations by bashinsky and MANCrimSon (#173).
+* **YouTube:** Updated Japanese translations from Crowdin via riolove1 (#174).
+
+## [1.69.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.68.0...v1.69.0) (2026-12-13)
+
 ### Features
 
-* **Experimental app versions:** Add YouTube 21.49.128 and YouTube Music 9.50.51. The recommended
-  versions remain YouTube 21.39.525 and YouTube Music 9.40.51.
-  On Music 9.50.51, the thick seekbar and seekbar position options are unavailable.
+* **Root – RVX Runtime 1.1.0:** One optional companion serves both YouTube and Music. If you mount apps
+  with a Manager, [download the signed ZIP][runtime-110], flash it once in Magisk or KernelSU and reboot.
+  Skip this if your root module already includes Runtime. Non-root installs do not need it.
+  Check **RVX → Miscellaneous → RVX Runtime**. [Setup and verification][runtime-guide-110].
+* **YouTube – Ghost mode:** Share a link to Ghost mode from other apps on root with RVX Runtime 1.1.
+  You can also ask how to open external video links before playback.
+* **Music – Discord Rich Presence:** RVX Runtime 1.1 can connect to the installed Discord app when
+  mounted Music cannot find its presence service.
+* **Root:** RVX Runtime 1.1 supports the selected Music button target and the optional local PoToken
+  provider. Update notices and WebView setup can open the intended apps even when Android hides them.
+* **Music – Jam:** Pair the official Jam Layer app through RVX Runtime on root. The approval dialog names
+  the runtime. Non-root installations still pair directly with Jam Layer.
+* **YouTube – Video delay:** Allow a trusted automation app to adjust video delay on root, even when YouTube
+  is closed. Access is off by default and can be revoked in RVX Runtime settings.
+
+### Bug Fixes
+
+* **Music – Stream downloads:** If a playlist download fails on a song, downloading that song separately
+  now gives the playlist its checkmark once every available song is ready offline. No need to tap **Resume**.
+* **YouTube – Player:** Changing a video effect keeps the current Short in the Shorts player. The
+  **YouTube (legacy)** playback speed menu shows a selectable list instead of an empty sheet on
+  newer versions. ([#176](https://github.com/lavinhoque33/revanced-patches/issues/176))
+* **YouTube – Feed:** **Hide movies shelves** also checks where the shelf heading links, so it can
+  recognize movie recommendations without hiding the Movies & TV page.
+  ([#179](https://github.com/lavinhoque33/revanced-patches/issues/179))
+* **YouTube – Force system font:** Use the device font from the first title frame and for YouTube
+  Marquee headings, including channels, playlists and comments.
+  ([#181](https://github.com/lavinhoque33/revanced-patches/issues/181))
+* **YouTube – Shorts:** Wait for playback before advancing the smooth seekbar.
+  ([#172](https://github.com/lavinhoque33/revanced-patches/issues/172))
+* **YouTube – Shorts:** Keep Download and playback speed actions out of the three-dot menu on comments.
+  ([#182](https://github.com/lavinhoque33/revanced-patches/issues/182))
+* **YouTube Music – Navigation:** **About replace button** is now informational. Use **Change start page**
+  to choose where Music opens. ([#180](https://github.com/lavinhoque33/revanced-patches/issues/180))
+
+[runtime-110]: https://raw.githubusercontent.com/lavinhoque33/revanced-patches/runtime/rvx-runtime-1.1.0.zip
+[runtime-guide-110]: https://github.com/lavinhoque33/revanced-patches/tree/runtime#install
+
+## [1.68.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.67.0...v1.68.0) (2026-12-13)
+
+### Features
+
+* **Recommended app versions:** YouTube 21.49.128 (Android 10+) and YouTube Music 9.50.51
+  (ARM64, Android 9+). Previous targets remain supported. Use Music 9.40.51 on 32-bit ARM devices.
+  On Music 9.50.51, you can still change the seekbar position, but the thick seekbar is unavailable.
 * **YouTube – Custom branding:** On 21.49.128, choose Fur, Watercolor, Classic or Retro TV under
   **App icon** when patching. ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
 
 ### Bug Fixes
 
+* **YouTube Music – Android Auto:** Give the first online request more time when Music is still signing in.
+  Downloaded playlists remain available without waiting for a server response.
+* **YouTube Music – Lyrics:** Fix lookups on devices that use non-Latin digits. Pause lyrics updates while
+  the app is in the background. Tapping the lyrics strip now opens lyrics even when the Lyrics button
+  has scrolled out of view. Keep **Translate only** and **Romanize only** selected across songs with
+  nothing to translate or romanize.
+* **YouTube – Voice-over translation:** Recover after a failed audio request and ignore outdated seek
+  callbacks so they cannot move the translation back to an earlier position.
+* **YouTube and YouTube Music – Network:** Fall back to IPv4 when a network advertises IPv6 but drops
+  connections.
+* **YouTube – Background playback:** Prevent Android 17 from muting playback when leaving the app.
+* **YouTube Music – Up next:** After reconnecting, tapping a downloaded track in the queue plays it
+  instead of asking you to download it again.
+* **YouTube Music – Component filters:** Fix a possible crash when filtering items on 9.40 and 9.45.
+* **YouTube Music – Downloads:** Allow switching between Song and Video for a downloaded video even when
+  the app would normally block the switch.
 * **YouTube – Seekbar:** **Smooth seekbar** now also moves the Shorts progress bar between its once-a-second
   updates. It stops with the Short when you pause, follows a drag, a seek and the loop. On YouTube 20.05 the
   pause of the player cannot be found, so the Shorts progress bar stays as the app draws it (stepping once a

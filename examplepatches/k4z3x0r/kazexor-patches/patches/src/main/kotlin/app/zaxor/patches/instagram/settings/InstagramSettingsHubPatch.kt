@@ -54,8 +54,8 @@ private val instagramSettingsManifestPatch = resourcePatch {
 
 @Suppress("unused")
 val instagramSettingsHubPatch = bytecodePatch(
-    name = "Instagram X0R Aurora Settings Hub",
-    description = "Installs the exclusive Aurora X0R v5.1 Settings Hub entry inside Instagram Settings, dynamic launcher shortcut, and opt-in floating X0R pill (default OFF) with Safe Mode, .kxprof backup, and strictly isApplied-gated controls.",
+    name = "Instagram Aurora Control Hub",
+    description = "Installs the exclusive Aurora v6.0 Settings Hub entry inside Instagram Settings, dynamic launcher shortcut, and opt-in floating quick-access pill (default OFF) with Safe Mode, .kxprof backup, and strictly isApplied-gated controls.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)

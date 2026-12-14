@@ -8,6 +8,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  * Modified by lavinhoque33, 2026-12-10, 2026-12-11.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.components;
@@ -15,8 +16,12 @@ package app.morphe.extension.youtube.patches.components;
 
 import androidx.annotation.Nullable;
 
+import com.google.protobuf.CodedInputStream;
+import com.google.protobuf.WireFormat;
+
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -33,6 +38,15 @@ import app.morphe.extension.youtube.patches.utils.ProtoNode;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.StringTrieSearch;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.BrowseEndpoint;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ComponentType;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.Element;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ElementModel;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ElementType;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.HorizontalShelfData;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.HorizontalShelfModel;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.InnertubeCommandHolder;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ShelfHeaderData;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.EngagementPanel;
 import app.morphe.extension.youtube.shared.NavigationBar;
@@ -126,6 +140,24 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
      */
     private static final String MOVIES_PAGE_BROWSE_ID = "FEstorefront";
 
+    // Params for the Browse tab of the Movies storefront, not for a series or curated collection within it.
+    private static final String MOVIES_PAGE_BROWSE_TAB_PARAMS = "ogUCKAU%3D";
+
+    private static final ByteArrayFilterGroup MOVIES_PAGE_BUFFER = new ByteArrayFilterGroup(
+            null,
+            MOVIES_PAGE_BROWSE_ID
+    );
+    private static final ByteArrayFilterGroup MOVIE_CARD_BUFFER = new ByteArrayFilterGroup(null, "movie_card.e");
+
+    private static final int[] HORIZONTAL_SHELF_HEADER_FIELDS = {
+            Element.TYPE_FIELD_NUMBER,
+            ElementType.COMPONENTTYPE_FIELD_NUMBER,
+            ComponentType.MODEL_FIELD_NUMBER,
+            ElementModel.HORIZONTALSHELFMODEL_FIELD_NUMBER,
+            HorizontalShelfModel.DATA_FIELD_NUMBER,
+            HorizontalShelfData.HEADER_FIELD_NUMBER
+    };
+
     /**
      * Pages of the Explore menu, other than the pages ending with {@link #EXPLORE_PAGE_BROWSE_ID_SUFFIX},
      * such as Podcasts. Music, Live, Gaming, Sports, News, Fashion &amp; beauty and Learning are
@@ -152,7 +184,6 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
     private final String BROWSE_ID_HOME = "FEwhat_to_watch";
     private final String BROWSE_ID_LIBRARY = "FElibrary";
     private final String BROWSE_ID_LIBRARY_PLAYLIST = "FEplaylist_aggregation";
-    private final String BROWSE_ID_MOVIE = "FEstorefront";
     private final String BROWSE_ID_NEWS = "FEnews_destination";
     private final String BROWSE_ID_NOTIFICATION = "FEactivity";
     private final String BROWSE_ID_NOTIFICATION_INBOX = "FEnotifications_inbox";
@@ -183,7 +214,6 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
     private final ByteArrayFilterGroup summaryCardBuffer;
     private final ByteArrayFilterGroup playablesBuffer;
     private final ByteArrayFilterGroup ticketShelfBuffer;
-    private final ByteArrayFilterGroup movieShelfBuffer;
     private final StringFilterGroup inviteToMessageCard;
     private final ByteArrayFilterGroup inviteToMessageCardBuffer;
     // modified by lavinhoque33, 2026-10-16: Hide History shelf and subscribed channels bar names (ported from Morphe).
@@ -213,7 +243,7 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
             BROWSE_ID_COURSES,
             BROWSE_ID_LIBRARY,
             BROWSE_ID_LIBRARY_PLAYLIST,
-            BROWSE_ID_MOVIE,
+            MOVIES_PAGE_BROWSE_ID,
             BROWSE_ID_NEWS,
             BROWSE_ID_NOTIFICATION_INBOX,
             BROWSE_ID_PODCASTS,
@@ -575,11 +605,6 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                 "ticket_item"
         );
 
-        movieShelfBuffer = new ByteArrayFilterGroup(
-                Settings.HIDE_MOVIE_SHELF,
-                "movie_card.e"
-        );
-
         // modified by lavinhoque33, 2026-10-16: Hide History shelf (ported from Morphe).
         // Browse id of the History page, opened by the header of the shelf.
         historyShelfBuffer = new ByteArrayFilterGroup(
@@ -672,6 +697,62 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
 
         String browseId = RootView.getBrowseId();
         return (browseId.equals(BROWSE_ID_HISTORY) && hideHistory) || hidePlaylist;
+    }
+
+    private boolean hideMovieShelf(String path, Buffer buffer) {
+        // The shelves on the Movies destination are its content, not recommendations.
+        if (!Settings.HIDE_MOVIE_SHELF.get() || MOVIES_PAGE_BROWSE_ID.equals(browseId)) {
+            return false;
+        }
+
+        byte[] bytes = buffer.get();
+        return MOVIE_CARD_BUFFER.check(bytes).isFiltered()
+                || (isElementRoot(path) && linksToMovieStorefront(bytes));
+    }
+
+    private static boolean linksToMovieStorefront(byte[] bytes) {
+        if (!MOVIES_PAGE_BUFFER.check(bytes).isFiltered()) {
+            return false;
+        }
+
+        // The horizontal shelf can link to the storefront even if it has no movie_card template in this buffer.
+        // Only read the shelf's own header: individual cards can also mention the storefront.
+        CodedInputStream input = CodedInputStream.newInstance(bytes);
+        try {
+            for (int field : HORIZONTAL_SHELF_HEADER_FIELDS) {
+                if (!enterShelfMessage(input, field)) {
+                    return false;
+                }
+            }
+
+            ShelfHeaderData header = ShelfHeaderData.parseFrom(input);
+            return opensMovieStorefront(header.getOnTap()) || opensMovieStorefront(header.getButton().getOnTap());
+        } catch (IOException ignored) {
+            return false;
+        }
+    }
+
+    private static boolean enterShelfMessage(CodedInputStream input, int field) throws IOException {
+        int wantedTag = (field << 3) | WireFormat.WIRETYPE_LENGTH_DELIMITED;
+        for (int tag; (tag = input.readTag()) != 0; ) {
+            if (tag == wantedTag) {
+                input.pushLimit(input.readRawVarint32());
+                return true;
+            }
+
+            if (!input.skipField(tag)) {
+                break;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean opensMovieStorefront(InnertubeCommandHolder command) {
+        BrowseEndpoint endpoint = command.getInnertubeCommand().getBrowseEndpoint();
+        String params = endpoint.getParams();
+        return MOVIES_PAGE_BROWSE_ID.equals(endpoint.getBrowseId())
+                && (params.isEmpty() || MOVIES_PAGE_BROWSE_TAB_PARAMS.equals(params));
     }
 
     private boolean hideShelves() {
@@ -916,9 +997,7 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                         && historyShelfBuffer.check(buffer.get()).isFiltered())
                         || playablesBuffer.check(buffer.get()).isFiltered()
                         || ticketShelfBuffer.check(buffer.get()).isFiltered()
-                        // The movies of the Movies page are its content.
-                        || (!MOVIES_PAGE_BROWSE_ID.equals(browseId)
-                        && movieShelfBuffer.check(buffer.get()).isFiltered())
+                        || hideMovieShelf(path, buffer)
                         || (!carouselShelfExceptions.matches(path) && hideShelves());
             }
             return false;

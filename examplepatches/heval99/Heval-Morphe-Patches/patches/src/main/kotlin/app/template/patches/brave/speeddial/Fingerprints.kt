@@ -100,14 +100,17 @@ internal object LargeIconForUrlFingerprint : Fingerprint(
 )
 
 private const val SHARED_PREFERENCES = "Landroid/content/SharedPreferences;"
+// Since 1.101.63 the NTP reads its prefs through Chromium's wrapper (ChromeSharedPreferences.getInstance()), which
+// sits on the same default SharedPreferences file; 1.100.62 called SharedPreferences.getBoolean directly.
+private const val PREFS_MANAGER = "Lorg/chromium/base/shared_preferences/SharedPreferencesManager;"
 internal const val SHOW_TOP_SITES = "show_top_sites"
 
-/** The pref read the NTP decides on: `const-string "show_top_sites"` then, within [within], getBoolean(String, Z). */
+/** The pref read the NTP decides on: `const-string "show_top_sites"` then, within [within], readBoolean(String, Z). */
 private fun showTopSitesRead(within: Int) = listOf(
     string(SHOW_TOP_SITES),
     methodCall(
-        definingClass = SHARED_PREFERENCES,
-        name = "getBoolean",
+        definingClass = PREFS_MANAGER,
+        name = "readBoolean",
         parameters = listOf("Ljava/lang/String;", "Z"),
         returnType = "Z",
         location = InstructionLocation.MatchAfterWithin(within),
@@ -115,7 +118,7 @@ private fun showTopSitesRead(within: Int) = listOf(
 )
 
 // The NTP setup runnable (he2.run in 1.100.59): reads "show_top_sites" into BraveNewTabPageLayout.W and builds
-// the NTP adapter with it (or calls its setter). getBoolean follows the const-string after one const/4.
+// the NTP adapter with it (or calls its setter). readBoolean follows the const-string after one const/4.
 internal object NtpSetupTopSitesFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",

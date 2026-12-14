@@ -176,6 +176,35 @@ val mapsCleanRoomClonePackagePatch = patch(
                     receiver.setAttribute("android:enabled", "false")
                 }
             }
+
+            // Issue #182: Declare modern Google Maps Share short-link hosts (maps.app.goo.gl & app.goo.gl)
+            // on every https intent-filter that already declares goo.gl so Share links route to the clone.
+            for (filter in manifest.allElements("intent-filter")) {
+                var hasHttps = false
+                var hasGooGl = false
+                val existingHosts = hashSetOf<String>()
+                val nodes = filter.childNodes
+                for (i in 0 until nodes.length) {
+                    val child = nodes.item(i) as? org.w3c.dom.Element ?: continue
+                    if (child.tagName != "data") continue
+                    if (child.getAttribute("android:scheme") == "https") hasHttps = true
+                    val host = child.getAttribute("android:host")
+                    if (host.isNotEmpty()) {
+                        existingHosts.add(host)
+                        if (host == "goo.gl") hasGooGl = true
+                    }
+                }
+                if (hasHttps && hasGooGl) {
+                    for (extraHost in listOf("maps.app.goo.gl", "app.goo.gl")) {
+                        if (extraHost !in existingHosts) {
+                            val dataEl = manifest.createElement("data")
+                            dataEl.setAttribute("android:scheme", "https")
+                            dataEl.setAttribute("android:host", extraHost)
+                            filter.appendChild(dataEl)
+                        }
+                    }
+                }
+            }
         }
 
         markMapsPatched("clonePackagePatched")

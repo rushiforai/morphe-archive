@@ -41,6 +41,8 @@ val defaultVideoZoomPatch = patch(
 
     execute {
         markNetflixFeatureApplied(NetflixFeatureId.DEFAULT_VIDEO_ZOOM)
+        markNetflixFeatureApplied(NetflixFeatureId.CUSTOM_ASPECT_ZOOM)
+        applyDisablePostPlayShrink()
 
         var hooked = 0
         classDefForEach { cls ->

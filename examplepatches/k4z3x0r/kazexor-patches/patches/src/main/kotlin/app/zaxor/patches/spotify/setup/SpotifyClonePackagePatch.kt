@@ -18,11 +18,11 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
+import app.zaxor.patches.spotify.shared.SpotifyConstants.CATEGORY_SETUP
 import app.zaxor.patches.spotify.shared.SpotifyConstants.COMPATIBILITY_SPOTIFY
 import app.zaxor.patches.spotify.shared.SpotifyConstants.PACKAGE_NAME
 import org.w3c.dom.Element
 
-internal const val SPOTIFY_CATEGORY_SETUP = "Setup & Coexistence"
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 
 /** Moves [value] under [clone] when it is the stock id or lives below it; null when it must stay untouched. */
@@ -54,7 +54,7 @@ val spotifyClonePackagePatch = patch(
     description = "Installs the patched Spotify beside the stock app under a different package name.",
     default = false,
 ) {
-    category(SPOTIFY_CATEGORY_SETUP)
+    category(CATEGORY_SETUP)
     compatibleWith(COMPATIBILITY_SPOTIFY)
 
     execute {

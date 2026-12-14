@@ -54,4 +54,28 @@ public final class Pref {
     public static int liquidGlassDockRimPercent() {
         return parseClampedInt(SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_RIM), 0, 0, 100);
     }
+
+    public static boolean previewChats() {
+        return SharedPref.getBooleanPref(Settings.PREVIEW_CHATS);
+    }
+
+    public static boolean previewChatsReply() {
+        return SharedPref.getBooleanPref(Settings.PREVIEW_CHATS_REPLY);
+    }
+
+    public static boolean previewChatsMarkRead() {
+        return SharedPref.getBooleanPref(Settings.PREVIEW_CHATS_MARK_READ);
+    }
+
+    public static boolean previewChatsTimestamps() {
+        return SharedPref.getBooleanPref(Settings.PREVIEW_CHATS_TIMESTAMPS);
+    }
+
+    public static boolean previewChatsHideActionLogs() {
+        return SharedPref.getBooleanPref(Settings.PREVIEW_CHATS_HIDE_ACTION_LOGS);
+    }
+
+    public static boolean previewChatsMenuPlacement() {
+        return SharedPref.getBooleanPref(Settings.PREVIEW_CHATS_MENU_PLACEMENT);
+    }
 }

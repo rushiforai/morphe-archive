@@ -10,6 +10,7 @@ dependencies {
     // GeckoView and Kotlin runtime stubs. compileOnly: the real classes come from Firefox Focus,
     // so the .mpe ships only the extension classes.
     compileOnly(project(":extensions:firefoxfocus:stub"))
+    testImplementation(libs.junit)
 }
 
 // Pure-Java extension. AGP's built-in Kotlin adds kotlin-stdlib by default, which would grow the

@@ -34,7 +34,7 @@ val google178215Ve = google178019Ve.copy(
             "Lgzqw;->o:Lhnrh;", "Lgzqw;->i:Z"
         ),
         HookId.GEMINI_NATIVE_UI to previous.getValue(HookId.GEMINI_NATIVE_UI).copy(
-            expectedMatches = 22,
+            expectedMatches = 26,
             values = mapOf(
                 "45753285" to "Lxsr;->md()Z",
                 "45755070" to "Lxsr;->lX()Z",
@@ -43,8 +43,11 @@ val google178215Ve = google178019Ve.copy(
                 "45770026" to "Lxrz;->cx()Lbrxe;",
                 "45773888" to "Lxsr;->mf()Z",
                 "45795017" to "Lxsq;->cc()Z",
+                "45800160" to "Lxsk;->ip()Z",
+                "45806255" to "Lhywh;->y(Lxqk;)Z",
                 "45806994" to "Lxsk;->fp()Z",
                 "45807599" to "Lxsk;->gi()Z",
+                "45808993" to "Lxvv;->l()Lbzqo;",
                 "45819415" to "Lxsr;->ls()Z",
                 "45828457" to "Lhywh;->ai(Lxqk;)Z",
                 "45832874" to "Lxsq;->cB()Z",
@@ -53,11 +56,12 @@ val google178215Ve = google178019Ve.copy(
                 "45848502" to "Lhywh;->cf(Lxqk;)Z",
                 "45849928" to "Lxsr;->hx()Z",
                 "45851158" to "Lxsr;->nj()Z",
+                "45851975" to "Lxsk;->ge()Z",
                 "45857032" to "Lxsr;->lt()Z",
                 "45877583" to "Lxnp;->er()Lbeag;",
                 "45877723" to "Lxnp;->er()Lbeag;",
                 "45880374" to "Lxrz;->kp()Z",
-                "45883590" to "Lxsk;->lU()Z"
+                "45883590" to "Lxsk;->lU()Z",
             ),
             description = "Native Gemini presentation flags still present in 17.82.15; the APK has no reader for 45778998."
         ),
@@ -85,13 +89,9 @@ val google178215Ve = google178019Ve.copy(
                 "olderGoalsDispatch" to "Laump;->dc(Laump;Ljava/lang/String;Liabv;Lj\$/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lhaox;Lgzel;Lkotlin/jvm/functions/Function1;Licej;I)Ljava/lang/Object;"
             )
         ),
-        HookId.GEMINI_TASK_SWITCH to previous.getValue(HookId.GEMINI_TASK_SWITCH).copy(
-            className = "Lbfty;",
-            methodName = "aw",
-            values = mapOf(
-                "controller" to "Lbfyz;"
-            )
-        ),
+        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget("Lazoe;", "c", "d", "Lazof;"),
+        HookId.GEMINI_PRIMARY_LOCALE to primaryLocaleTarget("Laokn;", "d", "(Ljava/util/Locale;Licej;)Ljava/lang/Object;", "e", "f"),
+        HookId.GEMINI_TASK_SWITCH to taskSwitchTarget("Lxqk;->d()Ljava/lang/Object;", 4),
         HookId.CONVERSATION_UPDATE_WARNING to previous.getValue(HookId.CONVERSATION_UPDATE_WARNING).copy(
             className = "Latsk;",
             methodSignatures = listOf(

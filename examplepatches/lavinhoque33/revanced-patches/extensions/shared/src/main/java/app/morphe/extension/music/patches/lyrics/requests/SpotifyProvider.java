@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2625
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics.requests;
@@ -14,6 +15,7 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
@@ -79,8 +81,7 @@ public final class SpotifyProvider implements LyricsProvider {
     private static HttpURLConnection openSearchConnection(String accessToken,
                                                           @Nullable String clientToken,
                                                           byte[] bodyBytes) throws IOException {
-        final HttpURLConnection connection = (HttpURLConnection)
-                new java.net.URL(PARTNER_GRAPHQL_URL).openConnection();
+        final HttpURLConnection connection = Requester.openDirectConnection(new URL(PARTNER_GRAPHQL_URL));
         connection.setRequestMethod("POST");
         connection.setConnectTimeout(5000);
         connection.setReadTimeout(8000);
@@ -194,7 +195,7 @@ public final class SpotifyProvider implements LyricsProvider {
     }
 
     private static HttpURLConnection openServerTimeConnection(String spDc, int readTimeoutMs) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new java.net.URL(SERVER_TIME_URL).openConnection();
+        HttpURLConnection connection = Requester.openDirectConnection(new URL(SERVER_TIME_URL));
         connection.setRequestMethod("GET");
         connection.setConnectTimeout(5000);
         connection.setReadTimeout(readTimeoutMs);
@@ -237,8 +238,7 @@ public final class SpotifyProvider implements LyricsProvider {
         for (int attempt = 0; attempt <= SECRET_FETCH_RETRIES; attempt++) {
             HttpURLConnection connection = null;
             try {
-                connection = (HttpURLConnection)
-                        new java.net.URL(SECRETS_URL).openConnection();
+                connection = Requester.openDirectConnection(new URL(SECRETS_URL));
                 connection.setRequestMethod("GET");
                 connection.setConnectTimeout(5000);
                 connection.setReadTimeout(8000);
@@ -640,8 +640,7 @@ public final class SpotifyProvider implements LyricsProvider {
                     + "&totpVer=" + cachedTotpVersion
                     + "&totpServer=" + totpValue;
 
-            connection = (HttpURLConnection)
-                    new java.net.URL(url).openConnection();
+            connection = Requester.openDirectConnection(new URL(url));
             connection.setRequestMethod("GET");
             connection.setConnectTimeout(5000);
             connection.setReadTimeout(8000);
@@ -713,8 +712,7 @@ public final class SpotifyProvider implements LyricsProvider {
             JSONObject requestBody = new JSONObject()
                     .put("client_data", clientData);
 
-            final HttpURLConnection connection = (HttpURLConnection)
-                    new java.net.URL(CLIENT_TOKEN_URL).openConnection();
+            final HttpURLConnection connection = Requester.openDirectConnection(new URL(CLIENT_TOKEN_URL));
             connection.setRequestMethod("POST");
             connection.setConnectTimeout(5000);
             connection.setReadTimeout(8000);

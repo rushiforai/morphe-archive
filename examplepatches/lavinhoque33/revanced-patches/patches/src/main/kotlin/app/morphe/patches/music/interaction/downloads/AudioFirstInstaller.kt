@@ -11,6 +11,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -484,9 +485,11 @@ private fun BytecodePatchContext.preparePillToggleGate(): (() -> String)? {
                 .filter { it.value.opcode == Opcode.RETURN }.map { it.index to it.value }.reversed()
                 .forEach { (index, instruction) ->
                     val register = builder.registerName((instruction as OneRegisterInstruction).registerA)
-                    builder.addInstructions(index, """
-                        invoke-static/range {$register .. $register}, $ON_TOGGLE_GATE
+                    // The false path jumps directly to the shared return. Keep its label on the gate call.
+                    builder.replaceInstruction(index, "invoke-static/range {$register .. $register}, $ON_TOGGLE_GATE")
+                    builder.addInstructions(index + 1, """
                         move-result $register
+                        return $register
                     """)
                 }
 

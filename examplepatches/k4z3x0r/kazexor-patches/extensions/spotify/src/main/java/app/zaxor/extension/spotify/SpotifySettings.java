@@ -59,12 +59,33 @@ public final class SpotifySettings {
     public static final String KEY_QUICK_PINS_JSON = "sp_quick_pins_json";
     public static final String KEY_PILL_X_FRAC = "sp_pill_x_frac";
     public static final String KEY_PILL_Y_FRAC = "sp_pill_y_frac";
+    public static final String KEY_ACCENT_PRESET = "sp_accent_preset";
+    public static final String KEY_ACCENT_CUSTOM_HEX = "sp_accent_custom_hex";
+    public static final String KEY_VINYL_PRESET = "sp_vinyl_preset";
+    public static final String KEY_LAN_SERVER_URL = "sp_lan_server_url";
+    public static final String KEY_SINGLE_EAR_MONO = "sp_single_ear_mono";
+    public static final String KEY_STEREO_BALANCE_PCT = "sp_stereo_balance_pct";
+    public static final String KEY_SKIP_BLACKLIST_CSV = "sp_skip_blacklist_csv";
+    public static final String KEY_BASS_BOOST_PCT = "sp_bass_boost_pct";
 
     // Hidden Features Lab (bytecode-verified RemoteConfig boolean groups; opt-in live toggles)
     public static final String KEY_LAB_KARAOKE = "sp_lab_karaoke_vocal_removal";
     public static final String KEY_LAB_TRANSCRIPT_PIP = "sp_lab_transcript_video_pip";
     public static final String KEY_LAB_PLAYBACK_UX = "sp_lab_speed_queue_eq";
     public static final String KEY_LAB_DJ_CAR = "sp_lab_dj_car_signifiers";
+    public static final String KEY_LAB_AUTOMIX_CROSSFADE = "sp_lab_automix_crossfade";
+    public static final String KEY_LAB_MUSIC_VIDEOS = "sp_lab_music_videos";
+    public static final String KEY_LAB_LYRICS_PRO = "sp_lab_lyrics_pro";
+    public static final String KEY_LAB_JAM_SOCIAL = "sp_lab_jam_social";
+    public static final String KEY_LAB_DIRECT_CHAT_MINICHAT = "sp_lab_direct_chat_minichat";
+    public static final String KEY_LAB_DJ_MIXING_AI_PLAYLIST = "sp_lab_dj_mixing_ai_playlist";
+    public static final String KEY_LAB_SNAKE_POWER_GESTURES = "sp_lab_snake_power_gestures";
+    public static final String KEY_LAB_SOCIAL_CURATOR_COMMENTS = "sp_lab_social_curator_comments";
+    public static final String KEY_LAB_VISUAL_ICONS_COLORS = "sp_lab_visual_icons_colors";
+    public static final String KEY_LAB_BEAT_REPEAT_PRO_QUEUE = "sp_lab_beat_repeat_pro_queue";
+    public static final String KEY_LAB_IMPORT_BLENDS_FILTERS = "sp_lab_import_blends_filters";
+    public static final String KEY_LAB_SMART_GLASSES_WEAR = "sp_lab_smart_glasses_wear";
+    public static final String KEY_LAB_INTERNAL_DEBUG_SUITE = "sp_lab_internal_debug_suite";
 
     private static volatile SharedPreferences prefs;
     private static volatile Context appContext;

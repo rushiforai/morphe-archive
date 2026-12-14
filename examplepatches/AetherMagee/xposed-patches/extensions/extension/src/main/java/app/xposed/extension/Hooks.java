@@ -23,6 +23,15 @@ public final class Hooks {
         return null;
     }
 
+    /**
+     * Replaced at patch time on NewX with
+     * "aboutClass|basedInCountry|appSource|affiliateData|isLocationAccurate|affiliateUsername".
+     * Null on legacy X where ProfileAboutMetadata getters keep their names.
+     */
+    public static String aboutFields() {
+        return null;
+    }
+
     /** Replaced at patch time with "class|idField|usernameField" of TwitterUser. */
     public static String twitterUserFields() {
         return null;

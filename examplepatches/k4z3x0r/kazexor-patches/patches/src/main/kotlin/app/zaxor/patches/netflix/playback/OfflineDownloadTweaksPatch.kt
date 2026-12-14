@@ -32,36 +32,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
-@Suppress("unused")
-val offlineDownloadTweaksPatch = patch(
-    name = "Offline Download & Surround Tweaks",
-    description = "Unlocks multi-channel surround audio for offline downloads and keeps download features enabled.",
-    default = true,
-) {
-    category(CATEGORY_PLAYBACK)
-    compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    val multiChannelAudio by booleanOption(
-        key = "multiChannelAudio",
-        default = true,
-        title = "Enable multi-channel offline audio",
-        description = "Force DeviceConfigData.multiChannelOffline to true.",
-        required = true,
-    )
-    val forceEnableOffline by booleanOption(
-        key = "forceEnableOffline",
-        default = true,
-        title = "Ignore server offline-disabled flag",
-        description = "Override OfflineConfig.isOfflineFeatureDisabled to false.",
-        required = true,
-    )
-
-    execute {
-        markNetflixFeatureApplied(NetflixFeatureId.OFFLINE_DOWNLOAD_TWEAKS)
-        applyNetflixDefault("nf_offline_multichannel", (multiChannelAudio == true).toString())
-        applyNetflixDefault("nf_offline_force_enable", (forceEnableOffline == true).toString())
+internal fun applyOfflineDownloadTweaks(multiChannelAudio: Boolean = true, forceEnableOffline: Boolean = true) {
+    markNetflixFeatureApplied(NetflixFeatureId.OFFLINE_DOWNLOAD_TWEAKS)
+    applyNetflixDefault("nf_offline_multichannel", multiChannelAudio.toString())
+    applyNetflixDefault("nf_offline_force_enable", forceEnableOffline.toString())
 
         var deviceConfigType: String? = null
         var offlineConfigType: String? = null
@@ -129,5 +103,4 @@ val offlineDownloadTweaksPatch = patch(
         if (patchedCount == 0) {
             throw PatchException("Netflix offline download config targets not found")
         }
-    }
 }

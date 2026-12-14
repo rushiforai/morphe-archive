@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -30,6 +31,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.KeyEvent;
 import android.view.WindowInsets;
+import android.view.inputmethod.InputMethodManager;
 import android.view.WindowInsetsAnimation;
 import android.view.animation.AnimationUtils;
 import android.widget.Button;
@@ -69,9 +71,141 @@ import app.fakh.extension.shared.TabSheet;
 public final class IssueForm {
     private static final String ID = "fakh_issue_forms";
     private static final String TAG = "FakhIssueForm";
+    // The subject of the comment sheet that edits a text area: not a real id, so nothing is ever posted.
+    private static final String SHEET_SUBJECT = "fakh-issue-form:";
+    private static EditText sheetInput;
+    private static String sheetSubjectId;
+    private static Object sheetFragment;
     private static final int TIMEOUT_MS = 15_000;
 
     private IssueForm() {
+    }
+
+    // The next three are filled in when patching, with the app's own classes for the comment sheet.
+
+    /** The app's configuration of its comment sheet. */
+    private static Class<?> sheetConfiguration() {
+        return Object.class;
+    }
+
+    /** The app's comment subject of a new comment on an issue or pull request. */
+    private static Class<?> sheetSubject() {
+        return Object.class;
+    }
+
+    /** The app's comment sheet, made from its configuration. */
+    private static Object sheetFor(Object configuration) {
+        Object sheet = new Object();
+        return sheet;
+    }
+
+    /**
+     * Opens the app's comment sheet on the text of a field. Its send button hands the text back to the field instead of
+     * posting a comment (see {@link #sent}).
+     */
+    private static void openSheet(Activity activity, Target target, EditText input, String title) {
+        // The sheet uploads files to its subject, so the subject is the repository's own id when it can be read.
+        new Thread(() -> {
+            String id = null;
+            try {
+                id = new JSONObject(read(Uri.parse(target.api("x").toString().replaceAll("/x$", "")))).optString("node_id", null);
+            } catch (Exception e) {
+                Log.w(TAG, "Repository id not read", e);
+            }
+            String repository = id;
+            new Handler(Looper.getMainLooper()).post(() -> showSheet(activity, target, input, title, repository));
+        }).start();
+    }
+
+    @SuppressLint("NewApi")
+    private static void showSheet(Activity activity, Target target, EditText input, String title, String repositoryId) {
+        try {
+            sheetSubjectId = repositoryId != null ? repositoryId : SHEET_SUBJECT + System.nanoTime();
+            Class<?> subjectType = sheetSubject();
+            Object subject = subjectType.getConstructor(String.class).newInstance(sheetSubjectId);
+            java.lang.reflect.Constructor<?> make = null;
+            for (java.lang.reflect.Constructor<?> candidate : sheetConfiguration().getConstructors()) {
+                if (candidate.getParameterCount() == 12 && candidate.getParameterTypes()[7] == boolean.class) make = candidate;
+            }
+            if (make == null) throw new NoSuchMethodException("sheet configuration");
+            Object nodeType = make.getParameterTypes()[8].getEnumConstants()[0];
+            Object configuration = make.newInstance(title, "", subject, target.repository, target.owner,
+                    input.getText().toString(), repositoryId, false, nodeType, repositoryId == null ? "" : repositoryId, null, null);
+            Object sheet = sheetFor(configuration);
+            java.lang.reflect.Method show = null;
+            for (java.lang.reflect.Method method : sheet.getClass().getMethods()) {
+                Class<?>[] types = method.getParameterTypes();
+                if (types.length == 2 && types[1] == String.class && method.getReturnType() == void.class) show = method;
+            }
+            Object manager = null;
+            for (java.lang.reflect.Method method : activity.getClass().getMethods()) {
+                if (show != null && method.getParameterCount() == 0
+                        && method.getReturnType() == show.getParameterTypes()[0]) manager = method.invoke(activity);
+            }
+            if (show == null || manager == null) throw new NoSuchMethodException("sheet show");
+            sheetInput = input;
+            sheetFragment = sheet;
+            show.invoke(sheet, manager, "FakhIssueFormSheet");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Log.w(TAG, "Comment sheet not opened", e);
+            Toast.makeText(activity, I18n.tr("Could not open the editor"), Toast.LENGTH_SHORT).show();
+            // Without the sheet the field is typed in place, as a field of an issue form that is not markdown.
+            input.setOnClickListener(null);
+            input.setFocusableInTouchMode(true);
+            input.setCursorVisible(true);
+            input.requestFocus();
+            InputMethodManager keyboard = activity.getSystemService(InputMethodManager.class);
+            if (keyboard != null) keyboard.showSoftInput(input, 0);
+        }
+    }
+
+    /**
+     * Called by the app's send of a comment, before it posts. A comment of the sheet of a text area is taken here: its
+     * text goes to the field and the sheet closes.
+     *
+     * @param subject The comment subject the sheet was opened with.
+     * @param body    The text of the comment.
+     * @return Whether this took the comment, so the app must not post it.
+     */
+    public static boolean sent(Object subject, String body) {
+        if (sheetInput == null || sheetFragment == null || subject == null) return false;
+        boolean ours = false;
+        for (Class<?> type = subject.getClass(); type != null && !ours; type = type.getSuperclass()) {
+            for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                try {
+                    field.setAccessible(true);
+                    ours |= field.getType() == String.class && sheetSubjectId != null
+                            && sheetSubjectId.equals(field.get(subject));
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // Not readable: not the subject's id.
+                }
+            }
+        }
+        if (!ours) return false;
+        EditText input = sheetInput;
+        Object sheet = sheetFragment;
+        sheetInput = null;
+        sheetFragment = null;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            input.setText(body);
+            input.setSelection(input.length());
+            for (Class<?> type = sheet.getClass(); type != null; type = type.getSuperclass()) {
+                for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                    try {
+                        field.setAccessible(true);
+                        Object value = field.get(sheet);
+                        if (value instanceof android.app.Dialog) {
+                            ((android.app.Dialog) value).dismiss();
+                            return;
+                        }
+                    } catch (ReflectiveOperationException | RuntimeException ignored) {
+                        // Not the dialog.
+                    }
+                }
+            }
+            Log.w(TAG, "Comment sheet's dialog not found");
+        });
+        return true;
     }
 
     /** Whether forms open in the app, so the template list drops the icon that says a row opens the browser. */
@@ -264,6 +398,12 @@ public final class IssueForm {
                             text(attributes.get("placeholder")), area, density);
                     String render = text(attributes.get("render"));
                     view = input;
+                    // A field whose text goes into a code block is not markdown: it is typed in place.
+                    if (area && render.isEmpty()) {
+                        input.setFocusable(false);
+                        input.setCursorVisible(false);
+                        input.setOnClickListener(v -> openSheet(activity, target, input, label));
+                    }
                     answer = new Answer() {
                         public String value() {
                             String value = input.getText().toString().trim();

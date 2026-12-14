@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import app.template.patches.shared.Constants.COMPATIBILITY_SAMSUNG_KEYBOARD
+import org.w3c.dom.Attr
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -30,7 +31,7 @@ private val renamed = mutableMapOf<String, String>()
  * Installs Samsung Keyboard as its own app next to the system one, which a patched (re-signed) copy cannot
  * replace on a Galaxy phone.
  *
- * Moves with the package: the package itself, the 17 provider authorities and the 11 custom permissions (and
+ * Moves with the package: the package itself, the 15 provider authorities and the 15 custom permissions (and
  * their uses), and in code every string that names one of those authorities or permissions, so the keyboard
  * still finds its own providers. Removed: sharedUserId (android.uid.honeyboard belongs to Samsung's signature)
  * and coreApp. Component class names stay, since the classes do not move.
@@ -103,10 +104,28 @@ val changePackageNamePatch = bytecodePatch(
                         list.zip(moved).filter { (a, b) -> a != b }.forEach { (a, b) -> renamed[a] = b; authorities++ }
                         provider.setAttribute("android:authorities", moved.joinToString(";"))
                     }
+
+                    // Content:// values in other attributes (e.g. <meta-data android:value>) follow
+                    // the authority rename too.
+                    val all = manifest.getElementsByTagName("*")
+                    for (i in 0 until all.length) {
+                        val element = all.item(i) as? Element ?: continue
+                        val attributes = element.attributes
+                        for (j in 0 until attributes.length) {
+                            val attribute = attributes.item(j) as? Attr ?: continue
+                            val value = attribute.nodeValue
+                            if (!value.startsWith("content://")) continue
+                            val rest = value.removePrefix("content://")
+                            val hit = renamed.keys.filter { rest == it || rest.startsWith("$it/") }
+                                .maxByOrNull { it.length } ?: continue
+                            attribute.nodeValue = "content://" + renamed.getValue(hit) + rest.substring(hit.length)
+                        }
+                    }
                 }
 
-                // Measured against 5.9.40.75; fewer means the manifest changed shape.
-                if (authorities < 17 || permissions < 11) {
+                // Measured against 5.9.50.48: 15 providers and 15 custom permissions. Fewer means the
+                // manifest changed shape again; the counts are the safety net, not a target.
+                if (authorities < 15 || permissions < 15) {
                     throw PatchException("package rename found $authorities authorities and $permissions permissions")
                 }
             }

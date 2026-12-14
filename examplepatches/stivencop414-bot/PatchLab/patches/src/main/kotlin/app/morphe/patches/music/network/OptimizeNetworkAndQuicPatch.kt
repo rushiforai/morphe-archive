@@ -6,25 +6,47 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.music.settings.PATCHLAB_MUSIC_PREFS_DESCRIPTOR
 import app.morphe.patches.music.settings.patchLabMusicSettingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructions
+import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 
 private val BLOCKED_QUIC_HINT_HOSTS = setOf(
     "www.googleadservices.com",
     "googleads.g.doubleclick.net",
     "csi.gstatic.com",
+    "pagead2.googlesyndication.com",
+    "adservice.google.com",
+    "app-measurement.com",
+    "www.google-analytics.com",
+)
+
+internal object MusicCronetTelemetryListenerFingerprint : Fingerprint(
+    returnType = "Lorg/chromium/net/CronetEngine;",
+    strings = listOf("Could not create CronetEngine"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/chromium/net/CronetEngine;",
+            name = "addRequestFinishedListener",
+        ),
+    ),
 )
 
 internal object CronetBuilderConfigFingerprint : Fingerprint(
@@ -45,9 +67,10 @@ internal object CronetBuilderConfigFingerprint : Fingerprint(
 @Suppress("unused")
 val optimizeNetworkAndQuicPatch = patch(
     name = "Optimize network and QUIC",
-    description = "Removes ad and telemetry domains (googleadservices.com, doubleclick.net, csi.gstatic.com) " +
-        "from Cronet QUIC preconnect hints, disables background NetworkQualityEstimator RTT polling, " +
-        "and adds a PatchLab toggle to disable QUIC on congested or UDP-throttled networks without affecting HTTP/2.",
+    description = "Removes ad and telemetry domains (googleadservices.com, doubleclick.net, csi.gstatic.com, " +
+        "googlesyndication.com) from Cronet QUIC preconnect hints, disables background NetworkQualityEstimator RTT " +
+        "polling, skips per-request Cronet RequestFinishedInfo telemetry listeners, and adds a PatchLab toggle to " +
+        "disable QUIC on congested or UDP-throttled networks without affecting HTTP/2.",
     default = true,
 ) {
     category("Network")
@@ -118,6 +141,70 @@ val optimizeNetworkAndQuicPatch = patch(
                     move-result v$boolReg
                 """.trimIndent(),
             )
+        }
+
+        // 3. Skip per-request Cronet RequestFinishedInfo telemetry listeners when Network/QUIC optimization is enabled.
+        MusicCronetTelemetryListenerFingerprint.methodOrNull?.let { m ->
+            val cls = MusicCronetTelemetryListenerFingerprint.classDef
+            val insns = m.instructions.toList()
+            val listenerSites = insns.indices.filter { idx ->
+                val insn = insns[idx]
+                (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                    insn.getReference<MethodReference>()?.let {
+                        it.definingClass == "Lorg/chromium/net/CronetEngine;" &&
+                            it.name == "addRequestFinishedListener"
+                    } == true
+            }
+            if (listenerSites.isNotEmpty()) {
+                val firstRef = insns[listenerSites.first()].getReference<MethodReference>()!!
+                val listenerParamType = firstRef.parameterTypes.first().toString()
+                val helperName = "patchlab_musicMaybeAddRequestFinishedListener"
+                if (cls.methods.none { it.name == helperName }) {
+                    cls.methods.add(
+                        ImmutableMethod(
+                            cls.type,
+                            helperName,
+                            listOf(
+                                ImmutableMethodParameter("Lorg/chromium/net/CronetEngine;", null, null),
+                                ImmutableMethodParameter(listenerParamType, null, null),
+                            ),
+                            "V",
+                            AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+                            null,
+                            null,
+                            MutableMethodImplementation(4),
+                        ).toMutable().apply {
+                            addInstructionsWithLabels(
+                                0,
+                                """
+                                    invoke-static {}, $PATCHLAB_MUSIC_PREFS_DESCRIPTOR->isOptNetworkQuic()Z
+                                    move-result v0
+                                    if-eqz v0, :allow_listener
+                                    return-void
+                                    :allow_listener
+                                    invoke-virtual { p0, p1 }, Lorg/chromium/net/CronetEngine;->addRequestFinishedListener($listenerParamType)V
+                                    return-void
+                                """.trimIndent(),
+                            )
+                        },
+                    )
+                }
+                for (idx in listenerSites.asReversed()) {
+                    when (val insn = insns[idx]) {
+                        is FiveRegisterInstruction -> m.replaceInstruction(
+                            idx,
+                            "invoke-static { v${insn.registerC}, v${insn.registerD} }, ${cls.type}->$helperName(Lorg/chromium/net/CronetEngine;$listenerParamType)V",
+                        )
+                        is RegisterRangeInstruction -> {
+                            val s = insn.startRegister
+                            m.replaceInstruction(
+                                idx,
+                                "invoke-static/range { v$s .. v${s + 1} }, ${cls.type}->$helperName(Lorg/chromium/net/CronetEngine;$listenerParamType)V",
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

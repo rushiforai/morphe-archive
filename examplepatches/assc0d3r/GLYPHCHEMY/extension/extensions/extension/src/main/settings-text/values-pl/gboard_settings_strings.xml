@@ -56,4 +56,20 @@
     <string name="gboard_patches_whats_new_key_effects">Efekty wizualne w stylu Samsung Keys Cafe: 8 efektów pod siatką klawiszy i paskiem podpowiedzi + 6 efektów koloru klawisza, z osobnymi paletami, wizualnym wyborem 4 kolorów HSV i animowanym podglądem.</string>
     <string name="gboard_patches_whats_new_custom_sounds">Własne dźwięki klawiszy w stylu Keys Cafe: import paczek .zip (klawisze, Backspace, funkcyjne), osobny suwak głośności, automatyczne wyciszenie dźwięku Gboard i pełna kopia zapasowa.</string>
     <string name="gboard_patches_whats_new_suggestion_ui">Studio animacji podpowiedzi i szlify UI: 6 stylów w duchu Keys Cafe z podglądem na żywo, przycisk kosza zsynchronizowany z górnym paskiem, więcej miejsca pod suwakami i zwijana historia wersji.</string>
+    <string name="gboard_edit_ap_autocorrect">Autokorekta włączona/wyłączona</string>
+    <string name="gboard_edit_ap_label_autocorrect">Autokorekta</string>
+    <string name="gboard_edit_ap_autocorrect_on">Autokorekta włączona</string>
+    <string name="gboard_edit_ap_autocorrect_off">Autokorekta wyłączona</string>
+    <string name="gboard_edit_ap_label_select_all">Zaznacz wszystko</string>
+    <string name="gboard_edit_ap_label_copy">Kopiuj</string>
+    <string name="gboard_edit_ap_label_cut">Wytnij</string>
+    <string name="gboard_edit_ap_label_paste">Wklej</string>
+    <string name="gboard_edit_ap_label_forward_delete">Usuń do przodu</string>
+    <string name="gboard_edit_ap_label_paste_plain_text">Wklej jako tekst</string>
+    <string name="gboard_edit_ap_label_home">Początek</string>
+    <string name="gboard_edit_ap_label_end">Koniec</string>
+    <string name="gboard_edit_ap_label_arrow_left">W lewo</string>
+    <string name="gboard_edit_ap_label_arrow_right">W prawo</string>
+    <string name="gboard_edit_ap_label_arrow_up">W górę</string>
+    <string name="gboard_edit_ap_label_arrow_down">W dół</string>
 </resources>

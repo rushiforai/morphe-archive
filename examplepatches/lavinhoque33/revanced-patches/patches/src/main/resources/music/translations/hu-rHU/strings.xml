@@ -802,9 +802,7 @@ Töltsd le a(z) %2$s weboldalról"</string>
 A javításnak vannak strukturális korlátai, mivel az olyan tevékenységek, mint a keresés és a beállítások a youtube zenében nem nyilvánosak
 
 Ismert problémák:
-- Amikor egy helyettesített tevékenység, például a Keresés és a Beállítások bezárásra kerül, megnyílik a kezdőlap
-
-Kattintson a 'Kezdőlap módosítása' beállítások megnyitásához"</string>
+- A cseregombbal megnyitott Keresés vagy Beállítások bezárásakor megnyílik a kezdőlap."</string>
     <string name="revanced_replace_navigation_button_about_title">A kicserélés gombról</string>
     <string name="revanced_replace_navigation_samples_button_summary">Kicseréli a minták gombot egy kereső gombra</string>
     <string name="revanced_replace_navigation_samples_button_title">Minták gomb kicserélése</string>

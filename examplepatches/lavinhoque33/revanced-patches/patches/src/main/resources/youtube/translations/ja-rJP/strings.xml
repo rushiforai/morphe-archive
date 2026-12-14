@@ -3873,4 +3873,86 @@ RVX の [一般] → [ボタンを置換] → [内蔵ダウンローダー] で�
     <string name="morphe_hide_search_ask_title">検索欄の [質問する] ボタンを非表示</string>
     <string name="morphe_local_queue_added">キューに追加しました。</string>
     <string name="morphe_local_queue_clear">すべて削除</string>
+    <string name="morphe_local_queue_empty">キューは空です。</string>
+    <string name="morphe_local_queue_empty_hint">任意の動画で [キューの最初に追加] を選択してください。</string>
+    <string name="morphe_local_queue_full">キューがいっぱいです。</string>
+    <string name="morphe_local_queue_now_playing">再生中</string>
+    <string name="morphe_local_queue_open">キュー (%s)</string>
+    <string name="morphe_local_queue_play_failed">動画を再生できませんでした。</string>
+    <string name="morphe_local_queue_play_last">キューの最後に追加</string>
+    <string name="morphe_local_queue_play_next">キューの最初に追加</string>
+    <string name="morphe_local_queue_playlist_unsupported">再生リストはキューに追加できません。</string>
+    <string name="morphe_local_queue_remove">削除</string>
+    <string name="morphe_local_queue_reorder">並べ替え</string>
+    <string name="morphe_local_queue_sheet_title">キュー</string>
+    <string name="morphe_local_queue_summary">"RVX のキューを、デバイスに保存され、動画が順番に自動再生され、ドラッグで並べ替えられるキューに置き換えます。
+
+キューのロック解除よりも優先されます。
+
+情報: キュー内の次の動画は、YouTube が画面に表示されているときにのみ再生を開始します。"</string>
+    <string name="morphe_local_queue_title">Premium 形式のキュー</string>
+    <string name="morphe_local_queue_unavailable">この動画をキューに追加できませんでした。</string>
+    <string name="morphe_opaque_system_navigation_bar_light_title">ライトテーマでシステム ナビゲーション バーを不透明にする</string>
+    <string name="morphe_opaque_system_navigation_bar_dark_title">ダークテーマでシステム ナビゲーション バーを不透明にする</string>
+    <string name="morphe_opaque_system_navigation_bar_summary">Android 13 以降で、Android のナビゲーション コントロールの背景を不透明にします。ガラス風のカプセルには影響しません。不透明なナビゲーション バーのスタイルは両方のテーマに適用されます。</string>
+    <string name="morphe_notification_media_screen_summary">ロック画面と通知パネルに表示される再生コントロールをカスタマイズします。</string>
+    <string name="morphe_notification_media_screen_title">通知のメディア コントロール</string>
+    <string name="morphe_pause_on_audio_interrupt_summary">他のアプリが一時的に音声フォーカスを取得したときに、音量を下げる代わりに再生を一時停止します。</string>
+    <string name="morphe_pause_on_audio_interrupt_title">音声の割り込み時に一時停止</string>
+    <string name="morphe_center_playback_button_size_summary" formatted="false">再生 / 一時停止 / リプレイ ボタンとそのタッチ領域のサイズを変更します。100% に設定すると元のサイズになります。</string>
+    <string name="morphe_center_playback_button_size_title">再生 / 一時停止 / リプレイ ボタンのサイズ</string>
+    <string name="morphe_player_icon_style_entry_auto">自動</string>
+    <string name="morphe_player_icon_style_entry_bold">太線</string>
+    <string name="morphe_player_icon_style_entry_custom">カスタム</string>
+    <string name="morphe_player_icon_style_entry_regular">細線</string>
+    <string name="morphe_player_icon_style_summary">プレーヤーのボタン アイコンのスタイルを変更します。新しいスタイルを適用するには、アプリを再起動してください。</string>
+    <string name="morphe_player_icon_style_title">プレーヤーのアイコン スタイル</string>
+    <string name="morphe_preferred_caption_language_entry_off">オフ</string>
+    <string name="morphe_proxy_allow_direct_fallback_summary">プロキシ接続に失敗した場合は、直接接続します。</string>
+    <string name="morphe_proxy_allow_direct_fallback_title">直接接続への切り替えを許可</string>
+    <string name="morphe_proxy_auth_enabled_summary">プロキシへのリクエストに Basic 認証情報を付加して送信します。</string>
+    <string name="morphe_proxy_auth_enabled_title">プロキシ認証</string>
+    <string name="morphe_proxy_auth_password_summary">プロキシの Basic 認証に使用するパスワードを指定します。</string>
+    <string name="morphe_proxy_auth_password_title">プロキシのパスワード</string>
+    <string name="morphe_proxy_auth_username_summary">プロキシの Basic 認証に使用するユーザー名を指定します。</string>
+    <string name="morphe_proxy_auth_username_title">プロキシのユーザー名</string>
+    <string name="morphe_proxy_enabled_summary">対応するネットワーク リクエストを、設定した HTTP または HTTPS プロキシ経由で送信します。</string>
+    <string name="morphe_proxy_enabled_title">プロキシを有効化</string>
+    <string name="morphe_proxy_host_summary">プロキシ サーバーのホスト名または IP アドレスを指定します。</string>
+    <string name="morphe_proxy_host_title">プロキシのホスト名</string>
+    <string name="morphe_proxy_https_summary">HTTP の代わりに HTTPS を使用してプロキシ サーバーに接続します。</string>
+    <string name="morphe_proxy_https_title">HTTPS プロキシを使用</string>
+    <string name="morphe_proxy_port_summary">プロキシ サーバーのポート番号を指定します。</string>
+    <string name="morphe_proxy_port_title">プロキシのポート番号</string>
+    <string name="morphe_proxy_screen_summary">対応するネットワーク リクエストをプロキシ経由で送信します。</string>
+    <string name="morphe_proxy_screen_title">ネットワーク プロキシ</string>
+    <string name="morphe_queue_add_flyout_menu_summary">フライアウト メニューに項目を追加します。キューに追加する項目が表示されない場合は、この設定を有効にしてください。</string>
+    <string name="morphe_queue_add_flyout_menu_title">フィードのフライアウト メニューにキューへの追加項目を表示</string>
+    <string name="morphe_queue_flyout_title">RVX のキューに追加</string>
+    <string name="morphe_queue_override_flyout_menu_summary">"YouTube のキューの代わりに RVX のキューを開きます。
+
+キューのロック解除または Premium 形式のキューが有効な場合は適用されません。"</string>
+    <string name="morphe_queue_override_flyout_menu_title">フィードのフライアウト メニューにあるキュー ボタンの動作を上書き</string>
+    <string name="morphe_queue_thumbnail_button_title">サムネイルにキュー追加ボタンを表示</string>
+    <string name="morphe_queue_thumbnail_button_summary">対応するサムネイルの左上にキュー追加ボタンを表示します。ボタンをタップすると、選択した動画をキューに追加します。動画を開いていない場合は、その動画を再生します。</string>
+    <string name="morphe_queue_thumbnail_unavailable">この動画ではキューを利用できません。</string>
+    <string name="morphe_restore_cast_play_queue_summary">キャスト中に別の動画を選択したときに、キャスト先との接続を維持したまま、再生またはキューへの追加を選択できるようにします。</string>
+    <string name="morphe_restore_cast_play_queue_title">キャスト中の再生 / キューへの追加の選択画面を復元</string>
+    <string name="morphe_ryd_feed_like_count_title">フィードのサムネイルに高評価数を表示</string>
+    <string name="morphe_ryd_feed_like_ratio_title">フィードのサムネイルに高評価率を表示</string>
+    <string name="morphe_search_comments_dialog_title">コメントを検索</string>
+    <string name="morphe_search_comments_search">検索</string>
+    <string name="morphe_seek_notification_media_fast_forward_length_summary">[次へ] ボタンで早送りする時間 (秒) を指定します。</string>
+    <string name="morphe_seek_notification_media_fast_forward_length_title">早送り時間</string>
+    <string name="morphe_seek_notification_media_length_invalid">シーク時間は 1 ~ %d 秒の範囲で指定してください。デフォルト値に戻します。</string>
+    <string name="morphe_seek_notification_media_prev_next_summary">メディア通知とロック画面の前へ / 次へボタン、およびヘッドホンからの対応する操作で、動画を切り替える代わりに巻き戻し / 早送りを行います。</string>
+    <string name="morphe_seek_notification_media_prev_next_title">前へ / 次へボタンで巻き戻し / 早送り</string>
+    <string name="morphe_seek_notification_media_rewind_length_summary">前へボタンで巻き戻す時間 (秒) を指定します。</string>
+    <string name="morphe_seek_notification_media_rewind_length_title">巻き戻し時間</string>
+    <string name="morphe_hide_seekbar_thumbnail_preview_border_title">シークバーの旧形式のサムネイルの枠を非表示</string>
+    <string name="morphe_hide_seekbar_thumbnail_preview_border_summary_on">サムネイルの白い枠を非表示にします。</string>
+    <string name="morphe_hide_seekbar_thumbnail_preview_border_summary_off">サムネイルの白い枠を表示します。</string>
+    <string name="morphe_custom_seekbar_thumb_summary">シークバーのつまみを画像またはアニメーション GIF に置き換えます。アニメーション画像には Android 9 以降が必要です。</string>
+    <string name="morphe_custom_seekbar_thumb_file_summary">デバイスのストレージから画像またはアニメーション GIF を選択します。</string>
+    <string name="morphe_custom_seekbar_thumb_reset_title">シークバーのつまみをリセット</string>
 </resources>

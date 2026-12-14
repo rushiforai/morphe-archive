@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-11T19:06:21",
-  "description": "## [1.3.6](https://github.com/NoPro200/Morphe-Patches/compare/v1.3.5...v1.3.6) (2026-12-11)\n\n### 🐛 Bug Fixes\n\n* **carly:** decode RGBA PNGs without java.desktop ([9eff6b3](https://github.com/NoPro200/Morphe-Patches/commit/9eff6b33007c581e21acc2a0d8885b6b0fefae04))",
-  "download_url": "https://github.com/NoPro200/Morphe-Patches/releases/download/v1.3.6/patches-1.3.6.mpp",
+  "created_at": "2026-12-13T18:08:21",
+  "description": "## [1.4.1](https://github.com/NoPro200/Morphe-Patches/compare/v1.4.0...v1.4.1) (2026-12-13)\n\n### 🐛 Bug Fixes\n\n* drop the Morphe settings from Carly and AirConsole ([19a2923](https://github.com/NoPro200/Morphe-Patches/commit/19a2923e19aa229842b7b3011c35e58ef5f9c6f7))",
+  "download_url": "https://github.com/NoPro200/Morphe-Patches/releases/download/v1.4.1/patches-1.4.1.mpp",
   "signature_download_url": "",
-  "version": "1.3.6",
+  "version": "1.4.1",
   "public_key": "cj/Soo+Pfvi6XZ2t2vGiavCopvdmhm6feMSMt4BgCZg="
 }

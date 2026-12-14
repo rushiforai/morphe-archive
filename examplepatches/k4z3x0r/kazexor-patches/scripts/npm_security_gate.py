@@ -17,8 +17,21 @@ def collect() -> dict:
     try:
         raw = json.loads(proc.stdout)
     except json.JSONDecodeError as exc:
-        raise RuntimeError(f"npm audit did not return valid JSON: {proc.stderr[-1000:]}") from exc
-    counts = raw.get("metadata", {}).get("vulnerabilities", {})
+        raise RuntimeError(f"npm audit did not return valid JSON (exit={proc.returncode}): {proc.stderr[-1000:]}") from exc
+    if not isinstance(raw, dict):
+        raise RuntimeError(f"npm audit returned unexpected JSON type: {type(raw).__name__}")
+    if "error" in raw and raw["error"]:
+        err_obj = raw["error"]
+        err_code = err_obj.get("code", "UNKNOWN") if isinstance(err_obj, dict) else str(err_obj)
+        err_summary = err_obj.get("summary", "") if isinstance(err_obj, dict) else ""
+        raise RuntimeError(f"npm audit error ({err_code}): {err_summary}".strip())
+    metadata = raw.get("metadata")
+    counts = metadata.get("vulnerabilities") if isinstance(metadata, dict) else None
+    required_levels = ("critical", "high", "moderate", "low")
+    if not isinstance(counts, dict) or not all(isinstance(counts.get(lvl), int) for lvl in required_levels):
+        raise RuntimeError(
+            f"npm audit missing vulnerability summary counts (exit={proc.returncode}, keys={list(raw.keys())})"
+        )
     vulns = []
     for name, item in sorted((raw.get("vulnerabilities") or {}).items()):
         advisories = [via for via in item.get("via", []) if isinstance(via, dict)]

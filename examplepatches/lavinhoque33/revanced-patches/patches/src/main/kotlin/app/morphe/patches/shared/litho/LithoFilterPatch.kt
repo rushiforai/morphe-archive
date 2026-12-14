@@ -88,6 +88,7 @@ import app.morphe.util.or
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -135,7 +136,7 @@ private lateinit var helperMethod: MutableMethod
 
 private data class FlatBufferElementReferences(
     val elementClass: String,
-    val elementField: FieldReference,
+    val elementField: Field,
     val byteBufferField: FieldReference,
 )
 
@@ -155,7 +156,40 @@ val lithoFilterPatch = bytecodePatch(
     val filterClassDescriptors = mutableSetOf<String>()
 
     execute {
+        fun readFlatBufferElement(field: Field, register: Int): String {
+            if (!AccessFlags.PRIVATE.isSet(field.accessFlags)) {
+                return "iget-object v$register, v$register, $field"
+            }
+
+            // Keep the private table field read inside its declaring class.
+            val getter = ImmutableMethod(
+                field.definingClass,
+                "patch_getFlatBufferElement",
+                emptyList(),
+                field.type,
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+                null,
+                null,
+                MutableMethodImplementation(2),
+            ).toMutable().apply {
+                addInstructions(
+                    0,
+                    """
+                    iget-object v0, p0, $field
+                    return-object v0
+                    """
+                )
+            }
+            mutableClassDefBy(field.definingClass).methods.add(getter)
+
+            return """
+                invoke-virtual { v$register }, $getter
+                move-result-object v$register
+            """
+        }
+
         val isYouTubeMusic = packageMetadata.packageName == YOUTUBE_MUSIC_PACKAGE_NAME
+
         val useModernFilterDataInLegacyBridge = !isYouTubeMusic &&
                 is_20_21_or_greater && !is_20_22_or_greater
         isNewLitho = if (isYouTubeMusic) {
@@ -429,7 +463,7 @@ val lithoFilterPatch = bytecodePatch(
                         instance-of v$freeRegister, v$bufferRegister, $elementClass
                         if-eqz v$freeRegister, :missing_buffer
                         check-cast v$bufferRegister, $elementClass
-                        iget-object v$bufferRegister, v$bufferRegister, $elementField
+                        ${readFlatBufferElement(elementField, bufferRegister)}
                         iget-object v$bufferRegister, v$bufferRegister, $byteBufferField
                         invoke-static { v$bufferRegister }, $EXTENSION_LITHO_FILTER_CLASS_DESCRIPTOR->setDirectProtoBuffer(Ljava/nio/ByteBuffer;)V
                         goto :filter
@@ -620,7 +654,7 @@ val lithoFilterPatch = bytecodePatch(
                         instance-of v$test, v$buffer, ${flat.elementClass}
                         if-eqz v$test, :no_flat_buffer
                         check-cast v$buffer, ${flat.elementClass}
-                        iget-object v$buffer, v$buffer, ${flat.elementField}
+                        ${readFlatBufferElement(flat.elementField, buffer)}
                         iget-object v$buffer, v$buffer, ${flat.byteBufferField}
                         invoke-static { v$buffer }, $EXTENSION_LEGACY_LITHO_FILTER_CLASS_DESCRIPTOR->setDirectProtoBuffer(Ljava/nio/ByteBuffer;)V
                         goto :flat_buffer_set

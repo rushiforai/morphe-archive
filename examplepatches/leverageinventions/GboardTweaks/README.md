@@ -41,7 +41,7 @@ Pins your favorite emojis in Gboard's Recent Emojis tab in exact order, renames 
 
 ```
 .
-├── .github/workflows/build.yml
+├── .github/workflows/build-patches.yml
 ├── extensions/extension/
 │   ├── build.gradle.kts
 │   └── src/main/
@@ -62,6 +62,7 @@ Pins your favorite emojis in Gboard's Recent Emojis tab in exact order, renames 
 │       ├── FavemojiPatch.kt
 │       ├── KeyShortcutPatch.kt
 │       └── SwipeSelectionPatch.kt
+├── .gitignore
 ├── LICENSE
 ├── README.md
 ├── gradle.properties
@@ -73,7 +74,7 @@ Pins your favorite emojis in Gboard's Recent Emojis tab in exact order, renames 
 
 This project builds with **JDK 21**, **Gradle 9.3.1**, and the `app.morphe.patches` Gradle plugin (`2.1.2` / `morphe-patcher` `2.6.0`).
 
-Running `.github/workflows/build.yml` manually via GitHub Actions (`workflow_dispatch`) automatically:
+Running `.github/workflows/build-patches.yml` manually via GitHub Actions (`workflow_dispatch`) automatically:
 
 1. Bumps the version in `gradle.properties` (none/patch/minor/major).
 

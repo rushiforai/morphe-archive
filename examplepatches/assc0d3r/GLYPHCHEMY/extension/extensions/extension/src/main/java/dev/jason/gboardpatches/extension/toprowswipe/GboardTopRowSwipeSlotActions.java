@@ -590,7 +590,7 @@ final class GboardTopRowSwipeSlotActions {
                         () -> Toast.makeText(
                                 context,
                                 strings.exportDoneMessage,
-                                Toast.LENGTH_SHORT).show());
+                                Toast.LENGTH_LONG).show());
             } catch (Throwable throwable) {
                 Log.w(TAG, "Failed to export Top Row Swipe slots", throwable);
             }
@@ -738,18 +738,41 @@ final class GboardTopRowSwipeSlotActions {
     private static void importSlotsFromText(Activity activity, Context context,
             GboardPatchesSettingsContract.FeatureHost host, String text,
             GboardTopRowSwipeStrings strings) {
+        GboardTopRowSwipeSettings.ExportedSettings imported;
+        int currentActions;
         try {
-            GboardTopRowSwipeSettings.ExportedSettings imported =
-                    GboardTopRowSwipeSettings.parseExportedSettings(text);
-            GboardTopRowSwipeSettings.writeImportedSettings(context, imported);
-            Toast.makeText(context, strings.importDoneMessage, Toast.LENGTH_SHORT).show();
-            safeRefresh(host);
+            imported = GboardTopRowSwipeSettings.parseExportedSettings(text);
+            currentActions = GboardTopRowSwipeSettings.readActions(context).size();
         } catch (IllegalArgumentException exception) {
             showImportError(activity, host, strings, strings.importInvalidSummary);
+            return;
         } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to apply imported Top Row Swipe slots", throwable);
+            Log.w(TAG, "Failed to read imported Top Row Swipe slots", throwable);
             showImportError(activity, host, strings, strings.importFailedSummary);
+            return;
         }
+        if (activity == null || activity.isFinishing()) {
+            return;
+        }
+        // The import replaces everything, and its Global JavaScript runs inside every script.
+        new AlertDialog.Builder(activity)
+                .setTitle(strings.importTitle)
+                .setMessage(strings.importConfirmMessage(currentActions, imported.slots.size(),
+                        imported.globalJavaScript))
+                .setPositiveButton(strings.importTitle, GboardTopRowSwipeUiSafety.dialogClick(
+                        "GboardTopRowSwipeSlotActions import", (dialog, which) -> {
+                    try {
+                        GboardTopRowSwipeSettings.writeImportedSettings(context, imported);
+                        Toast.makeText(context, strings.importDoneMessage,
+                                Toast.LENGTH_SHORT).show();
+                    } catch (Throwable throwable) {
+                        Log.w(TAG, "Failed to apply imported Top Row Swipe slots", throwable);
+                        showImportError(activity, host, strings, strings.importFailedSummary);
+                    }
+                    safeRefresh(host);
+                }))
+                .setNegativeButton(strings.cancelButton, null)
+                .show();
     }
 
     private static void showImportError(Activity activity,
@@ -1246,7 +1269,10 @@ final class GboardTopRowSwipeSlotActions {
                         safeCode,
                         item.timeoutMs > 0
                                 ? item.timeoutMs : GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MS,
-                        item.autoUseAllInput));
+                        item.autoUseAllInput,
+                        item.showInToolbar,
+                        item.toolbarIcon,
+                        item.toolbarLabel));
             } else {
                 updated.add(item);
             }
@@ -1374,6 +1400,71 @@ final class GboardTopRowSwipeSlotActions {
         return examples;
     }
 
+    private static String javaScriptExampleGemini() {
+        return "// The key lives in Script persistent storage, not in this script,\n"
+                + "// so an exported or shared script never contains it.\n"
+                + "const apiKey = storage.get(\"geminiApiKey\");\n"
+                + "if (!apiKey) {\n"
+                + "  throw new Error(\"Add geminiApiKey with your Gemini API key in Script persistent storage.\");\n"
+                + "}\n\n"
+                + "// Change the instruction to translate, shorten, fix grammar...\n"
+                + "const instruction = \"Rewrite this more clearly. Reply with the rewritten text only.\";\n"
+                + "const text = input && input.trim();\n"
+                + "if (!text) return null;\n\n"
+                + "const response = JSON.parse(httpRequest({\n"
+                + "  method: \"POST\",\n"
+                + "  url: \"https://generativelanguage.googleapis.com/v1beta/models/"
+                + "gemini-flash-latest:generateContent\",\n"
+                + "  headers: {\n"
+                + "    \"Content-Type\": \"application/json\",\n"
+                + "    \"x-goog-api-key\": apiKey\n"
+                + "  },\n"
+                + "  body: JSON.stringify({\n"
+                + "    contents: [{ parts: [{ text: instruction + \"\\n\\n\" + text }] }]\n"
+                + "  })\n"
+                + "}));\n\n"
+                + "const candidate = response.candidates && response.candidates[0];\n"
+                + "const parts = candidate && candidate.content && candidate.content.parts;\n"
+                + "return parts ? parts.map(p => p.text || \"\").join(\"\") : \"\";";
+    }
+
+    private static String javaScriptExampleClaude() {
+        return "// The key lives in Script persistent storage, not in this script,\n"
+                + "// so an exported or shared script never contains it.\n"
+                + "const apiKey = storage.get(\"anthropicApiKey\");\n"
+                + "if (!apiKey) {\n"
+                + "  throw new Error(\"Add anthropicApiKey with your Anthropic API key in Script persistent storage.\");\n"
+                + "}\n\n"
+                + "// Change the instruction to translate, shorten, fix grammar...\n"
+                + "const instruction = \"Rewrite this more clearly. Reply with the rewritten text only.\";\n"
+                + "const text = input && input.trim();\n"
+                + "if (!text) return null;\n\n"
+                + "const response = JSON.parse(httpRequest({\n"
+                + "  method: \"POST\",\n"
+                + "  url: \"https://api.anthropic.com/v1/messages\",\n"
+                + "  headers: {\n"
+                + "    \"Content-Type\": \"application/json\",\n"
+                + "    \"x-api-key\": apiKey,\n"
+                + "    \"anthropic-version\": \"2026-10-21\",\n"
+                + "    \"anthropic-beta\": \"server-side-fallback-2026-07-01\"\n"
+                + "  },\n"
+                + "  body: JSON.stringify({\n"
+                + "    model: \"claude-opus-5-5\",\n"
+                + "    max_tokens: 16000,\n"
+                + "    output_config: { effort: \"low\" },\n"
+                + "    fallbacks: \"default\",\n"
+                + "    messages: [{ role: \"user\", content: instruction + \"\\n\\n\" + text }]\n"
+                + "  })\n"
+                + "}));\n\n"
+                + "if (response.error) throw new Error(response.error.message);\n"
+                + "if (response.stop_reason === \"refusal\") throw new Error(\"Claude declined this request.\");\n"
+                + "// Thinking blocks come first; keep only the text.\n"
+                + "return (response.content || [])\n"
+                + "  .filter(block => block.type === \"text\")\n"
+                + "  .map(block => block.text)\n"
+                + "  .join(\"\");";
+    }
+
     private static String javaScriptExampleHelloWorld() {
         return "return \"Hello World!\";";
     }
@@ -1388,9 +1479,11 @@ final class GboardTopRowSwipeSlotActions {
     }
 
     private static String javaScriptExampleOpenAiResponses() {
-        return "const apiKey = \"REPLACE_WITH_OPENAI_API_KEY\";\n"
-                + "if (apiKey === \"REPLACE_WITH_OPENAI_API_KEY\") {\n"
-                + "  throw new Error(\"Set your OpenAI API key first.\");\n"
+        return "// The key lives in Script persistent storage, not in this script,\n"
+                + "// so an exported or shared script never contains it.\n"
+                + "const apiKey = storage.get(\"openaiApiKey\");\n"
+                + "if (!apiKey) {\n"
+                + "  throw new Error(\"Add openaiApiKey with your OpenAI API key in Script persistent storage.\");\n"
                 + "}\n\n"
                 + "const prompt = input && input.trim()\n"
                 + "  ? \"Rewrite this more clearly:\\n\\n\" + input.trim()\n"

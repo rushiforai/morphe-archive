@@ -498,7 +498,7 @@ export const INITIAL_ROADMAP_IDEAS: RoadmapIdea[] = [
     stage: 'prototyping',
     effort: 'quick-win',
     baseVotes: 46,
-    buildsOn: ['Expressive Keyboard (Beta)', 'Key Press Visual Effects', 'Crash reporter (debug)'],
+    buildsOn: ['Expressive Keyboard', 'Key Press Visual Effects', 'Crash reporter (debug)'],
     hookNotes:
       'Extends GboardRestartCrashRecoveryGuard with a rolling 10s timestamp window and a one-tap banner to re-enable overlays.',
     quickWin: true,

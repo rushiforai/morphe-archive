@@ -9,6 +9,7 @@ object LinimalManifestComponentRegistration {
     private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
     private const val SETTINGS_ACTIVITY = "dev.utaa.linimal.extension.settings.LinimalSettingsActivity"
     internal const val TUTORIAL_ACTIVITY = "dev.utaa.linimal.extension.settings.LinimalTutorialActivity"
+    internal const val UPDATE_ACTIVITY = "dev.utaa.linimal.extension.settings.LinimalUpdateActivity"
     internal const val RESTART_ACTIVITY = "dev.utaa.linimal.extension.settings.LinimalRestartActivity"
     /** 再起動の中継画面は、LINE のプロセスが終了しても残るよう別のプロセスと task で動かします。 */
     internal const val RESTART_PROCESS = ":linimal_restart"
@@ -42,6 +43,9 @@ object LinimalManifestComponentRegistration {
         if (hasComponentNamed(application, TUTORIAL_ACTIVITY)) {
             throw ManifestComponentRegistrationException("TutorialActivityAlreadyRegistered")
         }
+        if (hasComponentNamed(application, UPDATE_ACTIVITY)) {
+            throw ManifestComponentRegistrationException("UpdateActivityAlreadyRegistered")
+        }
         if (hasComponentNamed(application, RESTART_ACTIVITY)) {
             throw ManifestComponentRegistrationException("RestartActivityAlreadyRegistered")
         }
@@ -63,6 +67,15 @@ object LinimalManifestComponentRegistration {
         tutorial.setAttribute("android:label", "Linimal")
         tutorial.setAttribute("android:theme", SETTINGS_ACTIVITY_THEME)
         application.appendChild(tutorial)
+
+        // 通常のガイドと違い、起動時から背後の LINE を表示するダイアログテーマにします。
+        val update = document.createElement("activity")
+        update.setAttribute("android:name", UPDATE_ACTIVITY)
+        update.setAttribute("android:exported", "false")
+        update.setAttribute("android:excludeFromRecents", "true")
+        update.setAttribute("android:label", "Linimal")
+        update.setAttribute("android:theme", "@android:style/Theme.Material.Light.Dialog.NoActionBar")
+        application.appendChild(update)
 
         val restart = document.createElement("activity")
         restart.setAttribute("android:name", RESTART_ACTIVITY)

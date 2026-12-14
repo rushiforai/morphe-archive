@@ -27,7 +27,7 @@ public sealed partial class Reddit
 
     /// <summary>
     /// "the phone joins another network": RedGIFs ties a token to the phone's address, so it refuses each token it gave
-    /// (401 WrongSender) until BaconReader asks for a new one. The phone's network doesn't change: the fake RedGIFs
+    /// (401 Unauthorized) until BaconReader asks for a new one. The phone's network doesn't change: the fake RedGIFs
     /// answers as RedGIFs does once it has.
     /// </summary>
     public void ThePhoneJoinsAnotherNetwork()
@@ -40,15 +40,36 @@ public sealed partial class Reddit
     }
 
     /// <summary>
-    /// "RedGIFs answered the video of "&lt;title&gt;" to BaconReader's temporary token and User-Agent": the lookups of
-    /// the RedGIFs post's video, each with its status, whether its token was one RedGIFs gave, and its User-Agent.
+    /// "the phone joins a network that gives each connection its own address": RedGIFs refuses each token it gave, as
+    /// once the phone joins another network, and then takes a token only on the connection it gave it on, since each
+    /// connection comes from another address. The phone's network doesn't change: the fake RedGIFs answers as RedGIFs
+    /// does on such a network.
+    /// </summary>
+    public void ThePhoneJoinsANetworkThatGivesEachConnectionItsOwnAddress()
+    {
+        world.RedGifs.GiveEachConnectionItsOwnAddress();
+        world.NoteOnSetupPage("The phone joined a network that gives each connection its own address: RedGIFs takes a token only on the connection it gave it on");
+    }
+
+    /// <summary>
+    /// "RedGIFs answered the video of "&lt;title&gt;" to BaconReader's temporary token and User-Agent" and "… to a token
+    /// it gave on the same connection": the lookups of the RedGIFs post's video, each with its status, whether its token
+    /// was one RedGIFs gave, its User-Agent, and whether it came on the connection its token was given on.
     /// </summary>
     public RedGifsLookupsSnapshot ReadRedGifsLookupsOfTheVideoOf(string title)
     {
         var id = RedGifOf(title);
-        return Checked<RedGifsLookupsSnapshot>(new(title, [.. world.RedGifs.Requests
+        var requests = world.RedGifs.Requests;
+        var tokenConnections = requests
+            .Where(request => request.Kind == RedGifsRequestKind.TemporaryToken && request.Token is not null)
+            .ToDictionary(request => request.Token!, request => request.Connection);
+        return Checked<RedGifsLookupsSnapshot>(new(title, [.. requests
             .Where(request => request.Kind == RedGifsRequestKind.Gif && request.GifId == id)
-            .Select(request => new RedGifsLookup(request.Status, request.Token is not null, request.UserAgent))]), title);
+            .Select(request => new RedGifsLookup(
+                request.Status,
+                request.Token is not null,
+                request.UserAgent,
+                request.Token is not null && tokenConnections.TryGetValue(request.Token, out var given) && given == request.Connection))]), title);
     }
 
     /// <summary>
@@ -82,8 +103,11 @@ public sealed partial class Reddit
         PostTitled(title).Url?.Split('/')[^1] ?? throw new InvalidOperationException($"\"{title}\" isn't a RedGIFs post.");
 }
 
-/// <summary>A lookup of a RedGIFs video: the status RedGIFs answered, whether it carried a token RedGIFs gave, and its User-Agent.</summary>
-public sealed record RedGifsLookup(int Status, bool WithAToken, string UserAgent);
+/// <summary>
+/// A lookup of a RedGIFs video: the status RedGIFs answered, whether it carried a token RedGIFs gave, its User-Agent, and
+/// whether it came on the connection its token was given on.
+/// </summary>
+public sealed record RedGifsLookup(int Status, bool WithAToken, string UserAgent, bool OnItsTokensConnection);
 
 /// <summary>The lookups of the video of the RedGIFs post titled <c>Title</c>, oldest first.</summary>
 public sealed record RedGifsLookupsSnapshot(string Title, ImmutableArray<RedGifsLookup> Lookups);

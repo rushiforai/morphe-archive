@@ -2,7 +2,7 @@ package app.template.patches.fotmob.misc.refresh
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
-import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.InstructionLocation.MatchBeforeAnywhere
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.opcode
 import app.morphe.patcher.string
@@ -16,8 +16,9 @@ private const val MATCH_ACTIVITY = "Lcom/fotmob/android/feature/match/ui/MatchAc
  * when it is reached, logs "Refreshing match facts!". MatchActivity is a manifest activity (name
  * kept); the counter field's name is not used. The limit's `const/16 15` sits anywhere before the
  * compare (243 hoists it to the start of the method), so it is not part of the filters: the patch
- * finds it from the `if-lt`'s register. The same log string appears in another case of the same
- * Runnable (a 30 s postDelayed with no counter), which this instruction sequence does not match.
+ * finds it from the `if-lt`'s register. 245 hoists the log string to the method start too, so the
+ * string filter searches anywhere in the method; the counter/`if-lt` pair still selects the ticker
+ * case, not the 30 s copy.
  */
 internal object MatchFactsRefreshFingerprint : Fingerprint(
     returnType = "V",
@@ -25,6 +26,6 @@ internal object MatchFactsRefreshFingerprint : Fingerprint(
     filters = listOf(
         fieldAccess(definingClass = MATCH_ACTIVITY, type = "I", opcode = Opcode.IGET),
         opcode(Opcode.IF_LT, location = MatchAfterImmediately()),
-        string("Refreshing match facts!", location = MatchAfterWithin(3)),
+        string("Refreshing match facts!", location = MatchBeforeAnywhere()),
     ),
 )

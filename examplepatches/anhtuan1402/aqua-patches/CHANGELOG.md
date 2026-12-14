@@ -1,3 +1,15 @@
+## [1.11.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.10.0...v1.11.0) (2026-12-14)
+
+### ✨ New Features
+
+* **Messenger:** adopt HushMessenger native chat preview sizing/scroll and frosted floating tab bar ([017c98d](https://github.com/anhtuan1402/aqua-patches/commit/017c98d9411c4ac7993215b99930c5b748d31670))
+
+## [1.10.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.9.0...v1.10.0) (2026-12-14)
+
+### ✨ New Features
+
+* **Facebook, Zalo:** Add Facebook scroll-away floating bottom tab bar, native Settings & privacy Aqua row, restore re-signed self-trust for Search profiles, and fix Zalo long-press chat preview alignment ([e80e723](https://github.com/anhtuan1402/aqua-patches/commit/e80e72344c6226b81165159983ef47e3d3cab53b))
+
 ## [1.9.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.8.0...v1.9.0) (2026-12-10)
 
 ### ✨ New Features

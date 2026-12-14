@@ -85,12 +85,8 @@ final class WordStore {
                 if (target == null) {
                     return;
                 }
-                ContentValues values = new ContentValues();
-                values.put("k", snapshot.key);
-                values.put("disp", snapshot.display);
-                values.put("cnt", snapshot.count);
-                values.put("ts", snapshot.last);
-                target.insertWithOnConflict("words", null, values, SQLiteDatabase.CONFLICT_REPLACE);
+                target.insertWithOnConflict("words", null, values(snapshot),
+                        SQLiteDatabase.CONFLICT_REPLACE);
                 for (String key : evicted) {
                     target.delete("words", "k = ?", new String[] {key});
                 }
@@ -98,6 +94,16 @@ final class WordStore {
                 // A failed write only loses one count.
             }
         });
+    }
+
+    private static ContentValues values(WordIndex.Entry row) {
+        ContentValues values = new ContentValues();
+        values.put("k", row.key);
+        values.put("disp", row.display);
+        values.put("cnt", row.count);
+        values.put("ts", row.last);
+        values.put("first_ts", row.first);
+        return values;
     }
 
     /** Waits (on a background thread only) until the saved words are loaded. */
@@ -140,8 +146,8 @@ final class WordStore {
         final SQLiteDatabase target;
         synchronized (lock) {
             for (WordIndex.Entry entry : incoming) {
-                WordIndex.Entry copy =
-                        index.merge(entry.key, entry.display, entry.count, entry.last, evicted);
+                WordIndex.Entry copy = index.merge(entry.key, entry.display, entry.count,
+                        entry.last, entry.first, evicted);
                 if (copy != null) {
                     changed.add(copy);
                 }
@@ -155,12 +161,7 @@ final class WordStore {
             target.beginTransaction();
             try {
                 for (WordIndex.Entry row : changed) {
-                    ContentValues values = new ContentValues();
-                    values.put("k", row.key);
-                    values.put("disp", row.display);
-                    values.put("cnt", row.count);
-                    values.put("ts", row.last);
-                    target.insertWithOnConflict("words", null, values,
+                    target.insertWithOnConflict("words", null, values(row),
                             SQLiteDatabase.CONFLICT_REPLACE);
                 }
                 for (String key : evicted) {
@@ -198,11 +199,13 @@ final class WordStore {
 
     private static List<WordIndex.Entry> readAll(SQLiteDatabase database) {
         List<WordIndex.Entry> rows = new ArrayList<>();
-        Cursor cursor = database.rawQuery("SELECT k, disp, cnt, ts FROM words", null);
+        Cursor cursor = database.rawQuery("SELECT k, disp, cnt, ts, first_ts FROM words", null);
         try {
             while (cursor.moveToNext()) {
+                long last = cursor.getLong(3);
+                long first = cursor.getLong(4);
                 rows.add(new WordIndex.Entry(cursor.getString(0), cursor.getString(1),
-                        cursor.getInt(2), cursor.getLong(3)));
+                        cursor.getInt(2), last, first > 0 ? first : last));
             }
         } finally {
             cursor.close();
@@ -212,17 +215,24 @@ final class WordStore {
 
     private static final class Helper extends SQLiteOpenHelper {
         Helper(Context context) {
-            super(context, DB_NAME, null, 1);
+            super(context, DB_NAME, null, 2);
         }
 
         @Override
         public void onCreate(SQLiteDatabase database) {
             database.execSQL("CREATE TABLE IF NOT EXISTS words ("
-                    + "k TEXT PRIMARY KEY, disp TEXT NOT NULL, cnt INTEGER NOT NULL, ts INTEGER NOT NULL)");
+                    + "k TEXT PRIMARY KEY, disp TEXT NOT NULL, cnt INTEGER NOT NULL, "
+                    + "ts INTEGER NOT NULL, first_ts INTEGER NOT NULL DEFAULT 0)");
         }
 
         @Override
         public void onUpgrade(SQLiteDatabase database, int oldVersion, int newVersion) {
+            if (oldVersion < 2) {
+                // Words learned before this version have no first-added time: the time they were
+                // last typed is the closest thing known.
+                database.execSQL("ALTER TABLE words ADD COLUMN first_ts INTEGER NOT NULL DEFAULT 0");
+                database.execSQL("UPDATE words SET first_ts = ts");
+            }
         }
     }
 }

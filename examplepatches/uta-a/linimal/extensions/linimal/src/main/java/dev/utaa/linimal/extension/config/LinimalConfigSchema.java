@@ -66,6 +66,7 @@ final class LinimalConfigSchema {
     static final String PUSH_NOTIFICATIONS_ENABLED_KEY = "linimal.notifications.push_registration";
     static final String GOOGLE_DRIVE_BACKUP_ENABLED_KEY = "linimal.backup.microg_google_auth";
     static final String TUTORIAL_SEEN_VERSION_KEY = "linimal.tutorial.seen_version";
+    static final String INITIAL_GUIDE_PENDING_KEY = "linimal.tutorial.initial_guide_pending";
 
     private LinimalConfigSchema() {
     }

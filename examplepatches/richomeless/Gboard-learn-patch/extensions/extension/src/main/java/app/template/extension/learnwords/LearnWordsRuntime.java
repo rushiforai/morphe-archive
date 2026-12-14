@@ -120,7 +120,7 @@ public final class LearnWordsRuntime {
     public static List<Object[]> learnedWordsWithCounts() {
         List<Object[]> out = new ArrayList<>();
         for (WordIndex.Entry entry : STORE.snapshot()) {
-            out.add(new Object[] {entry.display, entry.count});
+            out.add(new Object[] {entry.display, entry.count, entry.first});
         }
         return out;
     }

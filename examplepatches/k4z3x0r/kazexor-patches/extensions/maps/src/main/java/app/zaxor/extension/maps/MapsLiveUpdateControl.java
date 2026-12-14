@@ -47,6 +47,7 @@ public final class MapsLiveUpdateControl {
     public static void interceptNotify(NotificationManager nm, int id, Notification notification) {
         if (nm == null) return;
         sanitizeNotification(notification);
+        MapsExternalDisplayAndAutoProEngine.observeNavigationNotification(notification);
         nm.notify(id, notification);
     }
 
@@ -54,6 +55,7 @@ public final class MapsLiveUpdateControl {
     public static void interceptNotifyTag(NotificationManager nm, String tag, int id, Notification notification) {
         if (nm == null) return;
         sanitizeNotification(notification);
+        MapsExternalDisplayAndAutoProEngine.observeNavigationNotification(notification);
         nm.notify(tag, id, notification);
     }
 }

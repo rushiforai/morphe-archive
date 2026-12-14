@@ -157,9 +157,14 @@ public final class SavedOnMap {
         }
     }
 
-    /** Whether any warning pin (Blitzer.de, OSM/Flock, or Waze) should stay shown on a route. */
-    private static boolean pinsOnRoute() {
-        if (Steer.isPublicTransportSuppressed()) return false;
+    /**
+     * Whether PersonalPlaceLabelGenerator must stay enabled whenever a route is drawn.
+     * Deliberately NOT gated on Steer.isPublicTransportSuppressed(): if visible() ever returned false,
+     * Maps would call owner.disable() and switching back to Driving / starting Navigation could never
+     * re-enable the generator via uaRefresh(). Instead, withLocal() simply outputs zero warning pins
+     * while public transport is suppressed.
+     */
+    private static boolean keepGeneratorEnabledOnRoute() {
         return (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.ON
                     && (MobileSpeedCameras.MAP || MobileSpeedCameras.NAV || MobileSpeedCameras.WATCHER
                         || MobileSpeedCameras.hasScannedInSession()))
@@ -169,7 +174,6 @@ public final class SavedOnMap {
     }
 
     private static boolean shouldForceNavMarkers() {
-        if (Steer.isPublicTransportSuppressed()) return false;
         return (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.ON && MobileSpeedCameras.NAV)
                 || (Shapes.speedCamerasPatched() && ((SpeedCameras.ON && SpeedCameras.MAP)
                     || (SpeedCameras.FLOCK && SpeedCameras.FLOCK_MAP)))
@@ -177,7 +181,7 @@ public final class SavedOnMap {
     }
 
     static boolean shouldForceRoutePreviewMarkers() {
-        return pinsOnRoute();
+        return keepGeneratorEnabledOnRoute();
     }
 
     private static boolean shouldForceKeepShownNow() {
@@ -209,7 +213,7 @@ public final class SavedOnMap {
             synchronized (routeOnly) {
                 if (wanted) {
                     changed = routeOnly.remove(labels);
-                } else if (pinsOnRoute()) {
+                } else if (keepGeneratorEnabledOnRoute()) {
                     changed = routeOnly.add(labels);
                 } else {
                     routeOnly.remove(labels);
@@ -226,6 +230,15 @@ public final class SavedOnMap {
         }
     }
 
+    /** From uaRefresh(): returns true if the generator was disabled while Navigation/route pins need it ON. */
+    public static boolean needsEnable(Object labels) {
+        if (labels == null) return false;
+        if (!shouldForceKeepShownNow()) return false;
+        synchronized (routeOnly) {
+            return !generatorsOn.contains(labels);
+        }
+    }
+
     /** From uaRefresh(): returns Maps' own places list rather than a route-only list so saved places return. */
     public static Object placesFor(Object labels, Object current) {
         synchronized (routeOnly) {
@@ -235,14 +248,18 @@ public final class SavedOnMap {
     }
 
     /**
-     * Fallback hook for PersonalPlaceLabelGenerator.<switch>(boolean) if the route-visibility toggle
-     * controller wasn't matched.
+     * Defense-in-depth hook at entry of PersonalPlaceLabelGenerator.<switch>(boolean): prevents any
+     * secondary navigation controller from turning the generator off during active Navigation.
      */
     public static boolean overrideShown(Object labels, boolean on) {
         try {
             boolean added = trackGenerator(labels);
-            if (shouldForceKeepShownNow()) {
-                if (added || isOursEmpty(labels)) {
+            if (!on && isNavActiveNow() && shouldForceNavMarkers() && MobileSpeedCameras.isAppForeground()) {
+                boolean routeChanged;
+                synchronized (routeOnly) {
+                    routeChanged = routeOnly.add(labels);
+                }
+                if (added || routeChanged || isOursEmpty(labels)) {
                     refresh();
                 }
                 return true;

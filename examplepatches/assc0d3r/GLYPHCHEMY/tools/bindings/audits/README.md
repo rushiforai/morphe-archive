@@ -11,7 +11,7 @@ against an APK, and `tools/bindings/MethodDump.java` prints the members those de
 patch's declared targets, the run prints
 
 ```
-INFO: Skipping "English QWERTY Flick Case": incompatible with com.google.android.inputmethod.latin 18.8.0.1022711984-beta-arm64-v8a
+INFO: Skipping "English QWERTY Flick Case": incompatible with com.google.android.inputmethod.latin 18.8.0.1022711984-arm64-v8a
 INFO: Applying 0 patches...
 INFO: Saved to …/out.apk
 ```
@@ -48,7 +48,7 @@ still has to be read.
 ## `frosted-and-flag-store-18.8.0.kt`
 
 The thirteen targets Frosted Glass and the shared flag family need on
-**18.8.0.1022711984-beta-arm64-v8a**, sha256
+**18.8.0.1022711984-arm64-v8a**, sha256
 `d1406caa270011aaea2a58bf828a3ffd94a58927a53688dc7bcd26e537c4d34b`.
 
 Ten of them are the values used by `GboardFrostedGlassTargets.kt`. The three `flag*` entries are recorded
@@ -83,7 +83,7 @@ shape, and its 18.8 contract lives in `GboardFlagFamilyComposer.kt`.
 JAVA="/c/Program Files/Eclipse Adoptium/jdk-25.0.4.101-hotspot/bin/java"
 "$JAVA" -cp libs/morphe-cli.jar tools/bindings/BindingAudit.java \
     tools/bindings/audits/frosted-and-flag-store-18.8.0.kt \
-    "dist/com.google.android.inputmethod.latin_18.8.0.1022711984-beta-arm64-v8a-176124766_minAPI26(arm64-v8a)(nodpi)_apkmirror.com.apk"
+    "dist/com.google.android.inputmethod.latin_18.8.0.1022711984-arm64-v8a-176124766_minAPI26(arm64-v8a)(nodpi)_apkmirror.com.apk"
 ```
 
 Expect `resolved: 13` and `unresolved: 0`. The APK itself is not in the repo, so match it by version
@@ -121,7 +121,7 @@ parameter descriptors and register counts, then dump the candidate.
 
 ## `pointer-owner-18.8.0.kt`
 
-The seven members the pointer-owner family rewrites on **18.8.0.1022711984-beta-arm64-v8a** (the same
+The seven members the pointer-owner family rewrites on **18.8.0.1022711984-arm64-v8a** (the same
 APK, and the same sha256, as the section above). They are the `18.8` row of
 `GboardPointerTargets.kt`.
 
@@ -167,7 +167,7 @@ Expect `resolved: 7` and `unresolved: 0`.
 ## `symbol-footer-18.8.0.kt`
 
 The two members the Emojis, stickers & GIFs tab-order port needs on
-**18.8.0.1022711984-beta-arm64-v8a**, sha256
+**18.8.0.1022711984-arm64-v8a**, sha256
 `d1406caa270011aaea2a58bf828a3ffd94a58927a53688dc7bcd26e537c4d34b`. They are the `18.8.0` row of
 `GboardSymbolFooterTargets.kt`.
 
@@ -218,7 +218,7 @@ fingerprint covers.
 
 ## `settings-homepage-18.8.0.kt`
 
-The one member the settings homepage override hooks on **18.8.0.1022711984-beta-arm64-v8a** (same
+The one member the settings homepage override hooks on **18.8.0.1022711984-arm64-v8a** (same
 APK and sha256 as the sections above). It is the `18.8.0` row of `GboardSettingsHomepageTargets.kt`.
 
 ### How the value was derived
@@ -257,7 +257,7 @@ Expect `resolved: 1`, `unresolved: 0`, and `registers=7 access=0x11` on the dump
 ## `long-press-gesture-18.8.0.kt`
 
 The gesture dispatch boundary and the input-event entry the Long-Press Editing Shortcuts port needs
-on **18.8.0.1022711984-beta-arm64-v8a** (same APK and sha256 as the sections above). The first three
+on **18.8.0.1022711984-arm64-v8a** (same APK and sha256 as the sections above). The first three
 are the `18.8.0` row of `GboardGestureTargets.kt`; the input-event method is the row that patch
 already carried.
 
@@ -309,7 +309,7 @@ unresolved target by shape, reports the class hypotheses and successor classes i
 
 AMOLED dark keyboard, Web Clipboard, Custom Theme and the Zhuyin toggle worked on 18.6.3 and failed
 on 18.8.1. Each was re-derived against
-**18.8.1.1022711984-beta-arm64-v8a**, sha256
+**18.8.1.1022711984-arm64-v8a**, sha256
 `cfcfda213cc2d8b4ed88e6a13e2aa6f3bf78cf33771b90a217aa783f80c67f6e` (the 18.8.0 upload,
 `d1406caa270011aaea2a58bf828a3ffd94a58927a53688dc7bcd26e537c4d34b`, differs only in
 `classes.dex`), and each is proven by its own `INFO: Applied:` line.
@@ -427,7 +427,7 @@ Two deliberate deviations:
 ```
 
 prints `INFO: Applied: Toolbar Round Chips` on
-`18.8.1.1022711984-beta-arm64-v8a` (bundle 1.0.60, report `failedPatches: []`), and the patched APK
+`18.8.1.1022711984-arm64-v8a` (bundle 1.0.60, report `failedPatches: []`), and the patched APK
 then carries
 
 - `dev.jason.gboardpatches.feature.toolbar_round_chips` meta-data in its manifest, which is what
@@ -698,7 +698,7 @@ observations are counted separately: an id seen in place at least five times, an
 move, is accepted as itself. The body style `0x7f1501d8` that both builds' `res/jra.xml` still
 names is kept that way.
 
-The result is `gboard-ios-layouts/ids/18.8.1.1022711984-beta.txt`, 88 of 88 lines, and `--check`
+The result is `gboard-ios-layouts/ids/18.8.1.1022711984.txt`, 88 of 88 lines, and `--check`
 re-verifies it by the same three keys. `GboardLayoutResourceIds.ref()` needed no change after all:
 it builds `@type/name` from the *decoded* `public.xml`, where the decoder has already replaced the
 sentinel with a real per-entry name, so the patch never emits `@resource_name_obfuscated`.
@@ -965,7 +965,7 @@ Vendored from `abotmaker/gboard-rambler-enhancements` as `dev.abotmaker.ramblere
 (5 `.kt` files, 237 KB) plus its extension sources, with the module's own
 `rambler-enhancements.rve` replacing the 2.6 MB runtime dex (now 4.1 MB, 593 source files).
 Their `COMPATIBILITY_GBOARD` listed `18.5.4` (verified) and `18.8.0` (experimental), so every
-patch printed `Skipping "...": incompatible with ... 18.8.1.1022711984-beta-arm64-v8a` and the run
+patch printed `Skipping "...": incompatible with ... 18.8.1.1022711984-arm64-v8a` and the run
 ended at `INFO: Applying 0 patches...`. Adding the 18.8.1 build as an experimental target is what
 turned the bundle from inert to selectable here.
 
@@ -1031,15 +1031,39 @@ nothing here is a device claim, only an apply claim.
   stock 18.8.1 APK in the same run as the accessibility layout: `INFO: Applying 2 patches...`,
   `INFO: Applied: Enable accessibility layout`, `INFO: Applied: Web Clipboard`, and a report of
   `applied=2 failed=0`.
-- **Accessibility Features Menu** cannot be ported from what is available. A workspace-wide
-  content search for `FeaturesMenu`, `features_menu`, and `FeaturesMenuAccessibility` returns 0
-  hits; the cached upstream inventories (`tmp/nl-morphe-patches`, `tmp/upstream-dev`,
-  `tmp/gboard-upstream`, `tmp/gsamsung-upstream`) contain no such patch, and Gboard_Pro publishes
-  compiled `.mpp` bundles only (its `patches/` directory holds no Kotlin sources), so there is no
-  selector set to re-resolve against 18.8.1. It is not offered rather than shipped inert or faked.
+- **Accessibility Features Menu** has no upstream patch source to port. A workspace-wide content
+  search for `FeaturesMenu`, `features_menu`, and `FeaturesMenuAccessibility` returns 0 hits; the
+  cached upstream inventories (`tmp/nl-morphe-patches`, `tmp/upstream-dev`, `tmp/gboard-upstream`,
+  `tmp/gsamsung-upstream`) contain no such patch, and Gboard_Pro publishes compiled `.mpp` bundles
+  only (its `patches/` directory holds no Kotlin sources). The class-name search above was
+  checking for a source file, not for the feature itself; see the 18.8.3 survey below, which maps
+  the feature in the shipped APK. It stays unoffered rather than shipped inert or faked.
 - What does exist is `Enable accessibility layout`, which flips Gboard's built-in accessibility
   deck and is now proven to apply (above). That is a different feature from a features-menu focus
   fix, and the README describes it as the flag flip it is.
+
+#### Accessibility Features Menu: shipped-code survey on 18.8.3 release
+
+Mapped statically from `rea-1883-release` (APK `gboard-1883-release.apk`, apktool smali +
+JADX output). Two naming schemes must be kept apart: JADX's `defpackage` names and apktool's
+top-level short names are different for the same class (verified on `aake`, `aakl`, `aakw`).
+
+| Part | Anchor |
+| --- | --- |
+| Menu header entry | `Lkmf;` (JADX `aake`), `AccessPointEntry` for `R.id.key_pos_header_access_points_menu` (`0x7f0b04f8`), layouts `0x7f0e06ea` / `0x7f0e06fb` |
+| Entry labels (83 locales) | `0x7f140855` "Open features menu", `0x7f1401a7` "Close features menu" - swapped by `Lkmf;->b()` |
+| Action ids | `-40005` open / `-40006` close |
+| Customize/confirm entry; also self-tags `accesspoint/AccessPointUtil` | `Lmug;` (JADX `aakl`), action `-40009` |
+| Menu state util | `Laact;` (JADX `aact`) - shares the smali short name, but carries no self-tag |
+| Accessibility facade | `Lmrb;` / `Lmgh;` (JADX `zxb`, `accessibility/AccessibilityUtils`; also referenced from `smali_classes2/lxj.smali`) |
+| Soft key / label publisher | `Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;` (real name); label composer JADX `zwm` / `zxd` |
+
+Findings so far: every access point carries `contentDescription`,
+`additionalContentDescription` and `a11yClickActionLabel`, and `SoftKeyView` publishes them
+through `zxb`; no TalkBack-specific gate exists on the menu path itself. The actionable gap is
+announcement - `zxb` only posts events while a screen reader is detected, and the menu
+open/close state change (`aake.b()`) emits no announcement. Confirming that on a device needs
+TalkBack, and applying an 18.8.3 patch on this host cannot verify it.
 
 ### At-mention strip and SwiftKey re-casing on 18.8.1
 
@@ -1083,3 +1107,4 @@ Evidence after the fix:
   `GboardSwiftKeyRuntime.onSoftKeyEvent`, and `pushCaseModeToStrip` calls
   `setShiftCaseMode(Object, int)` on the strip class by reflection.
 - Still unproven: what the strip actually shows on a device. This is an apply-and-wiring claim.
+

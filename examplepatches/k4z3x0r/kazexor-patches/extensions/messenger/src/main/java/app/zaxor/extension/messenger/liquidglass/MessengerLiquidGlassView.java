@@ -85,9 +85,14 @@ public class MessengerLiquidGlassView extends FrameLayout {
 
     private Object gpuBlurNode; // Api31BlurPipeline instance on API 31+
 
+    private volatile long lastDirtyInvalidateMs;
     private final ViewTreeObserver.OnPreDrawListener dirtyTracker = () -> {
+        if (recordingBackdrop) return true;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastDirtyInvalidateMs < 16L) return true;
         View src = resolveBackdropSource();
         if (dynamicBackground && getVisibility() == VISIBLE && src != null && src.isDirty()) {
+            lastDirtyInvalidateMs = now;
             invalidate();
         }
         return true;
@@ -450,29 +455,36 @@ public class MessengerLiquidGlassView extends FrameLayout {
             return true;
         }
 
+        private static void collectAndSuppressNestedGlass(
+                ViewGroup vg, MessengerLiquidGlassView self, List<MessengerLiquidGlassView> suppressed, int depth) {
+            if (depth > 12) return;
+            int n = vg.getChildCount();
+            for (int i = 0; i < n; i++) {
+                View c = vg.getChildAt(i);
+                if (c instanceof MessengerLiquidGlassView) {
+                    MessengerLiquidGlassView g = (MessengerLiquidGlassView) c;
+                    if (g != self && !g.recordingBackdrop) {
+                        g.recordingBackdrop = true;
+                        suppressed.add(g);
+                    }
+                } else if (c instanceof ViewGroup) {
+                    collectAndSuppressNestedGlass((ViewGroup) c, self, suppressed, depth + 1);
+                }
+            }
+        }
+
         private static void drawBackdropExcludingGlass(View src, Canvas rec, MessengerLiquidGlassView self) {
             if (!(src instanceof ViewGroup)) {
                 src.draw(rec);
                 return;
             }
-            ViewGroup vg = (ViewGroup) src;
-            int n = vg.getChildCount();
-            List<View> suppressed = null;
-            for (int i = 0; i < n; i++) {
-                View c = vg.getChildAt(i);
-                if (c != self && c instanceof MessengerLiquidGlassView) {
-                    ((MessengerLiquidGlassView) c).recordingBackdrop = true;
-                    if (suppressed == null) suppressed = new ArrayList<>(2);
-                    suppressed.add(c);
-                }
-            }
+            List<MessengerLiquidGlassView> suppressed = new ArrayList<>(4);
+            collectAndSuppressNestedGlass((ViewGroup) src, self, suppressed, 0);
             try {
                 src.draw(rec);
             } finally {
-                if (suppressed != null) {
-                    for (int i = 0; i < suppressed.size(); i++) {
-                        ((MessengerLiquidGlassView) suppressed.get(i)).recordingBackdrop = false;
-                    }
+                for (int i = 0; i < suppressed.size(); i++) {
+                    suppressed.get(i).recordingBackdrop = false;
                 }
             }
         }

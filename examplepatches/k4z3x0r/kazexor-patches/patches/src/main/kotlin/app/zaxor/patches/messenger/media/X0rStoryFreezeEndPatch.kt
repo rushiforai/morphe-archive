@@ -31,7 +31,7 @@ private const val MONTAGE_VIEWER_FRAGMENT =
 
 @Suppress("unused")
 val x0rStoryFreezeEndPatch = bytecodePatch(
-    name = "X0R Story freeze at end",
+    name = "Story freeze at end",
     description = "Holds the current Story on screen when its timer completes instead of auto-advancing to the next person, while preserving manual taps and swipes. [Toggle in Settings: Live]",
     default = true,
 ) {

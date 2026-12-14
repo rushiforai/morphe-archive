@@ -31,6 +31,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.util.Locale;
 
+import app.template.extension.zalo.settings.SearchIndex;
 import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.settings.RestartPrompt;
 import app.template.extension.zalo.ui.ZaloUi;
@@ -77,11 +78,12 @@ public final class AccentColorPage {
      * Zalo's colors but keeps the stored ones, so turning it on again brings them back.
      */
     public static void addRows(LinearLayout list, Context context, boolean darkMode, boolean vietnamese) {
-        String title = vietnamese ? "Màu chủ đạo" : "Accent color";
+        SearchIndex.Entry accentEntry = SearchIndex.of("accent_color");
+        String title = accentEntry.title(vietnamese);
         int secondary = ZaloUi.secondaryText(darkMode);
         int pendingColor = ZaloUi.accentColor(darkMode);
         if (!AccentColor.isSupported()) {
-            View row = ZaloUi.row(context, title, swatch(context, AccentPalette.ZALO_BLUE, darkMode), false, darkMode, null);
+            View row = SearchIndex.row(context, accentEntry, swatch(context, AccentPalette.ZALO_BLUE, darkMode), false, darkMode, null);
             ZaloUi.setRowNote(ZaloUi.rowTitle(row), title, vietnamese ? "Cần Android 11 trở lên" : "Requires Android 11 or later", secondary);
             row.setAlpha(0.6f);
             row.setOnClickListener(view -> Toast.makeText(context,
@@ -93,8 +95,9 @@ public final class AccentColorPage {
         SharedPreferences prefs = NezumiPrefs.of(context);
         LinearLayout group = ZaloUi.linkedRows(list, context, darkMode);
         Runnable[] update = { null };
-        String switchLabel = vietnamese ? "Tùy chỉnh màu chủ đạo" : "Custom accent color";
-        View switchRow = ZaloUi.toggleRow(group, context, switchLabel, "palette", isEnabled(prefs), darkMode,
+        SearchIndex.Entry switchEntry = SearchIndex.of("accent_switch");
+        String switchLabel = switchEntry.title(vietnamese);
+        View switchRow = SearchIndex.toggleRow(group, context, switchEntry, "palette", isEnabled(prefs), darkMode,
             (button, checked) -> {
                 if (isEnabled(prefs) == checked) return;
                 prefs.edit().putBoolean(NezumiPrefs.ACCENT_ENABLED, checked).apply();
@@ -103,13 +106,14 @@ public final class AccentColorPage {
             });
 
         GradientDrawable accentSwatch = swatch(context, AccentPalette.ZALO_BLUE, darkMode);
-        View accentRow = ZaloUi.row(context, title, accentSwatch, true, darkMode, null);
+        View accentRow = SearchIndex.row(context, accentEntry, accentSwatch, true, darkMode, null);
         group.addView(accentRow);
 
-        String endTitle = vietnamese ? "Màu cuối thanh tiêu đề" : "Header gradient end";
+        SearchIndex.Entry endEntry = SearchIndex.of("accent_header_end");
+        String endTitle = endEntry.title(vietnamese);
         String pickAccentFirst = vietnamese ? "Chọn màu chủ đạo trước" : "Pick an accent color first";
         GradientDrawable endSwatch = swatch(context, AccentPalette.ZALO_HEADER_END, darkMode);
-        View endRow = ZaloUi.row(context, endTitle, endSwatch, true, darkMode, null);
+        View endRow = SearchIndex.row(context, endEntry, endSwatch, true, darkMode, null);
         group.addView(endRow);
         // Dim the content, not the row: showing/hiding a child row animates the row's own alpha.
         View endContent = (View) ZaloUi.rowTitle(endRow).getParent();

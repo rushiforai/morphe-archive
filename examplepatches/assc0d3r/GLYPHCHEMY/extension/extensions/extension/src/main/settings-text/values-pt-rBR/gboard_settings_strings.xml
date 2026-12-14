@@ -84,9 +84,6 @@
     <string name="gboard_patches_group_keyboard_empty_title">Nenhuma configuração de teclado disponível</string>
     <string name="gboard_patches_group_keyboard_empty_summary">Esta compilação não inclui nenhum recurso de configuração de teclado.</string>
     <string name="gboard_patches_quick_insert_title">Inserção rápida</string>
-    <string name="gboard_patches_quick_insert_error_title">Configuração de Inserção rápida indisponível</string>
-    <string name="gboard_patches_quick_insert_error_summary">Falha ao carregar a tela de configurações de Inserção rápida. Reabra as configurações do Gboard e tente novamente.</string>
-    <string name="gboard_patches_quick_insert_section_feature">Recurso</string>
     <string name="gboard_patches_close_proactive_suggestions_title">Botão para dispensar sugestões</string>
     <string name="gboard_patches_close_proactive_suggestions_error_title">Botão para dispensar sugestões indisponível</string>
     <string name="gboard_patches_close_proactive_suggestions_error_summary">Falha ao carregar a tela de configurações do botão para dispensar sugestões. Reabra as configurações do Gboard e tente novamente.</string>
@@ -147,7 +144,7 @@
     <string name="gboard_patches_top_row_export_title">Exportar configurações</string>
     <string name="gboard_patches_top_row_export_summary">Salva o JavaScript global, os limites de execução e todos os 10 mapeamentos de slots como um arquivo JSON.</string>
     <string name="gboard_patches_top_row_import_title">Importar configurações</string>
-    <string name="gboard_patches_top_row_import_summary">Abre um arquivo JSON e substitui o JavaScript global, os limites de execução e todos os 10 slots.</string>
+    <string name="gboard_patches_top_row_import_summary">Abre um arquivo JSON e substitui grupos, todas as ações, colunas do painel, JavaScript Global e limites de execução.</string>
     <string name="gboard_patches_top_row_export_done">Configurações exportadas</string>
     <string name="gboard_patches_top_row_import_done">Configurações importadas</string>
     <string name="gboard_patches_top_row_import_failed_title">Falha na importação</string>
@@ -588,9 +585,6 @@
     <string name="gboard_patches_rounded_keyboard_reset_confirm_message">Restaurar os raios dos cantos superiores e inferiores para 32 dp?</string>
     <string name="gboard_patches_cursor_trackpad_preview_mode">Modo trackpad</string>
     <string name="gboard_patches_cursor_trackpad_preview_setting">Configuração de toque longo na barra de espaço para Trackpad</string>
-    <string name="gboard_patches_access_points_preview_legacy">Menu Access Points antigo</string>
-    <string name="gboard_patches_access_points_preview_redesigned">Menu Access Points redesenhado</string>
-    <string name="gboard_patches_emoji_size_preview_setting">Configuração de tamanho dos emojis</string>
     <string name="gboard_patches_accessibility_preview_keyboard">Layout de teclado de acessibilidade</string>
     <string name="gboard_patches_accessibility_preview_setting">Configuração para mostrar layout de acessibilidade</string>
     <string name="gboard_patches_split_keyboard_preview_layout">Layout de teclado dividido</string>
@@ -785,14 +779,8 @@
     <string name="gboard_flag_store_replacement_apply_confirm_title">Restaurar o armazenamento de flags do Gboard?</string>
     <string name="gboard_flag_store_replacement_apply_confirm_message">Os valores originais serão sobrescritos.</string>
     <string name="gboard_flag_store_diff_summary">Valores atuais: %1$d · Valores de substituição: %2$d · Alterados: %3$d · Adicionados: %4$d · Removidos: %5$d</string>
-    <string name="gboard_flag_store_diff_changed">Valores alterados</string>
-    <string name="gboard_flag_store_diff_added">Valores adicionados</string>
-    <string name="gboard_flag_store_diff_removed">Valores removidos</string>
     <string name="gboard_flag_store_diff_no_changes">Nenhuma alteração semântica</string>
     <string name="gboard_flag_store_diff_identical">A substituição contém os mesmos valores tipados que o arquivo atual.</string>
-    <string name="gboard_flag_store_diff_value_changed">%1$s → %2$s</string>
-    <string name="gboard_flag_store_diff_value_added">Não presente → %1$s</string>
-    <string name="gboard_flag_store_diff_value_removed">%1$s → Não presente</string>
     <string name="gboard_flag_store_diff_decode_failed">Não foi possível decodificar completamente este armazenamento de flags, portanto ele não pode ser usado.</string>
     <string name="gboard_patches_calculator_title">Calculadora simples</string>
     <string name="gboard_patches_calculator_summary">Digite uma expressão aritmética em qualquer campo de texto. O resultado aparece na linha de sugestões do Gboard e pode substituir a expressão com um toque.</string>
@@ -948,7 +936,6 @@
     <string name="language_models_loaded">Carregamento nativo do modelo de idioma concluído</string>
     <string name="language_models_enrolled">Registro nativo do esquema de entrada concluído</string>
     <string name="language_models_submitted">Enviado ao mecanismo NWP; prontidão ainda não confirmada</string>
-    <string name="language_models_search">Pesquisar idiomas</string>
     <string name="language_models_search_hint">Nome do idioma ou localidade, por exemplo: inglês, alemão, tailandês, en-US</string>
     <string name="language_models_refine_search">Nenhuma entrada correspondente. Tente outro nome de idioma ou localidade.</string>
     <string name="language_models_unavailable">A consulta de versões de dicionário está indisponível.</string>
@@ -1209,7 +1196,6 @@
     <string name="gboard_patches_diff_search_hint">Pesquisar chave ou valor…</string>
     <string name="gboard_patches_diff_count">Mostrando %1$d entradas</string>
     <string name="gboard_patches_diff_current_label">Atual</string>
-    <string name="gboard_patches_diff_backup_label">Backup</string>
     <string name="gboard_patches_diff_replacement_label">Substituição</string>
     <string name="gboard_patches_second_toolbar_title">Segunda barra de ferramentas</string>
     <string name="gboard_patches_second_toolbar_summary">Mantém visível uma segunda linha fixa de botões do Gboard mesmo durante a digitação.</string>
@@ -1304,4 +1290,19 @@
     <string name="gboard_patches_whats_new_key_effects">Efeitos visuais no estilo Samsung Keys Cafe: 8 efeitos sob a grade de teclas e barra de sugestões + 6 efeitos de cor na tecla, com paletas independentes, seletor HSV de 4 cores e prévia animada.</string>
     <string name="gboard_patches_whats_new_custom_sounds">Sons de tecla estilo Keys Cafe: importe pacotes .zip com sons separados para teclas, backspace e funções, controle de volume próprio, silenciamento automático e backup completo.</string>
     <string name="gboard_patches_whats_new_suggestion_ui">Estúdio de animações de sugestões e melhorias de UI: 6 estilos inspirados no Keys Cafe com prévia ao vivo, botão de lixeira sincronizado com a barra superior, mais espaço sob controles e histórico recolhível.</string>
+    <string name="gboard_patches_top_row_panel_undo_cd">Desfazer o último script</string>
+    <string name="gboard_patches_top_row_toolbar_badge">Barra de ferramentas</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_label">Mostrar diretamente na barra de ferramentas</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_summary">Registra esta ação como botão na barra de ferramentas (também disponível na segunda barra) para executar com um toque. Reinicie o Gboard após adicionar ou remover botões.</string>
+    <string name="gboard_patches_top_row_editor_toolbar_icon_label">Ícone da barra de ferramentas</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_label">Texto curto do selo (opcional)</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_hint">Gerado automaticamente se ficar em branco. Pressione Enter ou digite %1$s para quebrar a linha (ex.: AI, Pr).</string>
+    <string name="gboard_patches_second_toolbar_visible_count_title">Ícones por linha</string>
+    <string name="gboard_patches_second_toolbar_visible_count_summary">Defina quantos ícones cabem em uma linha ou deslize totalmente para a esquerda para sincronizar com a barra principal.</string>
+    <string name="gboard_patches_second_toolbar_visible_count_sync">Sinc.</string>
+    <string name="gboard_patches_second_toolbar_visible_count_default">Padrão (%1$d)</string>
+    <string name="gboard_edit_ap_autocorrect">Correção automática ativada/desativada</string>
+    <string name="gboard_edit_ap_label_autocorrect">Correção automática</string>
+    <string name="gboard_edit_ap_autocorrect_on">Correção automática ativada</string>
+    <string name="gboard_edit_ap_autocorrect_off">Correção automática desativada</string>
 </resources>

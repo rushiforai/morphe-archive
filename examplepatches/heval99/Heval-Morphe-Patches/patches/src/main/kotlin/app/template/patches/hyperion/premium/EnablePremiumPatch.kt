@@ -84,17 +84,33 @@ val enablePremiumPatch = bytecodePatch(
             onCreate.addInstructionChecked(index, "const/4 v$register, 0x1")
         }
 
-        // 2. The reset (clears the stored token, pushes Boolean.FALSE) returns at once. It is
-        // the holder's static no-arg void, other than <clinit>, that writes FALSE into the flow.
+        // 2. Every holder method that pushes Boolean.FALSE into the flow returns at once. 2.2.20
+        // replaced the old static no-arg reset with a boolean setter, so match the actual false
+        // write instead of a fixed shape; constructors and <clinit> stay untouched.
         val resets = holder.methods.filter { method ->
-            method.name != "<clinit>" && method.returnType == "V" && method.parameterTypes.isEmpty() &&
-                AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
+            method.name != "<clinit>" && method.name != "<init>" && method.returnType == "V" &&
+                method.implementation != null &&
                 method.flowWrites(flowField).any { (_, valueSource) ->
                     method.implementation!!.instructions.elementAt(valueSource).isBooleanConstant("FALSE")
                 }
         }
         if (resets.isEmpty()) throw PatchException("${holder.type} has no reset writing FALSE into ${flowField.name}")
-        resets.forEach { it.returnEarly() }
+        resets.forEach { method ->
+            val params = method.parameterTypes.map(CharSequence::toString)
+            when {
+                // 2.2.20's setter takes the boolean it pushes into the flow. Force that parameter
+                // true instead of returning early, so the method's true path (key cleanup) survives.
+                params == listOf("Z") -> {
+                    val param = if (AccessFlags.STATIC.isSet(method.accessFlags)) "p0" else "p1"
+                    method.addInstructionChecked(0, "const/4 $param, 0x1")
+                }
+                // Older builds have a static no-arg reset; keeping it inert is correct there.
+                params.isEmpty() -> method.returnEarly()
+                else -> throw PatchException(
+                    "${holder.type}->${method.name}(${params.joinToString("")}) is not the expected reset shape",
+                )
+            }
+        }
 
         // 3. The flow starts out true, so nothing reads false before App.onCreate runs.
         val seedRegister = (clinitInstructions[seedIndex] as OneRegisterInstruction).registerA

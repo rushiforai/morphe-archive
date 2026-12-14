@@ -67,15 +67,22 @@ internal fun BytecodePatchContext.settingsGetter(name: String): MutableMethod =
     }
 
 /**
- * `return Unit` at entry, with the `sget-object vX, Lkotlin/Unit;->INSTANCE` copied from the
- * method's own code. v0 always exists: every caller hooks an instance method with a parameter.
+ * `return Unit` at entry, with the singleton copied from the method's own code. `Lkotlin/Unit` is
+ * kept normally; 162.0's R8 renamed it too (Lnc4), so fall back to the self-typed singleton the
+ * method loads right before returning it (onState: sget-object; if-ne; return-object).
  */
 internal fun MutableMethod.returnUnit() {
-    val unit = insns().firstNotNullOfOrNull { insn ->
-        insn.fieldRef()?.takeIf {
-            insn.opcode == Opcode.SGET_OBJECT && it.definingClass == "Lkotlin/Unit;" && it.type == "Lkotlin/Unit;"
+    val instructions = insns()
+    val unit = instructions.withIndex().firstNotNullOfOrNull { (index, insn) ->
+        if (insn.opcode != Opcode.SGET_OBJECT) return@firstNotNullOfOrNull null
+        val ref = insn.fieldRef() ?: return@firstNotNullOfOrNull null
+        val keptUnit = ref.definingClass == "Lkotlin/Unit;" && ref.type == "Lkotlin/Unit;"
+        val renamedUnit = ref.type == ref.definingClass && instructions.drop(index + 1).take(2).any {
+            it.opcode == Opcode.RETURN_OBJECT &&
+                (it as OneRegisterInstruction).registerA == (insn as OneRegisterInstruction).registerA
         }
-    } ?: throw PatchException("$definingClass->$name reads no kotlin.Unit")
+        if (keptUnit || renamedUnit) ref else null
+    } ?: throw PatchException("$definingClass->$name reads no Unit singleton")
     addInstructionsChecked(
         0,
         """

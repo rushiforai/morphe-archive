@@ -30,24 +30,23 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import oto.catalog.OnlineSource;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 
 public final class YouTubeAudioProvider extends ContentProvider {
     private static final int BLOCK_SIZE = 512 * 1024;
     private static final int BLOCK_COUNT = 8;
     private static final Pattern RANGE = Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+)");
-    private static final LruCache<String, Boolean> ALLOWED = new LruCache<>(128);
     private static final int LOOKAHEAD = 2;
     private static final long STREAM_CACHE_MS = 5 * 60 * 1000;
-    private static final StreamResolver STREAMS = new StreamResolver(Executors.newFixedThreadPool(2),
+    private static final StreamResolver<AudioStreamInfo> STREAMS = new StreamResolver<>(Executors.newFixedThreadPool(2),
             YouTubeAudioProvider::resolveStreams, SystemClock::elapsedRealtime, STREAM_CACHE_MS, 12);
     private static final ExecutorService PREFETCH = Executors.newFixedThreadPool(4);
     private static final AtomicInteger READ_INDEX = new AtomicInteger();
     private final Handler[] reads = new Handler[2];
 
-    static void allow(String video) { ALLOWED.put(video, true); }
-
     @Override public boolean onCreate() {
+        OnlineQueueState.initialize(getContext());
         for (int i = 0; i < reads.length; i++) {
             HandlerThread thread = new HandlerThread("Oto YouTube audio " + i);
             thread.start();
@@ -61,13 +60,15 @@ public final class YouTubeAudioProvider extends ContentProvider {
             throw new FileNotFoundException("Brano online assente dalla coda");
         }
         try {
-            for (String stream : sources(uri)) {
+            for (AudioStreamInfo stream : sources(uri)) {
                 try {
-                    RangeFile audio = new RangeFile(stream);
+                    RangeFile audio = new RangeFile(stream.url);
                     StorageManager storage = getContext().getSystemService(StorageManager.class);
                     try {
                         Handler handler = reads[Math.floorMod(READ_INDEX.getAndIncrement(), reads.length)];
-                        return storage.openProxyFileDescriptor(ParcelFileDescriptor.MODE_READ_ONLY, audio, handler);
+                        ParcelFileDescriptor file = storage.openProxyFileDescriptor(ParcelFileDescriptor.MODE_READ_ONLY, audio, handler);
+                        OnlineAudioInfo.selected(uri, stream);
+                        return file;
                     } catch (IOException | RuntimeException error) {
                         audio.onRelease();
                         throw error;
@@ -82,13 +83,13 @@ public final class YouTubeAudioProvider extends ContentProvider {
         throw new FileNotFoundException("L’audio di YouTube non è disponibile");
     }
 
-    static List<String> sources(Uri uri) throws IOException {
-        String video = OnlineSearch.videoId(uri);
-        if (video == null || ALLOWED.get(video) == null) throw new FileNotFoundException("Brano online assente dalla coda");
+    static List<AudioStreamInfo> sources(Uri uri) throws IOException {
+        String video = OnlineSource.videoId(uri.toString());
+        if (video == null) throw new FileNotFoundException("Identificatore YouTube Music non valido");
         return STREAMS.resolve(video);
     }
 
-    private static List<String> resolveStreams(String video) throws IOException {
+    private static List<AudioStreamInfo> resolveStreams(String video) throws IOException {
         try {
             return YouTubeMusic.streams("https://www.youtube.com/watch?v=" + video);
         } catch (ExtractionException | RuntimeException | LinkageError error) {
@@ -97,24 +98,27 @@ public final class YouTubeAudioProvider extends ContentProvider {
     }
 
     static void warm(Uri uri) {
-        String video = OnlineSearch.videoId(uri);
-        if (video != null && ALLOWED.get(video) != null) STREAMS.warm(video);
+        String video = OnlineSource.videoId(uri.toString());
+        if (video != null) STREAMS.warm(video);
     }
 
     static void invalidate(Uri uri) {
-        String video = OnlineSearch.videoId(uri);
-        if (video != null) STREAMS.invalidate(video);
+        String video = OnlineSource.videoId(uri.toString());
+        if (video != null) {
+            STREAMS.invalidate(video);
+            OnlineAudioInfo.selected(uri, null);
+        }
     }
 
     @Override public String getType(Uri uri) { return "audio/mp4"; }
 
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs,
                                   String sortOrder) {
-        String id = OnlineSearch.videoId(uri);
+        String id = OnlineSource.videoId(uri.toString());
         String[] columns = projection == null
                 ? new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE} : projection;
         MatrixCursor cursor = new MatrixCursor(columns);
-        if (id != null && ALLOWED.get(id) != null) {
+        if (id != null) {
             Object[] row = new Object[columns.length];
             for (int i = 0; i < columns.length; i++) {
                 if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) row[i] = id + ".m4a";

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-24.
  */
 package app.morphe.extension.youtube.patches.general.offline;
@@ -8,10 +9,10 @@ package app.morphe.extension.youtube.patches.general.offline;
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
-import okhttp3.Call;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
+import rvx.http.okhttp3.Call;
+import rvx.http.okhttp3.OkHttpClient;
+import rvx.http.okhttp3.Request;
+import rvx.http.okhttp3.Response;
 
 /** An anonymous probe through this app's network path, not Android's system-UID validation. */
 final class OfflineWatchProbe {

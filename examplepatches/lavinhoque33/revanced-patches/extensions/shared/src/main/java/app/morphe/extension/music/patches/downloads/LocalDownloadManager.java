@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2528
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-20.
@@ -259,7 +260,12 @@ public final class LocalDownloadManager {
 
     private static boolean repairSingle(String id, long epoch) throws IOException {
         OfflineBackfill.fetchAndStore(id, true);
-        return keepIndividual(id, epoch);
+        synchronized (PlaylistSync.MUTATION) {
+            if (!keepIndividual(id, epoch)) return false;
+
+            DownloadedMarkers.onIndividualStreamCopyKept(id, null);
+            return true;
+        }
     }
 
     private static boolean keepIndividual(String id, long epoch) throws IOException {
@@ -313,7 +319,9 @@ public final class LocalDownloadManager {
             savedId = redirect.songId;
             Logger.printInfo(() -> "Single download: v=" + videoId + " is saved as the song " + redirect.songId);
             saved = download(savedId, mode, quality, Request.SONG_OF_VIDEO, hold, null);
-            RawAudioStore.addAlias(savedId, videoId);
+            synchronized (PlaylistSync.MUTATION) {
+                if (singleStreamEpoch.get() == streamEpoch) RawAudioStore.addAlias(savedId, videoId);
+            }
         }
         if (mode.streamCopy()) app.morphe.extension.music.patches.flyout.SongMenus.remember(savedId);
         return saved;
@@ -481,6 +489,7 @@ public final class LocalDownloadManager {
                             throw new IOException("Could not keep the stream copy");
                         }
                         OfflineCopyStore.storeDownloaded(videoId, savedFormat, selected.details(), tags);
+                        if (request.individual()) DownloadedMarkers.onIndividualStreamCopyKept(videoId, null);
                         return true;
                     });
                 }

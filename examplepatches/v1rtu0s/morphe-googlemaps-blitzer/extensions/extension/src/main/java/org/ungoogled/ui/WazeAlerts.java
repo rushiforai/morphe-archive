@@ -421,13 +421,9 @@ public final class WazeAlerts {
     static List<Object> mapItems() {
         List<Object> out = new ArrayList<>();
         if (!MAP || Steer.isPublicTransportSuppressed()) return out;
-        boolean filterByNavRoute = navigating && MobileSpeedCameras.isNavRouteFilterActive();
         Map<Integer, Object> lists = new HashMap<>();
         for (Alert a : alerts) {
             if ((KINDS & (1 << a.kind)) == 0) continue;
-            if (filterByNavRoute && !MobileSpeedCameras.isPointOnActiveNavRoute(a.lat, a.lng, 8_000.0, false)) {
-                continue;
-            }
             Object list = lists.get(a.kind);
             if (list == null && !lists.containsKey(a.kind)) {
                 list = SavedOnMap.cachedListInfo("ungoogled:waze:" + a.kind, "CUSTOM", KIND_LABELS[a.kind], KIND_EMOJI[a.kind]);

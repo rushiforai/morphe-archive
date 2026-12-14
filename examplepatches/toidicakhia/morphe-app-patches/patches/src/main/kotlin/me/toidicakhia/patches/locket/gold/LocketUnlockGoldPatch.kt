@@ -13,7 +13,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
  * Treats the account as a Locket Gold subscriber and unlocks subscriber-level
  * feature gates.
  *
- * <p>In 2.2.3 the native Gold decision reads the
+ * <p>In 2.4.1 the native Gold decision reads the
  * `android_gold_subscription_override` Remote Config flag while building the
  * subscriber-facing GoldAccess value, and `android_feature_gates_override`
  * forces every feature gate to its subscriber state. Those flags live in the

@@ -187,6 +187,7 @@ public sealed class Explorer : BaseE2E
                 case "long x post": Reddit.XHasALongPost(command.Argument(0), command.Argument(1), command.Argument(2)); break;
                 case "bluesky post": Reddit.BlueskyHasAPost(command.Argument(0), command.Argument(1), command.Argument(2), Enum.Parse<BaconReader.FakeReddit.World.BlueskyEmbed>(command.Argument(3), ignoreCase: true)); break;
                 case "phone joins another network": Reddit.ThePhoneJoinsAnotherNetwork(); break;
+                case "phone gives each connection its own address": Reddit.ThePhoneJoinsANetworkThatGivesEachConnectionItsOwnAddress(); break;
                 case "redgifs post": Reddit.HasARedGifsPost(command.Argument(1), command.Argument(0)); break;
                 case "deleted redgifs post": Reddit.HasARedGifsPostWhoseVideoWasDeleted(command.Argument(1), command.Argument(0)); break;
                 case "missing redgifs post": Reddit.HasARedGifsPostWhoseVideoRedGifsNeverHad(command.Argument(1), command.Argument(0)); break;
@@ -207,6 +208,9 @@ public sealed class Explorer : BaseE2E
                 case "comment with spoiler link": Reddit.ThePost(command.Argument(0)).HasACommentThatIsASpoilerLinkingToAnImage(command.Argument(1)); break;
                 case "comments": Reddit.ThePost(command.Argument(0)).HasComments(int.Parse(command.Argument(1), CultureInfo.InvariantCulture)); break;
                 case "reply": Reddit.ThePost(command.Argument(0)).TheComment(Lines(command.Argument(1))).HasAReply(Lines(command.Argument(2))); break;
+                case "nested comments": Reddit.ThePost(command.Argument(0)).HasNestedComments(int.Parse(command.Argument(1), CultureInfo.InvariantCulture)); break;
+                case "cut threads": Reddit.CutsCommentThreadsLevelsDeep(int.Parse(command.Argument(0), CultureInfo.InvariantCulture)); break;
+                case "refuse load more comments": Reddit.RefusesLoadMoreComments(); break;
                 case "comment with image": Reddit.ThePost(command.Argument(0)).HasACommentWithAnImage(command.Argument(1)); break;
                 case "comment with gif": Reddit.ThePost(command.Argument(0)).HasACommentWithAGif(command.Argument(1)); break;
                 case "comment with image link": Reddit.ThePost(command.Argument(0)).HasACommentWithALinkToAnImage(command.Argument(1)); break;
@@ -220,6 +224,7 @@ public sealed class Explorer : BaseE2E
                 case "drop posts": Reddit.DropsTheConnectionForThePosts(command.Argument(0)); break;
                 case "image post": Reddit.HasAnImagePost(command.Argument(1), command.Argument(0)); break;
                 case "image post with text": Reddit.HasAnImagePostWithTheText(command.Argument(1), command.Argument(0), Lines(command.Argument(2))); break;
+                case "image post with text and tall image": Reddit.HasAnImagePostWithTheTextAndATallImage(command.Argument(1), command.Argument(0), Lines(command.Argument(2))); break;
                 case "gif post": Reddit.HasAGifPost(command.Argument(1), command.Argument(0)); break;
                 case "signed thumbnail post": Reddit.HasAnImagePostWithASignedThumbnail(command.Argument(1), command.Argument(0)); break;
                 case "video post": Reddit.HasAVideoPost(command.Argument(1), command.Argument(0)); break;
@@ -271,12 +276,13 @@ public sealed record ExplorerCommand(string Text, string Name, IReadOnlyList<str
     [
         "post", "post with flair", "post with silver", "flairs", "post with text", "post with text and image", "comment",
         "comment by", "comment with silver", "comment with table link", "comment with spoiler link", "comments", "reply",
+        "nested comments", "cut threads", "refuse load more comments",
         "comment with image", "comment with gif", "comment with image link",
         "comment with video", "comment with video link", "subscribe", "message", "late comments", "fail posts",
-        "refuse posts", "drop posts", "image post", "image post with text", "gif post", "signed thumbnail post", "video post",
+        "refuse posts", "drop posts", "image post", "image post with text", "image post with text and tall image", "gif post", "signed thumbnail post", "video post",
         "link post with preview", "nsfw image post", "spoiler image post", "gallery post", "crosspost",
         "link post to video", "avatar", "second account", "late media", "fail media", "fail thumbnail", "imgur album", "imgur video album", "imgur gallery post",
-        "imgur album post", "comment with imgur album", "redgifs post", "deleted redgifs post", "missing redgifs post", "phone joins another network", "x post", "long x post", "bluesky post", "youtube video", "removed youtube video", "youtube post", "comment with link", "comment with snoomoji", "comment with subreddit emote", "imgflip templates", "removed imgflip template", "chat link",
+        "imgur album post", "comment with imgur album", "redgifs post", "deleted redgifs post", "missing redgifs post", "phone joins another network", "phone gives each connection its own address", "x post", "long x post", "bluesky post", "youtube video", "removed youtube video", "youtube post", "comment with link", "comment with snoomoji", "comment with subreddit emote", "imgflip templates", "removed imgflip template", "chat link",
     ];
 
     /// <summary>Whether it makes Reddit data: from the commands file, it runs before the app opens.</summary>

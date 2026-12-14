@@ -33,6 +33,16 @@ public final class ThreadTitleActions {
             this.externalBoardTitle=externalBoardTitle;
         }
     }
+    private static ManualDroppedThreads.Action manualDrop(Activity activity, MenuThread menu) {
+        if (menu.externalBoardTitle == null) return null;
+        try {
+            String key = RefreshTargets.menuKey(activity, menu.info);
+            return key == null ? null : new ManualDroppedThreads.Action(activity, key);
+        } catch (Exception unavailable) {
+            return null;
+        }
+    }
+
     private static MenuThread thread(Object fragment,Activity a)throws Exception{
         String version=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;
         boolean old=version.contains("191"), middle=version.contains("226");
@@ -192,6 +202,17 @@ public final class ThreadTitleActions {
             }
             if(menu.reporterId!=null&&FeatureSwitches.enabled(SHOW_REPORTER,true)){labels.add("記者IDをコピー");actions.add(()->copyReporterId(a,menu.reporterId));}
             if(menu.reporterBoard!=null&&menu.target!=null){labels.add("記者IDをNGにする");actions.add(()->reporterNg(a,menu));}
+            ManualDroppedThreads.Action drop = manualDrop(a, menu);
+            if (drop != null) {
+                labels.add(drop.label());
+                actions.add(drop);
+            }
+            UnreadThreadVisibility.Action visibility = UnreadThreadVisibility.action(a, menu.info,
+                    DisplayNames.nativeThreadTitle(fragment));
+            if (visibility != null) {
+                labels.add(visibility.label());
+                actions.add(visibility);
+            }
             if(labels.isEmpty())return middle?twoNativeColumns(original):original;
             ClassLoader loader=fragment.getClass().getClassLoader();
             Class<?> row=loader.loadClass(middle?"o.getTtAdContainer$IconCompatParcelizer":"o.zzbbs$RemoteActionCompatParcelizer");
@@ -322,6 +343,11 @@ public final class ThreadTitleActions {
             entries.add(legacyItem(template,"記者IDをコピー",()->copyReporterId(a,menu.reporterId)));
         if(menu.reporterBoard!=null&&menu.target!=null)
             entries.add(legacyItem(template,"記者IDをNGにする",()->reporterNg(a,menu)));
+        ManualDroppedThreads.Action drop = manualDrop(a, menu);
+        if (drop != null) entries.add(legacyItem(template, drop.label(), drop));
+        UnreadThreadVisibility.Action visibility = UnreadThreadVisibility.action(a, menu.info,
+                DisplayNames.nativeThreadTitle(fragment));
+        if (visibility != null) entries.add(legacyItem(template, visibility.label(), visibility));
         int leftCount=visibleItems(left),rightCount=visibleItems(right);
         for(Button entry:entries){
             LinearLayout column=leftCount<=rightCount?left:right;

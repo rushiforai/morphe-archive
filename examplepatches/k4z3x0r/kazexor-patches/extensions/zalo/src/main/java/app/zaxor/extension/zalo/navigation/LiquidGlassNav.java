@@ -245,6 +245,9 @@ public final class LiquidGlassNav {
         }
         int clearanceFromScrollerTop = Math.max(0, requiredTop - scrollerTop);
         if (Math.abs(scrollerTop - pagerTop) <= tol) {
+            if (pageHeaderBottom > pagerTop + actionBarOverlap) {
+                return Math.max(safeOrig, clearanceFromScrollerTop);
+            }
             return Math.max(safeOrig + actionBarOverlap, clearanceFromScrollerTop);
         }
         return Math.max(safeOrig, clearanceFromScrollerTop);
@@ -805,6 +808,7 @@ public final class LiquidGlassNav {
         public boolean drop = true;
         public boolean drag = true;
         public boolean press = true;
+        public boolean hideTabLabels = false;
 
         public static GlassConfig defaults() {
             return new GlassConfig();
@@ -820,6 +824,7 @@ public final class LiquidGlassNav {
             config.drop = ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_DROP, true);
             config.drag = ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_DRAG, true);
             config.press = ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_PRESS, true);
+            config.hideTabLabels = ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_HIDE_TAB_LABELS, false);
             return config;
         }
 
@@ -833,6 +838,7 @@ public final class LiquidGlassNav {
                 .putBoolean(ZaxorPrefs.LIQUID_GLASS_DROP, drop)
                 .putBoolean(ZaxorPrefs.LIQUID_GLASS_DRAG, drag)
                 .putBoolean(ZaxorPrefs.LIQUID_GLASS_PRESS, press)
+                .putBoolean(ZaxorPrefs.LIQUID_GLASS_HIDE_TAB_LABELS, hideTabLabels)
                 .apply();
         }
 
@@ -846,6 +852,7 @@ public final class LiquidGlassNav {
             copy.drop = drop;
             copy.drag = drag;
             copy.press = press;
+            copy.hideTabLabels = hideTabLabels;
             return copy;
         }
 
@@ -1602,6 +1609,10 @@ public final class LiquidGlassNav {
         return height + screen.nativeBarHeight + bottomSpacing(frame, screen.inset);
     }
 
+    static void applyTabLabelVisibility(View root, boolean hide) {
+        Screen.applyTabLabelVisibilityInternal(root, hide);
+    }
+
     // ==================== screen state ====================
 
     private static final class Screen implements ViewTreeObserver.OnGlobalLayoutListener {
@@ -1627,6 +1638,7 @@ public final class LiquidGlassNav {
         private int lastSyncedActionBarHeight;
         private boolean walkPending;
         private boolean walking;
+        private boolean hideTabLabels;
         private ViewTreeObserver observer;
 
         private static final String ZDS_TAB_BAR_CLASS = "com.zing.zalo.zdesign.component.tab.ZdsTabBar";
@@ -1722,7 +1734,10 @@ public final class LiquidGlassNav {
                 tab.setBackground(null);
                 tab.setElevation(0f);
                 view.addView(tab, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, barHeight));
+                this.hideTabLabels = config.hideTabLabels;
                 if (tab instanceof ViewGroup) {
+                    applyTabLabelVisibilityInternal(tab, config.hideTabLabels);
+                    tab.post(() -> applyTabLabelVisibilityInternal(tab, GlassConfig.fromPrefs(context).hideTabLabels));
                     try {
                         indicator = GlassTabIndicator.attach(view, (ViewGroup) tab, pager, base, dark);
                         if (indicator != null) indicator.applyConfig(config);
@@ -1817,10 +1832,49 @@ public final class LiquidGlassNav {
         /** Live update from the customize dialog. */
         void applyConfig(GlassConfig config) {
             if (glass == null) return;
+            this.hideTabLabels = config.hideTabLabels;
             boolean dark = ZaloUi.isDarkMode(tab.getContext());
             applyDockLook(glass, tab.getContext(), config, dark);
             if (indicator != null) indicator.applyConfig(config);
+            applyTabLabelVisibilityInternal(tab, config.hideTabLabels);
             DockGlassStretch.refreshTheme(glass);
+        }
+
+        private static void applyTabLabelVisibilityInternal(View root, boolean hide) {
+            if (!(root instanceof ViewGroup)) return;
+            ViewGroup vg = (ViewGroup) root;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View child = vg.getChildAt(i);
+                if (child instanceof TextView) {
+                    TextView tv = (TextView) child;
+                    CharSequence cs = tv.getText();
+                    String s = cs != null ? cs.toString().trim() : "";
+                    // Keep numeric unread counters ("1", "5+", "99+", "N") untouched; only toggle tab title labels.
+                    if (!s.isEmpty() && !isUnreadBadgeText(s)) {
+                        int wantVis = hide ? View.GONE : View.VISIBLE;
+                        if (tv.getVisibility() != wantVis) tv.setVisibility(wantVis);
+                        float wantAlpha = hide ? 0f : 1f;
+                        if (tv.getAlpha() != wantAlpha) tv.setAlpha(wantAlpha);
+                    }
+                } else if (child instanceof ViewGroup) {
+                    applyTabLabelVisibilityInternal(child, hide);
+                }
+            }
+        }
+
+        private static boolean isUnreadBadgeText(String s) {
+            if (s.length() <= 4) {
+                if ("N".equalsIgnoreCase(s)) return true;
+                boolean hasDigit = false;
+                boolean allBadgeChars = true;
+                for (int i = 0; i < s.length(); i++) {
+                    char c = s.charAt(i);
+                    if (c >= '0' && c <= '9') hasDigit = true;
+                    else if (c != '+') allBadgeChars = false;
+                }
+                if (hasDigit && allBadgeChars) return true;
+            }
+            return false;
         }
 
         void applyInset(int bottomInset) {
@@ -1875,6 +1929,9 @@ public final class LiquidGlassNav {
                         app.zaxor.extension.zalo.messages.InboxFilter.refreshFullBleedOffsets();
                     } catch (RuntimeException | LinkageError ignored) { }
                 }
+            }
+            if (hideTabLabels && tab instanceof ViewGroup) {
+                applyTabLabelVisibilityInternal(tab, true);
             }
             updateMultiSelect();
             // Run synchronously inside onGlobalLayout (re-entrancy guarded) so any padding/margin
@@ -2277,7 +2334,8 @@ public final class LiquidGlassNav {
         private void padTopToClear(View view, int scrollerTop, int pagerTop, int topOverlap, int pageHeaderBottom) {
             int current = view.getPaddingTop();
             int[] state = topPaddedViews.get(view);
-            int original = state != null && current == state[1] ? state[0] : current;
+            int original = state != null && (current == state[1] || current >= state[0] + topOverlap)
+                ? state[0] : current;
             int wanted = computeFullBleedScrollerPaddingTop(
                 original, scrollerTop, pagerTop, topOverlap, pageHeaderBottom, dp(view, 4));
             if (wanted == original && state == null) return;

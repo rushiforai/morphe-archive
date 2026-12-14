@@ -110,6 +110,60 @@ public final class RailHold {
     }
 
     /**
+     * TikTok's App AB switch that puts its hold ahead of the side buttons. Accounts in that test
+     * get a hold check that never asks Share, Comment or Like whether a press is on them, and a
+     * Like that says "not on me" without looking, so a hold on any of the three opened the
+     * button's own menu and played the video at the hold speed under it (#661).
+     */
+    static final String HOLD_FIRST_GATE = "feed_speed_up_increase_priority";
+
+    private static volatile boolean describedGate;
+
+    /**
+     * Every App AB boolean TikTok reads passes here. Only the switch above is answered, and only
+     * when it came back on: it reads as off, so the hold check asks the buttons on every account
+     * and a press on one is no hold. The switches above still give Comment, Share or Favorites
+     * the hold back.
+     */
+    public static boolean buttonsBeforeHold(String key, boolean value) {
+        if (!value || !HOLD_FIRST_GATE.equals(key) || HushfeedPause.isPaused()) return value;
+        HookStatus.bound(FAMILY, "buttons before the hold");
+        if (!describedGate) {
+            describedGate = true;
+            Logger.printInfo(() -> "Rail hold: " + key + " came back true and is read as false, so a hold "
+                    + "on Like, Comment or Share isn't played at the hold speed");
+        }
+        return false;
+    }
+
+    private static volatile boolean describedLikeGate;
+
+    /**
+     * Like's answer to TikTok's hold check starts with TikTok's own question of whether a hold on
+     * Like does anything: the held-Like repost, which TikTok gives only some accounts (its
+     * tt_upvote_long_press_experiment, with reposts on and no Repost button of its own in the
+     * column). Where it says no, Like answered "not on me" without looking where the press
+     * landed, so a hold on the heart played the video at the hold speed (#675, after #661 on an
+     * account that has the repost). The question reads as yes here, so Like looks where the press
+     * is and a press on the heart is no hold. Like's own long press still asks TikTok, so an
+     * account without the repost doesn't get one.
+     *
+     * @param holdDoesSomething TikTok's answer, non-zero for yes
+     */
+    public static boolean likeChecksPress(int holdDoesSomething) {
+        HookStatus.bound(FAMILY, "like hit test");
+        if (holdDoesSomething != 0) return true;
+        if (HushfeedPause.isPaused()) return false;
+        HookStatus.bound(FAMILY, "like hit test without the held repost");
+        if (!describedLikeGate) {
+            describedLikeGate = true;
+            Logger.printInfo(() -> "Rail hold: TikTok gives a held Like nothing to do on this account, and Like "
+                    + "still looks where a press is, so a hold on it isn't played at the hold speed");
+        }
+        return true;
+    }
+
+    /**
      * Comment's long press, about to open the emoji row. TikTok marks the press as a long one
      * before it gets here, so a true answer skips the row and letting go still isn't a tap.
      */
@@ -294,6 +348,8 @@ public final class RailHold {
     static void resetForTests() {
         forgetPasses();
         CLICK_ONLY.clear();
+        describedGate = false;
+        describedLikeGate = false;
     }
 
     /**

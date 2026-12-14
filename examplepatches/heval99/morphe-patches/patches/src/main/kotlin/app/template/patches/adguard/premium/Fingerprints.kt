@@ -6,15 +6,18 @@ import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
 
 /*
- * AdGuard 4.16.1 (versionCode 42421001). R8 rotates the class names every release, so the anchors
- * are the developer log strings, the Kotlin data-class toString prefix and the parameter-name
- * intrinsics; all survive obfuscation.
+ * AdGuard 4.16.2 (versionCode 42422001; 4.16.1 had the same shapes). R8 rotates the class names
+ * every release, so the anchors are the developer log strings, the Kotlin data-class toString
+ * prefix and the parameter-name intrinsics; all survive obfuscation.
  *
- * Observed in 4.16.1:
+ * Observed in 4.16.2:
  *   PlusManager       LK0/b
- *   PaidLicense       LN0/i$n
- *   LicenseDuration   LN0/i$l$a
- *   Backend supporter LN0/f
+ *   PaidLicense       LN0/k$n
+ *   LicenseDuration   LN0/k$l$a
+ *
+ * The Android TV build of the same version (versionCode 42422002, issue #221) is a separate R8 run:
+ * PlusManager LE0/b, PaidLicense LH0/i$n, LicenseDuration LH0/i$l$a. Every fingerprint below still
+ * matches it OK-unique, because they are string and shape anchors, not class names.
  */
 
 /** The PlusManager implementation class. */
@@ -83,17 +86,4 @@ internal val PaidLicenseCtor = Fingerprint(
 internal val LifetimeDuration = Fingerprint(
     name = "toString",
     filters = listOf(string("Lifetime")),
-)
-
-/**
- * PlusManager.activateLicenseKey(String): one String parameter, void, backend re-verification via
- * INVOKE_INTERFACE. Optional: the patch still applies if the build lacks it.
- */
-internal val ActivateLicenseKey = Fingerprint(
-    classFingerprint = PlusManagerClass,
-    returnType = "V",
-    filters = listOf(opcode(Opcode.INVOKE_INTERFACE)),
-    custom = { method, _ ->
-        method.parameterTypes.size == 1 && method.parameterTypes[0] == "Ljava/lang/String;"
-    },
 )

@@ -31,19 +31,8 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val PLAYER_EXTRAS_TYPE = "Lcom/netflix/mediaclient/ui/player/PlayerExtras;"
 
-@Suppress("unused")
-val hideContentAdvisoryPatch = patch(
-    name = "Hide Content Advisory Overlays",
-    description = "Hides age rating and content advisory banners at the start of playback.",
-    default = true,
-) {
-    category(CATEGORY_PLAYBACK)
-    compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        markNetflixFeatureApplied(NetflixFeatureId.HIDE_CONTENT_ADVISORY)
+internal fun applyHideContentAdvisory() {
+    markNetflixFeatureApplied(NetflixFeatureId.HIDE_CONTENT_ADVISORY)
 
         var readHooked = 0
         var stateHolderField: Pair<String, String>? = null
@@ -123,5 +112,4 @@ val hideContentAdvisoryPatch = patch(
         if (readHooked == 0) {
             throw PatchException("Netflix PlayerExtras.isAdvisoryDisabled references not found")
         }
-    }
 }

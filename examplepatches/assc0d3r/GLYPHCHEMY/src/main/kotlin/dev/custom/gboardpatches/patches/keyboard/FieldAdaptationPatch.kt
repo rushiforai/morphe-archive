@@ -31,14 +31,13 @@ val fieldAdaptationPatch = bytecodePatch(
             name = "Gboard",
             packageName = "com.google.android.inputmethod.latin",
             targets = listOf(
-                AppTarget(version = "18.8.1.1022711984-beta-arm64-v8a"),
-                AppTarget(version = "18.8.3.1022711984-beta-arm64-v8a"),
+                AppTarget(version = "18.8.1.1022711984-arm64-v8a"),
                 AppTarget(version = "18.8.3.1022711984-release-arm64-v8a"),
                 AppTarget(version = null, isExperimental = true),
             ),
         ),
     )
-    extendWith("extensions/colorwheel.dex")
+    extendWith("colorwheel.dex")
 
     execute {
         // The service class is renumbered every release (18.6.3 Lpbk;, 18.8.3 Lpki;), but it is the

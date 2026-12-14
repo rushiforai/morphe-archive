@@ -14,10 +14,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout apk-scanner branch
+      - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          ref: apk-scanner
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -30,10 +28,10 @@ jobs:
       - name: Fetch API, Scan APKs & Generate README
         run: python scan_ram_only.py
 
-      - name: Commit and push reports to apk-scanner
+      - name: Commit and push report.csv, README.md & docs/
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add report.csv README.md NotFoundApp.md
-          git diff --quiet && git diff --staged --quiet || git commit -m "chore: update scan reports ($(date -u +'%Y-%m-%d %H:%M UTC'))"
-          git push origin HEAD:apk-scanner
+          git add report.csv README.md docs/
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: update scan report and dashboard ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git push

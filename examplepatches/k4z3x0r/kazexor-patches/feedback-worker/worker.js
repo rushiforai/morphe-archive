@@ -157,6 +157,72 @@ function sanitizeSingleLine(text, maxLen = 120) {
     .slice(0, maxLen);
 }
 
+/**
+ * Redacts PII, contact handles, credentials, and tokens before any content is
+ * posted to a public GitHub Issue or Issue comment.
+ */
+export function redactPublicText(text) {
+  if (!text) return "";
+  return String(text)
+    // JWT tokens (3 base64url segments starting with eyJ)
+    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, "[redacted-jwt]")
+    // Common API / OAuth / PAT tokens
+    .replace(/\b(?:ghp|gho|ghu|ghs|ghr|github_pat|sk|pk|AIza|xox[baprs])_[A-Za-z0-9_-]{8,}\b/g, "[redacted-token]")
+    .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}\b/gi, "$1 [redacted-token]")
+    // Key=value or header secrets
+    .replace(/\b(authorization|cookie|set-cookie|password|passwd|secret|api[_-]?key|access[_-]?token|refresh[_-]?token)\s*[:=]\s*[^\s,;'"`]+/gi, "$1=[redacted]")
+    // Email addresses
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[redacted-email]")
+    // Phone numbers (9+ digits allowing +, spaces, hyphens, parens)
+    .replace(/(?<!\w)(?:\+?\d[\d\s\-().]{7,}\d)(?!\w)/g, (match) => {
+      const digits = match.replace(/\D/g, "");
+      return digits.length >= 9 && digits.length <= 15 ? "[redacted-phone]" : match;
+    });
+}
+
+export function buildPublicIssuePayload(report) {
+  const prefix = report.type === "bug" ? "[Bug]" : "[Feedback]";
+  const redactedMessage = redactPublicText(report.message);
+  const redactedSummary = redactPublicText(report.summary);
+  const redactedLog = redactPublicText(report.logText);
+  const shortMsg = sanitizeSingleLine(redactedMessage, 68);
+  const title = `${prefix} ${shortMsg} (#${report.id})`;
+
+  const summaryBlock = redactedSummary
+    ? `### Export Summary\n\`\`\`text\n${redactedSummary.slice(0, 6000)}\n\`\`\`\n`
+    : "";
+  const logSlice = redactedLog ? redactedLog.slice(0, 48_000) : "";
+  const logBlock = logSlice
+    ? `<details>\n<summary>Attached redacted zaxor-log.txt (${redactedLog.length} chars)</summary>\n\n\`\`\`text\n${logSlice}\n\`\`\`\n</details>\n`
+    : "_No log file attached._\n";
+
+  // Security: NEVER include reporter contact info in public GitHub Issues.
+  // Contact info is routed strictly to the private maintainer Telegram alert.
+  const body = [
+    `> Automated 1-tap report \`#${report.id}\` (fingerprint \`${report.fingerprint}\`)`,
+    "",
+    "| Field | Value |",
+    "| :--- | :--- |",
+    `| **Type** | \`${report.type}\` |`,
+    `| **Patch Bundle** | \`${sanitizeSingleLine(report.patchVersion, 40)}\` |`,
+    `| **Zalo Version** | \`${sanitizeSingleLine(report.appVersion, 40)}\` |`,
+    `| **Device** | \`${sanitizeSingleLine(report.device, 80)}\` |`,
+    `| **Android** | \`${sanitizeSingleLine(report.androidVersion, 40)}\` |`,
+    `| **Suspected Patch** | \`${report.suspectedPatch || "none"}\` |`,
+    report.contact ? "| **Contact** | _Kept private (maintainer-only)_ |" : null,
+    "",
+    "### User Description",
+    redactedMessage,
+    "",
+    summaryBlock,
+    logBlock,
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
+
+  return { title, body };
+}
+
 export function extractSuspectedPatch(summaryText, logText) {
   const source = String(summaryText || "") + "\n" + String(logText || "");
   const match = source.match(/^\s*([a-z0-9-]+):\s+\d+\s+(?:error|crash)/im);
@@ -186,39 +252,7 @@ async function computeFingerprint(type, summaryText, message, suspectedPatch) {
 async function createGitHubIssue(env, report) {
   if (!env.GITHUB_TOKEN) return null;
   const repo = env.GITHUB_REPO || "K4Z3X0R/kazexor-patches";
-  const prefix = report.type === "bug" ? "[Bug]" : "[Feedback]";
-  const shortMsg = sanitizeSingleLine(report.message, 68);
-  const title = `${prefix} ${shortMsg} (#${report.id})`;
-
-  const summaryBlock = report.summary
-    ? `### Export Summary\n\`\`\`text\n${report.summary.slice(0, 6000)}\n\`\`\`\n`
-    : "";
-  const logSlice = report.logText ? report.logText.slice(0, 48_000) : "";
-  const logBlock = logSlice
-    ? `<details>\n<summary>Attached zaxor-log.txt (${report.logText.length} chars)</summary>\n\n\`\`\`text\n${logSlice}\n\`\`\`\n</details>\n`
-    : "_No log file attached._\n";
-
-  const body = [
-    `> Automated 1-tap report \`#${report.id}\` (fingerprint \`${report.fingerprint}\`)`,
-    "",
-    "| Field | Value |",
-    "| :--- | :--- |",
-    `| **Type** | \`${report.type}\` |`,
-    `| **Patch Bundle** | \`${sanitizeSingleLine(report.patchVersion, 40)}\` |`,
-    `| **Zalo Version** | \`${sanitizeSingleLine(report.appVersion, 40)}\` |`,
-    `| **Device** | \`${sanitizeSingleLine(report.device, 80)}\` |`,
-    `| **Android** | \`${sanitizeSingleLine(report.androidVersion, 40)}\` |`,
-    `| **Suspected Patch** | \`${report.suspectedPatch || "none"}\` |`,
-    report.contact ? `| **Contact** | \`${sanitizeSingleLine(report.contact, MAX_CONTACT_LEN)}\` |` : null,
-    "",
-    "### User Description",
-    report.message,
-    "",
-    summaryBlock,
-    logBlock,
-  ]
-    .filter((line) => line !== null)
-    .join("\n");
+  const { title, body } = buildPublicIssuePayload(report);
 
   const labels = ["user-report", report.type === "bug" ? "Bug report" : "Feature request"];
   const res = await fetch(`https://api.github.com/repos/${repo}/issues`, {
@@ -253,16 +287,16 @@ async function createGitHubIssue(env, report) {
 }
 
 async function commentGitHubIssue(env, issueNumber, report, hitCount) {
-  if (!env.GITHUB_TOKEN || !issueNumber) return;
+  if (!env.GITHUB_TOKEN || !issueNumber) return false;
   const repo = env.GITHUB_REPO || "K4Z3X0R/kazexor-patches";
   const body = [
     `**+1 duplicate report (#${report.id}, total hits: ${hitCount})**`,
     `- **Device:** \`${sanitizeSingleLine(report.device, 80)}\` (Android \`${sanitizeSingleLine(report.androidVersion, 40)}\`)`,
     `- **Zalo / Patch:** \`${sanitizeSingleLine(report.appVersion, 40)}\` / \`${sanitizeSingleLine(report.patchVersion, 40)}\``,
-    `- **Description:** ${sanitizeSingleLine(report.message, 300)}`,
+    `- **Description:** ${sanitizeSingleLine(redactPublicText(report.message), 300)}`,
   ].join("\n");
 
-  await fetch(`https://api.github.com/repos/${repo}/issues/${issueNumber}/comments`, {
+  const res = await fetch(`https://api.github.com/repos/${repo}/issues/${issueNumber}/comments`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${env.GITHUB_TOKEN}`,
@@ -272,10 +306,14 @@ async function commentGitHubIssue(env, issueNumber, report, hitCount) {
     },
     body: JSON.stringify({ body }),
   });
+  if (!res.ok) {
+    throw new Error(`GitHub comment failed: ${res.status}`);
+  }
+  return true;
 }
 
 async function notifyTelegram(env, report, issueUrl, duplicateCount = 0) {
-  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return false;
   const base = `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}`;
   const icon = report.type === "bug" ? "🐛" : "💡";
 
@@ -296,7 +334,7 @@ async function notifyTelegram(env, report, issueUrl, duplicateCount = 0) {
         issueUrl ? `\n🔗 <a href="${escapeHtml(issueUrl)}">Mở GitHub Issue</a>` : "",
       ].filter((line) => line !== "");
 
-  await fetch(`${base}/sendMessage`, {
+  const msgRes = await fetch(`${base}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -306,6 +344,9 @@ async function notifyTelegram(env, report, issueUrl, duplicateCount = 0) {
       disable_web_page_preview: true,
     }),
   });
+  if (!msgRes.ok) {
+    throw new Error(`Telegram sendMessage failed: ${msgRes.status}`);
+  }
 
   // Send full zaxor-log.txt as a downloadable document on fresh reports.
   if (duplicateCount <= 1 && report.logText && report.logText.length > 0) {
@@ -314,8 +355,12 @@ async function notifyTelegram(env, report, issueUrl, duplicateCount = 0) {
     form.append("caption", `📎 Log đính kèm #${report.id} (${report.suspectedPatch || report.type})`);
     const blob = new Blob([report.logText], { type: "text/plain; charset=utf-8" });
     form.append("document", blob, `zaxor-log-${report.id}.txt`);
-    await fetch(`${base}/sendDocument`, { method: "POST", body: form });
+    const docRes = await fetch(`${base}/sendDocument`, { method: "POST", body: form });
+    if (!docRes.ok) {
+      console.error(`Telegram sendDocument failed: ${docRes.status}`);
+    }
   }
+  return true;
 }
 
 export async function handleReportRequest(request, env, nowMs = Date.now()) {
@@ -392,14 +437,6 @@ export async function handleReportRequest(request, env, nowMs = Date.now()) {
   const fingerprint = await computeFingerprint(type, summary, message, suspectedPatch);
   const id = "ZX-" + (await sha256Hex(`${ts}|${deviceHash}|${nonce}`)).slice(0, 6).toUpperCase();
 
-  // Layer 3a: Same-device silent duplicate drop (24h window)
-  const selfDupKey = `dup:self:${deviceHash.slice(0, 16)}:${fingerprint}`;
-  const prevSelfId = await storeGet(env, selfDupKey);
-  if (prevSelfId) {
-    return jsonResponse({ ok: true, id: prevSelfId, duplicate: true }, 200);
-  }
-  await storePut(env, selfDupKey, id, 86400);
-
   const report = {
     id,
     type,
@@ -415,33 +452,89 @@ export async function handleReportRequest(request, env, nowMs = Date.now()) {
     fingerprint,
   };
 
+  // Optional dry-run preview so reporters can inspect the exact redacted public Issue before sending.
+  if (data.preview === true) {
+    return jsonResponse({
+      ok: true,
+      preview: true,
+      id,
+      publicIssue: buildPublicIssuePayload(report),
+    });
+  }
+
+  // Layer 3a: Same-device silent duplicate drop (24h window)
+  // NOTE: selfDupKey is written ONLY AFTER at least one destination confirms delivery,
+  // so transient 503 outages never poison deduplication and block legitimate retries.
+  const selfDupKey = `dup:self:${deviceHash.slice(0, 16)}:${fingerprint}`;
+  const prevSelfId = await storeGet(env, selfDupKey);
+  if (prevSelfId) {
+    return jsonResponse({ ok: true, id: prevSelfId, duplicate: true }, 200);
+  }
+
+  const githubConfigured = Boolean(env.GITHUB_TOKEN);
+  const telegramConfigured = Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID);
+  const hasConfiguredTarget = githubConfigured || telegramConfigured;
+
   // Layer 3b: Cross-device crash deduplication (30-day window)
   const issueKey = `issue:${fingerprint}`;
   const existingRaw = type === "bug" ? await storeGet(env, issueKey) : null;
   if (existingRaw) {
+    let existing = null;
     try {
-      const existing = JSON.parse(existingRaw);
-      existing.count = (existing.count || 1) + 1;
-      await storePut(env, issueKey, JSON.stringify(existing), 30 * 86400);
-      if (existing.count <= MAX_DUP_COMMENTS_PER_ISSUE) {
-        await commentGitHubIssue(env, existing.number, report, existing.count);
+      existing = JSON.parse(existingRaw);
+    } catch {
+      existing = null;
+    }
+    if (existing && existing.number) {
+      const nextCount = (existing.count || 1) + 1;
+      let ghOk = false;
+      let tgOk = false;
+      if (nextCount <= MAX_DUP_COMMENTS_PER_ISSUE) {
+        try {
+          ghOk = await commentGitHubIssue(env, existing.number, report, nextCount);
+        } catch (err) {
+          console.error("GitHub duplicate comment failed:", err);
+        }
+      } else {
+        // Comment cap reached intentionally; existing issue already tracks this crash.
+        ghOk = true;
       }
-      await notifyTelegram(env, report, existing.url, existing.count);
+      try {
+        tgOk = await notifyTelegram(env, report, existing.url, nextCount);
+      } catch (err) {
+        console.error("Telegram duplicate delivery failed:", err);
+      }
+      if (hasConfiguredTarget && !ghOk && !tgOk) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: "delivery_failed",
+            retryable: true,
+            id,
+            delivery: { github: false, telegram: false },
+          },
+          503,
+        );
+      }
+      existing.count = nextCount;
+      await storePut(env, issueKey, JSON.stringify(existing), 30 * 86400);
+      await storePut(env, selfDupKey, id, 86400);
       return jsonResponse({
         ok: true,
         id,
         duplicate: true,
         issueNumber: existing.number,
         issueUrl: existing.url,
+        delivery: { github: ghOk, telegram: tgOk },
       });
-    } catch {
-      // Fall through to creating a fresh issue if stored metadata was corrupt.
     }
   }
 
   let issue = null;
+  let githubDelivered = false;
   try {
     issue = await createGitHubIssue(env, report);
+    githubDelivered = Boolean(issue);
   } catch (err) {
     // Still deliver to Telegram even if GitHub fails.
     console.error("GitHub issue creation failed:", err);
@@ -458,11 +551,27 @@ export async function handleReportRequest(request, env, nowMs = Date.now()) {
     );
   }
 
+  let telegramDelivered = false;
   try {
-    await notifyTelegram(env, report, issueUrl, 1);
+    telegramDelivered = await notifyTelegram(env, report, issueUrl, 1);
   } catch (err) {
     console.error("Telegram delivery failed:", err);
   }
+
+  if (hasConfiguredTarget && !githubDelivered && !telegramDelivered) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: "delivery_failed",
+        retryable: true,
+        id,
+        delivery: { github: false, telegram: false },
+      },
+      503,
+    );
+  }
+
+  await storePut(env, selfDupKey, id, 86400);
 
   return jsonResponse({
     ok: true,
@@ -470,6 +579,7 @@ export async function handleReportRequest(request, env, nowMs = Date.now()) {
     duplicate: false,
     issueNumber,
     issueUrl,
+    delivery: { github: githubDelivered, telegram: telegramDelivered },
   });
 }
 

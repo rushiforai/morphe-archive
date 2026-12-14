@@ -4,11 +4,12 @@ Eine Sammlung inoffizieller [Morphe](https://morphe.software)-Patches für Andro
 Dieses Repo enthält keine Teile der Apps: Die Patches ändern die APK erst beim Patchen auf deinem Gerät.
 
 <!-- PATCHES_START -->
-> **[v1.0.1](https://github.com/Bensonheimer992/Morphe-Patches/releases/tag/v1.0.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/Bensonheimer992/Morphe-Patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**360° online 2.0**](PATCHES.md#360-online-20-dedegenerclicklearnforms) | 3 | `25.2.9` | [`de.degener.clicklearn.forms`](https://play.google.com/store/apps/details?id=de.degener.clicklearn.forms) |
+| 2 | [**3CX**](PATCHES.md#3cx-comtcxsipphone14) | 1 | `20.8.0` | [`com.tcx.sipphone14`](https://play.google.com/store/apps/details?id=com.tcx.sipphone14) |
 <!-- PATCHES_END -->
 
 ## Apps
@@ -26,6 +27,30 @@ Sie ändern ausschließlich Bildschirmausrichtung und Anzeige-Layout, nichts an 
 
 Jeder Patch lässt sich in Morphe Manager einzeln an- und abschalten. Die beiden Layout-Patches wirken nur
 zusammen mit „Allow portrait orientation“, sonst kommt die App nie ins Hochformat.
+
+### 3CX (eigenes Firebase-Projekt)
+
+Package `com.tcx.sipphone14`, Version **20.8.0**. Andere Versionen sind experimentell. Google Play liefert 3CX nur als
+Split-APKs aus, Morphe nimmt sie als `.xapk`, `.apkm` oder `.apks` und fügt sie zusammen. Der Patch ändert nur die
+Firebase-Konfiguration, nichts an Lizenz, Login oder Anrufen.
+
+| Patch | Was er tut |
+|---|---|
+| **Custom Firebase configuration** | Ersetzt das Firebase-Projekt der App (`cx-firebase-push` von 3CX) durch das einer `google-services.json`: die acht Strings, die das google-services-Plugin daraus erzeugt (`google_app_id`, `gcm_defaultSenderId`, `google_api_key`, `project_id`, …). Standardmäßig aus. Option **google-services.json** (Pflicht): die Datei deines Firebase-Projekts, mit einer Android-App für `com.tcx.sipphone14`. |
+
+- **Danach kommen keine Pushes der 3CX-Anlage mehr an.** Die App meldet der Anlage nur ihr FCM-Token. Ein Token
+  deines Projekts kann nur mit den Zugangsdaten deines Projekts beliefert werden, 3CX sendet aber immer mit seinen
+  eigenen (die Einstellung für ein eigenes Firebase-Projekt hat 3CX mit V16 Update 8 entfernt). Der Patch nützt also
+  nur, wenn etwas anderes die Pushes mit deinem Firebase-Projekt sendet. Ohne Push in 3CX „Keep active“ einschalten,
+  damit die App verbunden bleibt.
+- Der Patch bricht ab, wenn die Datei kein JSON ist, `project_number`, `project_id`, `mobilesdk_app_id` oder
+  `api_key` fehlen, die App-ID nicht zur Projektnummer passt oder kein Client für `com.tcx.sipphone14` darin steht.
+- Morphe Manager zeigt die Datei-Option nur im Expert-Modus. Er reicht dem Patch einen Pfad weiter, keine Kopie der
+  Datei. Dafür in den Einstellungen „Custom file picker“ einschalten und den Zugriff auf alle Dateien erlauben.
+- Am PC: `java -jar morphe-desktop-<version>-all.jar patch -p patches-<version>.mpp -e "Custom Firebase configuration" -O googleServicesJson=/pfad/google-services.json 3cx.xapk`
+- Auf einem Gerät getestet: Der Patch lässt sich anwenden und funktioniert. Nicht getestet: Push-Zustellung über ein
+  eigenes Firebase-Projekt (siehe oben). Außerdem geprüft: Unit-Tests und eine gepatchte APK, in der sich nur die acht
+  Firebase-Strings vom Original unterscheiden.
 
 ## Patch-Quelle in Morphe Manager hinzufügen
 
@@ -101,7 +126,7 @@ Ein GitHub-Token ist nicht nötig.
 ```sh
 ./scripts/bootstrap-deps.sh     # klont Morphe Patcher v2.8.2 und das Gradle-Plugin v2.1.2 nach deps/
 ./gradlew buildAndroid          # → patches/build/libs/patches-<version>.mpp
-./gradlew :patches:test         # Tests von LZ4 und Assembly-Store
+./gradlew :patches:test         # Tests von LZ4, Assembly-Store und google-services.json
 ```
 
 Anwenden am PC mit [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop):

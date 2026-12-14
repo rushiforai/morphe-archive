@@ -2447,6 +2447,7 @@ The thin line along the top of the comment box goes away.	댓글 입력란 위�
 Show Comment when comments are off	댓글이 꺼져 있을 때 댓글 달기 표시
 Show the post date on reels	릴스에 게시 날짜 표시
 Shows when a reel or a video you open full screen was posted, under the name of who posted it. A change shows from the next reel.	릴스나 전체 화면으로 연 동영상의 게시 날짜를 게시자 이름 아래에 표시해요. 변경 사항은 다음 릴스부터 적용돼요.
+Shows when a reel or a video you open full screen was posted, at the end of its caption. A change shows from the next reel.	릴스나 전체 화면으로 연 동영상의 게시 날짜를 캡션 끝에 표시해요. 변경 사항은 다음 릴스부터 적용돼요.
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	댓글이 꺼진 릴스에도 댓글 달기 버튼을 유지해서 이미 있는 댓글을 읽을 수 있어요. 변경 사항은 다음 릴스부터 적용돼요.
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	긴 동영상의 옆쪽 버튼
@@ -3037,7 +3038,7 @@ A story you scrolled past in the Stories tray leaves it the next time you open F
 # context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
 Gray out watched stories	본 스토리 회색으로 표시
 # context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
-Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	이미 본 스토리는 홈의 스토리 줄에서 흐린 회색으로 표시되어 새 스토리가 눈에 띄어요. 스토리 몰래보기와도 함께 작동해요. 다음에 홈에서 스토리를 불러올 때 적용돼요.
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.	이미 본 스토리는 홈의 스토리 줄에서 흐린 회색으로 표시되어 새 스토리가 눈에 띄어요. 스토리 몰래보기와도 함께 작동하며, 이때 그 사람이나 페이지의 스토리를 모두 보면 프로필 사진과 검색 결과의 링도 회색으로 바뀌어요. 스토리 줄은 다음에 홈에서 스토리를 불러올 때 바뀌어요.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Hushfacebook 로고 사용
 # context: summary under Use the Hushfacebook logo
@@ -3073,7 +3074,11 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	숨길 점 3개 메뉴 항목
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	게시물과 릴스의 점 3개 메뉴에서 숨기기
+Hide from the 3-dot menus of posts, reels and stories	게시물, 릴스, 스토리의 점 3개 메뉴에서 숨기기
+Stories: %1$s	스토리: %1$s
+Mute	뮤트
+Save photo or video	사진 또는 동영상 저장
+Create a story	스토리 만들기
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	숨길 점 3개 메뉴 항목 목록이 비게 돼요.
 # context: import preview and toast, one 3-dot menu row will be in that list after the import
@@ -3298,7 +3303,7 @@ A tap on a post's text no longer opens its comments. The Comment button still do
 Settings language	설정 언어
 Same as Facebook	Facebook과 같게
 Show feed reels uncropped	피드 릴스를 자르지 않고 보기
-Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. Reels drawn after a change pick it up.	피드의 릴스가 Facebook 틀에 맞춰 잘리지 않고 원래 비율로 영상 전체를 보여줘요. 변경 후 표시되는 릴스부터 적용돼요.
+Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up. A reel or video shared into a story shows whole too, when its shape is far from the story's.	피드의 릴스가 Facebook 틀에 맞춰 잘리지 않고 원래 비율로 영상 전체를 보여줘요. 피드에서 연 릴스는 상태 표시줄과 댓글 입력란 사이 가운데에 놓여요. 변경 후 표시되는 릴스부터 적용돼요. 스토리에 공유된 릴스나 동영상도 모양이 스토리와 많이 다르면 전체가 보입니다.
 Remix this reel	이 릴스 리믹스하기
 Hold the profile tab for Activity log	프로필 탭을 길게 눌러 활동 로그 열기
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	프로필 탭을 길게 누르면 계정 전환 대신 활동 로그가 열려요. 그 자리에 메뉴 탭이 있는 계정에서는 메뉴 탭이 그렇게 해요. 계정 전환은 메뉴에서 계속할 수 있어요.
@@ -3572,8 +3577,8 @@ Takes the "Show your support" label off reels and Watch videos, under the captio
 Setting name copied	설정 이름을 복사했어요
 # context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
 View-only comments	댓글 읽기 전용
-# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
-Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	댓글은 읽기만 할 수 있어요. 각 댓글 아래 줄에서 좋아요, 답글 달기, 싫어요(엄지 아래)가 사라지고, 댓글 입력란도 사라지며, 댓글을 길게 눌러도 반응과 답글 달기가 더 이상 나오지 않아요. 복사와 공유는 그대로 남아요.
+# context: summary of that switch; Like, Reply and Copy are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.	댓글은 읽기만 할 수 있어요. 각 댓글 아래 줄에서 좋아요, 답글 달기, 싫어요(엄지 아래)가 사라지고, 댓글 입력란도 사라지며, 댓글을 길게 눌러도 반응과 답글 달기가 더 이상 나오지 않아요. 복사는 그대로 남아요.
 # context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
 App icon in recent apps	최근 앱에 앱 아이콘 표시
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
@@ -3675,3 +3680,127 @@ Download, Save photo, Search photo and Open in another app	다운로드, 사진 
 Your 3-dot menus will keep Facebook's order.	점 3개 메뉴가 Facebook 기본 순서를 유지해요.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	점 3개 메뉴에서 고른 항목이 맨 위에 와요.
+Hide photo posts in Reels	릴스에서 사진 게시물 숨기기
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	릴스 탭에서 Facebook이 동영상 사이에 섞어 넣는 사진 게시물을 Facebook이 불러오는 다음 묶음부터 뺍니다. 기본값은 꺼짐입니다.
+Upload photos in HD	사진 HD 업로드
+Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	피드에 올리는 사진이 Facebook 자체 HD 업로드로 올라가며, 긴 쪽이 2048 대신 최대 6144픽셀까지 유지됩니다. 다음에 올리는 사진부터 적용됩니다.
+Appear offline	오프라인으로 표시
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Facebook을 쓰는 동안 친구에게 활동 중으로 보이지 않고, 누가 활동 중인지는 계속 보입니다. 다음에 Facebook이 백그라운드로 가거나 돌아올 때 적용됩니다.
+Show them	보기
+Turn them all off	모두 끄기
+None of them are on.	켜진 스위치가 없습니다.
+Switches Meta can see are off.	Meta가 볼 수 있는 스위치를 껐습니다.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	그룹의 사람, 페이지, 사이트
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	그룹 피드와 그룹 탭에서도 목록에 있는 사람, 페이지, 사이트의 게시물을 공유된 것까지 숨겨요. 목록에 있는 그룹은 그룹 탭에서 사라지지만, 그룹을 열면 자체 게시물은 그대로 보여요.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	팔로우하지 않는 페이지의 그룹 공유 숨기기
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	그룹 피드와 그룹 탭에서, 팔로우하지 않는 페이지의 게시물을 공유한 게시물을 숨겨요. 팔로우하는 페이지의 공유와 어느 페이지인지 알 수 없는 공유는 그대로 남아요. 아직 실제 피드에서 테스트하지 않아서 기본적으로 꺼져 있어요.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	사진에 내 단어 적용
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	Facebook 자체 사진 설명에 적힌 대로 사진 속 글자에도 내 단어를 적용해서, 사진 광고의 문구도 걸러져요. Facebook이 이미 보낸 내용만 읽고, 휴대폰 밖으로 나가는 것은 없어요. 아직 실제 피드에서 테스트하지 않아서 기본적으로 꺼져 있어요.
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	Facebook이 복사하지 않는 텍스트 선택
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	프로필 소개처럼 Facebook이 아무 동작도 하지 않는 텍스트를 길게 누르면, "게시물 텍스트 일부 선택"처럼 일부를 선택해 복사할 수 있는 상자에서 열려요. Facebook이 다른 동작에 쓰는 길게 누르기는 그대로 Facebook이 처리해요. 아직 실제 휴대폰에서 테스트하지 않아서 기본적으로 꺼져 있어요.
+Hide the Reels title in the feed	피드에서 릴스 제목 숨기기
+Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.	피드의 릴스 줄 위쪽에 있는 릴스라는 글자와 아이콘을 없애요. 점 3개 메뉴는 그대로 남아요. 릴스 탭은 "릴스 제목 숨기기"가 맡아요. 변경 사항은 이후에 표시되는 줄부터 적용돼요.
+# context: switch title under Search; puts the groups with the most members first in search results (#683)
+Biggest groups first	멤버가 많은 그룹 먼저
+# context: summary of the Biggest groups first switch under Search (#683)
+Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	검색 결과에서 멤버가 가장 많은 그룹을 먼저 보여 줍니다. 지금까지 불러온 결과를 Facebook이 보내는 대로 한 묶음씩 정렬합니다. 멤버 수가 표시되지 않는 그룹은 제자리에 둡니다.
+# context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
+Search tab	검색 탭
+# context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
+Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Facebook 자체 검색 탭을 탭 바의 마지막 탭 앞에 넣고, 상단 바에서 검색 버튼을 없애요. 일부 계정은 Facebook에서 이미 이 탭을 받아요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	메뉴에서 "더 보기" 펼치기
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Facebook 메뉴에 "더 보기"를 탭한 것처럼 모든 타일이 표시되고 "더 보기" 줄은 사라져요.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	"더 보기" 전 메뉴 타일 수
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Facebook 메뉴가 "더 보기" 전에 표시할 타일 수예요. %1$s부터 %2$s까지 입력할 수 있어요. 비워 두면 Facebook이 정해요. 메뉴에서 "더 보기" 펼치기를 켜면 모두 표시돼요.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Facebook이 정한 수만큼 표시돼요.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	"더 보기" 전 타일 수: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	메뉴 타일 순서
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Facebook 기본 순서예요. 탭해서 먼저 표시할 타일을 원하는 순서로 골라요.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	이 순서로 먼저 표시돼요: %1$s. 나머지 타일은 Facebook 순서를 유지해요.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	타일을 탭하면 맨 앞으로 가요. 다시 탭하면 한 칸 위로 옮겨져요.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	메뉴 타일이 Facebook 기본 순서를 유지해요.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	메뉴에서 고른 타일이 먼저 표시돼요.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	게시물 메뉴의 차단
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	게시물 메뉴에 차단과 게시한 사람의 이름이 생겨요. 한 번 탭하면 그 사람에 대한 Facebook 자체 차단 화면이 열려요.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	%1$s 차단
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	아래로 당겨 릴스를 2배속으로 고정
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	'릴스를 길게 눌러 2배속'을 켜면 릴스를 누른 채 아래로 당긴 뒤 손을 떼어 2배속을 유지할 수 있습니다. 릴스를 탭하면 원래대로 돌아갑니다. 다른 릴스로 넘겨도 속도가 돌아갑니다.
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	내 게시물 한꺼번에 삭제
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	내 프로필을 스크롤할 때 보이는 내 게시물을 목록으로 모아 두어 일부를 골라 삭제할 수 있습니다. 목록 아래의 삭제를 누르기 전에는 아무것도 삭제되지 않습니다.
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	하루 삭제 수
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
+The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	하루에 삭제할 최대 게시물 수(%1$s~%2$s). 비워 두면 %3$s입니다.
+# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
+Up to %1$s posts a day, one every 3 seconds.	하루 최대 %1$s개, 3초마다 1개씩.
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	삭제할 내 게시물
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	종류와 날짜로 내 게시물을 고르고 목록을 확인한 뒤 삭제하세요.
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	게시물
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	공유한 게시물
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	게시물
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	공유한 게시물
+# context: label before the start date button over the Your posts to delete list (#635)
+From	시작
+# context: label before the end date button over the Your posts to delete list (#635)
+To	종료
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	모든 날짜
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	모두 선택
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	%1$d개 삭제
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	중지
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	%1$d개 찾음. 내 프로필을 스크롤하면 더 찾을 수 있습니다.
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	이 빌드에서는 여기서 게시물을 삭제할 수 없습니다.
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	%1$d개 선택됨
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	%2$d개 중 %1$d개 삭제, %3$d개 실패
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	삭제한 게시물: %1$d개
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	중지됨. 삭제한 게시물: %1$d개
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	하루 한도에 도달했습니다. 삭제: %1$d개
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	아직 없습니다. '내 게시물 한꺼번에 삭제'를 켜고 내 프로필을 스크롤하면 보이는 내 게시물이 이 목록에 추가됩니다.
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	글 없는 게시물
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	글 없는 공유 게시물

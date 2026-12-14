@@ -258,6 +258,34 @@ public final class MorpheTelegramKeepAlive {
         }
     }
 
+    /**
+     * Reads the manifest-declared foreground-service types without depending on a
+     * framework implementation field name. The public getter is the supported API;
+     * field names are only a best-effort fallback for older framework variants.
+     */
+    private static int readForegroundServiceTypes(ServiceInfo info) throws Exception {
+        try {
+            Method getter = ServiceInfo.class.getMethod("getForegroundServiceType");
+            Object value = getter.invoke(info);
+            if (value instanceof Number) return ((Number) value).intValue();
+            throw new IllegalStateException("ServiceInfo.getForegroundServiceType() returned a non-numeric value");
+        } catch (NoSuchMethodException missingGetter) {
+            for (String fieldName : new String[] { "foregroundServiceType", "mForegroundServiceType" }) {
+                Class<?> current = info.getClass();
+                while (current != null) {
+                    try {
+                        Field field = current.getDeclaredField(fieldName);
+                        field.setAccessible(true);
+                        return field.getInt(info);
+                    } catch (NoSuchFieldException missingField) {
+                        current = current.getSuperclass();
+                    }
+                }
+            }
+            throw missingGetter;
+        }
+    }
+
     private static boolean wanted(Context context, ComponentName service) {
         if (!automationEnabled(context) || !backgroundConnectionEnabled(context) || service == null) {
             return false;
@@ -265,20 +293,12 @@ public final class MorpheTelegramKeepAlive {
         if (Build.VERSION.SDK_INT < 34) return true;
         try {
             ServiceInfo info = context.getPackageManager().getServiceInfo(service, 0);
-            // foregroundServiceType is not present in every compile SDK used by this
-            // project. Read it reflectively so the extension still compiles against
-            // older SDK stubs while checking the real manifest value on Android 14+.
-            Field typeField;
-            try {
-                typeField = ServiceInfo.class.getField("foregroundServiceType");
-            } catch (NoSuchFieldException missingFromCompileSdk) {
-                // Some framework builds expose the field as declared but not public.
-                // Looking it up again with getField() on info.getClass() repeats the
-                // same public-only lookup and caused the observed Android 17 failure.
-                typeField = ServiceInfo.class.getDeclaredField("foregroundServiceType");
-                typeField.setAccessible(true);
-            }
-            int declaredTypes = typeField.getInt(info);
+            // Prefer the public framework API. Android 17's framework stores the
+            // value in the private mForegroundServiceType field; the old
+            // foregroundServiceType field lookup therefore fails with NoSuchFieldException.
+            // Resolve the getter reflectively so this extension remains compatible with
+            // compile SDK stubs that predate getForegroundServiceType().
+            int declaredTypes = readForegroundServiceTypes(info);
             boolean declared = (declaredTypes & REMOTE_MESSAGING) != 0
                     && context.checkSelfPermission("android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING")
                     == PackageManager.PERMISSION_GRANTED;

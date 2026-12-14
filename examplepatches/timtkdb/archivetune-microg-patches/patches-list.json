@@ -1,7 +1,115 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "patches": [
+    {
+      "name": "Always show playlist shuffle",
+      "description": "Long playlists may take a while to start playing when shuffled.\nSome YouTube playlists, such as your yearly Recap, open without a Shuffle button even though YouTube offers shuffle for them. This adds the missing Shuffle button. Mixes still play in order.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "moe.rukamori.archivetune",
+          "name": "ArchiveTune",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6750A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Automatic re-login",
+      "description": "When your saved session stops working and ArchiveTune asks you to log in again, signs in again automatically with the microG account you used last time, without showing the account picker, and keeps your brand account selected. Falls back to the picker if microG needs you.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "moe.rukamori.archivetune",
+          "name": "ArchiveTune",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6750A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable forced updates",
+      "description": "ArchiveTune locks you on its update screen once you are two or more versions behind. A patched app cannot install the official update over itself, so that screen is a dead end. This keeps the normal update notice but never makes an update mandatory.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "moe.rukamori.archivetune",
+          "name": "ArchiveTune",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6750A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable gatekeeper",
+      "description": "ArchiveTune contains a \"gatekeeper\" that can cut off all of the app's internet access when its server does not approve the app (for example a modified or outdated build). It is switched off in current releases. This makes its network block do nothing, in case a future release switches it on. Not tied to one app version: it applies as long as the gatekeeper's error text stays the same.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "moe.rukamori.archivetune",
+          "name": "ArchiveTune",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6750A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Show all brand accounts",
       "description": "ArchiveTune's account switcher hides every account that YouTube reports as having no YouTube channel. Music-only brand accounts usually have none, so they never show up under \"YouTube channels\" in the account menu. This makes them show up.",
@@ -18,7 +126,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.1.0",
+              "version": "16.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -45,7 +153,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.1.0",
+              "version": "16.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

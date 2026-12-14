@@ -16,6 +16,12 @@ public sealed record MediaAsset(string ContentType, string Extension, int Width,
     /// <summary>A PNG image, 320×240.</summary>
     public static MediaAsset Png { get; } = Load("e2e.png", "image/png", 320, 240);
 
+    /// <summary>
+    /// A JPEG screenshot, 320×1600, coloured bands: an image five times taller than wide, taller than the screen when it
+    /// is as wide as the screen.
+    /// </summary>
+    public static MediaAsset TallJpeg { get; } = Load("e2e-tall.jpg", "image/jpeg", 320, 1600);
+
     /// <summary>A PNG image, 64×64, every pixel see-through: an avatar that shows only what's drawn behind it.</summary>
     public static MediaAsset SeeThroughPng { get; } = Load("e2e-see-through.png", "image/png", 64, 64);
 

@@ -11,13 +11,17 @@
 
 package app.zaxor.extension.photos;
 
+import android.app.Activity;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.FeatureInfo;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.media.MediaPlayer;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -25,6 +29,11 @@ import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import app.zaxor.aurora.AuroraReflectCache;
 
@@ -56,6 +65,92 @@ public final class PhotosHooks {
             boolean hide = PhotosSettings.isFeatureActive(PhotosPatchFeature.HIDE_AI_TOOLS);
             if (hide) recordHit("hide_ai_magic_editor");
             return hide;
+        }
+    };
+
+    /** Dynamic BooleanSupplier restoring classic Made-for-You Creations cards & raw downloads. */
+    public static final BooleanSupplier RESTORE_MFY_CREATIONS_SUPPLIER = new BooleanSupplier() {
+        @Override
+        public boolean getAsBoolean() {
+            boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.RESTORE_MADE_FOR_YOU_CREATIONS);
+            if (active) recordHit("restore_mfy_creations");
+            return active;
+        }
+    };
+
+    /** Dynamic BooleanSupplier enabling eager on-device AI & MDD model pre-fetching. */
+    public static final BooleanSupplier PROACTIVE_AI_PREFETCH_ON_SUPPLIER = new BooleanSupplier() {
+        @Override
+        public boolean getAsBoolean() {
+            boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.PROACTIVE_AI_MODEL_PREFETCH);
+            if (active) recordHit("proactive_ai_prefetch");
+            return active;
+        }
+    };
+
+    /** Dynamic BooleanSupplier suppressing MDD schedule delays & low-tier AI model deletion. */
+    public static final BooleanSupplier PROACTIVE_AI_PREFETCH_OFF_SUPPLIER = new BooleanSupplier() {
+        @Override
+        public boolean getAsBoolean() {
+            boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.PROACTIVE_AI_MODEL_PREFETCH);
+            if (active) {
+                recordHit("proactive_ai_prefetch");
+                return false;
+            }
+            return true;
+        }
+    };
+
+    /** Dynamic BooleanSupplier enabling native Story typography & Memories carousel font flags. */
+    public static final BooleanSupplier STORY_TYPOGRAPHY_ON_SUPPLIER = new BooleanSupplier() {
+        @Override
+        public boolean getAsBoolean() {
+            boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.FLOATING_DOCK_STORY_TYPOGRAPHY);
+            if (active) recordHit("story_typography");
+            return active;
+        }
+    };
+
+    /** Dynamic BooleanSupplier unlocking Pro Video Boost, Spotlight HDRNet & Portrait Relighting flags. */
+    public static final BooleanSupplier PRO_VIDEO_BOOST_SUPPLIER = new BooleanSupplier() {
+        @Override
+        public boolean getAsBoolean() {
+            boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.PRO_VIDEO_BOOST_RELIGHTING);
+            if (active) recordHit("pro_video_boost");
+            return active;
+        }
+    };
+
+    /** Dynamic BooleanSupplier enabling on-device local face clustering & private/shared album face filters. */
+    public static final BooleanSupplier LOCAL_FACE_CLUSTERING_SUPPLIER = new BooleanSupplier() {
+        @Override
+        public boolean getAsBoolean() {
+            boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.LOCAL_FACE_CLUSTERING_FILTERS);
+            if (active) recordHit("local_face_clustering");
+            return active;
+        }
+    };
+
+    /** Dynamic BooleanSupplier enabling RAW retention, Locked Folder readiness & Memory slideshow settings. */
+    public static final BooleanSupplier RAW_LOCKED_FOLDER_ON_SUPPLIER = new BooleanSupplier() {
+        @Override
+        public boolean getAsBoolean() {
+            boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.RAW_RETENTION_LOCKED_FOLDER_GUARD);
+            if (active) recordHit("raw_locked_folder_guard");
+            return active;
+        }
+    };
+
+    /** Dynamic BooleanSupplier suppressing post-upload RAW deletion, skip-RAW & shortened Trash retention. */
+    public static final BooleanSupplier RAW_LOCKED_FOLDER_OFF_SUPPLIER = new BooleanSupplier() {
+        @Override
+        public boolean getAsBoolean() {
+            boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.RAW_RETENTION_LOCKED_FOLDER_GUARD);
+            if (active) {
+                recordHit("raw_locked_folder_guard");
+                return false;
+            }
+            return true;
         }
     };
 
@@ -480,11 +575,14 @@ public final class PhotosHooks {
         if (shouldDeferBackupByPowerOrNetwork()) {
             return Collections.emptyList();
         }
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SMART_VIDEO_BACKUP_CAP)) {
+        boolean videoCapOn = PhotosSettings.isFeatureActive(PhotosPatchFeature.SMART_VIDEO_BACKUP_CAP);
+        boolean graceWindowOn = PhotosSettings.isFeatureActive(PhotosPatchFeature.SMART_BACKUP_GRACE_WINDOW);
+        if (!videoCapOn && !graceWindowOn) {
             return items;
         }
-        int capMb = PhotosSettings.getVideoBackupCapMb();
-        if (capMb < 0) return items; // unlimited (up to 10 GiB)
+        int capMb = videoCapOn ? PhotosSettings.getVideoBackupCapMb() : -1;
+        int graceMins = graceWindowOn ? PhotosSettings.getBackupGraceMinutes() : 0;
+        if (capMb < 0 && graceMins <= 0) return items;
         if (fieldSpec == null || fieldSpec.isEmpty()) return items;
 
         String[] parts = fieldSpec.split("\\|", -1);
@@ -492,7 +590,8 @@ public final class PhotosHooks {
             return items;
         }
 
-        long limitBytes = capMb * 1024L * 1024L;
+        long limitBytes = capMb >= 0 ? capMb * 1024L * 1024L : Long.MAX_VALUE;
+        long nowMs = System.currentTimeMillis();
         Context appCtx = PhotosSettings.getAppContext();
         ArrayList<Object> kept = null;
 
@@ -509,8 +608,18 @@ public final class PhotosHooks {
                         cachedQueueFieldSpec = fieldSpec;
                         cachedQueueItemClass = cls;
                     }
+                    if (graceMins > 0 && appCtx != null && cachedQueueContentUriField != null) {
+                        Object rawUri = cachedQueueContentUriField.get(item);
+                        if (rawUri instanceof Uri) {
+                            long modMs = queryContentUriModifiedMillis(appCtx, (Uri) rawUri);
+                            if (PhotosWave26SignatureEngine.shouldDeferByGraceWindow(modMs, nowMs, graceMins)) {
+                                recordHit("smart_backup_grace_defer");
+                                skip = true;
+                            }
+                        }
+                    }
                     Field fImg = cachedQueueIsImageField;
-                    if (fImg != null) {
+                    if (!skip && capMb >= 0 && fImg != null) {
                         boolean isImage = fImg.getBoolean(item);
                         if (!isImage) {
                             if (capMb == 0) {
@@ -837,7 +946,11 @@ public final class PhotosHooks {
             return;
         }
         Context ctx = PhotosSettings.getAppContext();
-        if (ctx != null && PhotosSettings.isFeatureActive(PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE)) {
+        boolean profileScrub = PhotosSettings.isFeatureActive(PhotosPatchFeature.QUICK_SHARE_PROFILES)
+                && ("privacy_scrub".equals(PhotosSettings.getQuickShareProfile())
+                        || "copyright_stamp".equals(PhotosSettings.getQuickShareProfile()));
+        if (ctx != null && (PhotosSettings.isFeatureActive(PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE) || profileScrub)) {
+            if (profileScrub) recordHit("quick_share_profile_applied");
             PhotosCleanShareProvider.scrubShareIntentStreams(ctx, intent);
         }
         if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SANITIZE_SHARED_LINKS)) {
@@ -920,6 +1033,193 @@ public final class PhotosHooks {
     private static boolean isTrailingUrlPunctuation(char c) {
         return c == '.' || c == ',' || c == ';' || c == '!' || c == '?'
                 || c == ')' || c == ']' || c == '}' || c == '>' || c == '"' || c == '\'';
+    }
+
+    public static void onFloatingTabBarLaidOut(ViewGroup tabBar) {
+        if (tabBar == null || !PhotosSettings.isFeatureActive(PhotosPatchFeature.FLOATING_DOCK_STORY_TYPOGRAPHY)) {
+            return;
+        }
+        try {
+            String style = PhotosSettings.getDockStyle();
+            if ("stock".equals(style)) return;
+            float density = tabBar.getResources().getDisplayMetrics().density;
+            if ("pill".equals(style)) {
+                GradientDrawable pill = new GradientDrawable();
+                pill.setCornerRadius(28f * density);
+                pill.setColor(Color.argb(232, 20, 22, 28));
+                pill.setStroke(Math.max(1, (int) density), Color.argb(46, 255, 255, 255));
+                tabBar.setBackground(pill);
+                tabBar.setElevation(10f * density);
+                int padH = (int) (10f * density);
+                int padV = (int) (4f * density);
+                tabBar.setPadding(padH, padV, padH, padV);
+            } else if ("compact".equals(style)) {
+                int padV = (int) (2f * density);
+                tabBar.setPadding(tabBar.getPaddingLeft(), padV, tabBar.getPaddingRight(), padV);
+            } else if ("icon_only".equals(style)) {
+                hideDockTextLabels(tabBar, 0);
+            }
+            recordHit("floating_dock_styled");
+        } catch (Throwable t) {
+            PhotosLogger.warn("FloatingTabBar styling skipped", t);
+        }
+    }
+
+    private static void hideDockTextLabels(View view, int depth) {
+        if (view == null || depth > 5) return;
+        if (view instanceof TextView) {
+            view.setVisibility(View.GONE);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                hideDockTextLabels(vg.getChildAt(i), depth + 1);
+            }
+        }
+    }
+
+    public static void onStoryActivityStarted(Activity storyActivity) {
+        if (storyActivity == null || !PhotosSettings.isFeatureActive(PhotosPatchFeature.FLOATING_DOCK_STORY_TYPOGRAPHY)) {
+            return;
+        }
+        try {
+            final Typeface tf = resolveStoryTypeface(PhotosSettings.getStoryTypography());
+            if (tf == null) return;
+            View decor = storyActivity.getWindow() != null ? storyActivity.getWindow().getDecorView() : null;
+            if (decor == null) return;
+            decor.post(() -> {
+                try {
+                    int applied = applyTypefaceRecursively(decor, tf, 0);
+                    if (applied > 0) recordHit("story_typography");
+                } catch (Throwable ignored) {
+                }
+            });
+        } catch (Throwable t) {
+            PhotosLogger.warn("Story typography hook skipped", t);
+        }
+    }
+
+    public static Typeface resolveStoryTypeface(String mode) {
+        if ("editorial_serif".equals(mode)) return Typeface.SERIF;
+        if ("mono_tech".equals(mode)) return Typeface.MONOSPACE;
+        if ("clean_sans".equals(mode)) return Typeface.SANS_SERIF;
+        return Typeface.SANS_SERIF;
+    }
+
+    private static int applyTypefaceRecursively(View view, Typeface tf, int depth) {
+        if (view == null || depth > 12) return 0;
+        int count = 0;
+        if (view instanceof TextView) {
+            TextView tv = (TextView) view;
+            Typeface cur = tv.getTypeface();
+            int style = cur != null ? cur.getStyle() : Typeface.NORMAL;
+            tv.setTypeface(tf, style);
+            return 1;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                count += applyTypefaceRecursively(vg.getChildAt(i), tf, depth + 1);
+            }
+        }
+        return count;
+    }
+
+    public static boolean onStorageVolumeRemovableCheck(boolean originalRemovable) {
+        if (!originalRemovable) return false;
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.EXTERNAL_USB_OTG_BRIDGE)) {
+            return originalRemovable;
+        }
+        recordHit("external_usb_otg_bridge");
+        return false;
+    }
+
+    private static long queryContentUriModifiedMillis(Context ctx, Uri uri) {
+        if (ctx == null || uri == null) return -1L;
+        try (android.database.Cursor c = ctx.getContentResolver().query(
+                uri, new String[]{android.provider.MediaStore.MediaColumns.DATE_MODIFIED}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                long sec = c.getLong(0);
+                return sec > 0L ? (sec * 1000L) : -1L;
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1L;
+    }
+
+    private static final ThreadLocal<Activity> SUPPRESSED_FINISH_ACTIVITY = new ThreadLocal<>();
+    private static final ThreadLocal<Long> SUPPRESSED_FINISH_DEADLINE_MS = new ThreadLocal<>();
+    private static final long FINISH_SUPPRESS_WINDOW_MS = 1500L;
+
+    public static boolean isUncertifiedDeviceIntent(Intent intent) {
+        if (intent == null) return false;
+        try {
+            ComponentName cn = intent.getComponent();
+            if (cn != null && cn.getClassName().endsWith(".UncertifiedDeviceActivity")) {
+                return true;
+            }
+            String act = intent.getAction();
+            if (act != null && act.contains("UncertifiedDevice")) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    public static void guardedStartActivity(Context ctx, Intent intent) {
+        if (ctx == null) return;
+        if (isUncertifiedDeviceIntent(intent)) {
+            recordHit("play_protect_uncertified_blocked");
+            if (ctx instanceof Activity) {
+                SUPPRESSED_FINISH_ACTIVITY.set((Activity) ctx);
+                SUPPRESSED_FINISH_DEADLINE_MS.set(SystemClock.uptimeMillis() + FINISH_SUPPRESS_WINDOW_MS);
+            }
+            return;
+        }
+        ctx.startActivity(intent);
+    }
+
+    public static void guardedStartActivityWithOptions(Context ctx, Intent intent, Bundle options) {
+        if (ctx == null) return;
+        if (isUncertifiedDeviceIntent(intent)) {
+            recordHit("play_protect_uncertified_blocked");
+            if (ctx instanceof Activity) {
+                SUPPRESSED_FINISH_ACTIVITY.set((Activity) ctx);
+                SUPPRESSED_FINISH_DEADLINE_MS.set(SystemClock.uptimeMillis() + FINISH_SUPPRESS_WINDOW_MS);
+            }
+            return;
+        }
+        ctx.startActivity(intent, options);
+    }
+
+    private static boolean shouldSuppressFollowUpFinish(Activity activity) {
+        if (activity == null) return false;
+        Activity target = SUPPRESSED_FINISH_ACTIVITY.get();
+        Long deadline = SUPPRESSED_FINISH_DEADLINE_MS.get();
+        if (target == activity && deadline != null && SystemClock.uptimeMillis() <= deadline) {
+            SUPPRESSED_FINISH_ACTIVITY.remove();
+            SUPPRESSED_FINISH_DEADLINE_MS.remove();
+            recordHit("play_protect_finish_suppressed");
+            return true;
+        }
+        return false;
+    }
+
+    public static void guardedFinish(Activity activity) {
+        if (activity == null || shouldSuppressFollowUpFinish(activity)) return;
+        activity.finish();
+    }
+
+    public static void guardedFinishAffinity(Activity activity) {
+        if (activity == null || shouldSuppressFollowUpFinish(activity)) return;
+        activity.finishAffinity();
+    }
+
+    public static void guardedFinishAndRemoveTask(Activity activity) {
+        if (activity == null || shouldSuppressFollowUpFinish(activity)) return;
+        activity.finishAndRemoveTask();
     }
 
     public static Uri prepareGeoStampedUploadUri(Context ctx, Uri uploadUri) {

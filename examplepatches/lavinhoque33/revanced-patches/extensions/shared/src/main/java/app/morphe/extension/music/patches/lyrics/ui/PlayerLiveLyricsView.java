@@ -4,7 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics.ui;
@@ -97,7 +97,11 @@ public final class PlayerLiveLyricsView extends LinearLayout implements LyricsMa
         addView(mainView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         addView(secondaryView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
-        setOnClickListener(view -> LyricsPanelInstaller.openLyricsTab());
+        setOnClickListener(view -> {
+            if (isFeatureOn() && !LyricsPanelInstaller.openLyricsTab()) {
+                updateTapTarget(true);
+            }
+        });
         setClickable(false);
     }
 
@@ -108,6 +112,19 @@ public final class PlayerLiveLyricsView extends LinearLayout implements LyricsMa
                 view.applyFeatureState();
             }
         });
+    }
+
+    /** A command becoming available need not wait for the strip's next periodic view lookup. */
+    public static void refreshTapTargets() {
+        if (isFeatureOn()) {
+            Utils.runOnMainThreadNowOrLater(() -> {
+                for (PlayerLiveLyricsView view : VIEWS) {
+                    if (view.isShown()) {
+                        view.updateTapTarget(true);
+                    }
+                }
+            });
+        }
     }
 
     private static boolean isFeatureOn() {
@@ -259,7 +276,7 @@ public final class PlayerLiveLyricsView extends LinearLayout implements LyricsMa
         }
         lastTapTargetCheckUptimeMs = now;
 
-        final boolean canOpen = LyricsPanelInstaller.canOpenLyricsTab();
+        final boolean canOpen = isFeatureOn() && LyricsPanelInstaller.canOpenLyricsTab();
         if (isClickable() != canOpen) {
             setClickable(canOpen);
         }

@@ -10,9 +10,9 @@ import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 /**
- * In 2.2.3 the History loader fetches the `deleted_moments` Firestore
+ * In 2.4.1 the History loader fetches the `deleted_moments` Firestore
  * subcollection for each batch of moments and filters the returned ids out
- * (`qr4` case 3 builds the id set). Removing the loop body that copies each
+ * (`yf4` case 3 builds the id set). Removing the loop body that copies each
  * document id into that set makes the loader keep every already-cached
  * Moment, matching the 1.247.3 behaviour of no-oping the local delete
  * mutators. Media already removed server-side may still fail to load.
@@ -57,7 +57,7 @@ val locketKeepDeletedLocketsPatch = bytecodePatch(
 
         val getter = body.getOrNull(addIndex - 2) as? ReferenceInstruction
             ?: throw PatchException("Unexpected deleted-moment id loop shape.")
-        if (getter.reference?.toString()?.contains("Lo44;->f()Ljava/lang/String;") != true ||
+        if (getter.reference?.toString()?.contains("Lcl4;->f()Ljava/lang/String;") != true ||
             body[addIndex - 1].opcode != Opcode.MOVE_RESULT_OBJECT
         ) {
             throw PatchException("Unexpected deleted-moment id loop shape.")

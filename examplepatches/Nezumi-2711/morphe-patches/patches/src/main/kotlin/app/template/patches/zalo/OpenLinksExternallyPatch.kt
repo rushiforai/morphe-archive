@@ -328,6 +328,7 @@ val openLinksExternallyPatch = patch(
         val (cardType, cardInfoType) = OaVideoPlaylistFingerprint.originalMethod.parameterTypes.map { it.toString() }
         val cardTaps = mutableListOf<Pair<MutableMethod, Int>>()
         classDefForEach { classDef ->
+            if (classDef.isExtensionClass()) return@classDefForEach
             classDef.methods.filter { it.implementation != null }.forEach { original ->
                 original.implementation!!.instructions.forEachIndexed { index, instruction ->
                     val ref = instruction.methodRef ?: return@forEachIndexed

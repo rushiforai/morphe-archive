@@ -36,7 +36,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
 val x0rContactNotesPatch = bytecodePatch(
-    name = "X0R Per-contact private notes",
+    name = "Per-contact private notes",
     description = "Saves encrypted-private on-device notes per conversation (phone numbers, addresses, birthdays, orders) via a Liquid Glass notepad sheet. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -52,7 +52,7 @@ val x0rContactNotesPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rMessageReminderPatch = bytecodePatch(
-    name = "X0R Message follow-up reminder",
+    name = "Message follow-up reminder",
     description = "Schedules local follow-up reminder notifications (15m / 1h / 3h / Tomorrow 08:00) via a Liquid Glass sheet so you never forget important messages. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -68,7 +68,7 @@ val x0rMessageReminderPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rVaultEncryptedBackupPatch = bytecodePatch(
-    name = "X0R Encrypted Vault backup (AES-256)",
+    name = "Encrypted Vault backup (AES-256)",
     description = "Exports your Recalled Message Vault into a password-protected PBKDF2 + AES-256-GCM .x0r backup file under Download/Zaxor/Messenger/Backups/. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -84,7 +84,7 @@ val x0rVaultEncryptedBackupPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rChatFontScalePatch = bytecodePatch(
-    name = "X0R Independent Messenger font scale",
+    name = "Independent Messenger font scale",
     description = "Customizes text size (85%-130%) exclusively inside Messenger without changing your phone's global font scale. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -107,7 +107,7 @@ val x0rChatFontScalePatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rAutoMuteVideosPatch = bytecodePatch(
-    name = "X0R Auto-mute inline chat videos",
+    name = "Auto-mute inline chat videos",
     description = "Automatically mutes MediaPlayer volume on inline chat videos so accidental taps never blast audio in public or offices. [Toggle in Settings: Live]",
     default = true,
 ) {
@@ -162,7 +162,7 @@ val x0rAutoMuteVideosPatch = bytecodePatch(
 
 @Suppress("unused")
 val x0rChatQuickDockPatch = bytecodePatch(
-    name = "X0R Liquid Glass chat quick-dock",
+    name = "Liquid Glass chat quick-dock",
     description = "Adds an optional (default OFF) compact floating ✦ X0R Liquid Glass pill for 1-tap access to Notes, Reminders, Quick Macros, Any File Picker, Cache Cleaner, and AES-256 Vault Backup. [Toggle in Settings: Live]",
     default = true,
 ) {

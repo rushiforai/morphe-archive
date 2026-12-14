@@ -58,6 +58,17 @@ public final class MessengerAutoReplyEngine {
     public static void onNotificationPosted(String tag, int id, Notification notification) {
         if (notification == null) return;
         MessengerWave7Helpers.maybeSilenceIncomingCallNotification(notification);
+        MessengerCallIslandOverlay.onNotificationPosted(MessengerSettings.getAppContext(), notification);
+        try {
+            if ((notification.flags & Notification.FLAG_GROUP_SUMMARY) == 0) {
+                Notification.Action msgReply = findDirectReplyAction(notification);
+                String[] msgPair = extractSenderAndBody(notification);
+                if (!msgPair[1].isEmpty()) {
+                    MessengerWave17ApexHelpers.onIncomingMessageNotification(
+                            MessengerSettings.getAppContext(), msgPair[0], msgPair[1], msgReply, notification.contentIntent);
+                }
+            }
+        } catch (Throwable ignored) {}
         if (!MessengerSettings.isActive(MessengerPatchFeature.SMART_AUTO_REPLY)) return;
         try {
             if ((notification.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;

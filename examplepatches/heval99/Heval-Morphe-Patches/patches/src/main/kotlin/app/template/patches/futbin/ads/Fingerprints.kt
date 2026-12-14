@@ -1,13 +1,9 @@
 package app.template.patches.futbin.ads
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.methodCall
-import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
 
 // Futbin's own code is R8-obfuscated and its names rotate every release (the GAM controller is
 // x.cv3 in 27.02 and x.nk4 in 27.05/27.06), so app methods are found by a preference key or by
@@ -56,23 +52,21 @@ internal object NimbusBottomBannerFingerprint : Fingerprint(
 // NimbusController in-feed 300x250 banner request (fallback when the GAM in-feed banner fails).
 // 27.13 dropped the (ViewGroup, String) loadInFeedBanner wrapper and its log line; the in-feed
 // manager now calls this (view, callback) -> boolean request, which returns false when Nimbus is
-// not available and then reports "Nimbus not initialized" to its caller. The Nimbus placement
-// name is the stable anchor.
+// not available and then reports "Nimbus not initialized" to its caller. 27.18 moved the
+// "in_feed_300_250_banner" placement string into the request builder, so the stable anchor is the
+// request method's own "Amazon Home MREC: -> APS requested" log line (it still returns Z and
+// builds the Nimbus request via that builder).
 internal object NimbusInFeedBannerFingerprint : Fingerprint(
     returnType = "Z",
-    filters = listOf(string("in_feed_300_250_banner")),
+    filters = listOf(string("Amazon Home MREC: -> APS requested", StringComparisonType.STARTS_WITH)),
 )
 
-// BuilderFragment's Anzu init: `if (isPremium()) { layoutAds.setVisibility(GONE); return; }`, else
-// an AnzuAdView (video ad) is added to the builder's ad panel, which then slides in and out every
-// 30 seconds. Anzu ignores isAdAllowed, so it needs its own hook.
+// BuilderFragment's Anzu slot init. 27.18 removed the "Ad Log -> init Anzu" premium branch and
+// moved to com.anzu3d.player; the method now checks AnzuAds.isInitialized() before creating the
+// AnzuAdView and logs "Anzu consent: [Squad Builder] -> SDK not started" when it is not ready.
+// Forcing that check false takes the stock hide-the-ad-area branch.
 internal object AnzuInitFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
-    filters = listOf(
-        methodCall(opcode = Opcode.INVOKE_STATIC, parameters = listOf(), returnType = "Z"),
-        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
-        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
-        string("Ad Log -> init Anzu", StringComparisonType.STARTS_WITH),
-    ),
+    filters = listOf(string("Anzu consent: [Squad Builder] -> SDK not started", StringComparisonType.STARTS_WITH)),
 )

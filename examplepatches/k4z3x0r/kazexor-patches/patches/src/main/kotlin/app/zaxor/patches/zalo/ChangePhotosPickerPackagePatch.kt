@@ -37,7 +37,7 @@ val changePhotosPickerPackagePatch = patch(
     default = false,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Backup & System")
+    category("08 · Backup & System")
 
     dependsOn(nativeSignaturePatch)
     extendWith(ZALO_EXTENSION_FILE)

@@ -79,9 +79,9 @@ val zeroAdIdPrivacyPatch = patch(
 }
 
 @Suppress("unused")
-val biometricPinAppLockPatch = patch(
-    name = "Spotify Biometric & PBKDF2 PIN lock",
-    description = "Protects Spotify and your listening taste profile behind a PBKDF2-HMAC-SHA256 hashed PIN lock with configurable grace timeout.",
+val biometricPinRecentsAndProxySuitePatch = patch(
+    name = "Biometric PIN Lock, Recents Shield & Per-App Proxy",
+    description = "Combines PBKDF2-HMAC-SHA256 PIN app lock, Recents FLAG_SECURE thumbnail privacy shield, and per-app HTTP/SOCKS5 proxy router — each toggleable inside Aurora Hub.",
     default = true,
 ) {
     category(CATEGORY_PRIVACY)
@@ -91,37 +91,7 @@ val biometricPinAppLockPatch = patch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.BIOMETRIC_PIN_APP_LOCK)
-    }
-}
-
-@Suppress("unused")
-val recentsPrivacyShieldPatch = patch(
-    name = "Recents thumbnail privacy shield",
-    description = "Applies FLAG_SECURE dynamically so the Android Recents switcher hides your active Spotify screen.",
-    default = true,
-) {
-    category(CATEGORY_PRIVACY)
-    compatibleWith(COMPATIBILITY_SPOTIFY)
-    dependsOn(spotifySettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.RECENTS_PRIVACY_SHIELD)
-    }
-}
-
-@Suppress("unused")
-val perAppProxyRouterPatch = patch(
-    name = "Per-app HTTP & SOCKS5 proxy router",
-    description = "Routes Spotify's JVM network traffic through a user-configured HTTP or SOCKS5 proxy without a system-wide VPN.",
-    default = true,
-) {
-    category(CATEGORY_PRIVACY)
-    compatibleWith(COMPATIBILITY_SPOTIFY)
-    dependsOn(spotifySettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.PER_APP_PROXY_ROUTER)
     }
 }

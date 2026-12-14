@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-08.
@@ -31,8 +32,8 @@ import java.util.regex.Pattern;
  * track     = {1 title, 2 byline, 3 thumbnail, 4 length, 5 position, 6 selected, 7 endpoint, 10 video id,
  *              12 short byline}
  * </pre>
- * The endpoint of every track is its offline watch command, so choosing a track (or Next, or auto-advance) makes an
- * offline request that the replay hooks answer from the stored copy.
+ * The initial response keeps its offline Watch. Row endpoints are normal Watches: the native navigator selects the
+ * occurrence, then the playback request takes the offline lane only while the network is unavailable.
  *
  * <p>An item may show the music video of its song: its id is the video copy's and its endpoint has the music video
  * type, as the items of an online album queue do in a video mode. The queue is asked for again on every navigation,
@@ -213,7 +214,7 @@ final class OfflineWatchNext {
     private static byte[] panel(String playlistId, List<Item> items, int currentIndex, boolean shuffledStart) {
         ProtoWriter panel = new ProtoWriter();
         for (int index = 0; index < items.size(); index++) {
-            byte[] track = track(items.get(index), playlistId, index, index == currentIndex);
+            byte[] track = track(items.get(index), index, index == currentIndex);
             panel.message(PANEL_ITEMS_FIELD, new ProtoWriter().message(ITEM_TRACK_FIELD, track).toByteArray());
         }
         panel.int32(PANEL_CURRENT_INDEX_FIELD, currentIndex)
@@ -228,12 +229,12 @@ final class OfflineWatchNext {
         return panel.toByteArray();
     }
 
-    private static byte[] track(Item item, String playlistId, int index, boolean selected) {
+    private static byte[] track(Item item, int index, boolean selected) {
         ProtoWriter track = trackMetadata(item)
                 .message(TRACK_POSITION_FIELD, runsText(String.valueOf(index + 1)))
                 .bool(TRACK_SELECTED_FIELD, selected);
-        return trackEndpoint(track, item, OfflineWatchCommand.build(
-                item.videoId(), playlistId, index, item.musicVideoType())).toByteArray();
+        return trackEndpoint(track, item, OnlineWatchCommand.savedQueueItem(item.videoId(), item.musicVideoType()))
+                .toByteArray();
     }
 
     /** The raw playlist-panel renderer for a new occurrence; the queue owner supplies its position and selection. */

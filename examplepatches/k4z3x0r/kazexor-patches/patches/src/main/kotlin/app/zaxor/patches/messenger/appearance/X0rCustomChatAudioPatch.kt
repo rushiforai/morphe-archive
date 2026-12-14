@@ -21,7 +21,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rCustomChatAudioPatch = patch(
-    name = "X0R Custom chat audio studio",
+    name = "Custom chat audio studio",
     description = "Plays your custom notification chime or open-chat sound whenever a new message arrives in the active conversation. [Toggle in Settings: Live]",
     default = true,
 ) {

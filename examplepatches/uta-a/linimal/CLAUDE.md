@@ -69,6 +69,8 @@ python3 scripts/preflight_reference.py --apksigner "$ANDROID_SDK_ROOT/build-tool
 
 ## リリース
 
+更新時の案内は `settings/UpdateNotes.java` で公開版単位に管理する。検証版ごとには分割せず、未公開の変更点は先頭の 1 件にまとめる。公開後に次の変更を追加するときは、それまでの先頭の項目に公開済みのバージョンを付け、新しい項目を先頭に追加する。旧版を飛ばした更新でも差分を表示できるよう履歴は残す。新機能は `LinimalFeature` で指定し、変更点の文言は `LinimalTranslations` の 4 言語にも追加する。
+
 `gradle.properties` の `version`、`patches-bundle.json`（説明・download_url・version）、`generatePatchesList` で再生成した `patches-list.json` を 1 コミット（`chore: リリース vX.Y.Z ...`）で更新する。`patches-list.json` は手で編集しない。
 
 ## 参考資料

@@ -52,7 +52,7 @@ class GpsMapCameraSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.0.34",
+            version = "1.0.35",
             patchNames = setOf(
                 "Disable license check", "Disable ads", "Enable Premium", "Spoof signature", "GmsCore support",
             ),

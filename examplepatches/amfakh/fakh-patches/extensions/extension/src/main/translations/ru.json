@@ -277,6 +277,7 @@
   "Required": "Обязательно",
   "Submit new issue": "Отправить новый issue",
   "Could not create the issue": "Не удалось создать issue",
+  "Could not open the editor": "Не удалось открыть редактор",
   "Show repository age": "Показывать возраст репозитория",
   "Repositories": "Репозитории",
   "Overview": "Обзор",

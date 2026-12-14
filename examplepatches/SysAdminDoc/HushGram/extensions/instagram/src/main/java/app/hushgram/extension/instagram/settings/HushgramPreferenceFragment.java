@@ -1003,6 +1003,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 if (Settings.SWIPE_SAVED_REELS.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark");
                 }
+                // Instagram's Likes page sits in Your activity (#1143).
+                if (Settings.SWIPE_LIKED_REELS.key.equals(key)) {
+                    aliases.append(' ').append(L10n.t("Likes")).append(" liked likes like heart activity");
+                }
                 // Instagram's Saved page is the bookmark, and it holds the collections (discussion #988).
                 if (Settings.SAVED_TAB_TARGET.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark bookmarks");
@@ -3115,8 +3119,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 break;
             default:
                 row.setTitle(L10n.t("Lock these settings"));
-                row.setSummary(L10n.t("Pick a wait from 1 to 72 hours. Locked, nothing here changes until you "
-                        + "ask to unlock and the wait is over."));
+                row.setSummary(L10n.t("Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, "
+                        + "nothing here changes until you unlock these settings."));
         }
         // Ask to unlock acts at once. Otherwise a tap opens a choice: the waits, or stopping one.
         row.actsAtOnce = state == SettingsLock.State.LOCKED;

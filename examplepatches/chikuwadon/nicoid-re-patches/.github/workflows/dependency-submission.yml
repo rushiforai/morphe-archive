@@ -13,6 +13,7 @@ on:
       - 'gradle.properties'
       - '.github/workflows/dependency-submission.yml'
       - '.github/workflows/actions.lock'
+      - '.github/scripts/report-junit-dependencies.py'
   schedule:
     - cron: '17 20 * * 0' # Monday 05:17 JST
   workflow_dispatch:
@@ -55,7 +56,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sed -i 's#https\\://services.gradle.org/distributions/gradle-9.9.3-bin.zip#https\\://downloads.gradle.org/distributions/gradle-9.9.3-bin.zip#' gradle/wrapper/gradle-wrapper.properties
+          sed -i 's#https\\://services.gradle.org/distributions/gradle-9.9.4-bin.zip#https\\://downloads.gradle.org/distributions/gradle-9.9.4-bin.zip#' gradle/wrapper/gradle-wrapper.properties
       - name: Generate and submit dependency graph
         uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
@@ -63,3 +64,31 @@ jobs:
           dependency-graph: generate-and-submit
           dependency-graph-continue-on-failure: false
           additional-arguments: --no-daemon
+
+      - name: Report resolved JUnit dependencies
+        run: python3 .github/scripts/report-junit-dependencies.py
+      - name: Save resolved dependency graph
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradle-dependency-graph
+          path: dependency-graph-reports/*.json
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Verify resolved JUnit platform versions
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          required = {"junit-platform-commons", "junit-platform-engine", "junit-platform-launcher"}
+          seen = set()
+          for path in Path("dependency-graph-reports").glob("*.json"):
+              for manifest in json.loads(path.read_text())["manifests"].values():
+                  for key in manifest["resolved"]:
+                      if key.startswith("org.junit.platform:"):
+                          _, name, version = key.split(":")
+                          assert version == "6.1.3", key
+                          seen.add(name)
+          assert required <= seen, required - seen
+          print("Verified resolved JUnit Platform 6.1.3:", sorted(seen))
+          PY

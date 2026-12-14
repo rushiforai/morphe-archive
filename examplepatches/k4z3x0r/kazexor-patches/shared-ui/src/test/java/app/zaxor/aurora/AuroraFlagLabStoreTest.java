@@ -93,4 +93,19 @@ public class AuroraFlagLabStoreTest {
         for (int i = 0; i < 200; i++) longBlob.append('a');
         assertNull(AuroraFlagLabStore.inferValueKind(longBlob.toString()));
     }
+
+    @Test
+    public void enableAllPresetsSkipsSensitiveAndCountsEligibleFlags() {
+        AuroraFlagLabStore.FlagPreset safe1 = new AuroraFlagLabStore.FlagPreset(
+                "ig_reels_ultra_hd_upload", "HD", "HD", "", "", AuroraFlagLabStore.ValueKind.BOOL, "true", "media");
+        AuroraFlagLabStore.FlagPreset safe2 = new AuroraFlagLabStore.FlagPreset(
+                "ig_hide_meta_verified_upsells", "Hide", "Hide", "", "", AuroraFlagLabStore.ValueKind.BOOL, "true", "clean");
+        AuroraFlagLabStore.FlagPreset sensitive = new AuroraFlagLabStore.FlagPreset(
+                "oauth_access_token", "Bad", "Bad", "", "", AuroraFlagLabStore.ValueKind.STRING, "x", "auth");
+
+        int enabled = AuroraFlagLabStore.enableAllPresets(
+                null, TEST_APP, java.util.Arrays.asList(safe1, safe2, sensitive, null));
+        assertEquals(2, enabled);
+        assertEquals(0, AuroraFlagLabStore.enableAllPresets(null, TEST_APP, Collections.emptyList()));
+    }
 }

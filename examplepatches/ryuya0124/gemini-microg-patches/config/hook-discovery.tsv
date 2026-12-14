@@ -20,3 +20,10 @@ gemini_fresh_location	java.lang.Object	*	LocationFetcher.fetchFreshLocation
 gemini_managed_profile_gate	boolean	0	#FCF: Managed profile check status : %s
 gemini_assistant_activation	java.lang.Object	1	#FCF MA:Tng is force enabled
 gemini_generated_gif_reader	*	*	45773888
+gemini_notifications_flag	*	*	45800160
+gemini_live_guided_vision_flag	*	*	45806255
+gemini_model_offers_provider	*	*	45808993
+gemini_model_offers_keys	*	*	45851975
+gemini_account_avatar	*	2	ACCOUNT_AVATAR_FRAGMENT
+gemini_primary_locale_assistant	java.lang.Object	2	Setting primary locale to Assistant supported.
+gemini_primary_locale_local	java.lang.Object	2	Setting primary locale to Gemini only.

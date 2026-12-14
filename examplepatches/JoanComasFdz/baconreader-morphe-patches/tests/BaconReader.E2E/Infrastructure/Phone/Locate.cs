@@ -24,6 +24,9 @@ public static class Locate
     /// <summary>A view of Chrome's by its resource id: <c>url_bar</c>, its address bar.</summary>
     public static By ChromeId(string id) => By.Id($"com.android.chrome:id/{id}");
 
+    /// <summary>A view of Android's share sheet, by its resource id's name.</summary>
+    public static By IntentResolverId(string id) => By.Id($"com.android.intentresolver:id/{id}");
+
     /// <summary>A view by its content description, which views a patch creates in code get from the patch.</summary>
     public static By Description(string description) => MobileBy.AccessibilityId(description);
 

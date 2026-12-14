@@ -101,14 +101,16 @@ public final class MorpheForwardingRuntime {
             }
             updateRuntimeStatus("Registering Telegram message listener");
             if (coordinator == null) {
-                // Keep event matching ordered, but isolate the two delivery modes. A slow
-                // FORWARD operation must not stall COPY rules and vice versa. Every queue is
-                // bounded; rejected work is counted by the coordinator instead of disappearing.
+                // Keep event matching ordered and submit both delivery modes through one
+                // FIFO native-send queue. Telegram's main looper serializes the actual composer
+                // calls, but separate COPY/FORWARD workers could race while posting to it and
+                // reverse the event order for messages targeting the same destination.
+                // The gateway posts to MAIN and returns; this queue therefore orders submissions
+                // without waiting for network acknowledgements or changing either composer.
                 ThreadPoolExecutor eventExecutor = createQueue("MorpheEvents", 2048);
-                ThreadPoolExecutor forwardExecutor = createQueue("MorpheForward", 4096);
-                ThreadPoolExecutor copyExecutor = createQueue("MorpheCopy", 4096);
+                ThreadPoolExecutor deliveryExecutor = createQueue("MorpheDelivery", 8192);
                 coordinator = new ForwardingCoordinator(store, new NativeGateway(profile),
-                        eventExecutor, forwardExecutor, copyExecutor);
+                        eventExecutor, deliveryExecutor, deliveryExecutor);
                 coordinator.start();
             }
 
@@ -576,6 +578,9 @@ public final class MorpheForwardingRuntime {
             // only the Telegram composer mapping: attached media is copied as its caption
             // (never re-forwarded), rich text/webpage previews use MessageObject -> b0,
             // and ordinary text uses the native Z(AccountInstance, CharSequence, ...) API.
+            Log.i(TAG, "COPY dispatch queued account=" + accountId + " source="
+                    + (source == null ? 0L : source.getSourceChatId()) + " message="
+                    + (source == null ? 0 : source.getMessageId()) + " destination=" + destinationChatId);
             dispatchOnMain(new Runnable() {
                 @Override public void run() {
                     try {
@@ -666,6 +671,9 @@ public final class MorpheForwardingRuntime {
         private void enqueueNativeForward(final int accountId, final ForwardingMessage source,
                                           final long destinationChatId, final boolean dropAuthor,
                                           final ResultCallback callback) {
+            Log.i(TAG, "FORWARD dispatch queued account=" + accountId + " source="
+                    + (source == null ? 0L : source.getSourceChatId()) + " message="
+                    + (source == null ? 0 : source.getMessageId()) + " destination=" + destinationChatId);
             dispatchOnMain(new Runnable() {
                 @Override public void run() {
                     try {

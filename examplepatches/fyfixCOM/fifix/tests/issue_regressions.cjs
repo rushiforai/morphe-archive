@@ -77,7 +77,7 @@ function createHarness(opts = {}) {
     ctx.global = ctx;
 
     const marker = 'global.__fifixPatches = Object.freeze(';
-    const probe = 'global.__fifixTest = { settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest };\n    ';
+    const probe = 'global.__fifixTest = { settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, featureFor, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest, isOnWifiNetwork, FullImagesSettings, OriginalQualitySettings, HideSystemMessagesSettings, hideSystemMessageShouldDropMsg, collapseCategoriesInit, collapseCategoriesToggleGuild, collapseCategoriesServerMenu, collapseCategoriesChannelSheet, CollapseCategoriesSettings, quickPinsOpen, quickPinsHeader, quickPinsChannelSheet, quickPinsThreadSheet, QuickPinsSettings, redactorMessage, ScreenshotRedactorSettings, NoVoiceCancelSettings, ForceKrispSettings, forceKrispApplyNow, VoicePlaybackSettings, HideIcymiSettings, messageRequestsCollect, messageRequestsAct, messageRequestsRejectBatch, MessageRequestsSettings, pollToolsFormat, pollToolsOpenModal, PollToolsSettings, CodecControlSettings, modViewCollectSnapshot, modViewBuildSummaryText, modViewInvokeAction, openModView, ModViewSheet, ModViewSettings };\n    ';
     const instrumented = SRC
         .replace('const features = /*__FEATURES__*/{};', 'const features = new Proxy({}, { get: (t, k) => k === "toJSON" ? undefined : true });')
         .replace(marker, probe + marker);
@@ -3278,6 +3278,781 @@ async function run() {
             assert.deepEqual(seen2, [false, true], 'on without compressUploads: keeps allowOptimization true when photo exceeds upload limit');
         }
         ok('originalQuality (#8873, #8889, #8892) sends photos and videos as they are only while the switch is on');
+    }
+
+    // 81. v0.1.21 upgrades: hideUpsells (+17 Orbs/coachmark/promo hooks preserving hook order),
+    //     hideSystemMessages (+3 #1088 categories + cache invalidation), and fullImages/originalQuality Wi-Fi-only (#6200 NetworkStore).
+    {
+        const h = createHarness({ hideUpsells: true, hideSystemMessages: true, fullImages: true, originalQuality: true });
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        let hookCalls = 0;
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                createElement: ce,
+                forwardRef: fn => fn,
+                useState: v => { hookCalls++; return [typeof v === 'function' ? v() : v, () => {}]; },
+                useEffect: () => { hookCalls++; },
+                useMemo: f => { hookCalls++; return f(); },
+                useCallback: f => { hookCalls++; return f; },
+            };
+        }, 19, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', Pressable: 'Pressable', ScrollView: 'ScrollView' };
+        }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        let netType = 'cellular';
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { default: { getType: () => netType } };
+        }, 6200, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                useScheduledMessageDraftCoachmarkState: () => {
+                    hookCalls += 2; // simulate React hooks inside Discord hook
+                    return { isCoachmarkVisible: true, dismissCoachmark: () => {} };
+                },
+            };
+        }, 14601, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                openBalanceWidgetActionSheet: () => {},
+                useIsOrbWalletEntrypointEnabled: () => true,
+                useOrbBalanceEntrypoint: () => ({}),
+            };
+        }, 17528, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                Orbchievements: {}, OrbchievementsMobile: {},
+                useIsOrbchievementsEnabled: () => true,
+                useIsOrbchievementsMobileEnabled: () => true,
+            };
+        }, 17541, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: () => ce('Menu', null),
+                OrbsOnboardingMenuDismissibleContent: {},
+                useIsOrbWalletEntryRowShown: () => true,
+                useOpenOrbWalletFromYouScreen: () => () => {},
+            };
+        }, 18343, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { OrbOnboardingPill: () => ce('Pill', null), default: () => ce('Pill', null), displayName: 'OrbOnboardingPill' }; }, 18344, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { OrbWalletEntryRow: () => ce('Row', null) }; }, 18345, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => ce('Shop', null) }; }, 19639, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { BalanceWidgetPill: () => ce('Bal', null), default: () => ce('Bal', null), displayName: 'BalanceWidgetPill' }; }, 10044, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { getMobileOptimizedSrc: src => src + '&resized=1' }; }, 1495, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getUserAvatarURL: () => 'https://cdn.discordapp.com/avatars/1/a.png?size=64' } }; }, 1414, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { canSkipVideoTranscode: () => false }; }, 8889, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { getAdaptiveImageCompressionQuality: () => 0.4 }; }, 8892, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { MessageTypes: { USER_JOIN: 7, CHANNEL_PINNED_MESSAGE: 6, THREAD_CREATED: 18, POLL_RESULT: 46, CALL: 3, VOICE_SESSION: 65, GUILD_DEADCHAT_REVIVE_PROMPT: 40, CHAT_WALLPAPER_SET: 56, EMOJI_ADDED: 63 } };
+        }, 1072, []);
+        let streamCalls = [];
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { default: p => { const out = []; p.messages.forEach(msg => out.push(msg.id)); streamCalls.push({ ids: out, forceRender: !!p.forceRender }); return out; } };
+        }, 14561, []);
+
+        __r(19); __r(17); __r(6200); __r(1072);
+        const m14601 = __r(14601), m17528 = __r(17528), m17541 = __r(17541), m18343 = __r(18343), m18344 = __r(18344), m18345 = __r(18345), m19639 = __r(19639), m10044 = __r(10044);
+        const m1495 = __r(1495), m1414 = __r(1414), m8889 = __r(8889), m8892 = __r(8892), stream = __r(14561).default;
+
+        // hideUpsells: off vs on, hook order preserved on #14601
+        internal.setSetting('hideUpsells', false);
+        hookCalls = 0;
+        assert.equal(m14601.useScheduledMessageDraftCoachmarkState().isCoachmarkVisible, true);
+        const offHooks = hookCalls;
+        assert.equal(m17528.useIsOrbWalletEntrypointEnabled(), true);
+        assert.equal(m17541.useIsOrbchievementsMobileEnabled(), true);
+        assert.equal(m18343.useIsOrbWalletEntryRowShown(), true);
+        assert.ok(m18345.OrbWalletEntryRow() !== null);
+
+        internal.setSetting('hideUpsells', true);
+        hookCalls = 0;
+        const onDraft = m14601.useScheduledMessageDraftCoachmarkState();
+        assert.equal(onDraft.isCoachmarkVisible, false, '#14601 hides draft coachmark');
+        assert.equal(typeof onDraft.dismissCoachmark, 'function', '#14601 keeps extra fields intact');
+        assert.equal(hookCalls, offHooks, '#14601 runs exact same hook count whether hideUpsells is on or off');
+        assert.equal(m17528.useIsOrbWalletEntrypointEnabled(), false);
+        assert.equal(m17541.useIsOrbchievementsEnabled(), false);
+        assert.equal(m17541.useIsOrbchievementsMobileEnabled(), false);
+        assert.equal(m18343.useIsOrbWalletEntryRowShown(), false);
+        assert.equal(m18343.default(), null);
+        assert.equal(m18344.OrbOnboardingPill(), null);
+        assert.equal(m18345.OrbWalletEntryRow(), null);
+        assert.equal(m10044.BalanceWidgetPill(), null);
+        assert.equal(m19639.default(), null);
+
+        // hideSystemMessages: Prompts (default true), Calls, Cosmetic + stream cache invalidation
+        internal.setSetting('hideSystemMessages', true);
+        assert.equal(internal.hideSystemMessageShouldDropMsg({ type: 40 }), true, 'Prompts hidden by default when hideSystemMessages is on');
+        assert.equal(internal.hideSystemMessageShouldDropMsg({ type: 47 }), true, 'CHANGELOG prompt hidden');
+        assert.equal(internal.hideSystemMessageShouldDropMsg({ type: 3 }), false, 'Calls kept by default');
+        assert.equal(internal.hideSystemMessageShouldDropMsg({ type: 56 }), false, 'Cosmetic kept by default');
+        internal.setSetting('hideSystemMessagesCalls', true);
+        internal.setSetting('hideSystemMessagesCosmetic', true);
+        assert.equal(internal.hideSystemMessageShouldDropMsg({ type: 3 }), true, 'CALL hidden when Calls switch on');
+        assert.equal(internal.hideSystemMessageShouldDropMsg({ type: 65 }), true, 'VOICE_SESSION hidden when Calls switch on');
+        assert.equal(internal.hideSystemMessageShouldDropMsg({ type: 56 }), true, 'CHAT_WALLPAPER_SET hidden when Cosmetic switch on');
+        assert.equal(internal.hideSystemMessageShouldDropMsg({ type: 63 }), true, 'EMOJI_ADDED hidden when Cosmetic switch on');
+        const mgr = {};
+        const batch = [{ id: 'n1', type: 0 }, { id: 'p1', type: 40 }, { id: 'c1', type: 3 }, { id: 'w1', type: 56 }];
+        stream({ chatManager: mgr, messages: batch });
+        assert.deepEqual(streamCalls[0].ids, ['n1'], 'stream filters Prompts, Calls, and Cosmetic');
+        internal.setSetting('hideSystemMessagesCosmetic', false);
+        stream({ chatManager: mgr, messages: batch });
+        assert.deepEqual(streamCalls[1].ids, ['n1', 'w1'], 'toggling Cosmetic immediately updates stream');
+        assert.equal(streamCalls[1].forceRender, true, 'toggling Cosmetic triggers forceRender via ver change');
+        assert.ok(JSON.stringify(internal.HideSystemMessagesSettings()).includes('Prompts & promos'));
+
+        // fullImages & originalQuality Wi-Fi-only (#6200)
+        internal.setSetting('fullImages', true);
+        internal.setSetting('fullImagesWifiOnly', true);
+        internal.setSetting('originalQuality', true);
+        internal.setSetting('originalQualityWifiOnly', true);
+        netType = 'cellular';
+        assert.equal(internal.isOnWifiNetwork(), false, 'cellular detected as non-Wi-Fi');
+        assert.ok(m1495.getMobileOptimizedSrc('https://cdn.discordapp.com/attachments/1/2/pic.png?width=400', 800, 600).includes('resized=1'), 'fullImages stays resized on cellular when WifiOnly');
+        assert.ok(m1414.default.getUserAvatarURL().includes('size=64'), 'avatars stay 64px on cellular when WifiOnly');
+        assert.equal(m8889.canSkipVideoTranscode({}, {}, 5e6, 10e6), false, 'originalQuality skips video bypass on cellular when WifiOnly');
+        assert.equal(m8892.getAdaptiveImageCompressionQuality(1e7), 0.4, 'originalQuality keeps stock HEIC compression on cellular when WifiOnly');
+
+        netType = 'wifi';
+        assert.equal(internal.isOnWifiNetwork(), true, 'wifi detected as Wi-Fi');
+        assert.equal(m1495.getMobileOptimizedSrc('https://cdn.discordapp.com/attachments/1/2/pic.png?width=400', 800, 600), 'https://cdn.discordapp.com/attachments/1/2/pic.png', 'fullImages loads original URL on Wi-Fi');
+        assert.ok(m1414.default.getUserAvatarURL().includes('size=512'), 'avatars upscale to 512px on Wi-Fi');
+        assert.equal(m8889.canSkipVideoTranscode({}, {}, 5e6, 10e6), true, 'originalQuality restores video bypass on Wi-Fi');
+        assert.equal(m8892.getAdaptiveImageCompressionQuality(1e7), 0.95, 'originalQuality restores 0.95 HEIC quality on Wi-Fi');
+        assert.ok(JSON.stringify(internal.FullImagesSettings()).includes('Only on Wi-Fi'));
+        assert.ok(JSON.stringify(internal.OriginalQualitySettings()).includes('Only on Wi-Fi'));
+        ok('v0.1.21 upgrades verified: hideUpsells Orbs/coachmark hooks, hideSystemMessages #1088 categories, and Wi-Fi-only HD/original');
+    }
+
+    // 82. v0.1.21 new features: collapseCategories (#7881/#5236/#572/#19068/#10895) & quickPins (#12589/#12649/#15640/#10895/#18839)
+    {
+        const h = createHarness({ collapseCategories: true, quickPins: true });
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        const renderTree = n => {
+            if (!n || typeof n !== 'object') return n;
+            if (Array.isArray(n)) return n.map(renderTree);
+            if (typeof n.type === 'function') return renderTree(n.type(n.props || {}));
+            if (n.props && n.props.children) return Object.assign({}, n, { props: Object.assign({}, n.props, { children: renderTree(n.props.children) }) });
+            return n;
+        };
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                Fragment: 'Fragment',
+                createElement: ce,
+                cloneElement: (el, p) => Object.assign({}, el, { props: Object.assign({}, el.props, p) }),
+                useState: v => [typeof v === 'function' ? v() : v, () => {}],
+                useEffect: () => {},
+            };
+        }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', Pressable: 'Pressable', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup', ActionSheet: 'ActionSheet' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { open() {}, hideActionSheet() {} } }; }, 5542, []);
+
+        const collapsedSet = new Set();
+        const subs = new Map();
+        const dispatched = [];
+        const flux = {
+            dispatch(a) {
+                dispatched.push(a);
+                if (a.type === 'CATEGORY_COLLAPSE') collapsedSet.add(a.id);
+                if (a.type === 'CATEGORY_EXPAND') collapsedSet.delete(a.id);
+                if (a.type === 'CATEGORY_COLLAPSE_ALL') ['cat1', 'cat2', 'cat3'].forEach(id => collapsedSet.add(id));
+                if (a.type === 'CATEGORY_EXPAND_ALL') collapsedSet.clear();
+                (subs.get(a.type) || []).forEach(fn => fn(a));
+            },
+            subscribe(t, fn) { if (!subs.has(t)) subs.set(t, []); subs.get(t).push(fn); },
+            unsubscribe() {},
+        };
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: flux }; }, 572, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { isCollapsed: id => collapsedSet.has(id) } }; }, 7881, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { default: { getChannels: () => ({ GUILD_CATEGORY: [{ channel: { id: 'cat1' } }, { channel: { id: 'cat2' } }, { channel: { id: 'cat3' } }] }) } };
+        }, 5236, []);
+        ctx.__d((g, r, id, ia, m) => {
+            const chans = { cat1: { id: 'cat1', guild_id: '11111111111111111' }, ch1: { id: 'ch1', name: 'general', guild_id: '11111111111111111' } };
+            m.exports = { default: { getChannel: id => chans[id] || null } };
+        }, 5155, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { default: { getGuilds: () => ({ '11111111111111111': { id: '11111111111111111', name: 'Alpha Server' } }) } };
+        }, 5177, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannelId: () => 'ch1' } }; }, 5209, []);
+        const pinCalls = [];
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: (cid, src) => pinCalls.push({ cid, src }) }; }, 12589, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getPins: cid => cid === 'ch1' ? [{ id: 'm1' }, { id: 'm2' }] : [] } }; }, 12649, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: p => ce('GuildTitle', p) }; }, 15640, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => [{ label: 'Invite', action: () => {} }] }; }, 19068, []);
+        const makeSheet = () => {
+            const Inner = () => ce('View', null, ce('TableRow', { key: 'orig1', label: 'Mute', onPress: () => {} }), ce('TableRow', { key: 'orig2', label: 'Settings', onPress: () => {} }));
+            return { default: () => ce(Inner, { channel: { id: 'ch1', guild_id: '11111111111111111' } }) };
+        };
+        ctx.__d((g, r, id, ia, m) => { m.exports = makeSheet(); }, 10895, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = makeSheet(); }, 18839, []);
+
+        __r(19); __r(17); __r(572); __r(7881); __r(5236); __r(5155); __r(5177); __r(5209); __r(12589); __r(12649);
+        const srvMenu = __r(19068).default;
+        const chSheet = __r(10895).default;
+        const thSheet = __r(18839).default;
+        const chHeader = __r(15640).default;
+
+        internal.setSetting('collapseCategories', true);
+        internal.setSetting('quickPins', true);
+
+        // 1) Server menu & channel sheet show Collapse all categories -> dispatch CATEGORY_COLLAPSE_ALL -> flips to Expand all categories
+        const items1 = srvMenu('11111111111111111');
+        const colRow = items1.find(x => x.label === 'Collapse all categories');
+        assert.ok(colRow, '#19068 adds Collapse all categories');
+        colRow.action();
+        assert.equal(collapsedSet.size, 3, 'all 3 categories collapsed');
+        const items2 = srvMenu('11111111111111111');
+        const expRow = items2.find(x => x.label === 'Expand all categories');
+        assert.ok(expRow, '#19068 flips to Expand all categories when all collapsed');
+        expRow.action();
+        assert.equal(collapsedSet.size, 0, 'all categories expanded');
+
+        // 2) Accordion mode closes sibling categories when one expands
+        internal.setSetting('collapseCategoriesAccordion', true);
+        flux.dispatch({ type: 'CATEGORY_EXPAND', id: 'cat1' });
+        h.advance(10);
+        assert.equal(collapsedSet.has('cat1'), false, 'expanded category stays open');
+        assert.equal(collapsedSet.has('cat2') && collapsedSet.has('cat3'), true, 'accordion collapses sibling categories');
+
+        // 3) Channel sheet (#10895) gets both Collapse/Expand categories and Pinned messages (2); Thread sheet (#18839) gets Pinned messages (2)
+        const chTree = JSON.stringify(renderTree(chSheet()));
+        assert.ok(chTree.includes('fifix-collapse-cats'), '#10895 adds collapse categories row');
+        assert.ok(chTree.includes('Pinned messages (2)'), '#10895 shows Pinned messages with loaded count');
+        const thTree = JSON.stringify(renderTree(thSheet()));
+        assert.ok(thTree.includes('Pinned messages (2)'), '#18839 shows Pinned messages with loaded count');
+
+        // 4) ChannelHeader (#15640) renders quick pin button with count 2 and opens #12589 openPinnedMessages
+        const hdrTree = renderTree(chHeader({ channelId: 'ch1' }));
+        const hdrStr = JSON.stringify(hdrTree);
+        assert.ok(hdrStr.includes('Pinned messages (2)'), '#15640 adds quick pins header button with count');
+        function findBtn(n) {
+            if (!n || typeof n !== 'object') return null;
+            if (n.props && n.props.accessibilityLabel === 'Pinned messages (2)') return n;
+            const kids = n.props && n.props.children;
+            if (Array.isArray(kids)) { for (const k of kids) { const r = findBtn(k); if (r) return r; } }
+            else if (kids) return findBtn(kids);
+            return null;
+        }
+        const pinBtn = findBtn(hdrTree);
+        assert.ok(pinBtn && typeof pinBtn.props.onPress === 'function');
+        pinBtn.props.onPress();
+        assert.deepEqual(pinCalls, [{ cid: 'ch1', src: 'header' }], 'tapping header pin calls #12589 openPinnedMessages');
+        assert.ok(JSON.stringify(internal.CollapseCategoriesSettings()).includes('Alpha Server'));
+        assert.ok(JSON.stringify(internal.QuickPinsSettings()).includes('#general'));
+        ok('collapseCategories & quickPins verified end-to-end across stores, menus, headers, and settings pages');
+    }
+
+    // 83. Port & Upgrade pass: #6849 spoiler gate, #9301/#15661 upsells, forceKrisp (#13034/#13035/#2133), noVoiceCancel options, screenshotRedactorAvatars
+    {
+        const h = createHarness();
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                Fragment: 'Fragment', createElement: ce,
+                cloneElement: (el, p) => Object.assign({}, el, { props: Object.assign({}, el.props, p) }),
+                useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {},
+            };
+        }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => ({}), Toast: { show() {} } }; }, 18, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { didAgree: () => false } }; }, 6849, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { isPremiumOfferReminderExperimentEnabled: () => true }; }, 9301, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => ({ banner: true }) }; }, 15661, []);
+        const ncCalls = [];
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { setNoiseCancellation: (v, ctx) => ncCalls.push(['nc', v, ctx]), setNoiseSuppression: (v) => ncCalls.push(['ns', v]) } }; }, 6215, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { KRISP: 'KRISP', getSelectedNoiseSuppressionOption: () => 'NONE', useSelectedNoiseSuppressionOption: () => 'NONE' }; }, 13034, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { getNoiseCancellationDeferredToSystem: () => true, useNoiseCancellationDeferredToSystem: () => true }; }, 13035, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { isNoiseCancellationSupported: () => false } }; }, 2133, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => false }; }, 16569, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { VoiceMessageAnimationState: { CANCELLING: 'CANCELLING' } }; }, 14573, []);
+        let recState = 'STARTED', animRuns = 0, ends = 0;
+        ctx.__d((g, r, id, ia, m) => { m.exports = { setVoiceMessageAnimationState: () => { animRuns++; }, useVoiceMessagesUIStore: { getState: () => ({ recordingStatus: recState }) } }; }, 14572, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { endAudioRecording: () => { ends++; return Promise.resolve(); } }; }, 14664, []);
+
+        __r(19); __r(17); __r(7746); __r(7443); __r(7954); __r(6215); __r(14573);
+        const s6849 = __r(6849), s9301 = __r(9301), s15661 = __r(15661);
+        const s13034 = __r(13034), s13035 = __r(13035), s2133 = __r(2133), s16569 = __r(16569);
+        const s14572 = __r(14572), s14664 = __r(14664);
+
+        internal.setSetting('bypassGates', true);
+        internal.setSetting('bypassGatesSpoilers', true);
+        assert.equal(s6849.default.didAgree('ch1'), true, '#6849.didAgree bypassed');
+        internal.setSetting('hideUpsells', true);
+        assert.equal(s9301.isPremiumOfferReminderExperimentEnabled(), false, '#9301 suppressed');
+        assert.equal(s15661.default({}), null, '#15661 upsell suppressed');
+
+        internal.setSetting('forceKrisp', true);
+        internal.setSetting('forceKrispSkipSystem', true);
+        assert.equal(s16569.default(), true);
+        assert.equal(s13034.getSelectedNoiseSuppressionOption(), 'KRISP');
+        assert.equal(s13034.useSelectedNoiseSuppressionOption(), 'KRISP');
+        assert.equal(s13035.getNoiseCancellationDeferredToSystem(), false);
+        assert.equal(s13035.useNoiseCancellationDeferredToSystem(), false);
+        assert.equal(s2133.default.isNoiseCancellationSupported(), true);
+        assert.equal(internal.forceKrispApplyNow(), true);
+        assert.equal(ncCalls[0][0] === 'nc' && ncCalls[0][1] === true && ncCalls[1][1] === false, true);
+        assert.ok(JSON.stringify(internal.ForceKrispSettings()).includes('Bypass OS system noise cancellation'));
+
+        // noVoiceCancel guards respect sub-options
+        internal.setSetting('noVoiceCancel', true);
+        internal.setSetting('noVoiceCancelGuardLock', false);
+        s14572.setVoiceMessageAnimationState('CANCELLING');
+        assert.equal(animRuns, 1, 'noVoiceCancelGuardLock=false lets CANCELLING pass');
+        internal.setSetting('noVoiceCancelGuardLock', true);
+        s14572.setVoiceMessageAnimationState('CANCELLING');
+        assert.equal(animRuns, 1, 'noVoiceCancelGuardLock=true blocks CANCELLING');
+        internal.setSetting('noVoiceCancelAppSwitch', false);
+        s14664.endAudioRecording();
+        assert.equal(ends, 1, 'noVoiceCancelAppSwitch=false lets endAudioRecording pass');
+        assert.ok(JSON.stringify(internal.NoVoiceCancelSettings()).includes('Guard slide-to-cancel gesture'));
+
+        // screenshotRedactorAvatars switch & redactorMessage
+        internal.setSetting('screenshotRedactor', true);
+        internal.setSetting('screenshotRedactorAvatars', true);
+        const red = internal.redactorMessage({ id: 'm1', username: 'Alice', authorId: '1', avatarURL: 'https://cdn/av.png', author: { id: '1', username: 'Alice', avatar: 'h', avatarURL: 'https://cdn/av.png' }, content: 'hi' });
+        assert.equal(red.avatarURL, null, 'avatar redacted when screenshotRedactorAvatars=true');
+        assert.equal(red.author.avatar, null, 'author.avatar redacted when screenshotRedactorAvatars=true');
+        internal.setSetting('screenshotRedactorAvatars', false);
+        const keptAv = internal.redactorMessage({ id: 'm2', username: 'Alice', authorId: '1', avatarURL: 'https://cdn/av.png', author: { id: '1', username: 'Alice', avatar: 'h', avatarURL: 'https://cdn/av.png' }, content: 'hi' });
+        assert.equal(keptAv.avatarURL, 'https://cdn/av.png', 'avatar preserved when screenshotRedactorAvatars=false');
+        assert.ok(JSON.stringify(internal.ScreenshotRedactorSettings()).includes('Hide profile avatars'));
+        ok('port & upgrade hooks (#6849, #9301, #15661, forceKrisp, noVoiceCancel sub-options, screenshotRedactorAvatars) verified');
+    }
+
+    // 84. voicePlayback: background pause suppression (#17027/#17028) & speed Settings UI
+    {
+        const h = createHarness();
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { Fragment: 'Fragment', createElement: ce, cloneElement: (e, p) => Object.assign({}, e, { props: Object.assign({}, e.props, p) }), useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {} };
+        }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        let mgrOrigCalls = 0, modPauseCalls = 0, nativePauseCalls = [];
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: { appState: 'active', handleAppStateChanged(n) { mgrOrigCalls++; this.appState = n.state; } },
+                pauseCurrentAudioPlayer: x => { modPauseCalls++; return x; },
+            };
+        }, 17027, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { default: { pauseCurrentPlayer: x => { nativePauseCalls.push(x); } } };
+        }, 17028, []);
+        __r(19); __r(17); __r(7746); __r(7443); __r(7954);
+        const m17027 = __r(17027), m17028 = __r(17028);
+
+        internal.setSetting('voicePlayback', true);
+        internal.setSetting('voicePlaybackBg', true);
+        m17027.default.handleAppStateChanged({ state: 'background' });
+        assert.equal(m17027.default.appState, 'background');
+        assert.equal(mgrOrigCalls, 0, 'background state skips manager pause');
+        m17027.pauseCurrentAudioPlayer(true);
+        m17028.default.pauseCurrentPlayer(true);
+        assert.equal(modPauseCalls, 0);
+        assert.equal(nativePauseCalls.length, 0);
+        m17027.pauseCurrentAudioPlayer(false);
+        m17028.default.pauseCurrentPlayer(false);
+        assert.equal(modPauseCalls, 1, 'explicit user pause (false) still fires');
+        assert.deepEqual(nativePauseCalls, [false]);
+        m17027.default.handleAppStateChanged({ state: 'active' });
+        assert.equal(mgrOrigCalls, 1, 'returning to active runs manager normally');
+        const uiStr = JSON.stringify(internal.VoicePlaybackSettings());
+        assert.ok(uiStr.includes('1.0x (Default)') && uiStr.includes('1.5x') && uiStr.includes('Keep playing in background'));
+        ok('voicePlayback background pause guard & speed UI verified');
+    }
+
+    // 85. hideIcymi (#10220 hook-order-safe & #10205 empty feeds) + messageRequests (#7031/#10987)
+    {
+        const h = createHarness();
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { Fragment: 'Fragment', createElement: ce, cloneElement: (e, p) => Object.assign({}, e, { props: Object.assign({}, e.props, p) }), useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {} };
+        }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView', Alert: { alert: (t, msg, btns) => btns && btns[1] && btns[1].onPress && btns[1].onPress() } }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        let hookOrderCalls = 0;
+        ctx.__d((g, r, id, ia, m) => { m.exports = { getICYMIEnabled: () => true, useICYMIEnabled: () => { hookOrderCalls++; return true; }, icymiEnabled: () => true }; }, 10220, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { hasNewContent: () => true, getHydratedItems: () => ['a'], getDehydratedItems: () => ['b'], getUnreadDisplayItems: () => ['c'], getNewUnreadItems: () => ['d'] } }; }, 10205, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getUser: id => ({ id, globalName: 'User-' + id }) } }; }, 1388, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannel: cid => ({ id: cid, recipients: ['u-' + cid] }) } }; }, 5155, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getMessageRequestChannelIds: () => ['c1'] } }; }, 7030, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getSpamChannelsCount: () => 4, getSpamChannelIds: () => ['s1', 's2'] } }; }, 7031, []);
+        const mrCalls = [];
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                acceptMessageRequest: id => { mrCalls.push(['accept', id]); return Promise.resolve(); },
+                rejectMessageRequest: id => { mrCalls.push(['reject', id]); return Promise.resolve(); },
+                rejectMessageRequestBatch: ids => { mrCalls.push(['batch', ids]); return Promise.resolve(); },
+            };
+        }, 10987, []);
+        __r(19); __r(17); __r(7746); __r(7443); __r(7954); __r(1388); __r(5155); __r(7030); __r(10987);
+        const m10220 = __r(10220), m10205 = __r(10205), m7031 = __r(7031);
+
+        internal.setSetting('hideIcymi', true);
+        internal.setSetting('hideIcymiClearFeeds', true);
+        assert.equal(m10220.useICYMIEnabled(), false);
+        assert.equal(hookOrderCalls, 1, 'useICYMIEnabled ran orig hook before overriding');
+        assert.equal(m10205.default.hasNewContent(), false);
+        assert.equal(m10205.default.getHydratedItems().length, 0);
+        assert.ok(JSON.stringify(internal.HideIcymiSettings()).includes('Clear cached ICYMI feed data'));
+
+        internal.setSetting('messageRequests', true);
+        internal.setSetting('messageRequestsHideSpam', false);
+        assert.equal(m7031.default.getSpamChannelsCount(), 4);
+        internal.setSetting('messageRequestsHideSpam', true);
+        assert.equal(m7031.default.getSpamChannelsCount(), 0);
+        assert.equal(m7031.default.getSpamChannelIds().length, 0);
+        const col = internal.messageRequestsCollect();
+        assert.equal(col.requests.length, 1);
+        assert.equal(col.requests[0].title, 'User-u-c1');
+        assert.equal(internal.messageRequestsAct('c1', true), true);
+        internal.messageRequestsRejectBatch(['s1', 's2'], 'filtered spam threads');
+        assert.deepEqual(mrCalls, [['accept', 'c1'], ['batch', ['s1', 's2']]]);
+        assert.ok(JSON.stringify(internal.MessageRequestsSettings()).includes('User-u-c1'));
+        ok('hideIcymi (#10220/#10205) & messageRequests (#7030/#7031/#10987) verified');
+    }
+
+    // 86. pollTools (#8861/#13539/#12633/#10895) & codecControl (#16849/#6147/#6100)
+    {
+        const h = createHarness();
+        const { ctx, __r, internal } = h;
+        const ce = (type, props, ...kids) => ({ type, props: Object.assign({}, props || {}, kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+        const renderTree = n => {
+            if (!n || typeof n !== 'object') return n;
+            if (Array.isArray(n)) return n.map(renderTree);
+            if (typeof n.type === 'function') return renderTree(n.type(n.props || {}));
+            if (n.props && n.props.children) return Object.assign({}, n, { props: Object.assign({}, n.props, { children: renderTree(n.props.children) }) });
+            return n;
+        };
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { Fragment: 'Fragment', createElement: ce, cloneElement: (e, p) => Object.assign({}, e, { props: Object.assign({}, e.props, p) }), useState: v => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {} };
+        }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup', ActionSheet: 'ActionSheet' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getChannelId: () => 'ch-poll' } }; }, 5209, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { getTotalVotes: p => 10 }; }, 8861, []);
+        const modalOpens = [];
+        ctx.__d((g, r, id, ia, m) => { m.exports = { openCreatePollModal: cid => modalOpens.push(cid) }; }, 13539, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => ce('View', null, ce('TableRow', { key: 'a', label: 'A', onPress: () => {} }), ce('TableRow', { key: 'b', label: 'B', onPress: () => {} })) }; }, 12633, []);
+        ctx.__d((g, r, id, ia, m) => {
+            const Inner = () => ce('View', null, ce('TableRow', { key: 'a', label: 'A', onPress: () => {} }), ce('TableRow', { key: 'b', label: 'B', onPress: () => {} }));
+            m.exports = { default: () => ce(Inner, { channel: { id: 'ch-poll' } }) };
+        }, 10895, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { canUseVoiceActivity: () => false } }; }, 16849, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                getExperimentCodecs: () => [{ name: 'VP8', decode: true, encode: true }, { name: 'AV1', decode: true, encode: false }],
+                filterVideoCodecs: arr => arr,
+                filterParsedVideoCodecs: arr => arr,
+            };
+        }, 6147, []);
+        class VQM { setGoliveQuality(q) { this.last = q; } }
+        ctx.__d((g, r, id, ia, m) => { m.exports = { VideoQualityManager: VQM }; }, 6100, []);
+        __r(19); __r(17); __r(7746); __r(7443); __r(7954); __r(5209); __r(8861); __r(13539);
+        const msgSheet = __r(12633).default, chSheet = __r(10895).default;
+        const m16849 = __r(16849), m6147 = __r(6147), m6100 = __r(6100);
+
+        internal.setSetting('pollTools', true);
+        internal.setSetting('pollToolsCopyVotes', true);
+        const pollMsg = {
+            poll: {
+                question: { text: 'Lunch?' },
+                answers: [{ answerId: 1, pollMedia: { text: 'Pizza' } }, { answerId: 2, pollMedia: { text: 'Tacos' } }],
+                results: { answerCounts: [{ id: 1, count: 7 }, { id: 2, count: 3 }] }
+            }
+        };
+        const formatted = internal.pollToolsFormat(pollMsg);
+        assert.ok(formatted.includes('Lunch? (10 votes)') && formatted.includes('Pizza: 7 (70%)') && formatted.includes('Tacos: 3 (30%)'));
+        assert.ok(JSON.stringify(msgSheet({ message: pollMsg })).includes('Copy poll results'));
+        assert.ok(JSON.stringify(renderTree(chSheet())).includes('Create poll'));
+        assert.equal(internal.pollToolsOpenModal('ch-poll'), true);
+        assert.deepEqual(modalOpens, ['ch-poll']);
+        assert.ok(JSON.stringify(internal.PollToolsSettings()).includes('Open poll builder'));
+
+        internal.setSetting('codecControl', true);
+        internal.setSetting('codecControlForceVad', true);
+        assert.equal(m16849.default.canUseVoiceActivity(), true);
+        internal.setSetting('codecControlMode', 'av1_hevc');
+        const c1 = m6147.getExperimentCodecs();
+        assert.ok(c1.find(x => x.name === 'AV1' && x.encode) && c1.find(x => x.name === 'H265' && x.encode));
+        internal.setSetting('codecControlMode', 'h264_compat');
+        assert.equal(m6147.getExperimentCodecs().some(x => x.name === 'AV1'), false);
+        const f1 = m6147.filterVideoCodecs([{ name: 'AV1' }, { name: 'H265' }, { name: 'H264' }]);
+        assert.deepEqual(f1.map(x => x.name), ['H264']);
+        internal.setSetting('codecControlHighBitrate', true);
+        const mgr = new m6100.VideoQualityManager();
+        mgr.setGoliveQuality({ bitrateMin: 150000, bitrateMax: 2500000, bitrateTarget: 1500000 });
+        assert.equal(mgr.last.bitrateMax, 6000000);
+        assert.equal(mgr.last.bitrateTarget, 3500000);
+        assert.ok(JSON.stringify(internal.CodecControlSettings()).includes('Prefer AV1 & HEVC'));
+        ok('pollTools (#8861/#13539/#12633/#10895) & codecControl (#16849/#6147/#6100) verified');
+    }
+
+    // 40. #18: Mod View snapshot collection, flags/roles/permissions/voice/messages, supplemental invite, native mod actions & UI hooks
+    {
+        const h = createHarness();
+        const { ctx, __r, api, internal } = h;
+        const ce = (type, props, ...children) => ({
+            $$typeof: Symbol.for('react.element'),
+            type,
+            key: props && props.key != null ? String(props.key) : null,
+            props: Object.assign({}, props || {}, {
+                children: children.length <= 1 ? children[0] : children
+            })
+        });
+        const renderTree = n => {
+            if (!n || typeof n !== 'object') return n;
+            if (Array.isArray(n)) return n.map(renderTree);
+            if (typeof n.type === 'function') return renderTree(n.type(n.props || {}));
+            if (n.props && n.props.children) return Object.assign({}, n, { props: Object.assign({}, n.props, { children: renderTree(n.props.children) }) });
+            return n;
+        };
+        const effectCbs = [];
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                Fragment: 'Fragment',
+                createElement: ce,
+                cloneElement: (e, p) => Object.assign({}, e, { key: p && p.key != null ? String(p.key) : e.key, props: Object.assign({}, e.props, p || {}) }),
+                useState: v => [typeof v === 'function' ? v() : v, () => {}],
+                useEffect: fn => effectCbs.push(fn),
+                useRef: v => ({ current: v }),
+                useMemo: f => f(),
+                useCallback: f => f,
+            };
+        }, 19, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView' }; }, 17, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRowGroup: 'TableRowGroup', ActionSheet: 'ActionSheet' }; }, 7746, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableRow: 'TableRow' }; }, 7443, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { TableSwitchRow: 'TableSwitchRow' }; }, 7954, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { Text: 'Text' }; }, 5919, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { Button: 'Button' }; }, 5926, []);
+        const copied = [], openedSheets = [], toasts = [], actions = [];
+        ctx.__d((g, r, id, ia, m) => { m.exports = { Clipboard: { setString: s => copied.push(s), getString: () => Promise.resolve('') } }; }, 7946, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { hideActionSheet: () => {} }, showActionSheet: o => openedSheets.push(o) }; }, 5542, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { open: (k, o) => toasts.push(o && o.text) } }; }, 6005, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                Permissions: {
+                    ADMINISTRATOR: 8n, MANAGE_GUILD: 32n, MANAGE_ROLES: 268435456n,
+                    MANAGE_CHANNELS: 16n, KICK_MEMBERS: 2n, BAN_MEMBERS: 4n,
+                    MODERATE_MEMBERS: 1099511627776n, MANAGE_MESSAGES: 8192n,
+                    MENTION_EVERYONE: 131072n, MANAGE_WEBHOOKS: 536870912n
+                }
+            };
+        }, 1083, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { computePermissions: () => 2n | 4n | 8192n | 268435456n };
+        }, 5243, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: {
+                    can: () => true,
+                    canManageUser: (perm, user, guild) => !!(user && guild && user.id === '300000000000000001')
+                }
+            };
+        }, 5238, []);
+        const me = { id: '100000000000000001', username: 'moduser', globalName: 'ModUser' };
+        const target = { id: '300000000000000001', username: 'suspect', globalName: 'Suspect', bot: false };
+        const inviter = { id: '200000000000000001', username: 'inviter', globalName: 'Inviter' };
+        const guild = { id: '900000000000000001', name: 'ModGuild', ownerId: '500000000000000001' };
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: {
+                    getCurrentUser: () => me,
+                    getUser: uid => ({ [me.id]: me, [target.id]: target, [inviter.id]: inviter }[uid] || null)
+                }
+            };
+        }, 1388, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getGuild: gid => gid === guild.id ? guild : null } }; }, 5177, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: {
+                    getChannel: cid => ({
+                        '701': { id: '701', guild_id: guild.id, name: 'general' },
+                        '702': { id: '702', guild_id: guild.id, name: 'mod-log' },
+                        '799': { id: '799', name: 'dm-only' },
+                    }[cid] || null)
+                }
+            };
+        }, 5155, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: {
+                    getChannels: () => ({
+                        SELECTABLE: [{ channel: { id: '701' } }, { channel: { id: '702' } }],
+                        VOCAL: []
+                    })
+                }
+            };
+        }, 5236, []);
+        const futureIso = new Date(Date.now() + 90 * 60000).toISOString();
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: {
+                    getMember: (gid, uid) => uid === target.id ? {
+                        userId: target.id, guildId: guild.id, nick: 'SusNick',
+                        roles: ['r1', 'r2'], flags: (1 << 0) | (1 << 8),
+                        joinedAt: '2025-05-01T00:00:00Z',
+                        communicationDisabledUntil: futureIso
+                    } : null
+                }
+            };
+        }, 5218, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: {
+                    getRole: (gid, rid) => ({
+                        r1: { id: 'r1', name: 'Member', colorString: '#99aab5', position: 1 },
+                        r2: { id: 'r2', name: 'Verified', colorString: '#57f287', position: 10 },
+                    }[rid] || null)
+                }
+            };
+        }, 5212, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                GuildMemberFlags: { DID_REJOIN: 1 << 0, COMPLETED_ONBOARDING: 1 << 1, AUTOMOD_QUARANTINED_USERNAME_OR_GUILD_NICKNAME: 1 << 8 }
+            };
+        }, 5224, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { isMemberCommunicationDisabled: mem => !!(mem && mem.communicationDisabledUntil) };
+        }, 5225, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: {
+                    getVoiceStateForUser: uid => uid === target.id ? { channelId: '702', selfMute: true, selfStream: false } : null
+                }
+            };
+        }, 5971, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                default: {
+                    getMessages: cid => ({
+                        _array: cid === '701' ? [
+                            { id: 'm-other', author: { id: me.id }, content: 'Ignore me', timestamp: '2026-12-01T00:00:00Z' },
+                            { id: 'm-old', author: { id: target.id }, content: 'Older cached note', timestamp: '2026-12-02T00:00:00Z' },
+                        ] : cid === '702' ? [
+                            { id: 'm-new', author: { id: target.id }, content: 'Latest alert message', timestamp: '2026-12-03T00:00:00Z' },
+                        ] : []
+                    })
+                }
+            };
+        }, 6362, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getEnhancedMember: () => ({ hasUnusualDmActivity: true }) } }; }, 8697, []);
+        let fetchedArgs = null;
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                getMemberSupplementalByGuildId: gid => gid === guild.id ? {
+                    [target.id]: { sourceInviteCode: 'abc123', joinSourceType: 5, inviterId: inviter.id }
+                } : null
+            };
+        }, 8704, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                fetchMemberSupplemental: (gid, uids) => { fetchedArgs = [gid, uids]; return Promise.resolve(); },
+                getJoinSourceTypeLabel: () => 'Invite'
+            };
+        }, 8705, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { canToggleCommunicationDisableOnUser: (g, u) => u === target.id }; }, 11418, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { canKickMember: u => !!(u && u.id === target.id), canBanMember: u => !!(u && u.id === target.id) }; }, 14137, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: 'EditComp' }; }, 14138, []);
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                openDisableCommunication: o => actions.push(['disableComm', o]),
+                openEnableCommunication: o => actions.push(['enableComm', o])
+            };
+        }, 14142, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: o => actions.push(['kick', o]) }; }, 14161, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: o => actions.push(['ban', o]) }; }, 14163, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { push: (cmp, props) => actions.push(['manage', cmp, props.guildId, props.userId]), pop: () => {} } }; }, 6838, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { ContextMenu: 'ContextMenu' }; }, 9148, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => ce('ContextMenu', { items: [[{ label: 'Copy User ID', action() {} }]] }) }; }, 15675, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => ce('TableRowGroup', null, ce('TableRow', { key: 'native-kick', label: 'Kick' })) }; }, 15771, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: () => ce('View', null, ce('TableRow', { key: 'a', label: 'Reply', onPress: () => {} }), ce('TableRow', { key: 'b', label: 'Forward', onPress: () => {} })) }; }, 12633, []);
+
+        __r(19); __r(17); __r(7746); __r(7443); __r(7946); __r(5542); __r(6005); __r(9148);
+        __r(1083); __r(5243); __r(5238); __r(1388); __r(5177); __r(5155); __r(5236);
+        __r(5218); __r(5212); __r(5224); __r(5225); __r(5971); __r(6362); __r(8697);
+        __r(8704); __r(8705); __r(11418); __r(14137); __r(14138); __r(14142); __r(14161); __r(14163); __r(6838);
+
+        assert.equal(internal.featureFor('modViewProfileMenu'), 'modView');
+        assert.equal(internal.featureFor('modViewFetchSupplemental'), 'modView');
+        assert.ok(api.settings && typeof internal.ModViewSettings === 'function');
+        internal.setSetting('modView', true);
+        internal.setSetting('modViewFetchSupplemental', false);
+
+        const snap = internal.modViewCollectSnapshot(guild.id, target.id, '701', target);
+        assert.equal(snap.displayName, 'SusNick');
+        assert.equal(snap.isTimedOut, true);
+        assert.equal(snap.roles[0].name, 'Verified', 'roles sorted descending by position');
+        assert.ok(snap.flags.includes('Rejoined server') && snap.flags.includes('AutoMod quarantined name') && snap.flags.includes('Unusual DM activity'));
+        assert.ok(snap.keyPerms.includes('Kick Members') && snap.keyPerms.includes('Ban Members') && snap.keyPerms.includes('Manage Roles'));
+        assert.ok(snap.joinSummary.includes('abc123') && snap.joinSummary.includes('Inviter'));
+        assert.equal(snap.voiceSummary, '#mod-log (Muted)');
+        assert.deepEqual(JSON.parse(JSON.stringify(snap.messages.map(m => m.id))), ['m-new', 'm-old'], 'only target messages collected and sorted newest-first');
+        assert.equal(snap.canTimeout && snap.canKick && snap.canBan && snap.canManage, true);
+
+        const selfSnap = internal.modViewCollectSnapshot(guild.id, me.id, '701', me);
+        assert.equal(selfSnap.canTimeout || selfSnap.canKick || selfSnap.canBan || selfSnap.canManage, false, 'moderation actions disabled on self');
+
+        const summary = internal.modViewBuildSummaryText(snap);
+        assert.ok(summary.includes('Mod View: SusNick (@suspect)') && summary.includes('Join source: Invite: abc123'));
+
+        await internal.modViewInvokeAction('copySummary', { guildId: guild.id, userId: target.id, snapshot: snap });
+        assert.equal(copied[0], summary);
+        assert.ok(toasts.includes('Mod View summary copied'));
+
+        await internal.modViewInvokeAction('fetchSupplemental', { guildId: guild.id, userId: target.id });
+        assert.deepEqual(JSON.parse(JSON.stringify(fetchedArgs)), [guild.id, [target.id]]);
+
+        for (const kind of ['timeout', 'manage', 'kick', 'ban']) {
+            await internal.modViewInvokeAction(kind, { guildId: guild.id, userId: target.id, isTimedOut: false });
+        }
+        h.advance(100);
+        assert.equal(actions[0][0], 'disableComm');
+        assert.equal(actions[1][0], 'manage');
+        assert.equal(actions[1][1], 'EditComp');
+        assert.equal(actions[2][0], 'kick');
+        assert.equal(actions[3][0], 'ban');
+
+        const profMenu = renderTree(__r(15675).default({ user: target, guildId: guild.id, channelId: '701' }));
+        assert.ok(JSON.stringify(profMenu).includes('Mod View'), 'profile menu injects Mod View');
+        const modCard = renderTree(__r(15771).default({ user: target, guildId: guild.id, channelId: '701' }));
+        assert.ok(JSON.stringify(modCard).includes('fifix-mod-view'), 'Moderator Actions card injects Mod View row');
+        const msgMenuGuild = renderTree(__r(12633).default({ message: { id: 'm1', channel_id: '701', author: target }, channel: { id: '701', guild_id: guild.id } }));
+        assert.ok(JSON.stringify(msgMenuGuild).includes('fifix-mod-view-msg'), 'guild message menu injects Mod View');
+        const msgMenuDm = renderTree(__r(12633).default({ message: { id: 'm2', channel_id: '799', author: target }, channel: { id: '799' } }));
+        assert.equal(JSON.stringify(msgMenuDm).includes('fifix-mod-view-msg'), false, 'DM message menu skips Mod View');
+
+        assert.equal(internal.openModView(target.id, guild.id, '701', target), true);
+        assert.equal(openedSheets.length, 1);
+        const sheetJson = JSON.stringify(internal.ModViewSheet({ guildId: guild.id, userId: target.id, channelId: '701', user: target }));
+        assert.ok(sheetJson.includes('Mod View') && sheetJson.includes('Verified') && sheetJson.includes('Latest alert message') && sheetJson.includes('Remove timeout'));
+
+        internal.setSetting('modView', false);
+        const mvOffJson = JSON.stringify(renderTree(internal.ModViewSettings()));
+        assert.ok(mvOffJson.includes('status') && mvOffJson.includes('Turned off') && mvOffJson.includes('Where to open Mod View'));
+        ok('#18: Mod View snapshot, flags/roles/permissions/messages, actions, UI hooks & Settings verified');
     }
 
     console.log(`\nissue regressions OK: ${passed}/${passed} passed`);

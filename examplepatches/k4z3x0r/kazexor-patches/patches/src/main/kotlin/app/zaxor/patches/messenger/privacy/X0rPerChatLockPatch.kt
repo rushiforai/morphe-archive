@@ -23,7 +23,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rPerChatLockPatch = patch(
-    name = "X0R Per-chat biometric vault lock",
+    name = "Per-chat biometric vault lock",
     description = "Locks individual private conversations behind an opaque privacy curtain requiring biometric or device PIN verification before displaying messages. [Toggle in Settings: Live]",
     default = true,
 ) {

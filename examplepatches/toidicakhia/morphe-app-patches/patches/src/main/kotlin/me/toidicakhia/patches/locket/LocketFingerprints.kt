@@ -9,14 +9,14 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
 /**
- * Chat message unsend-window check in 2.2.3: own message within 24 hours.
+ * Chat message unsend-window check in 2.4.1: own message within 24 hours.
  * The Unsend any message patch drops the window while keeping ownership.
  */
 internal object LocketUnsendWindowFingerprint : Fingerprint(
-    definingClass = "Lgc5;",
-    name = "s",
+    definingClass = "Le5h;",
+    name = "G",
     parameters = listOf(
-        "Lxy3;",
+        "Lmf4;",
         "Ljava/lang/String;"
     ),
     returnType = "Z",
@@ -24,12 +24,12 @@ internal object LocketUnsendWindowFingerprint : Fingerprint(
 )
 
 /**
- * Gold badge switch state (`GoldBadgeSwitchState` in 2.2.3): server value
+ * Gold badge switch state (`GoldBadgeSwitchState` in 2.4.1): server value
  * plus the pending local toggle. The Gold badge patch keeps the local
  * toggle authoritative while it is pending.
  */
 internal object LocketGoldBadgeStateFingerprint : Fingerprint(
-    definingClass = "Lr66;",
+    definingClass = "Lwp6;",
     name = "<init>",
     parameters = listOf(
         "Ljava/lang/Boolean;",
@@ -40,11 +40,11 @@ internal object LocketGoldBadgeStateFingerprint : Fingerprint(
 )
 
 /**
- * History reaction sender in 2.2.3. Its suspend body launches the shared
+ * History reaction sender in 2.4.1. Its suspend body launches the shared
  * reactToMoment coroutine; the History-reaction patch marks that launch.
  */
 internal object LocketHistoryReactionSenderFingerprint : Fingerprint(
-    definingClass = "Lkc;",
+    definingClass = "Lwc;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -53,42 +53,42 @@ internal object LocketHistoryReactionSenderFingerprint : Fingerprint(
 )
 
 /**
- * ReactToMoment request (`bpb` in 2.2.3) synthetic constructor. The
+ * ReactToMoment request (`n9c` in 2.4.1) synthetic constructor. The
  * History-reaction patch sets `from_memory` here when the request was
  * launched from History.
  */
 internal object LocketReactToMomentRequestFingerprint : Fingerprint(
-    definingClass = "Lbpb;",
+    definingClass = "Ln9c;",
     name = "<init>",
     parameters = listOf(
         "I",
         "Ljava/lang/String;",
         "Ljava/lang/String;",
-        "Lw0g;",
-        "Lw0g;"
+        "Lfog;",
+        "Lfog;"
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
 )
 
 /**
- * App theme holder in 2.2.3. Its static `b` field is the Gold accent colour
+ * App theme holder in 2.4.1. Its static `b` field is the Gold accent colour
  * (an ARGB packed long); the Gold colour patch overwrites it during class
  * initialization.
  */
 internal object LocketThemeInitFingerprint : Fingerprint(
-    definingClass = "Lmv8;",
+    definingClass = "Lbf9;",
     name = "<clinit>",
     parameters = emptyList(),
     returnType = "V"
 )
 
 /**
- * Media3 player volume handler in 2.2.3. One case writes the volume field of
+ * Media3 player volume handler in 2.4.1. One case writes the volume field of
  * the player wrapper; the Unmute patch forces it to 1.0.
  */
 internal object LocketPlayerVolumeFingerprint : Fingerprint(
-    definingClass = "Le59;",
+    definingClass = "Lxo9;",
     name = "a",
     parameters = listOf(
         "I",
@@ -99,58 +99,58 @@ internal object LocketPlayerVolumeFingerprint : Fingerprint(
 )
 
 /**
- * Generic Firebase callable invoker in 2.2.3 (`callable(name, jsonData)`).
+ * Generic Firebase callable invoker in 2.4.1 (`callable(name, jsonData)`).
  * The username-search patch intercepts `getUserByUsername` here.
  */
 internal object LocketCallableInvokeFingerprint : Fingerprint(
-    definingClass = "Lr55;",
-    name = "a",
+    definingClass = "Lkp5;",
+    name = "d",
     parameters = listOf(
         "Ljava/lang/String;",
         "Ljava/lang/String;",
-        "Li43;"
+        "Lal3;"
     ),
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
 /**
- * Firebase Functions App Check token provider in 2.2.3 (`Lw25;->W`, the
+ * Firebase Functions App Check token provider in 2.4.1 (`Llm5;->W`, the
  * flattened `FirebaseAppCheckTokenProvider.getToken`). Every callable starts
  * here and pays a Play Integrity exchange when no token is cached; the
  * Play Integrity bypass patch short-circuits it with the placeholder token
  * once the build is known to be unable to obtain a real one.
  */
 internal object LocketAppCheckTokenFingerprint : Fingerprint(
-    definingClass = "Lw25;",
-    name = "W",
+    definingClass = "Llm5;",
+    name = "d0",
     parameters = emptyList(),
     returnType = "Lcom/google/android/gms/tasks/Task;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.DECLARED_SYNCHRONIZED)
 )
 
 /**
- * Native share-image composer in 2.2.3: decodes the share watermark, scales
+ * Native share-image composer in 2.4.1: decodes the share watermark, scales
  * it and draws it onto the shared image. Identified by the output file name
  * prefix it writes.
  */
 internal object LocketShareComposerFingerprint : Fingerprint(
-    definingClass = "Liu;",
+    definingClass = "Lfk;",
     filters = listOf(string("Locket-share-"))
 )
 
 /**
- * Group-chat mark-as-read flow in 2.2.3. It builds the `markAsRead` command
+ * Group-chat mark-as-read flow in 2.4.1. It builds the `markAsRead` command
  * at two sites; Ghost mode for chat returns CONFIRMED there instead of
  * sending the read receipt.
  */
 internal object LocketGroupMarkAsReadFingerprint : Fingerprint(
-    definingClass = "Lcc;",
+    definingClass = "Loc;",
     name = "d",
     parameters = listOf(
         "Ljava/lang/String;",
         "J",
-        "Li43;"
+        "Lal3;"
     ),
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
@@ -158,11 +158,11 @@ internal object LocketGroupMarkAsReadFingerprint : Fingerprint(
 
 /**
  * Merged coroutine lambda that sends the `markMomentAsViewed` callable in
- * 2.2.3. Ghost mode for Lockets returns early right before the callable name
+ * 2.4.1. Ghost mode for Lockets returns early right before the callable name
  * is loaded.
  */
 internal object LocketMarkMomentViewedFingerprint : Fingerprint(
-    definingClass = "Ln75;",
+    definingClass = "Lgr5;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -195,15 +195,15 @@ val LocketOkHostnameVerifierFingerprint = Fingerprint(
 )
 
 /**
- * The single producer of the signing-certificate SHA-1 digest in 2.2.3. Every
+ * The single producer of the signing-certificate SHA-1 digest in 2.4.1. Every
  * consumer (Firebase Installations, Remote Config fetch, App Check, Firebase
  * Auth) reads the digest from this method and hex-encodes it into the
  * X-Android-Cert header, so replacing its result covers all of them. The class
- * is R8-flattened in 2.2.3.
+ * is R8-flattened in 2.4.1.
  */
 val LocketCertDigestFingerprint = Fingerprint(
-    definingClass = "Levc;",
-    name = "z",
+    definingClass = "Ltb8;",
+    name = "r",
     parameters = listOf(
         "Landroid/content/Context;",
         "Ljava/lang/String;"
@@ -213,12 +213,12 @@ val LocketCertDigestFingerprint = Fingerprint(
 )
 
 /**
- * The Support-section lambda in Locket's profile/settings sheet (2.2.3).
+ * The Support-section lambda in Locket's profile/settings sheet (2.4.1).
  * It renders Help Center, Parent Center, Safety Center, suggestions and the
- * report-a-problem row through `adf.c`.
+ * report-a-problem row through `wzf.c`.
  */
 internal object LocketProfileSupportSectionFingerprint : Fingerprint(
-    definingClass = "Lsx5;",
+    definingClass = "Lzg6;",
     name = "invoke",
     parameters = listOf(
         "Ljava/lang/Object;",
@@ -228,7 +228,7 @@ internal object LocketProfileSupportSectionFingerprint : Fingerprint(
 )
 
 /**
- * Locket's single host activity (2.2.3 native rewrite). Used to track the
+ * Locket's single host activity (2.4.1 native rewrite). Used to track the
  * activity that opens the Extra menu and to keep the deep-link fallback.
  */
 internal object LocketMainActivityOnResumeFingerprint : Fingerprint(
@@ -268,7 +268,7 @@ internal object LocketSentryAttachScreenshotFingerprint : Fingerprint(
 
 /**
  * Initializes the Extra settings at process start, before the native feature
- * configuration snapshot is built. In 2.2.3 the application class is
+ * configuration snapshot is built. In 2.4.1 the application class is
  * `com.locket.app.LocketApplication`.
  */
 internal object LocketMainApplicationOnCreateFingerprint : Fingerprint(
@@ -280,24 +280,24 @@ internal object LocketMainApplicationOnCreateFingerprint : Fingerprint(
 )
 
 /**
- * Builds the native feature-configuration snapshot (`pq4`) from the
+ * Builds the native feature-configuration snapshot (`q85`) from the
  * FirebaseRemoteConfig values. The returned snapshot backs every native
- * feature-gate read (`pq4.a(key)` / `pq4.b(key)`), so injecting Extra
+ * feature-gate read (`q85.a(key)` / `q85.b(key)`), so injecting Extra
  * overrides into its map before construction replaces the old React Native
- * `getConstants()` bridge. The class is R8-flattened in 2.2.3; the parameter
+ * `getConstants()` bridge. The class is R8-flattened in 2.4.1; the parameter
  * type is the flattened FirebaseRemoteConfig holder and the return type is the
  * flattened snapshot class.
  */
 internal object LocketConfigSnapshotFingerprint : Fingerprint(
-    definingClass = "Leb0;",
+    definingClass = "Lto0;",
     name = "t0",
-    parameters = listOf("Lg95;"),
-    returnType = "Lpq4;",
+    parameters = listOf("Lat5;"),
+    returnType = "Lq85;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
 )
 
 /**
- * Widget-refresh alarm scheduling in the merged `h37` lambda: both alarm
+ * Widget-refresh alarm scheduling in the merged `dd0` lambda: both alarm
  * branches enqueue the periodic work (`widget_refresh_hold`) and call
  * `AlarmManager.setRepeating` with the stock eight-minute interval. The
  * interval appears three times as a wide literal: once before the dispatch
@@ -305,7 +305,7 @@ internal object LocketConfigSnapshotFingerprint : Fingerprint(
  * (the repeat interval).
  */
 internal object LocketWidgetAlarmScheduleFingerprint : Fingerprint(
-    definingClass = "Lh37;",
+    definingClass = "Ldd0;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -314,39 +314,39 @@ internal object LocketWidgetAlarmScheduleFingerprint : Fingerprint(
 )
 
 /**
- * Compose's resource-font resolver in 2.2.3: creates the Typeface for a
+ * Compose's resource-font resolver in 2.4.1: creates the Typeface for a
  * bundled `font/...` resource. The Custom font patch substitutes the chosen
  * system font here.
  */
 internal object LocketResourceFontFingerprint : Fingerprint(
-    definingClass = "Lz86;",
+    definingClass = "Lds6;",
     name = "c",
-    parameters = listOf("Lp9c;"),
+    parameters = listOf("Lhuc;"),
     returnType = "Landroid/graphics/Typeface;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
 /**
- * The native camera state (`CameraState` in 2.2.3). Its fourth constructor
+ * The native camera state (`CameraState` in 2.4.1). Its fourth constructor
  * parameter is the initial `frontFacing` flag; the Default to back camera
  * patch rewrites that first value.
  */
 internal object LocketCameraStateInitFingerprint : Fingerprint(
-    definingClass = "Lfp1;",
+    definingClass = "Li62;",
     name = "<init>",
     parameters = listOf(
-        "Lkn1;",
-        "Lrm1;",
+        "Lm32;",
+        "Lt22;",
         "I",
         "Z",
         "Z",
         "Z",
         "Z",
         "Ljava/lang/Boolean;",
-        "Lhs1;",
+        "Ll92;",
         "Ljava/lang/Boolean;",
         "Z",
-        "La02;",
+        "Ldh2;",
         "Ljava/lang/Boolean;",
         "I",
         "I",
@@ -357,51 +357,52 @@ internal object LocketCameraStateInitFingerprint : Fingerprint(
 )
 
 /**
- * The native camera controller (`CameraController` in 2.2.3). Its second
+ * The native camera controller (`CameraController` in 2.4.1). Its second
  * parameter is the initial `frontFacing` flag; the Default to back camera
  * patch chooses the lens every new controller starts with here.
  */
 internal object LocketCameraControllerInitFingerprint : Fingerprint(
-    definingClass = "Les1;",
+    definingClass = "Li92;",
     name = "<init>",
     parameters = listOf(
         "Landroid/content/Context;",
         "Z",
-        "Llm1;",
-        "Lqa0;",
-        "Lrm1;",
+        "Ln22;",
+        "Lfo0;",
+        "Lt22;",
         "Z",
-        "Lk02;",
-        "La02;",
-        "Ldu3;",
-        "Ldp1;",
-        "Leh;"
+        "Lkh2;",
+        "Ldh2;",
+        "Lva4;",
+        "Lz52;",
+        "Lvh;",
+        "Lkotlin/jvm/functions/Function0;"
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
 )
 
 /**
- * Builds the feature-gate status map in 2.2.3 (`FeatureGate` enum to status).
+ * Builds the feature-gate status map in 2.4.1 (`FeatureGate` enum to status).
  * The Record video patch flips the video gates in the returned map.
  */
 internal object LocketFeatureGatesFingerprint : Fingerprint(
-    definingClass = "Ltk5;",
-    name = "X",
-    parameters = listOf("Lpq4;"),
+    definingClass = "Lmpg;",
+    name = "U",
+    parameters = listOf("Lq85;"),
     returnType = "Ljava/util/LinkedHashMap;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
 
 /**
- * GoldAccess data-class constructor in 2.2.3. Parameters 5 and 6 (wide longs)
+ * GoldAccess data-class constructor in 2.4.1. Parameters 5 and 6 (wide longs)
  * are the standard/gold video duration limits in milliseconds; the Record
  * video patch sets both to the maximum recording time chosen in Locket
  * Extra here so every construction path (including the stock default
  * instance) carries the chosen limit.
  */
 internal object LocketGoldAccessInitFingerprint : Fingerprint(
-    definingClass = "Lz56;",
+    definingClass = "Lep6;",
     name = "<init>",
     parameters = listOf(
         "Z",
@@ -411,7 +412,7 @@ internal object LocketGoldAccessInitFingerprint : Fingerprint(
         "J",
         "J",
         "Ljava/util/Set;",
-        "Ly76;",
+        "Lcr6;",
         "Ljava/lang/Long;",
         "Z"
     ),
@@ -420,22 +421,22 @@ internal object LocketGoldAccessInitFingerprint : Fingerprint(
 )
 
 /**
- * Recording-start validation in 2.2.3: the requested video duration must be
+ * Recording-start validation in 2.4.1: the requested video duration must be
  * within 500..10000 ms before it is handed to the recorder output options.
  * The Record video patch raises the upper bound to 60001.
  */
 internal object LocketRecordingDurationCheckFingerprint : Fingerprint(
-    definingClass = "Les1;",
+    definingClass = "Li92;",
     filters = listOf(literal(10001))
 )
 
 /**
- * Capture-trigger validation in 2.2.3: the requested video duration must be
+ * Capture-trigger validation in 2.4.1: the requested video duration must be
  * within 500..10000 ms before a capture starts. Raised alongside the
- * recording-start bound in `es1`.
+ * recording-start bound in `i92`.
  */
 internal object LocketCaptureTriggerDurationCheckFingerprint : Fingerprint(
-    definingClass = "Lw02;",
+    definingClass = "Lxh2;",
     name = "invoke",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -444,19 +445,19 @@ internal object LocketCaptureTriggerDurationCheckFingerprint : Fingerprint(
 )
 
 /**
- * Capture-state constructor in 2.2.3 (`CaptureState` in 2.2.3). Its
+ * Capture-state constructor in 2.4.1 (`CaptureState` in 2.4.1). Its
  * `videoDurationMillis` long parameter defaults to 2500 through the
  * synthetic constructor all callers use; the Record video patch sets it
  * to the maximum recording time chosen in Locket Extra here.
  */
 internal object LocketCaptureStateInitFingerprint : Fingerprint(
-    definingClass = "Ll42;",
+    definingClass = "Lel2;",
     name = "<init>",
     parameters = listOf(
         "Z",
         "Z",
-        "Lx0b;",
-        "Lgo8;",
+        "Lhlb;",
+        "Ls79;",
         "Z",
         "Z",
         "Ljava/lang/Integer;",
@@ -465,10 +466,10 @@ internal object LocketCaptureStateInitFingerprint : Fingerprint(
         "Ljava/lang/Long;",
         "Ljava/util/UUID;",
         "Landroid/graphics/Bitmap;",
-        "Lvdb;",
+        "Leyb;",
         "Z",
         "Z",
-        "Lomf;",
+        "Lm9g;",
         "J",
         "Z"
     ),
@@ -477,62 +478,62 @@ internal object LocketCaptureStateInitFingerprint : Fingerprint(
 )
 
 /**
- * Builds the GoldAccess value in 2.2.3 from the subscriber state and the
+ * Builds the GoldAccess value in 2.4.1 from the subscriber state and the
  * feature-configuration snapshot. The Record video patch extends the video
  * duration limits in the returned value.
  */
 internal object LocketGoldAccessFingerprint : Fingerprint(
-    definingClass = "Ltk5;",
-    name = "V",
-    parameters = listOf("Lpq4;", "Lu66;"),
-    returnType = "Lz56;",
+    definingClass = "Lmpg;",
+    name = "S",
+    parameters = listOf("Lq85;", "Lzp6;"),
+    returnType = "Lep6;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
 
 /**
- * Camera session methods in 2.2.3 that configure the still-capture output,
+ * Camera session methods in 2.4.1 that configure the still-capture output,
  * including the hardcoded JPEG quality. The class is R8-flattened; the string
  * anchor is the capture-config validation key.
  */
 internal object LocketCameraJpegQualityFingerprint : Fingerprint(
-    definingClass = "Les1;",
+    definingClass = "Li92;",
     filters = listOf(string("jpegQuality"))
 )
 
 /**
  * Builds the resolved device camera settings from the native camera config
- * (`CameraConfig` to `DeviceCameraSettings` in 2.2.3). Every resolved-settings
+ * (`CameraConfig` to `DeviceCameraSettings` in 2.4.1). Every resolved-settings
  * return site is adjusted by the settings-aware helper. The classes are
- * R8-flattened in 2.2.3.
+ * R8-flattened in 2.4.1.
  */
 internal object LocketCameraSettingsResolveFingerprint : Fingerprint(
-    definingClass = "Lnj1;",
+    definingClass = "Lqz1;",
     name = "a",
     parameters = listOf("I"),
-    returnType = "Ldu3;",
+    returnType = "Lva4;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
 /**
- * CameraX's zoom-ratio setter implementation in 2.2.3. It rejects requests
+ * CameraX's zoom-ratio setter implementation in 2.4.1. It rejects requests
  * outside the lens range; the clamp patch pulls requests into range first.
  * The class is R8-flattened.
  */
 internal object LocketCameraSetZoomRatioFingerprint : Fingerprint(
-    definingClass = "Lwj1;",
+    definingClass = "Lzz1;",
     name = "e",
     parameters = listOf("F"),
-    returnType = "Lxl8;",
+    returnType = "Lh59;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
 /**
- * Chat message action item (`MessageAction` in 2.2.3). Its `enabled` flag is
+ * Chat message action item (`MessageAction` in 2.4.1). Its `enabled` flag is
  * the fifth constructor parameter; the unsend patch rewrites it for the
  * "unsend" action.
  */
 internal object LocketMessageActionInitFingerprint : Fingerprint(
-    definingClass = "Loa9;",
+    definingClass = "Lku9;",
     name = "<init>",
     parameters = listOf(
         "Ljava/lang/String;",
@@ -547,15 +548,15 @@ internal object LocketMessageActionInitFingerprint : Fingerprint(
 )
 
 /**
- * Amplitude's track entry point in 2.2.3 (`Amplitude.track(name, properties)`
+ * Amplitude's track entry point in 2.4.1 (`Amplitude.track(name, properties)`
  * with default arguments lowered to this static helper). Guarding it keeps
  * events from being enqueued while telemetry is blocked.
  */
 internal object LocketAmplitudeTrackFingerprint : Fingerprint(
-    definingClass = "Lbt;",
+    definingClass = "Lfu;",
     name = "j",
     parameters = listOf(
-        "Lbt;",
+        "Lfu;",
         "Ljava/lang/String;",
         "Ljava/util/Map;",
         "I"
@@ -564,7 +565,7 @@ internal object LocketAmplitudeTrackFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
 )
 
-/** AppsFlyer's native SDK init implementation in 2.2.3. */
+/** AppsFlyer's native SDK init implementation in 2.4.1. */
 internal object LocketAppsFlyerInitFingerprint : Fingerprint(
     definingClass = "Lcom/appsflyer/internal/AFa1ySDK;",
     name = "init",
@@ -578,55 +579,55 @@ internal object LocketAppsFlyerInitFingerprint : Fingerprint(
 )
 
 /**
- * Sentry Android's init entry point in 2.2.3. The SDK is R8-flattened; the
+ * Sentry Android's init entry point in 2.4.1. The SDK is R8-flattened; the
  * last parameters are the app's internal options holder, the environment
  * string and the sample rate, and the result is the app's Sentry facade.
  */
 internal object LocketSentryAndroidInitFingerprint : Fingerprint(
-    definingClass = "Lau6;",
-    name = "j",
+    definingClass = "Lxyc;",
+    name = "a",
     parameters = listOf(
         "Landroid/content/Context;",
         "Ljava/lang/String;",
         "Ljava/lang/String;",
         "Z",
-        "Lzz9;",
+        "Luka;",
         "Ljava/lang/String;",
         "D"
     ),
-    returnType = "Lhdd;",
+    returnType = "Lpzd;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
 )
 
 /**
- * Firebase Storage `putFile` in 2.2.3 (`StorageReference.putFile(Uri, metadata)`
+ * Firebase Storage `putFile` in 2.4.1 (`StorageReference.putFile(Uri, metadata)`
  * returning the upload task; the SDK classes are R8-renamed). The Upload size
  * debug patch reports the local file size at this entry point.
  */
 internal object LocketStoragePutFileFingerprint : Fingerprint(
-    definingClass = "Lh3e;",
+    definingClass = "Lwpe;",
     name = "h",
     parameters = listOf(
         "Landroid/net/Uri;",
-        "Lw2e;"
+        "Llpe;"
     ),
-    returnType = "Lg9f;",
+    returnType = "Ldwf;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
 /**
- * Friend-row composable (`jf3.i`) in 2.2.3. Its subtitle picks the mutual-
+ * Friend-row composable (`sn1.i`) in 2.4.1. Its subtitle picks the mutual-
  * friends line when the mutual count is at least 1 and the username otherwise;
  * the Show usernames patch forces the username branch.
  */
 internal object LocketFriendRowSubtitleFingerprint : Fingerprint(
-    definingClass = "Ljf3;",
-    name = "i",
+    definingClass = "Lsn1;",
+    name = "H",
     parameters = listOf(
-        "Lmy6;",
-        "Lhy6;",
+        "Lih7;",
+        "Leh7;",
         "Z",
-        "Lo26;",
+        "Ltl6;",
         "I"
     ),
     returnType = "V",
@@ -634,19 +635,19 @@ internal object LocketFriendRowSubtitleFingerprint : Fingerprint(
 )
 
 /**
- * Direct-message Firestore mapper (`p45.d`) in 2.2.3: parses a
+ * Direct-message Firestore mapper (`go5.d`) in 2.4.1: parses a
  * `DirectMessageRecord` map into the UI `DirectMessage` model. The
  * `deleted_moment` flag is compared against `Boolean.TRUE` twice here; the
  * Keep unsent messages patch never matches it.
  */
 /**
- * Group-update applier (`ep6.invokeSuspend`) in 2.2.3: replays ledger
+ * Group-update applier (`e87.invokeSuspend`) in 2.4.1: replays ledger
  * commands (including `messageDeleted` updates) onto the stored group
  * messages. The Keep unsent messages patch nulls the `instanceof` result
  * for the deleted-update branch so it is never applied.
  */
 internal object LocketGroupUpdateApplierFingerprint : Fingerprint(
-    definingClass = "Lep6;",
+    definingClass = "Le87;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -654,24 +655,24 @@ internal object LocketGroupUpdateApplierFingerprint : Fingerprint(
 )
 
 internal object LocketDirectMessageMapperFingerprint : Fingerprint(
-    definingClass = "Lp45;",
-    name = "d",
+    definingClass = "Lgo5;",
+    name = "e",
     parameters = listOf(
         "Ljava/lang/String;",
         "Ljava/util/Map;"
     ),
-    returnType = "Lxy3;",
+    returnType = "Lmf4;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
 )
 
 /**
- * Caption text validator in 2.2.3 (`f7a.a`): rejects text longer than the
+ * Caption text validator in 2.4.1 (`p0a.a`): rejects text longer than the
  * character limit or with more lines than the (multi-line) line limit. The
  * Unlimited captions patch raises both literal limits it hoists.
  */
 internal object LocketCaptionLimitValidatorFingerprint : Fingerprint(
-    definingClass = "Lf7a;",
-    name = "a",
+    definingClass = "Lp0a;",
+    name = "g",
     parameters = listOf(
         "Ljava/lang/String;",
         "Ljava/lang/String;",
@@ -684,12 +685,12 @@ internal object LocketCaptionLimitValidatorFingerprint : Fingerprint(
 )
 
 /**
- * Caption input sanitizer lambda in 2.2.3 (`ira.invoke`): replaces newlines
+ * Caption input sanitizer lambda in 2.4.1 (`tbb.invoke`): replaces newlines
  * and caps the incoming text at `Math.max(200, currentLength)` before the
  * shared validator runs. The Unlimited captions patch raises that literal.
  */
 internal object LocketCaptionInputFilterFingerprint : Fingerprint(
-    definingClass = "Lira;",
+    definingClass = "Ltbb;",
     name = "invoke",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -698,13 +699,13 @@ internal object LocketCaptionInputFilterFingerprint : Fingerprint(
 )
 
 /**
- * Deleted-moments query in 2.2.3 (`qr4` case 3): fetches the
+ * Deleted-moments query in 2.4.1 (`yf4` case 3): fetches the
  * `users/{uid}/deleted_moments` Firestore subcollection for a batch of ids
  * and returns them as a set the History loader filters against. The Keep
  * deleted Lockets patch discards every id it collects.
  */
 internal object LocketDeletedMomentsQueryFingerprint : Fingerprint(
-    definingClass = "Lqr4;",
+    definingClass = "Lyf4;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -713,19 +714,19 @@ internal object LocketDeletedMomentsQueryFingerprint : Fingerprint(
 )
 
 /**
- * Camera-control visibility animator in 2.2.3 (`ck1.a`): wraps the flash
+ * Camera-control visibility animator in 2.4.1 (`e02.a`): wraps the flash
  * and zoom buttons in an AnimatedVisibility. The Microphone toggle patch
  * hooks its entry to mirror the flash button's visibility state.
  */
 internal object LocketCameraControlVisibilityFingerprint : Fingerprint(
-    definingClass = "Lck1;",
+    definingClass = "Le02;",
     name = "a",
     parameters = listOf(
         "Z",
-        "Lrf9;",
+        "La0a;",
         "Z",
-        "Lku2;",
-        "Lo26;",
+        "Lwa3;",
+        "Ltl6;",
         "I",
         "I"
     ),
@@ -734,52 +735,52 @@ internal object LocketCameraControlVisibilityFingerprint : Fingerprint(
 )
 
 /**
- * Stock zoom button composable (`ms1.a`) in 2.2.3: a 34dp circle showing
+ * Stock zoom button composable (`q92.a`) in 2.4.1: a 34dp circle showing
  * the current ratio, shown only for lenses reporting a usable zoom range
  * and toggling between the minimum and neutral ratios when tapped. The
  * Camera zoom picker patch silences it and substitutes its own cycling button.
  */
 /**
- * CameraX zoom controller constructor (`wj1.<init>`) in 2.2.3. Its eighth
- * parameter is the zoom-state holder (`k6g`) carrying the lens range; the
+ * CameraX zoom controller constructor (`zz1.<init>`) in 2.4.1. Its eighth
+ * parameter is the zoom-state holder (`vtg`) carrying the lens range; the
  * Clamp patch captures the controller there so the zoom button can drive
  * it before the first pinch or toggle.
  */
 internal object LocketZoomControllerInitFingerprint : Fingerprint(
-    definingClass = "Lwj1;",
+    definingClass = "Lzz1;",
     name = "<init>",
     parameters = listOf(
-        "Lpn1;",
-        "Lli4;",
-        "Lde5;",
-        "Lhi5;",
-        "Lo2e;",
-        "Lwxe;",
-        "Lkz8;",
-        "Lk6g;",
-        "Lp6g;",
-        "Lcg1;",
-        "Lgbf;",
-        "Llbf;",
-        "Lqnf;"
+        "Lr32;",
+        "Lk05;",
+        "Lyx5;",
+        "Lv16;",
+        "Ldpe;",
+        "Lskf;",
+        "Lyi9;",
+        "Lvtg;",
+        "Laug;",
+        "Lfw1;",
+        "Lcyf;",
+        "Lhyf;",
+        "Lqag;"
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
 )
 
 /**
- * Native video transformer entry (`ege.g`) in 2.2.3: (input file, output
+ * Native video transformer entry (`hjd.g`) in 2.4.1: (input file, output
  * file, poster file, duration millis, square size, continuation). The Skip
  * redundant video crop patch guards its first-entry branch and adjusts the
  * encoder settings it builds for the transcode path.
  */
 /**
- * Camera library-import launch site (`h7.invokeSuspend` case 1) in 2.2.3:
- * builds the photo picker's request via `n5a.c()` and launches it. The
+ * Camera library-import launch site (`h7.invokeSuspend` case 1) in 2.4.1:
+ * builds the photo picker's request via `fy9.c()` and launches it. The
  * Upload videos patch widens that one request to images+videos.
  */
 internal object LocketLibraryImportLaunchFingerprint : Fingerprint(
-    definingClass = "Lg7;",
+    definingClass = "Ln7;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -787,38 +788,38 @@ internal object LocketLibraryImportLaunchFingerprint : Fingerprint(
 )
 
 /**
- * Picker result dispatcher (`hl.d`) in 2.2.3: a merged synthetic callback
+ * Picker result dispatcher (`hl.d`) in 2.4.1: a merged synthetic callback
  * whose mode 6 branch delivers the camera-library-import pick to the
  * camera screen's handler. The Upload videos patch intercepts that mode.
  */
 internal object LocketLibraryPickResultFingerprint : Fingerprint(
-    definingClass = "Lgl;",
-    name = "d",
+    definingClass = "Lgm;",
+    name = "i",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
 /**
- * Send-time local video preparation (`m9d.d`) in 2.2.3: copies the draft
+ * Send-time local video preparation (`tvd.d`) in 2.4.1: copies the draft
  * video into the outgoing media directory, rejecting files >= 6 MB. The
  * Skip redundant video crop patch raises that limit for gallery imports.
  */
 internal object LocketVideoMediaPrepCheckFingerprint : Fingerprint(
-    definingClass = "Lm9d;",
+    definingClass = "Ltvd;",
     name = "d",
-    parameters = listOf("Lgo8;", "Ljava/lang/String;"),
-    returnType = "Lqkf;",
+    parameters = listOf("Ls79;", "Ljava/lang/String;"),
+    returnType = "Lo7g;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
 /**
- * Upload-stage video size check (`ud2.invokeSuspend`) in 2.2.3: guards the
+ * Upload-stage video size check (`ju2.invokeSuspend`) in 2.4.1: guards the
  * `upload_video` branch with the same 6 MB ceiling. Raised alongside the
  * other checks for gallery imports.
  */
 internal object LocketVideoUploadCheckFingerprint : Fingerprint(
-    definingClass = "Lud2;",
+    definingClass = "Lju2;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -826,7 +827,7 @@ internal object LocketVideoUploadCheckFingerprint : Fingerprint(
 )
 
 internal object LocketVideoTransformFingerprint : Fingerprint(
-    definingClass = "Lege;",
+    definingClass = "Lhjd;",
     name = "g",
     parameters = listOf(
         "Ljava/io/File;",
@@ -834,27 +835,27 @@ internal object LocketVideoTransformFingerprint : Fingerprint(
         "Ljava/io/File;",
         "J",
         "I",
-        "Lj43;"
+        "Lbl3;"
     ),
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
 /**
- * Media3 audio encoder factory entry (`mk3.d`) in 2.2.3: builds the audio
+ * Media3 audio encoder factory entry (`b14.d`) in 2.4.1: builds the audio
  * encoder from the requested format, defaulting its bitrate to 128 kbps
  * when the format carries none. The Skip redundant video crop patch
  * rewrites that format's bitrate with the staged adaptive audio rate.
  */
 /**
- * Post-transform output validation (`hw4.invokeSuspend`) in 2.2.3: rejects
+ * Post-transform output validation (`he5.invokeSuspend`) in 2.4.1: rejects
  * outputs of 6 MB or more (`0x600000`) and non-square dimensions. The stock
  * recorder targets clips small enough to pass, but gallery imports are
  * transcoded down to the 10 MB Storage ceiling instead, so the byte check is
  * raised by the Skip redundant video crop patch.
  */
 internal object LocketVideoCropOutputCheckFingerprint : Fingerprint(
-    definingClass = "Lhw4;",
+    definingClass = "Lhe5;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -862,45 +863,45 @@ internal object LocketVideoCropOutputCheckFingerprint : Fingerprint(
 )
 
 internal object LocketAudioEncoderFactoryFingerprint : Fingerprint(
-    definingClass = "Lmk3;",
+    definingClass = "Lb14;",
     name = "d",
     parameters = listOf(
-        "Lem5;",
+        "Lr56;",
         "Landroid/media/metrics/LogSessionId;"
     ),
-    returnType = "Ltj3;",
+    returnType = "Lk04;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
 /**
- * Send-time video length check in 2.2.3 (`hk`, a send coroutine): the real
+ * Send-time video length check in 2.4.1 (`hk`, a send coroutine): the real
  * media duration is compared against the Gold allowance and the request is
  * aborted with "Gold access changed" when it is too long. The Skip redundant
  * video crop patch neutralises this single check for long gallery imports
  * without touching the shared GoldAccess limit used by the camera.
  */
 internal object LocketSendDurationCheckFingerprint : Fingerprint(
-    definingClass = "Lgk;",
+    definingClass = "Lal;",
     filters = listOf(string("Gold access changed"))
 )
 
 /**
- * Stock zoom button composable (`ms1.a`) in 2.2.3: a 34dp circle showing
+ * Stock zoom button composable (`q92.a`) in 2.4.1: a 34dp circle showing
  * the current ratio, shown only for lenses reporting a usable zoom range
  * and toggling between the minimum and neutral ratios when tapped. The
  * Camera zoom picker patch silences it and substitutes its own cycling button.
  */
 internal object LocketZoomButtonFingerprint : Fingerprint(
-    definingClass = "Lms1;",
+    definingClass = "Lq92;",
     name = "a",
     parameters = listOf(
-        "Lhs1;",
+        "Ll92;",
         "Z",
         "Z",
-        "Lrf9;",
+        "La0a;",
         "Lkotlin/jvm/functions/Function0;",
         "Lkotlin/jvm/functions/Function0;",
-        "Lo26;",
+        "Ltl6;",
         "I"
     ),
     returnType = "V",
@@ -908,57 +909,71 @@ internal object LocketZoomButtonFingerprint : Fingerprint(
 )
 
 /**
- * Upload-preparation bitmap writer (`zc7.U` in 2.2.3; `kc7.U` in 2.2.0):
+ * Upload-preparation bitmap writer (`qj7.V` in 2.4.1; `kc7.U` in 2.2.0):
  * scales the bitmap, writes it to a `.pending` file and compresses it to
  * JPEG/WebP. Used for both the full-size upload and its thumbnail. The
  * Auto-save sent moments patch copies the finished main file after this
  * writer moves it into place.
  */
 internal object LocketUploadBitmapWriteFingerprint : Fingerprint(
-    definingClass = "Lzc7;",
-    name = "U",
+    definingClass = "Lqj7;",
+    name = "V",
     parameters = listOf(
         "Ljava/lang/String;",
         "Ljava/lang/String;",
         "Ljava/lang/String;",
         "Landroid/graphics/Bitmap;",
-        "Lqqc;"
+        "Ltbd;"
     ),
-    returnType = "Lcnc;",
+    returnType = "Li8d;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     filters = listOf(string(".pending"))
 )
 
 /**
- * Draft-media processor (`m9d.c` in 2.2.3; `w8d.c` in 2.2.0): decodes the
+ * Draft-media processor (`tvd.c` in 2.4.1; `w8d.c` in 2.2.0): decodes the
  * captured media file, applies orientation/crop, scales it square and
  * compresses it to a `.pending` file for upload. The Auto-save sent
  * moments patch copies the finished file after this writer moves it
  * into place.
  */
 internal object LocketDraftMediaWriteFingerprint : Fingerprint(
-    definingClass = "Lm9d;",
+    definingClass = "Ltvd;",
     name = "c",
-    parameters = listOf("Lgo8;", "Lmsa;"),
-    returnType = "Ll9d;",
+    parameters = listOf("Ls79;", "Lycb;"),
+    returnType = "Lsvd;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     filters = listOf(string(".pending"))
 )
 
 /**
- * CameraX PendingRecording start (`xp.A` in 2.2.3): creates the recording
+ * CameraX PendingRecording start (`xp.A` in 2.4.1): creates the recording
  * record and forces its audio-enabled flag to false (the stock app never
  * calls the audio-enable API, so R8 folded the flag to a constant). The
  * Microphone toggle patch replaces that constant with the Extra switch
  * value so the toggle decides whether the recorder opens an audio track.
  */
 internal object LocketPendingRecordingStartFingerprint : Fingerprint(
-    definingClass = "Lxp;",
-    name = "A",
+    definingClass = "Lar;",
+    name = "G",
     parameters = listOf(
         "Ljava/util/concurrent/Executor;",
-        "Lfr1;"
+        "Ll82;"
     ),
-    returnType = "Lqtb;",
+    returnType = "Leec;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Push-message handler (`WidgetPushService.d(Map)` in 2.2.0): processes
+ * incoming FCM data payloads into widget updates and notifications.
+ * The Notification privacy shield patch returns early here while its
+ * switch is on, so no notification previews are shown.
+ */
+internal object LocketWidgetPushHandlerFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/data/firebase/WidgetPushService;",
+    name = "d",
+    parameters = listOf("Ljava/util/Map;"),
+    returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )

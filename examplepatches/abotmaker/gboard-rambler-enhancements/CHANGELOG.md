@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.0.1](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v3.0.0...v3.0.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **Gboard - Unlock AI Rewrite V2 on All Regions, Foldables & Tablets:** Forced `enable_writing_tools_v2` and `enable_writing_tools_v2_on_toolbar` to `true` when **Fix "Describe your edit" (v10)** is enabled (ON by default). Fixes accounts in EU/non-rollout regions and unfolded foldables or tablets getting stuck on Writing Tools V1 (missing the **Describe your edit** button and causing saved prompts to bypass Custom LLM API BYOK).
+
 ## [3.0.0](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.1...v3.0.0) (2026-12-13)
 
 ### ✨ New Features

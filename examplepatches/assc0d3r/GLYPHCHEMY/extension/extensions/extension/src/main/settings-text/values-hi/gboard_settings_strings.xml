@@ -56,4 +56,20 @@
     <string name="gboard_patches_whats_new_key_effects">Samsung Keys Cafe शैली के दृश्य प्रभाव: कुंजी ग्रिड और सुझाव पट्टी के नीचे 8 प्रभाव + कुंजी रंग के 6 प्रभाव, अलग रंग पैलेट, 4-रंग HSV पिकर और लाइव एनिमेटेड प्रीव्यू के साथ।</string>
     <string name="gboard_patches_whats_new_custom_sounds">Keys Cafe शैली की कस्टम कुंजी ध्वनियाँ: कुंजी, बैकस्पेस और फ़ंक्शन ध्वनियों के साथ .zip पैक इम्पोर्ट, अलग वॉल्यूम स्लाइडर, डिफ़ॉल्ट ध्वनि ऑटो-म्यूट और पूर्ण बैकअप समर्थन।</string>
     <string name="gboard_patches_whats_new_suggestion_ui">सुझाव एनिमेशन स्टूडियो और UI सुधार: लाइव प्रीव्यू के साथ 6 Keys Cafe शैली एनिमेशन, टॉप टूलबार से सिंक ट्रैश बटन, स्लाइडर के नीचे अतिरिक्त स्थान और संकुचित संस्करण इतिहास।</string>
+    <string name="gboard_edit_ap_autocorrect">स्वतः सुधार चालू/बंद</string>
+    <string name="gboard_edit_ap_label_autocorrect">स्वतः सुधार</string>
+    <string name="gboard_edit_ap_autocorrect_on">स्वतः सुधार चालू</string>
+    <string name="gboard_edit_ap_autocorrect_off">स्वतः सुधार बंद</string>
+    <string name="gboard_edit_ap_label_select_all">सभी चुनें</string>
+    <string name="gboard_edit_ap_label_copy">कॉपी</string>
+    <string name="gboard_edit_ap_label_cut">काटें</string>
+    <string name="gboard_edit_ap_label_paste">पेस्ट</string>
+    <string name="gboard_edit_ap_label_forward_delete">आगे हटाएं</string>
+    <string name="gboard_edit_ap_label_paste_plain_text">सादा टेक्स्ट पेस्ट करें</string>
+    <string name="gboard_edit_ap_label_home">शुरू</string>
+    <string name="gboard_edit_ap_label_end">अंत</string>
+    <string name="gboard_edit_ap_label_arrow_left">बाएं</string>
+    <string name="gboard_edit_ap_label_arrow_right">दाएं</string>
+    <string name="gboard_edit_ap_label_arrow_up">ऊपर</string>
+    <string name="gboard_edit_ap_label_arrow_down">नीचे</string>
 </resources>

@@ -15,7 +15,7 @@ The patched app is signed differently, so **uninstall the original first**.
 |---|---|---|---|
 | **Belote.com** (GameDuell) | `com.gameduell.mobile.belote` | 2.12.9 (arm64-v8a) | APKMirror `.apkm` |
 | **French Tarot** (Eryod Soft) | `com.eryodsoft.android.cards.tarot.lite` | 3.3.2 (arm64-v8a) | [APKPure](https://apkpure.com/french-tarot/com.eryodsoft.android.cards.tarot.lite) |
-| **Doctolib** | `fr.doctolib.www` | 5.19.0 | [APKMirror](https://www.apkmirror.com/apk/doctolib/doctolib-prise-de-rendez-vous-en-ligne/doctolib-your-health-partner-5-19-0-release/) `.apkm` |
+| **Doctolib** | `fr.doctolib.www` | 5.21.0 | [APKMirror](https://www.apkmirror.com/apk/doctolib/doctolib-prise-de-rendez-vous-en-ligne/doctolib-your-health-partner-5-21-0-release/) `.apkm` |
 | **WeatherPro** (MeteoGroup) | `com.mg.android` | 5.6.14 | APKMirror `.apkm` |
 | **Le Monde** | `com.lemonde.androidapp` | 9.30 (arm64-v8a) | APKMirror `.apkm` |
 
@@ -92,7 +92,7 @@ I have no idea whether this can affect your Doctolib account: use it at your own
 Input is the `.apkm` bundle from APKMirror. The patched app no longer updates from the Play Store;
 patch a newer version to update.
 
-Details: [docs/doctolib.md](docs/doctolib.md)
+Details: [docs/doctolib.md](docs/doctolib.md) · New Doctolib version: [docs/UPDATING-doctolib.md](docs/UPDATING-doctolib.md)
 
 </details>
 
@@ -132,12 +132,12 @@ Details: [docs/lemonde.md](docs/lemonde.md)
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.10.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.10.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**25 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.10.1](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.10.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**25 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Belote.com**](PATCHES.md#belotecom-comgameduellmobilebelote) | 9 | `2.12.9` | [`com.gameduell.mobile.belote`](https://play.google.com/store/apps/details?id=com.gameduell.mobile.belote) |
-| 2 | [**Doctolib**](PATCHES.md#doctolib-frdoctolibwww) | 6 | `5.19.0` | [`fr.doctolib.www`](https://play.google.com/store/apps/details?id=fr.doctolib.www) |
+| 2 | [**Doctolib**](PATCHES.md#doctolib-frdoctolibwww) | 6 | `5.21.0` | [`fr.doctolib.www`](https://play.google.com/store/apps/details?id=fr.doctolib.www) |
 | 3 | [**French Tarot**](PATCHES.md#french-tarot-comeryodsoftandroidcardstarotlite) | 2 | `3.3.2` | [`com.eryodsoft.android.cards.tarot.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.tarot.lite) |
 | 4 | [**Le Monde**](PATCHES.md#le-monde-comlemondeandroidapp) | 4 | `9.30` | [`com.lemonde.androidapp`](https://play.google.com/store/apps/details?id=com.lemonde.androidapp) |
 | 5 | [**WeatherPro**](PATCHES.md#weatherpro-commgandroid) | 4 | `5.6.14` | [`com.mg.android`](https://play.google.com/store/apps/details?id=com.mg.android) |

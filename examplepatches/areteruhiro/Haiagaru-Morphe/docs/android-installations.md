@@ -2,6 +2,17 @@
 
 # Android導入・署名台帳
 
+## 2026-12-14 サポートスレッド513–523確認（隔離APK）
+
+Mi Note 10 Android 11 / ADB `d5497008`。191／226／242の専用 `settingsdirectreview` パッケージへ更新。署名証明書SHA-256は全件 `0af4ddc1302b93481adb5c7d9657aae48d8d6733afc1e15d01129107a59c1eed`。
+
+- MPP `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\support-20261214\candidate.mpp` / SHA-256 `a39d47cd1c02e3d99378aa81a710b40f1cc3b039e1beeb5e4406beb1e3210e26`。
+- 191 / ChMate `0.8.10.191 dev` / package `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview191` / `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\support-20261214\test191.apk` / SHA-256 `3f78be38943dfe52c9212f3ee72bc2f4cdccadd99b3b91cac7343d2326ee5d2c` / `adb install -r` Success。
+- 226 / ChMate `0.8.10.226 dev` / package `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview226` / `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\support-20261214\test226.apk` / SHA-256 `4b17a6da936dea65dc0770d9560b4116abd1d221a5a9ad2eec94d6e535038f17` / `adb install -r` Success。
+- 242 / ChMate `0.8.10.242 dev` / package `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview242` / `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\support-20261214\test242.apk` / SHA-256 `5dff25ecdc465e698ff4f2b5a0a8cbb20c6a8c45d8d9be2581b272b9a7bf0cd9` / `adb install -r` Success。
+
+Fridaで各版の説明文検索、カテゴリ詳細画面、表示UI切替後の戻り先、未読一覧の板単位非表示・解除を確認。通常ChMateアプリのデータは変更していない。詳細は `docs/support-thread-settings-unread-20261214.md`。
+
 ## 2026-11-18 NG登録・ワッチョイ・記者ID修正（プレリリース公開済み）
 
 - Haiagaru `1.46.0-dev.2` をプレリリース公開。https://github.com/areteruhiro/Haiagaru-Morphe/releases/tag/1.46.0-dev.2
@@ -4181,3 +4192,33 @@ Success。
 - 2026-12-12T12:08:46+09:00 / Inline settings search Frida verification 226 / ADB d5497008 / `jp.co.airfront.android.a2chMate.haiagaru.reporter226` / install -r Success. APK `C:\Users\narum\.codex\worktrees\home-drag-20261208\Haiagaru-Morphe\build\native-settings-inline-20261212\test226.apk` SHA-256 `8302c318dfc061146f472453cd35c1109afd662aec26a3ccef84517a65de67d2`, MPP `C:\Users\narum\.codex\worktrees\home-drag-20261208\Haiagaru-Morphe\build\native-settings-inline-20261212\candidate.mpp` SHA-256 `26b67a6ac50dddc6ebfb78c826e9c2bbe709bf29e11d4ca1b20887fd400eb0b3`, signer SHA-256 `0af4ddc1302b93481adb5c7d9657aae48d8d6733afc1e15d01129107a59c1eed`.
 
 - 2026-12-12T12:09:20+09:00 / Inline settings search Frida verification 242 / ADB d5497008 / `jp.co.airfront.android.a2chMate.haiagaru.reporter242` / install -r Success. APK `C:\Users\narum\.codex\worktrees\home-drag-20261208\Haiagaru-Morphe\build\native-settings-inline-20261212\test242.apk` SHA-256 `c595947fdc780d03cfd68ffe4672cd50bcf1eed1c561976f82ff75e2ec43458f`, MPP `C:\Users\narum\.codex\worktrees\home-drag-20261208\Haiagaru-Morphe\build\native-settings-inline-20261212\candidate.mpp` SHA-256 `26b67a6ac50dddc6ebfb78c826e9c2bbe709bf29e11d4ca1b20887fd400eb0b3`, signer SHA-256 `0af4ddc1302b93481adb5c7d9657aae48d8d6733afc1e15d01129107a59c1eed`.
+
+## 2026-12-14 Haiagaru 1.71.0 正式候補
+
+署名鍵 `C:/Users/narum/morphe-chmate-local/tools/morphe-data/morphe.keystore`、エイリアス `Morphe`。
+- 2026-12-14T11:04:21+09:00 / Settings support 191 / ChMate 0.8.10.191 dev / ADB d5497008 / `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview191` / install -r Success. APK `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\official-171-check\test191.apk` SHA-256 `89f5a0a17d6f8ef6c992bc940b660b84f3b75d191b8763a0f525995d287ed584`、MPP `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\official-171-check\candidate.mpp` SHA-256 `a857a666b862c3988a6c247475c5689e0247f4b43264df8bdd7daf7d787749dd`、署名証明書 SHA-256 `0af4ddc1302b93481adb5c7d9657aae48d8d6733afc1e15d01129107a59c1eed`。
+- 2026-12-14T11:05:16+09:00 / Settings support 226 / ChMate 0.8.10.226 dev / ADB d5497008 / `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview226` / install -r Success. APK `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\official-171-check\test226.apk` SHA-256 `6865e1bf324c402affb8e5b1108fe70051c074f0012a60a1d01e0dc759913520`、MPP `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\official-171-check\candidate.mpp` SHA-256 `a857a666b862c3988a6c247475c5689e0247f4b43264df8bdd7daf7d787749dd`、署名証明書 SHA-256 `0af4ddc1302b93481adb5c7d9657aae48d8d6733afc1e15d01129107a59c1eed`。
+- 2026-12-14T11:00:58+09:00 / Settings support 242 / ChMate 0.8.10.242 dev / ADB d5497008 / `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview242` / install -r Success. APK `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\official-171-check\test242.apk` SHA-256 `16a5659f1c8a8beb71baf8bd194669cf5c4050362214a54f26bebc6dcbd546c3`、MPP `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\official-171-check\candidate.mpp` SHA-256 `a857a666b862c3988a6c247475c5689e0247f4b43264df8bdd7daf7d787749dd`、署名証明書 SHA-256 `0af4ddc1302b93481adb5c7d9657aae48d8d6733afc1e15d01129107a59c1eed`。
+
+## 2026-12-14 Haiagaru 1.72.0 正式候補
+
+署名鍵 `C:/Users/narum/morphe-chmate-local/tools/morphe-data/morphe.keystore`、エイリアス `Morphe`。
+- 2026-12-14T12:03:02+09:00 / Settings support 191 / ChMate 0.8.10.191 dev / ADB d5497008 / `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview191` / install -r Success. APK `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\full-172-approved\test191.apk` SHA-256 `a528f2d41b3b822160ca554adb9391800eedf039a04a56c1091c0e8ef0b199ca`、MPP `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\full-172-approved\candidate.mpp` SHA-256 `4d8be6639405fa2793246392e88b368762ce9e678dd6905b65b69e946de9daf3`、署名証明書 SHA-256 `0af4ddc1302b93481adb5c7d9657aae48d8d6733afc1e15d01129107a59c1eed`。
+- 2026-12-14T12:02:26+09:00 / Settings support 226 / ChMate 0.8.10.226 dev / ADB d5497008 / `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview226` / install -r Success. APK `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\full-172-approved\test226.apk` SHA-256 `c2f18f7f8ed9322f9c37c4453ae8019ea75ede304090c72832d681e25e6afe60`、MPP `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\full-172-approved\candidate.mpp` SHA-256 `4d8be6639405fa2793246392e88b368762ce9e678dd6905b65b69e946de9daf3`、署名証明書 SHA-256 `0af4ddc1302b93481adb5c7d9657aae48d8d6733afc1e15d01129107a59c1eed`。
+- 2026-12-14T12:03:53+09:00 / Settings support 242 / ChMate 0.8.10.242 dev / ADB d5497008 / `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview242` / install -r Success. APK `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\full-172-approved\test242.apk` SHA-256 `45eccbe0f79e176e1c6b9f297eff840293df6dd95ec89928e17d46ca790b51db`、MPP `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\full-172-approved\candidate.mpp` SHA-256 `4d8be6639405fa2793246392e88b368762ce9e678dd6905b65b69e946de9daf3`、署名証明書 SHA-256 `0af4ddc1302b93481adb5c7d9657aae48d8d6733afc1e15d01129107a59c1eed`。
+
+## 2026-12-14 たぬき板の文字化け修正候補（242）
+
+- 17:08:31 JST、Mi Note 10（Android 11、ADB `d5497008`）の `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview242` へ署名照合後に install -r 成功。APK `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\tanuki-charset\test242.apk`、SHA-256 `0ce20c24475d29cab55f246a6d2d47fd4d3c9e6feb1da851da178eb7a6d82a73`。MPP `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\tanuki-charset\candidate.mpp`、SHA-256 `379c8268928259dfa3e39c06d42806b3488ae27412fec1c8e0b88c706a07096b`。署名証明書 SHA-256 `0af4ddc1302b93481adb5c7d9657aae48d8d6733afc1e15d01129107a59c1eed`。
+- FridaでUTF-8と誤宣言された追加レス、正しいUTF-8、投稿フォームのセッションと返信先、日本語・絵文字の送信データ、成功応答の判定を確認。公開返信の送信は未実施。
+
+
+## 2026-12-14 エッヂ閲覧認証・たぬき板の作成日・勢い順・登録復元
+
+Mi Note 10（Android 11、ADB `d5497008`）の検証用3版に署名照合後 install -r 成功。MPP `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\tanuki-dates-edge-auth\candidate.mpp` SHA-256 `90a1d010c6304f690820c9df037f2d087699ca853df75ea08ace1a6430c3fe39`、署名証明書 SHA-256 `0af4ddc1302b93481adb5c7d9657aae48d8d6733afc1e15d01129107a59c1eed`。
+
+- 2026-12-14 17:29:07 JST / `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview191` / APK `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\tanuki-dates-edge-auth\test191.apk` / SHA-256 `2f31a7f6ff113c9c102b33fea215d77c0cd3ea2ab5f8895a0be781ddb5690c44`。
+- 2026-12-14 17:29:37 JST / `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview226` / APK `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\tanuki-dates-edge-auth\test226.apk` / SHA-256 `0203fcc1cfb4b49a39ab97180195803af05e6ca46b7aa8903bef63bffe904ab9`。
+- 2026-12-14 17:28:46 JST / `jp.co.airfront.android.a2chMate.haiagaru.settingsdirectreview242` / APK `C:\Users\narum\.codex\worktrees\haiagaru-171-official\Haiagaru-Morphe\build\tanuki-dates-edge-auth\test242.apk` / SHA-256 `d66ea7bb50308c2847d0d39f847041c36be0e099d6f1b7cb0815f38a6d295dac`。
+
+Fridaで3版のたぬき板復元、一覧読み込み時の作成日時、ChMate標準の勢い順、エッヂ認証のアプリ内起動、模擬認証CookieとUser-Agentの再利用範囲を確認。VPNで実際に認証が要求される条件は未確認。

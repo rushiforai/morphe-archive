@@ -17,7 +17,9 @@ import app.template.extension.zalo.buglog.Patch;
 
 /**
  * ZVault settings. Kept in their own private preference file (not {@code nezumi_settings}) because
- * it holds the S3 secret and the derived vault key; nothing here is ever logged or exported.
+ * it holds the S3 secret and the derived vault key; nothing here is ever logged. Settings backup
+ * ({@code SettingsBackup}) exports only {@link #BACKUP_KEYS}, plus {@link #BACKUP_SENSITIVE_KEYS} when the
+ * user opts in; the vault key, its target and the runtime state are never exported.
  * The passphrase itself is never stored: only the Argon2id-derived key is.
  */
 public final class VaultConfig {
@@ -67,11 +69,21 @@ public final class VaultConfig {
     static final String BACKFILL_DONE_AT = "backfill_done_at";
     static final String BACKFILL_ADDED = "backfill_added";
 
+    /** Keys a settings backup always includes: plain preferences, no secrets. */
+    public static final String[] BACKUP_KEYS = { WIFI_ONLY, MAX_FILE_MB, GROUP_LIMIT, CONVERSATION_OVERRIDES };
+    /** Keys a settings backup includes only when the user opts in: the S3 server and the vault salt. */
+    public static final String[] BACKUP_SENSITIVE_KEYS = { ENDPOINT, REGION, BUCKET, ACCESS_KEY, SECRET_KEY, VAULT_SALT };
+
     public static final String DEFAULT_ENDPOINT = "";
     public static final String DEFAULT_REGION = "auto";
     public static final String DEFAULT_BUCKET = "";
     public static final int DEFAULT_MAX_FILE_MB = 100;
     public static final int DEFAULT_GROUP_LIMIT = 100;
+
+    /** The preference file, for settings backup. */
+    public static SharedPreferences backupPrefs(Context context) {
+        return prefs(context);
+    }
 
     static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences(FILE, Context.MODE_PRIVATE);

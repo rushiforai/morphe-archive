@@ -37,7 +37,7 @@ private object NotificationChannelBuilderFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
     filters = listOf(methodCall(definingClass = "Landroid/app/Notification\$Builder;", name = "<init>")),
     // The extension's own CustomSounds.notificationBuilder has the same shape.
-    custom = { _, classDef -> !classDef.type.startsWith("Lapp/template/extension/") },
+    custom = { _, classDef -> !classDef.isExtensionClass() },
 )
 
 private object IncomingRingtoneFingerprint : Fingerprint(

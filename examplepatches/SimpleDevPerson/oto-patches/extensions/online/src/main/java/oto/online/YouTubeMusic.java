@@ -94,7 +94,7 @@ final class YouTubeMusic {
         }
     }
 
-    static List<String> streams(String youtubeUrl) throws IOException, ExtractionException {
+    static List<AudioStreamInfo> streams(String youtubeUrl) throws IOException, ExtractionException {
         var extractor = ServiceList.YouTube.getStreamExtractor(youtubeUrl);
         extractor.fetchPage();
         List<AudioStream> candidates = new ArrayList<>();
@@ -105,9 +105,13 @@ final class YouTubeMusic {
                     && googleAudio(stream.getContent())) candidates.add(stream);
         }
         candidates.sort(Comparator.comparingInt(AudioStream::getAverageBitrate).reversed());
-        List<String> result = new ArrayList<>();
-        for (AudioStream stream : candidates) if (!result.contains(stream.getContent())) result.add(stream.getContent());
-        return result;
+        Map<String, AudioStreamInfo> result = new LinkedHashMap<>();
+        for (AudioStream stream : candidates) {
+            var itag = stream.getItagItem();
+            result.putIfAbsent(stream.getContent(), new AudioStreamInfo(stream.getContent(), stream.getBitrate(),
+                    stream.getAverageBitrate(), itag == null ? 0 : itag.getSampleRate()));
+        }
+        return new ArrayList<>(result.values());
     }
 
     private static boolean googleAudio(String address) {

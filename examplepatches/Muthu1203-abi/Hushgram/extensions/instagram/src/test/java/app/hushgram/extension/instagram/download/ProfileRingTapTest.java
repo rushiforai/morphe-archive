@@ -6,6 +6,8 @@ package app.hushgram.extension.instagram.download;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Collections;
@@ -104,10 +106,109 @@ public class ProfileRingTapTest {
         assertTrue(ProfileRingTap.nothingLoaded(1));
     }
 
+    /** #823, a live ring: Instagram compares the state with its own LIVE object, as the tap does. */
+    @Test public void offALiveRingStillShowsThePicture() {
+        Integer live = Integer.valueOf(0);
+        assertSame("the tap's test sees LIVE and shows the picture", live, ProfileRingTap.liveRing(live, live));
+        assertFalse(ProfileRingTap.lookForLive());
+        assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains(ProfileRingTap.COUNT_LIVE_RING));
+    }
+
+    @Test public void onALiveRingLooksForTheLive() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        Integer live = Integer.valueOf(0);
+        assertNull("nothing the state can match, so the tap looks in the store", ProfileRingTap.liveRing(live, live));
+        assertTrue("the store's empty look becomes a look for the live", ProfileRingTap.lookForLive());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ProfileRingTap.COUNT_LIVE_RING + " 1"));
+        assertTrue(report, report.contains(ProfileRingTap.COUNT_LOOKED_FOR_LIVE + " 1"));
+    }
+
+    @Test public void onEveryOtherRingKeepsInstagramsTest() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        Integer live = Integer.valueOf(0);
+        Integer seen = Integer.valueOf(3);
+        assertSame("a ring that isn't live goes on as it did", live, ProfileRingTap.liveRing(seen, live));
+        assertSame("a missing state is Instagram's", live, ProfileRingTap.liveRing(null, live));
+    }
+
+    @Test public void pausedALiveRingStillShowsThePicture() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        Integer live = Integer.valueOf(0);
+        assertSame(live, ProfileRingTap.liveRing(live, live));
+        assertFalse(ProfileRingTap.lookForLive());
+    }
+
     @Test public void pausedInstagramsAnswerStands() {
         Settings.RING_TAP_OPENS_STORY.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertFalse(ProfileRingTap.storyFirst(0));
         assertTrue(ProfileRingTap.storyFirst(1));
+    }
+
+    /** Stand-ins for the sides of a picture that turns between the photo and the avatar, as Instagram's ProfileCoinFlipView holds them. */
+    private enum Side { AVATAR, PHOTO }
+
+    /** Instagram's own names for a ring's states (0CZO on 457's 386314341). */
+    private enum Ring {
+        LIVE, UNSEEN_STORY, UNSEEN_CLOSE_FRIENDS_STORY, SEEN_STORY, SEEN_STORY_WITH_NEW_BADGE,
+        NO_REELS, NO_REELS_WITH_NEW_BADGE, NO_REELS_WITH_PROFILE_PIC_CREATION_NUDGE_OVERLAY
+    }
+
+    /** The picture turning while someone taps it five times: three of the five land on the avatar. */
+    private static final Side[] TURNS = {Side.AVATAR, Side.PHOTO, Side.AVATAR, Side.PHOTO, Side.AVATAR};
+
+    /**
+     * The tap as Instagram writes it (0CVO.A02 on 457's 386314341): the side showing goes through
+     * the hook, and only the photo's side goes on to the ring's tap. Any other side opens the avatar
+     * or the picture.
+     */
+    private static String tap(Side showing, Ring ring) {
+        return ProfileRingTap.coinSide(showing, Side.PHOTO, ring) == Side.PHOTO ? "ring" : "avatar";
+    }
+
+    /** #823, a fourth time: off, every tap that lands on the avatar opens it, about 3 in 5 as reported. */
+    @Test public void offATurningPictureOpensTheAvatarWheneverItShows() {
+        int avatar = 0;
+        for (Side showing : TURNS) if (tap(showing, Ring.UNSEEN_STORY).equals("avatar")) avatar++;
+        assertEquals(3, avatar);
+        assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains(ProfileRingTap.COUNT_AVATAR_SIDE));
+    }
+
+    @Test public void onATurningPictureOpensTheStoryOnEveryTap() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        for (Side showing : TURNS) assertEquals(showing + " showing", "ring", tap(showing, Ring.UNSEEN_STORY));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ProfileRingTap.COUNT_AVATAR_SIDE + " 3"));
+    }
+
+    @Test public void onEveryRingWithAStoryOrALiveGoesToTheRingsTap() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        Ring[] withStory = {Ring.LIVE, Ring.UNSEEN_STORY, Ring.UNSEEN_CLOSE_FRIENDS_STORY, Ring.SEEN_STORY, Ring.SEEN_STORY_WITH_NEW_BADGE};
+        for (Ring ring : withStory) assertSame(ring.name(), Side.PHOTO, ProfileRingTap.coinSide(Side.AVATAR, Side.PHOTO, ring));
+    }
+
+    @Test public void onAPictureWithNoStoryKeepsTheAvatar() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        Ring[] noStory = {Ring.NO_REELS, Ring.NO_REELS_WITH_NEW_BADGE, Ring.NO_REELS_WITH_PROFILE_PIC_CREATION_NUDGE_OVERLAY};
+        for (Ring ring : noStory) assertSame(ring.name(), Side.AVATAR, ProfileRingTap.coinSide(Side.AVATAR, Side.PHOTO, ring));
+        assertSame("no state is Instagram's", Side.AVATAR, ProfileRingTap.coinSide(Side.AVATAR, Side.PHOTO, null));
+        assertSame("a state that isn't one of Instagram's is Instagram's", Side.AVATAR, ProfileRingTap.coinSide(Side.AVATAR, Side.PHOTO, "UNSEEN_STORY"));
+        assertSame("no photo's side to send it to", Side.AVATAR, ProfileRingTap.coinSide(Side.AVATAR, null, Ring.UNSEEN_STORY));
+        assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains(ProfileRingTap.COUNT_AVATAR_SIDE));
+    }
+
+    @Test public void onThePhotosSideIsLeftAlone() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        assertSame(Side.PHOTO, ProfileRingTap.coinSide(Side.PHOTO, Side.PHOTO, Ring.UNSEEN_STORY));
+        assertSame(Side.PHOTO, ProfileRingTap.coinSide(Side.PHOTO, Side.PHOTO, Ring.NO_REELS));
+        assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains(ProfileRingTap.COUNT_AVATAR_SIDE));
+    }
+
+    @Test public void pausedATurningPictureOpensTheAvatar() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertSame(Side.AVATAR, ProfileRingTap.coinSide(Side.AVATAR, Side.PHOTO, Ring.UNSEEN_STORY));
     }
 }

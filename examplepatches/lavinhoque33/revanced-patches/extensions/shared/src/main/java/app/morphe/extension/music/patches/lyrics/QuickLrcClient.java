@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -56,7 +57,7 @@ public final class QuickLrcClient {
             KeyCheck result;
             HttpURLConnection conn = null;
             try {
-                conn = (HttpURLConnection) new URL(ENDPOINT).openConnection();
+                conn = Requester.openDirectConnection(new URL(ENDPOINT));
                 conn.setRequestMethod("POST");
                 conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
                 conn.setReadTimeout(READ_TIMEOUT_MS);
@@ -207,7 +208,7 @@ public final class QuickLrcClient {
     private static Attempt sendOnce(String url, String json, String apiKey) throws IOException {
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn = Requester.openDirectConnection(new URL(url));
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(READ_TIMEOUT_MS);

@@ -81,10 +81,8 @@ private val cheatMenuLibraryPatch = rawResourcePatch {
 
 @Suppress("unused")
 val cheatMenuPatch = bytecodePatch(
-    name = "Add cheat menu",
-    description = "Adds a MOD button that opens a cheat menu over the running game: god mode, infinite ammo, never " +
-        "wanted, one-hit kills, money, weapons, a vehicle spawner sorted by class, indestructible vehicle, nitro, " +
-        "time, weather, traffic and pedestrian density, freezing mission timers and teleporting to the map waypoint.",
+    name = "CTW Menu",
+    description = "A MOD button with a cheat menu: god mode, infinite ammo, never wanted, one-hit kills, money, weapons, vehicle spawner, nitro, time, weather, density, mission timer freeze and waypoint teleport.",
     default = true,
 ) {
     compatibleWith(GTA_CTW)
@@ -100,11 +98,8 @@ val cheatMenuPatch = bytecodePatch(
 
 @Suppress("unused")
 val packsPatch = rawResourcePatch(
-    name = "Load texture and radio packs",
-    description = "Loads texture packs (DXT.bin, CTWHD.bin) and radio stations (radio/*.mp3, names.txt, station logos) " +
-        "from Android/data/com.rockstargames.gtactw/files/ when the game starts. With the cheat menu, its Packs tab " +
-        "imports radio stations from a zip or folder, converting the PSP version's .AT3 files on the phone; the GTA IV " +
-        "radio mod for the PSP version also gets its station names and logos. No music is included.",
+    name = "CTW Packs",
+    description = "Loads texture packs (DXT.bin, CTWHD.bin) and radio stations (radio/*.mp3, names.txt, logos) from Android/data/com.rockstargames.gtactw/files/. CTW Menu's Packs tab imports stations, converting PSP .AT3 files. No music included.",
     default = true,
 ) {
     compatibleWith(GTA_CTW)
@@ -120,9 +115,8 @@ val packsPatch = rawResourcePatch(
 
 @Suppress("unused")
 val hdDownloadPatch = bytecodePatch(
-    name = "Download HD texture pack",
-    description = "The first time the game opens without the HD textures, offers to download them (965 MB, " +
-        "AI-upscaled 3D world and 2D art, from github.com/RAZORRZR0/ctw-packs). Interrupted downloads resume.",
+    name = "CTW Packs: HD textures",
+    description = "Offers to download the HD texture pack (965 MB, AI-upscaled world and 2D art) when it is missing. Downloads resume.",
     default = true,
 ) {
     compatibleWith(GTA_CTW)

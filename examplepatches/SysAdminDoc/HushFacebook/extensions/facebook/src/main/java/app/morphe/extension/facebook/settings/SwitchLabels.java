@@ -31,6 +31,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_PROFILE_MENU_PROFESSIONAL) return L10n.t("Hide professional mode in your profile menu");
         if (setting == Settings.LOCAL_PROFILE_COUNTS) return L10n.t("Local profile counts");
         if (setting == Settings.FRIEND_LIST_WATCH) return L10n.t("Keep track of your friends list");
+        if (setting == Settings.DELETE_OWN_POSTS) return L10n.t("Delete your posts in bulk");
         if (setting == Settings.POST_SAVE_BUTTON) return L10n.t("Save button under posts");
         if (setting == Settings.POST_DOWNLOAD_BUTTON) return L10n.t("Download button under posts");
         if (setting == Settings.HIDE_POST_LIKE_BUTTON) return L10n.t("Hide Like under posts");
@@ -68,6 +69,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_STORIES_BETWEEN_POSTS) return L10n.t("Hide Stories between posts");
         if (setting == Settings.HIDE_HOME_COMPOSER) return L10n.t("Hide the composer row");
         if (setting == Settings.HIDE_FEED_REELS) return L10n.t("Hide Reels in the feed");
+        if (setting == Settings.HIDE_REELS_ROW_TITLE) return L10n.t("Hide the Reels title in the feed");
         if (setting == Settings.HIDE_POST_PROMPTS) return L10n.t("Hide post prompts");
         if (setting == Settings.HIDE_POST_FOLLOW_LINK) return L10n.t("Hide the Follow link on posts");
         if (setting == Settings.HIDE_POST_SUBSCRIBE_LINK) return L10n.t("Hide the Subscribe link on posts");
@@ -122,7 +124,9 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_AI_CHARACTER_POSTS) return L10n.t("Hide AI character posts");
         if (setting == Settings.HIDE_POSTS_WITH_WORDS) return L10n.t("Hide posts with words you choose");
         if (setting == Settings.HIDE_POSTS_FROM_SOURCES) return L10n.t("Hide posts from people, Pages and sites");
+        if (setting == Settings.SOURCES_IN_GROUPS) return L10n.t("People, Pages and sites in groups");
         if (setting == Settings.POST_WORDS_WHOLE_WORDS) return L10n.t("Match whole words");
+        if (setting == Settings.POST_WORDS_IN_PICTURES) return L10n.t("Your words in pictures");
         if (setting == Settings.POST_WORDS_ON_FEED) return L10n.t("Your words on Home");
         if (setting == Settings.POST_WORDS_ON_REELS) return L10n.t("Your words on the Reels tab");
         if (setting == Settings.POST_WORDS_IN_GROUPS) return L10n.t("Your words in groups");
@@ -139,6 +143,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_BACKGROUND_POSTS) return L10n.t("Hide posts on a colored background");
         if (setting == Settings.HIDE_REPOSTS) return L10n.t("Hide reposts");
         if (setting == Settings.HIDE_PAGE_POSTS) return L10n.t("Hide posts from Pages");
+        if (setting == Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS) return L10n.t("Hide group shares from Pages you don't follow");
         if (setting == Settings.ONLY_FRIENDS_POSTS) return L10n.t("Only friends' posts");
         if (setting == Settings.HIDE_OTHER_LANGUAGES) return L10n.t("Hide posts in other languages");
         if (setting == Settings.HIDE_SPONSORED_STORIES) return L10n.t("Hide sponsored stories");
@@ -158,6 +163,7 @@ final class SwitchLabels {
         if (setting == Settings.VIEW_STORIES_ANONYMOUSLY) return L10n.t("View stories anonymously");
         if (setting == Settings.MARK_STORIES_SEEN) return L10n.t("Mark as seen button");
         if (setting == Settings.UPLOAD_STORIES_IN_HD) return L10n.t("Upload Stories in HD");
+        if (setting == Settings.UPLOAD_PHOTOS_IN_HD) return L10n.t("Upload photos in HD");
         if (setting == Settings.LONGER_STORY_MUSIC) return L10n.t("Longer music on photo stories");
         if (setting == Settings.STORIES_TRAY_CIRCLES) return L10n.t("Round stories tray");
         if (setting == Settings.STORY_PLAY_BUTTON) return L10n.t("Story play button");
@@ -218,6 +224,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_COMMENTER_BADGES) return L10n.t("Hide badges like Top fan on comments");
         if (setting == Settings.COMMENT_BLOCK_BUTTON) return L10n.t("Block button on comments");
         if (setting == Settings.REACTOR_BLOCK_BUTTON) return L10n.t("Block button on reaction lists");
+        if (setting == Settings.POST_MENU_BLOCK) return L10n.t("Block in a post's menu");
         if (setting == Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS) return L10n.t("Hide related groups");
         if (setting == Settings.HIDE_SHOP_LINK_COMMENTS) return L10n.t("Hide comments with shop links");
         if (setting == Settings.HIDE_COMMENTS_WITH_WORDS) return L10n.t("Hide comments with your words");
@@ -264,6 +271,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_REEL_POST_CARDS) return L10n.t("Hide post cards between reels");
         if (setting == Settings.FOLLOWED_REELS_ONLY) return L10n.t("Only reels from accounts I follow");
         if (setting == Settings.HIDE_FEW_LIKE_REELS) return L10n.t("Hide reels with few likes");
+        if (setting == Settings.HIDE_REEL_PHOTO_POSTS) return L10n.t("Hide photo posts in Reels");
         if (setting == Settings.REEL_CLEAN_MODE) return L10n.t("Always use Clean mode");
         if (setting == Settings.REEL_CLEAN_BUTTON) return L10n.t("Clean mode button on reels");
         if (setting == Settings.REEL_CLEAN_EXIT_FAINT) return L10n.t("Faint Clean mode button");
@@ -334,6 +342,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_CHAT_TYPING) return L10n.t("Hide typing in chats");
         if (setting == Settings.HIDE_COMMENT_TYPING) return L10n.t("Hide typing in comments");
         if (setting == Settings.HIDE_READ_RECEIPTS) return L10n.t("Hide read receipts");
+        if (setting == Settings.APPEAR_OFFLINE) return L10n.t("Appear offline");
         if (setting == Settings.ORIGINAL_CHAT_MEDIA) return L10n.t("Send photos and videos at original quality");
         if (setting == Settings.TURN_OFF_DOUBLE_TAP_LIKE) return L10n.t("Turn off double tap to like");
         if (setting == Settings.ASK_BEFORE_LIKING_POSTS) return L10n.t("Ask before liking a post");
@@ -349,6 +358,7 @@ final class SwitchLabels {
         if (setting == Settings.DOUBLE_TAP_OPENS_COMMENTS) return L10n.t("Double tap opens comments");
         if (setting == Settings.LONG_PRESS_OPENS_COMMENTS) return L10n.t("Long press opens comments");
         if (setting == Settings.SELECT_POST_TEXT) return L10n.t("Select part of a post's text");
+        if (setting == Settings.SELECT_HELD_TEXT) return L10n.t("Select text Facebook doesn't copy");
         if (setting == Settings.HOLD_PHOTO_TO_REACT) return L10n.t("Hold a feed photo to react");
         if (setting == Settings.HOLD_VIDEO_TO_REACT) return L10n.t("Hold a feed video to react");
         if (setting == Settings.KEEP_REEL_SPEED) return L10n.t("Keep the reel speed");
@@ -362,6 +372,7 @@ final class SwitchLabels {
         if (setting == Settings.FROSTED_POST_MENU) return L10n.t("Frosted post menu");
         if (setting == Settings.HOLD_REEL_FOR_2X) return L10n.t("Hold a reel for 2x");
         if (setting == Settings.HOLD_REEL_RIGHT_EDGE) return L10n.t("Only on the right edge");
+        if (setting == Settings.HOLD_REEL_LOCK) return L10n.t("Pull down to lock a reel at 2x");
         if (setting == Settings.HOLD_FEED_VIDEO_FOR_2X) return L10n.t("Hold a feed video for 2x");
         if (setting == Settings.HOLD_STORY_FOR_2X) return L10n.t("Hold a video story for 2x");
         if (setting == Settings.HIDE_2X_LOCK_HINT) return L10n.t("Hide the pull down to lock hint");
@@ -471,6 +482,7 @@ final class SwitchLabels {
         if (setting == Settings.KEEP_MENU_SETTINGS_EXPANDED) return L10n.t("Keep Settings and privacy expanded");
         if (setting == Settings.HIDE_MENU_MUSE) return L10n.t("Hide the Muse card");
         if (setting == Settings.HIDE_MENU_META_AI) return L10n.t("Hide the Meta AI shortcut");
+        if (setting == Settings.OPEN_MENU_SEE_MORE) return L10n.t("Open See more in the Menu");
         if (setting == Settings.HIDE_EDITS_UPSELLS) return L10n.t("Hide Edits promotions");
         if (setting == Settings.HIDE_THREADS_CROSS_POSTING) return L10n.t("Hide Threads cross-posting prompts");
         if (setting == Settings.HIDE_THREADS_SHARE_BUTTON) return L10n.t("Hide Threads in the share sheet");
@@ -488,6 +500,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_META_AI_SEARCH_TAB) return L10n.t("Hide the Meta AI tab in search");
         if (setting == Settings.SEARCH_SAVED_BUTTON) return L10n.t("Saved button in search");
         if (setting == Settings.SEARCH_INSIDE_PROFILES) return L10n.t("Search inside profiles and Pages");
+        if (setting == Settings.SORT_GROUP_SEARCH) return L10n.t("Biggest groups first");
         if (setting == Settings.HIDE_SPONSORED_SEARCH_RESULTS) return L10n.t("Hide sponsored search results");
         if (setting == Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS) return L10n.t("Hide sponsored Marketplace listings");
         if (setting == Settings.MARKETPLACE_ADVANCED_SEARCH) return L10n.t("Advanced Marketplace search");
@@ -547,6 +560,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_FACEBOOK_LOGO) return L10n.t("Hide the Facebook logo");
         if (setting == Settings.HIDE_CREATE_BUTTON) return L10n.t("Hide the Create button");
         if (setting == Settings.HIDE_SEARCH_BUTTON) return L10n.t("Hide the search button");
+        if (setting == Settings.SEARCH_TAB) return L10n.t("Search tab");
         if (setting == Settings.SEARCH_WITH_PICTURE) return L10n.t("Search with a picture");
         if (setting == Settings.FORCE_DARK_MODE) return L10n.t("Force dark mode");
         if (setting == Settings.AMOLED_BLACK) return L10n.t("AMOLED black theme");

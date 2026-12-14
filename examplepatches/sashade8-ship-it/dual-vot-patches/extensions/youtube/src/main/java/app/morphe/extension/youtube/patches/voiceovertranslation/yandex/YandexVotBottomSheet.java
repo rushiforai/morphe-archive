@@ -15,8 +15,7 @@
 package app.morphe.extension.youtube.patches.voiceovertranslation.yandex;
 
 import static app.morphe.extension.shared.StringRef.str;
-import static app.morphe.extension.youtube.videoplayer.LegacyPlayerControlButton.fadeInDuration;
-import static app.morphe.extension.youtube.videoplayer.LegacyPlayerControlButton.getDialogBackgroundColor;
+import static app.morphe.extension.shared.theme.ThemeUtils.getDialogBackgroundColor;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -29,7 +28,6 @@ import android.graphics.drawable.shapes.RoundRectShape;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -96,12 +94,10 @@ public class YandexVotBottomSheet {
                 existing.dismiss();
             }
 
-            final int bgColor = getDialogBackgroundColor();
             final int fgColor = getAppForegroundColor();
 
-            // Create main layout.
-            SheetBottomDialog.DraggableLinearLayout mainLayout =
-                    SheetBottomDialog.createMainLayout(context, bgColor);
+            LinearLayout mainLayout = SheetBottomDialog.createMainLayout(context);
+            SheetBottomDialog.setContentPadding(mainLayout);
 
             // --- Title ---
             TextView titleText = new TextView(context);
@@ -118,14 +114,8 @@ public class YandexVotBottomSheet {
 
             // Keep the title and drag handle visible while allowing all controls to remain
             // reachable on short landscape screens. This mirrors the official VoT sheet.
-            ScrollView scroll = new ScrollView(context);
-            scroll.setFillViewport(true);
-            scroll.setClipToPadding(false);
-
             LinearLayout contentLayout = new LinearLayout(context);
             contentLayout.setOrientation(LinearLayout.VERTICAL);
-            contentLayout.setPadding(0, 0, 0, Dim.dp16);
-            scroll.addView(contentLayout);
 
             // --- Status indicator ---
             TextView statusText = new TextView(context);
@@ -165,11 +155,11 @@ public class YandexVotBottomSheet {
                     YandexVoTSettings.DUAL_VOT_YANDEX_AUDIO_PROXY_ENABLED,
                     YandexVoiceOverTranslationPatch::restartTranslationIfActive);
             contentLayout.addView(proxyRow);
-            mainLayout.addView(scroll);
+            SheetBottomDialog.addScrollableContent(mainLayout, contentLayout);
 
             // Create dialog.
             SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(
-                    context, mainLayout, fadeInDuration);
+                    context, mainLayout);
             currentDialog = new WeakReference<>(dialog);
 
             // Dismiss when entering PiP mode.

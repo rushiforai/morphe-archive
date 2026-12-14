@@ -1,6 +1,6 @@
 # Oto Music Patches
 
-Dieci patch selezionabili singolarmente per Oto Music `com.piyush.music`, versione `5.1.8`, versionCode `280050108`. Le patch sono disattivate per impostazione predefinita. Il bundle è in `build/libs/oto-patches-1.2.4.mpp`.
+Dieci patch selezionabili singolarmente per Oto Music `com.piyush.music`, versione `5.1.8`, versionCode `280050108`. Le patch sono disattivate per impostazione predefinita. Il bundle è in `build/libs/oto-patches-1.2.6.mpp`.
 
 | Patch | Comportamento |
 | --- | --- |
@@ -11,7 +11,7 @@ Dieci patch selezionabili singolarmente per Oto Music `com.piyush.music`, versio
 | Barra di navigazione fluttuante | Aggiunge tre layout con anteprima per la barra inferiore e il player ridotto, selezionabili in **Temi e colori**. |
 | Personalizzazione tema Glow | Aggiunge due toggle in **In riproduzione** per la barra ondulata di Material You e le icone arrotondate del player Glow. |
 | Gesti per la coda | Scorri a sinistra per accodare un brano e a destra per aggiungerlo a una playlist o rimuoverlo da quella aperta. |
-| Fonti dei brani e Canvas | Cerca i Canvas di Spotify tramite Aura Music e riproduce il video muto in **In riproduzione**. Supporta anche le clip locali. |
+| Fonti dei brani e Canvas | Cerca i Canvas di Spotify tramite Aura Music e riproduce clip mute in **In riproduzione**. Supporta anche le clip locali. |
 | Ricerca e streaming online | Aggiunge **YouTube Music** in fondo alla ricerca di Oto. Riproduce i risultati nel player di Oto. |
 | Fonti dei testi | Aggiunge 14 fonti attivabili e riordinabili per la ricerca dei testi, con sincronizzazione parola per parola quando disponibile. |
 
@@ -59,7 +59,7 @@ Morphe Desktop 2.6.3 accetta l’APKM fornito, fonde i 36 moduli e produce un AP
 
 ```powershell
 $apkm = (Resolve-Path -LiteralPath (Read-Host 'Percorso del file APKM di Oto Music 5.1.8')).Path
-$mpp = (Resolve-Path .\build\libs\oto-patches-1.2.4.mpp).Path
+$mpp = (Resolve-Path .\build\libs\oto-patches-1.2.6.mpp).Path
 java -jar $cli list-patches --patches $mpp --with-versions --with-packages
 $verify = @('--exclusive', '--validate', "--verify-with-sdk=$sdk", '-p', $mpp)
 java -jar $cli patch @verify -e 'Coda prioritaria' -o "$work\queue.apk" -r "$work\queue.json" $apkm
@@ -87,25 +87,31 @@ La ricerca invia titolo, artista e, quando supportati, album e durata ai servizi
 
 ## Ricerca e streaming online
 
-Apri **Cerca nella raccolta** e cerca un titolo o un artista. Nei filtri **Tutti** e **Brani**, i risultati di **YouTube Music** compaiono sotto quelli locali. Tocca un brano della sezione per avviare lo stream nel player di Oto. La coda contiene i risultati della sezione scelta. I risultati online sono disponibili per la sessione corrente e si riproducono tramite letture parziali HTTPS senza salvare il file nella raccolta.
+Apri **Cerca nella raccolta** e cerca un titolo o un artista. Nei filtri **Tutti** e **Brani**, i risultati di **YouTube Music** compaiono sotto quelli locali. Usa **Aggiungi alla coda** o **Riproduci dopo** per inserirli insieme ai brani locali. Nel pannello della coda queste tracce hanno il tag **YouTube Music**. Oto ritrova i brani online quando ripristina la coda e riproduce l’audio tramite letture parziali HTTPS.
 
-La sezione mostra soltanto le tracce catalogate da YouTube Music come brani audio. Oto richiede copertine quadrate da 768 × 768 pixel quando la sorgente le supporta e mantiene la miniatura originale come alternativa. Lo streaming usa un buffer con prelettura e prepara in anticipo l’indirizzo del brano successivo. La sezione **Testo** usa LRCLIB per i brani online. Cerca la registrazione per titolo, artista e durata e mostra il testo sincronizzato quando disponibile. [LRCLIB API](https://lrclib.net/docs)
+Con **Coda prioritaria** attiva, toccare un risultato YouTube Music lo riproduce nella coda esistente e conserva la riproduzione automatica. Se parti da una coda senza sezioni, il brano scelto va in **Coda** e gli altri risultati in **Riproduzione automatica**.
+
+La sezione mostra soltanto le tracce catalogate da YouTube Music come brani audio. Oto richiede copertine quadrate da 768 × 768 pixel quando la sorgente le supporta e mantiene la miniatura originale come alternativa. Lo streaming usa un buffer con prelettura e prepara in anticipo l’indirizzo del brano successivo. La riga delle informazioni nel player mostra formato, bitrate e frequenza di campionamento dello stream quando disponibili. La sezione **Testo** usa LRCLIB per i brani online. Cerca la registrazione per titolo, artista e durata e mostra il testo sincronizzato quando disponibile. [LRCLIB API](https://lrclib.net/docs)
 
 La build include NewPipe Extractor v0.26.5 e le sue dipendenze con versioni e checksum fissati. Il resolver JavaScript usa l’interprete Rhino 1.7.15 su Android. Al primo build Gradle scarica gli artefatti con il task `onlineTools`. Le build successive possono usare `--offline`. [NewPipe Extractor v0.26.5](https://github.com/TeamNewPipe/NewPipeExtractor/releases/tag/v0.26.5)
 
 ## Fonti dei brani e Canvas
 
-Canvas è spento all’avvio. Il pulsante **Canvas** compare nell’angolo inferiore destro della copertina quando Oto trova una clip. Toccalo per mostrare il video e toccalo di nuovo per tornare alla copertina. La scelta vale durante la sessione anche per i brani successivi. Se un brano è senza clip, Oto mostra la copertina e riprende a mostrare i Canvas quando ne trova un altro.
+In **Impostazioni → In riproduzione → Configura Canvas** trovi la fonte selezionata e le opzioni per il brano corrente. Usa **Link Spotify del brano** se vuoi scegliere la versione esatta per la ricerca del Canvas. [Obsidian Music](https://github.com/Varun7009/Obsidian-Music)
+
+Canvas è spento all’avvio. L’icona della pellicola compare nell’angolo inferiore destro della copertina quando Oto trova una clip. Toccala per mostrare il video o tornare alla copertina. La scelta vale durante la sessione anche per i brani successivi. Se un brano è senza clip, Oto mostra la copertina e riprende a mostrare i Canvas quando ne trova un altro. [Icona Film di Font Awesome Free 6.7.2](https://github.com/FortAwesome/Font-Awesome/blob/6.7.2/svgs/solid/film.svg)
 
 **Impostazioni → In riproduzione → Canvas come sfondo** è attivo per impostazione predefinita. Il video riempie la schermata dietro la copertina e i controlli. Al cambio brano, il video uscente sfuma verso lo sfondo di Oto e quello successivo appare in dissolvenza quando è pronto. Il pulsante sulla copertina continua a controllare la visualizzazione del video.
 
+**Gradiente scuro sotto i comandi**, nella stessa sezione, aggiunge una sfumatura dietro i pulsanti e la barra di avanzamento quando il video Canvas è visibile. L’opzione è disattivata per impostazione predefinita e funziona sia con il video a schermo intero sia nella copertina.
+
 Funziona anche con i brani locali. In **Impostazioni → In riproduzione → Configura Canvas → Scegli clip** puoi associare un MP4 al brano tramite il selettore file di Android. La patch cerca anche un file `nome-del-brano.canvas.mp4` accanto al file audio quando Android concede accesso al percorso. Il video è muto, va in loop e segue lo stato di riproduzione e lo scorrimento della copertina.
 
-Aura Music è la fonte online predefinita. Quando apri il player, cerca il video usando titolo, artista, album e durata. Se vuoi indicare una versione precisa, apri **Impostazioni → In riproduzione → Configura Canvas → Associa un link Spotify** e incolla il link o l’URI Spotify. Aura Music riceve solo l’ID della traccia associata. Quando la visualizzazione è attiva, Oto scarica il video dal CDN di Spotify in una cache temporanea e dà precedenza alle clip locali. [Aura Music Canvas Server](https://github.com/TeamAuraMusic/AuraMusicCanvasServer)
+Aura Music è selezionato per impostazione predefinita. Il servizio cerca il video usando titolo, artista, album e durata, oppure l’ID Spotify se hai associato un link. Oto dà precedenza alle clip locali e usa una cache temporanea per i Canvas scaricati. In **Configura Canvas** puoi scegliere **Solo clip locali** o impostare un provider HTTPS personalizzato. [Aura Music Canvas Server](https://github.com/TeamAuraMusic/AuraMusicCanvasServer)
 
-In **Configura Canvas → Fonte online** puoi scegliere anche **Solo clip locali** o **Provider HTTPS personalizzato**. Le scelte già salvate restano attive. Il provider personalizzato riceve il parametro `trackId`, risolto tramite l’associazione manuale o MusicBrainz, e deve restituire `data.canvasesList` con un `trackUri` corrispondente e un `canvasUrl` HTTPS su `canvaz.scdn.co` o `canvaz-ak.scdn.co`. [Riferimento dello schema Canvas](https://github.com/Paxsenix0/Spotify-Canvas-API/blob/main/README.md)
+In **Fonte dei Canvas** puoi scegliere anche **Solo clip locali** o **Provider HTTPS personalizzato**. Se selezioni il provider personalizzato, usa **Indirizzo del provider** per configurarlo. Il provider riceve `trackId`, risolto tramite il link Spotify del brano o MusicBrainz, e deve restituire `data.canvasesList` con un `trackUri` corrispondente e un `canvasUrl` HTTPS su `canvaz.scdn.co` o `canvaz-ak.scdn.co`. [Riferimento dello schema Canvas](https://github.com/Paxsenix0/Spotify-Canvas-API/blob/main/README.md)
 
-Per la prova, apri **In riproduzione** su un brano con Canvas, ad esempio *Kill Bill* di SZA, e tocca **Canvas**. Controlla pausa, ripresa, passaggio a un brano senza Canvas e ritorno a uno che ce l’ha. Prova anche un brano locale e associagli un MP4 per verificare la precedenza della clip locale.
+Per la prova, apri **In riproduzione** su un brano con Canvas, ad esempio *Kill Bill* di SZA, e tocca l’icona della pellicola. Controlla pausa, ripresa, passaggio a un brano senza Canvas e ritorno a uno che ce l’ha. Associa un MP4 a un brano per verificare la precedenza della clip locale.
 
 ## Personalizzazione tema Glow
 
@@ -183,7 +189,7 @@ Le opzioni di Last.fm sono state confrontate con la patch Scrobbling per YouTube
 | --- | --- |
 | Identità input | SHA-256 APKM `bb01ef8ee44ed3ff77036a1c819c23315331c25f8827076f2f27b8ac8ef6e25e`. SHA-256 del base APK `0afb5611ab5fcb10513f34d0691b6f636d57110b998d59e38f7dc32f7fb82cd1`. |
 | Analisi input | Manifest, tabella risorse, `classes.dex` e `classes2.dex` ispezionati fuori dal progetto. I fingerprint verificano descrittori, riferimenti e cardinalità dei punti di inserimento. |
-| Test automatizzati | 263 controlli JVM. Coprono l’ordine della coda, la stabilità degli identificatori delle pagine del player, la selezione dei brani mancanti, i link e gli URI Spotify, i formati e la priorità delle fonti dei testi, la scelta delle copertine e il riuso e l’aggiornamento delle sorgenti audio. Un server finto verifica accesso, scrobbling, classifiche per periodo e risposte Last.fm. |
+| Test automatizzati | 273 controlli JVM. Coprono l’ordine della coda, gli identificatori delle pagine del player e dei brani YouTube Music, la selezione dei brani mancanti, i link Spotify, le fonti dei testi, le copertine, il riuso e le informazioni delle sorgenti audio. Un server finto verifica accesso, scrobbling, classifiche per periodo e risposte Last.fm. |
 | Applicazione APKM | Morphe e Android SDK hanno verificato il bundle con tutte e dieci le patch sulla copia con package separato. Rapporti JSON e log in `$work`. |
 | Dispositivo | La copia con package separato è stata installata e avviata su Android. Sul Galaxy sono stati verificati i gesti per la coda e per le playlist, la copertina nel player YouTube Music, oltre un minuto di streaming a velocità normale e la ripresa dopo un salto di posizione. |
 | Account Last.fm reale | Il collegamento e la visualizzazione delle statistiche con un account reale restano da verificare su Android. |

@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -49,6 +50,49 @@ class RailHoldAnchorsTest {
             assertTrue("${apk.name}: the hold check no longer asks Comment", check.railHitTests(COMMENT_ABILITY).isNotEmpty())
             assertTrue("${apk.name}: the hold check no longer asks Share", check.railHitTests(SHARE_ABILITY).isNotEmpty())
             assertTrue("${apk.name}: the hold check no longer asks Favorites", check.railHitTests(FAVORITES_ABILITY).isNotEmpty())
+        }
+    }
+
+    /**
+     * #661: one switch stands in front of the hold check's Share, Comment and Like asks, and a
+     * yes from it skips all three, so a hold on one of those buttons is sped up. It is the App
+     * AB boolean feed_speed_up_increase_priority, which the patch reads as off.
+     */
+    @Test
+    fun `one switch skips the hold check's Share, Comment and Like asks, and it reads the hold-first test, on every fixture`() {
+        for (apk in Fixtures.apks()) {
+            val build = Build(apk)
+            val edge = build.byType.getValue("Lcom/ss/android/ugc/aweme/feed/longvideo/edgespeedup/EdgeSpeedupAssem;")
+            val check = edge.methods.single { method ->
+                method.returnType == "Z" && method.parameterTypes.map(CharSequence::toString) == listOf("F", "F") &&
+                    method.accessFlags == (AccessFlags.PUBLIC.value or AccessFlags.FINAL.value)
+            }
+            val code = check.implementation!!.instructions.toList()
+            val like = "Lcom/ss/android/ugc/feed/platform/cell/ability/VideoDiggAssemAbility;"
+            // The switch in front of an ask: the last call taking nothing and answering yes or no
+            // before it whose answer, when yes, jumps to where the ask's own "not on it" goes.
+            fun switchBefore(ability: String): String {
+                val moveAt = check.railHitTests(ability).single()
+                val past = code.targetOf((moveAt + 1 until code.size).first { code[it] is OffsetInstruction })
+                val gates = (2 until moveAt).filter { index ->
+                    code[index].opcode == Opcode.IF_NEZ && code.targetOf(index) == past &&
+                        code[index - 1].opcode == Opcode.MOVE_RESULT && code[index - 2].opcode == Opcode.INVOKE_STATIC &&
+                        code[index - 2].getReference<MethodReference>()!!.let { it.returnType == "Z" && it.parameterTypes.isEmpty() }
+                }
+                assertEquals("${apk.name}: switches that skip the $ability ask", 1, gates.size)
+                return code[gates.single() - 2].getReference<MethodReference>()!!.definingClass
+            }
+            val holder = switchBefore(SHARE_ABILITY)
+            assertEquals("${apk.name}: Comment's ask is skipped by another switch", holder, switchBefore(COMMENT_ABILITY))
+            assertEquals("${apk.name}: Like's ask is skipped by another switch", holder, switchBefore(like))
+            // The holder keeps its answer in a lazy, whose function is made in its class init.
+            val reader = build.byType.getValue(holder).methods.single { it.name == "<clinit>" }
+                .implementation!!.instructions.first { it.opcode == Opcode.NEW_INSTANCE }
+                .let { (it as ReferenceInstruction).reference.toString() }
+            val keys = build.byType.getValue(reader).methods.flatMap { method ->
+                method.implementation?.instructions?.mapNotNull { it.getReference<StringReference>()?.string } ?: emptyList()
+            }
+            assertEquals("${apk.name}: what the switch in front of the asks reads", listOf("feed_speed_up_increase_priority"), keys)
         }
     }
 
@@ -224,6 +268,68 @@ class RailHoldAnchorsTest {
         assertThrows(PatchException::class.java) { favoritesHitTest { null } }
     }
 
+    /**
+     * #675: Like's answer to the hold check first asks whether a hold on Like does anything on the
+     * account (the held-Like repost's gates), and a no returns "not on me" without looking where
+     * the press is, so the hold played a press on the heart at the hold speed. Like's long press
+     * asks the same question. The hit test's answer goes through the extension, and the long press
+     * keeps asking TikTok.
+     */
+    @Test
+    fun `Like's hit test hands its hold question to the extension, and its long press asks the same one, on every fixture`() {
+        for (apk in Fixtures.apks()) {
+            val build = Build(apk)
+            val hitTest = likeHitTest { build.byType[it] }
+            assertEquals(DIGG_CLASS, hitTest.definingClass)
+            val stockCode = hitTest.implementation!!.instructions.toList()
+            val answerAt = hitTest.likeHoldGateAnswer()
+            assertEquals(1, answerAt)
+            val gate = stockCode[0].getReference<MethodReference>()!!
+            // A no turns the press down at once: the branch on the answer skips a return of false.
+            val answer = (stockCode[answerAt] as OneRegisterInstruction).registerA
+            val branchAt = (answerAt + 1 until stockCode.size).first { stockCode[it] is OffsetInstruction }
+            assertEquals("${apk.name}: the hold question isn't branched on next", Opcode.IF_NEZ, stockCode[branchAt].opcode)
+            assertEquals(answer, (stockCode[branchAt] as OneRegisterInstruction).registerA)
+            val no = stockCode[branchAt + 1]
+            assertEquals("${apk.name}: a no doesn't return at once", Opcode.RETURN, no.opcode)
+            val noRegister = (no as OneRegisterInstruction).registerA
+            val zero = stockCode.subList(answerAt + 1, branchAt).single {
+                it.opcode == Opcode.CONST_4 && (it as OneRegisterInstruction).registerA == noRegister
+            }
+            assertEquals("${apk.name}: a no isn't false", 0L,
+                (zero as NarrowLiteralInstruction).wideLiteral)
+            // A yes goes on to measure the heart.
+            val yes = stockCode.targetOf(branchAt)
+            assertTrue("${apk.name}: a yes no longer measures where the press is",
+                stockCode.drop(yes).any { it.getReference<MethodReference>()?.let { m -> m.definingClass == "Landroid/graphics/Rect;" && m.name == "contains" } == true })
+            // Like's long press asks the same question, and the patch leaves that one alone.
+            val press = build.methods.single { (classDef, method) -> LikeLongPressFingerprint.takes(method, classDef) }.second
+            assertTrue("${apk.name}: Like's long press no longer asks ${gate.name}",
+                press.implementation!!.instructions.any { it.getReference<MethodReference>()?.toString() == gate.toString() })
+
+            fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
+            val mutable = MutableMethod(hitTest)
+            val stock = mutable.implementation!!.instructions.map { kind(it.opcode) }.filter { it != Opcode.NOP }
+            mutable.letLikeHitTestLook()
+            val code = mutable.implementation!!.instructions.toList()
+            val hook = code[answerAt + 1]
+            assertEquals(Opcode.INVOKE_STATIC_RANGE, hook.opcode)
+            assertEquals(answer, (hook as RegisterRangeInstruction).startRegister)
+            assertEquals(1, hook.registerCount)
+            assertEquals("$RAIL_HOLD_EXTENSION->likeChecksPress(I)Z", (hook as ReferenceInstruction).reference.toString())
+            assertEquals(Opcode.MOVE_RESULT, code[answerAt + 2].opcode)
+            assertEquals(answer, (code[answerAt + 2] as OneRegisterInstruction).registerA)
+            assertEquals("${apk.name}: TikTok's hit test changed", stock,
+                code.filterIndexed { index, _ -> index != answerAt + 1 && index != answerAt + 2 }
+                    .map { kind(it.opcode) }.filter { it != Opcode.NOP })
+        }
+    }
+
+    @Test
+    fun `a Like assem without its one hit test stops the patch`() {
+        assertThrows(PatchException::class.java) { likeHitTest { null } }
+    }
+
     private fun List<Instruction>.address(index: Int) = take(index).sumOf { it.codeUnits }
 
     private fun List<Instruction>.targetOf(index: Int): Int {
@@ -380,7 +486,11 @@ class RailHoldAnchorsTest {
         assertTrue("Favorites' icon check is not answered", source.contains(".letFavoritesPressAnywhere()"))
         assertTrue("Favorites' plain click gets no hold", source.contains("FavoritesBindFingerprint.method.giveFavoritesItsOwnHold()"))
         assertTrue("a dropped hold doesn't forget its passes", source.contains("HoldTouchFingerprint.method.routeHoldDrops()"))
+        assertTrue("TikTok's hold-first test still reads as it came",
+            source.contains("hookAppAbBooleanBoundary(RAIL_HOLD_EXTENSION, \"buttonsBeforeHold\")"))
         assertTrue("Share's long presses are not wrapped", source.contains("ShareViewCreatedFingerprint.method.routeLongClicks(\"setShareLongClick\")"))
+        assertTrue("Like's hit test still turns a press down unlooked on accounts without the held repost",
+            source.contains(".letLikeHitTestLook()"))
     }
 
     /** One fixture's classes by type; methods are walked on each ask, never held (the dex has millions). */

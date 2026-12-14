@@ -108,7 +108,7 @@ The bundle is written to `patches/build/libs/patches-*.mpp`. Apply it with
 This repository holds patches and documentation. It contains no app assets and no app
 binaries. Patched APKs are not distributed here.
 
-Not affiliated with, endorsed by, or connected to Glu Mobile, EA, or the Morphe project.
+Not affiliated with, endorsed by, or connected to the Morphe project.
 
 ## 📜 License
 

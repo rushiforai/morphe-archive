@@ -56,4 +56,20 @@
     <string name="gboard_patches_whats_new_key_effects">Effetti visivi in stile Samsung Keys Cafe: 8 effetti sotto la griglia e la barra suggerimenti + 6 effetti colore tasto, con tavolozze indipendenti, selettore HSV a 4 colori e anteprime animate.</string>
     <string name="gboard_patches_whats_new_custom_sounds">Suoni tasti in stile Keys Cafe: importa pacchetti .zip con suoni separati per tasti, backspace e funzioni, volume dedicato, disattivazione automatica del suono stock e backup completo.</string>
     <string name="gboard_patches_whats_new_suggestion_ui">Studio animazioni suggerimenti e rifiniture UI: 6 stili ispirati a Keys Cafe con anteprima live, cestino sincronizzato con la barra superiore, più spazio sotto gli slider e cronologia comprimibile.</string>
+    <string name="gboard_edit_ap_autocorrect">Correzione automatica attiva/disattiva</string>
+    <string name="gboard_edit_ap_label_autocorrect">Correzione automatica</string>
+    <string name="gboard_edit_ap_autocorrect_on">Correzione automatica attivata</string>
+    <string name="gboard_edit_ap_autocorrect_off">Correzione automatica disattivata</string>
+    <string name="gboard_edit_ap_label_select_all">Seleziona tutto</string>
+    <string name="gboard_edit_ap_label_copy">Copia</string>
+    <string name="gboard_edit_ap_label_cut">Taglia</string>
+    <string name="gboard_edit_ap_label_paste">Incolla</string>
+    <string name="gboard_edit_ap_label_forward_delete">Elimina avanti</string>
+    <string name="gboard_edit_ap_label_paste_plain_text">Incolla semplice</string>
+    <string name="gboard_edit_ap_label_home">Inizio</string>
+    <string name="gboard_edit_ap_label_end">Fine</string>
+    <string name="gboard_edit_ap_label_arrow_left">Sinistra</string>
+    <string name="gboard_edit_ap_label_arrow_right">Destra</string>
+    <string name="gboard_edit_ap_label_arrow_up">Su</string>
+    <string name="gboard_edit_ap_label_arrow_down">Giù</string>
 </resources>

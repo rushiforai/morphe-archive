@@ -169,19 +169,52 @@ final class AnimanchProtocol {
     static int postedReply(String json,String expected)throws IOException{
         try{
             if(expected==null||!expected.matches("[1-9][0-9]{0,11}"))throw new IOException("投稿先のスレ番号が不正です");
-            JSONObject answer=new JSONObject(json);String thread=String.valueOf(answer.get("thread")),number=String.valueOf(answer.get("number"));
+            String receipt = json.trim();
+            if (receipt.startsWith("\ufeff")) receipt = receipt.substring(1);
+            JSONObject answer=new JSONObject(receipt);String thread=String.valueOf(answer.get("thread")),number=String.valueOf(answer.get("number"));
             if(!thread.equals(expected)||!number.matches("[1-9][0-9]{0,4}"))throw new IOException("投稿結果のスレ・レス番号が不正です");
             // The site acknowledges the write with thread/number. Its optional browser
             // navigation hint is not a receipt and is never followed by the native client.
             return Integer.parseInt(number);
         }catch(IOException error){throw error;}catch(Exception error){throw new IOException("投稿の成功を確認できません",error);}
     }
+    static OptionalInt latestReply(String html, String address) {
+        try {
+            Page page = threadSlice(html, address);
+            int last = page.replies.get(page.replies.size() - 1).number;
+            Element counter = Jsoup.parse(html).selectFirst("#autoCheck[name]");
+            String count = counter == null ? "" : counter.attr("name");
+            if (count.matches("[1-9][0-9]{0,4}")) last = Math.max(last, Integer.parseInt(count));
+            return OptionalInt.of(last);
+        } catch (IOException invalid) {
+            return OptionalInt.empty();
+        }
+    }
+
+    static int confirmedReply(String html, String address, int before, String body) throws IOException {
+        if (before < 1) return 0;
+        String expected = body.replace("\r\n", "\n").replace('\r', '\n').trim();
+        int match = 0;
+        for (Reply reply : threadSlice(html, address).replies) {
+            if (reply.number <= before || !reply.own) continue;
+            String rendered = Jsoup.parseBodyFragment(reply.html).body().wholeText().trim();
+            if (!expected.equals(rendered)) continue;
+            if (match != 0) return 0;
+            match = reply.number;
+        }
+        return match;
+    }
+
     static String postingError(String body){
         if(body==null||body.length()>32768)return "";
         Document doc=Jsoup.parse(body);doc.select("script,style,form,input,textarea").remove();
-        if(cloudflareChallenge(body))return "\nCloudflareの認証が必要です。書き込み画面の「あにまんの認証」を開き、通常の認証後に「認証情報を利用」を押してください。本文はまだ送信していません。";
+        if(cloudflareChallenge(body))return "\nCloudflareの認証が必要です。書き込み画面の「あにまんの認証」を開き、通常の認証後に「認証情報を利用」を押してください。";
         String text=doc.select(".alert,.bg-danger").text();
         if(text.isEmpty())try{Object error=new JSONObject(body).opt("error");if(error instanceof String)text=(String)error;}catch(Exception notJson){}
+        if (text.isEmpty() && body.length() <= 512) {
+            String plain = doc.body().text().trim();
+            if (plain.matches("(?is)(?:error\\s*[:：]|エラー\\s*[:：]|規制中|投稿できません).*")) text = plain;
+        }
         text=text.replaceAll("[\\p{Cntrl}&&[^\\n\\t]]","").trim();
         return text.isEmpty()?"":"\n"+(text.length()>400?text.substring(0,400):text);
     }

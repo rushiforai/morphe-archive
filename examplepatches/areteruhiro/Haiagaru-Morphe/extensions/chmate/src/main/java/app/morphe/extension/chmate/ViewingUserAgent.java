@@ -74,6 +74,39 @@ public final class ViewingUserAgent {
         return ViewingUserAgentRules.valid(value)?value:null;
     }
 
+    /** Obtain the original ChMate board client identity before any Haiagaru UA overrides. */
+    static String nativeBoardAgent(android.content.Context context) {
+        if (context != null) {
+            try {
+                String version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+                String owner = "jp.syoboi.a2chMate.RoidonApp";
+                String method;
+                if ("0.8.10.242 dev".equals(version)) {
+                    owner += "$IconCompatParcelizer";
+                    method = "f";
+                } else if ("0.8.10.226 dev".equals(version)) {
+                    owner += "$RemoteActionCompatParcelizer";
+                    method = "d";
+                } else {
+                    // 191 uses Android's http.agent in its native request interceptor.
+                    return platformAgent();
+                }
+                Class<?> type = Class.forName(owner, false, context.getClassLoader());
+                Object value = type.getMethod(method, android.content.Context.class).invoke(null, context);
+                if (value instanceof String && ViewingUserAgentRules.valid((String) value)) return (String) value;
+            } catch (ReflectiveOperationException | android.content.pm.PackageManager.NameNotFoundException
+                     | RuntimeException unavailable) {
+                // Let the same platform agent used by native HTTP requests take over.
+            }
+        }
+        return platformAgent();
+    }
+
+    private static String platformAgent() {
+        String value = System.getProperty("http.agent");
+        return ViewingUserAgentRules.valid(value) ? value : null;
+    }
+
     /** These are ChMate's own request classes, not similarly named advertising SDKs. */
     public static void prepareRequest(Object request) {
         if (preferences == null) return;

@@ -156,7 +156,12 @@ public final class GboardCustomThemePreviewRepositoryTest {
     public void publishedV1ArchiveMatchesRuntimeInstallerContract() throws Exception {
         File archive = new File("../../../release-assets/custom-theme-previews/v1/"
                 + "custom-theme-previews-v1.zip");
-        Assert.assertTrue("Published preview archive is missing", archive.isFile());
+        // The bundle is committed, so a missing copy means a broken checkout: fail, and name the
+        // path and the README that says how to restore it.
+        Assert.assertTrue("custom-theme-previews-v1.zip is missing at " + archive.getCanonicalPath()
+                + " but the bundle is committed; restore it as release-assets/"
+                + "custom-theme-previews/README.md says",
+                archive.isFile());
 
         GboardCustomThemePreviewRepository.installVerifiedArchive(context, archive);
 

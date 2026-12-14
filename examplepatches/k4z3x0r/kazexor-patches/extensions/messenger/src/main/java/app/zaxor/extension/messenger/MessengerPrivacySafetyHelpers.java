@@ -308,9 +308,27 @@ public final class MessengerPrivacySafetyHelpers {
         return MessengerSettings.isActive(MessengerPatchFeature.CONFIRM_BEFORE_CALL);
     }
 
-    /** Shared call-buttons list seam passthrough (kept safe for ConfirmBeforeCallPatch). */
+    /** Shared call-buttons list seam: strips audio/video call buttons when X0R Hide Call Buttons is active. */
     public static Object filterCallButtonsFromList(Object listObj) {
-        return listObj;
+        if (!(listObj instanceof List<?>)) return listObj;
+        if (!MessengerSettings.isActive(MessengerPatchFeature.X0R_HIDE_CALL_BUTTONS)) {
+            return listObj;
+        }
+        try {
+            List<?> orig = (List<?>) listObj;
+            List<Object> kept = new ArrayList<>(orig.size());
+            boolean removed = false;
+            for (Object item : orig) {
+                if (isCallButtonObject(item)) {
+                    removed = true;
+                    continue;
+                }
+                kept.add(item);
+            }
+            return removed ? copyPreservingImmutableList(listObj, kept) : listObj;
+        } catch (Throwable ignored) {
+            return listObj;
+        }
     }
 
     static Object copyPreservingImmutableList(Object origList, List<?> items) throws Exception {

@@ -61,20 +61,28 @@ def main() -> None:
         print(f"release notes written: {args.out}")
         return
     x_versions = "、".join(metadata.get("x_supported_versions", []))
+    lurk_versions = metadata.get("lurk_supported_versions", {})
+    twitch_versions = "、".join(lurk_versions.get("twitch", []))
+    kick_versions = "、".join(lurk_versions.get("kick", []))
+    rumble_versions = "、".join(lurk_versions.get("rumble", []))
     lines = [
-        f"X (NewX) パッチと Twitch パッチを1つの `.mpp` にまとめた"
+        f"X (NewX)・Twitch・Kick・Rumble パッチを1つの `.mpp` にまとめた"
         f"日本語化バンドル `patches-{version}.mpp` をリリースします。",
         "",
         "## 収録パッチ",
         "",
-        "本家（crimera/piko の NewX、ryykitty/twitch-patched）のパッチを、"
+        "本家（crimera/piko の NewX、jordanwoodson/lurk-morphe-patches）のパッチを、"
         "翻訳済みソースのコピーからそのまま収録しています。"
         "Morphe のパッチ一覧では機能ごとに選択できます。",
         "",
         f"- X: NewX のパッチ {summary.get('newx_patch_count')} 件"
         f"（対応 X バージョン: {x_versions}）",
-        f"- Twitch: パッチ {summary.get('twitch_patch_count')} 件"
-        "（対応 Twitch バージョン: 31.8.0 安定版 / 31.9.0_BETA 実験的対応）",
+        f"- Twitch: Lurk のパッチ {summary.get('twitch_patch_count')} 件"
+        f"（対応 Twitch バージョン: {twitch_versions}）",
+        f"- Kick: Lurk のパッチ {summary.get('kick_patch_count')} 件"
+        f"（対応 Kick バージョン: {kick_versions}）",
+        f"- Rumble: Lurk のパッチ {summary.get('rumble_patch_count')} 件"
+        f"（対応 Rumble バージョン: {rumble_versions}）",
         "",
     ]
     if version == "1.2.1":
@@ -157,17 +165,18 @@ def main() -> None:
         "",
         f"- Piko 設定 UI の日本語訳 {summary.get('ja_overlay_strings')} 件"
         "（X 側ソースコピー内の日本語リソース）",
-        "- パッチの説明（Morphe の一覧）は両アプリとも日本語。"
+        f"- Lurk 設定 UI・トースト・ラベルの日本語訳 {summary.get('lurk_ja_strings')} 件"
+        "（`lurk/strings/ja.json`）",
+        "- パッチの説明（Morphe の一覧）は全アプリとも日本語。"
         "パッチ名は本家の英語名のままです（パッチャーが名前順に実行する"
         "ため、実行順序を本家と一致させる恒久ルール）。"
         "設定キーやブランド名、内部エラー・ログも英語のまま",
-        "- Twitch 側はパッチの説明とパッチ設定 UI などをソース直接翻訳",
         "",
         "## ビルド情報",
         "",
         f"- Piko (crimera/piko x-lite) ベース: {metadata.get('piko_commit')}",
-        f"- Twitch (ryykitty/twitch-patched) ベース: "
-        f"v{metadata.get('twitch_base_version')}",
+        f"- Lurk (jordanwoodson/lurk-morphe-patches) ベース: "
+        f"{metadata.get('lurk_tag')} ({metadata.get('lurk_commit')})",
     ]
     if metadata.get('kakao_base_version'):
         lines.append(

@@ -36,17 +36,20 @@ val spotifyRemoteConfigLabPatch = bytecodePatch(
         markSpotifyFeatureApplied(SpotifyFeatureId.REMOTE_CONFIG_FLAG_LAB)
         val labClass = "${EXTENSION_PREFIX}SpotifyRemoteConfigLab;"
         var hooked = 0
-        val maxHooks = 48
+        val maxHooks = 128
+        val rcTokens = listOf("remoteconfig", "featureflag", "configproperties", "productstate")
+        val rcStrings = listOf("com.spotify.remoteconfig", "product-state", "remote_config")
 
         classDefForEach { cls ->
             if (hooked >= maxHooks) return@classDefForEach
             val type = cls.type
             if (StructuralFlagHookEngine.isFrameworkOrExtensionClass(type)) return@classDefForEach
-            if (!type.startsWith("Lcom/spotify/")) return@classDefForEach
-            val lower = type.lowercase()
-            val isRemoteConfig = lower.contains("remoteconfig") || lower.contains("featureflag") || lower.contains("configproperties")
-            if (!isRemoteConfig) return@classDefForEach
             if (AccessFlags.INTERFACE.isSet(cls.accessFlags) || AccessFlags.ABSTRACT.isSet(cls.accessFlags)) return@classDefForEach
+            val lower = type.lowercase()
+            val isRemoteConfig = rcTokens.any { lower.contains(it) } ||
+                StructuralFlagHookEngine.matchesInterfaceOrSuper(cls, rcTokens) ||
+                StructuralFlagHookEngine.hasAnyStringConstant(cls, rcStrings)
+            if (!isRemoteConfig) return@classDefForEach
 
             val mutCls = mutableClassDefBy(type)
             for (m in mutCls.methods) {
@@ -58,10 +61,16 @@ val spotifyRemoteConfigLabPatch = bytecodePatch(
                 val applied = when {
                     m.returnType == "Z" && params == listOf("Ljava/lang/String;", "Z") ->
                         StructuralFlagHookEngine.hookNamedBooleanReturn(m, baseSlot, labClass)
+                    m.returnType == "I" && params == listOf("Ljava/lang/String;", "I") ->
+                        StructuralFlagHookEngine.hookNamedIntReturn(m, baseSlot, labClass)
+                    m.returnType == "J" && params == listOf("Ljava/lang/String;", "J") ->
+                        StructuralFlagHookEngine.hookNamedLongReturn(m, baseSlot, labClass)
                     m.returnType == "Ljava/lang/String;" && params == listOf("Ljava/lang/String;", "Ljava/lang/String;") ->
                         StructuralFlagHookEngine.hookNamedStringReturn(m, baseSlot, labClass)
                     !isStatic && m.returnType == "Z" && params.isEmpty() && lower.contains("properties") ->
                         StructuralFlagHookEngine.hookInstanceBooleanProperty(m, labClass)
+                    !isStatic && m.returnType == "I" && params.isEmpty() && lower.contains("properties") ->
+                        StructuralFlagHookEngine.hookInstanceIntProperty(m, labClass)
                     else -> false
                 }
                 if (applied) hooked++

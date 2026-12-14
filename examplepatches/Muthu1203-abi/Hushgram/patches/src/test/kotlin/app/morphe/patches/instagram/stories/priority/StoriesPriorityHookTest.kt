@@ -9,7 +9,8 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.stories.seen.StoryTrayOrderHookTest
 import app.morphe.patches.instagram.stories.seen.TRAY_ORDER
 import app.morphe.patches.instagram.stories.seen.TRAY_RESPONDED
@@ -57,6 +58,7 @@ class StoriesPriorityHookTest {
             val bundles = Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } +
                 Fixtures.otherBuilds().filter { it.parentFile.name.contains("-$version-") }
             for (bundle in bundles) {
+                val USER = FixtureDex.models(bundle).user
                 val classes = extended(bundle)
                 for (variant in listOf("priority alone", "sort then priority", "priority then sort")) {
                     val at = "${bundle.name} $variant"
@@ -101,16 +103,24 @@ class StoriesPriorityHookTest {
         assertEquals("a retained build has no fixture", Fixtures.BUILDS, builds)
     }
 
-    /** A build whose username can't be found is refused before anything is written. */
+    /**
+     * A build whose username can't be found is refused before anything is written. On 458 the
+     * context puts a renamed model back into a slice cut from one bundle, so the slice is completed
+     * here, User taken out, and the rest copied: a copy belongs to no bundle and stays as it is.
+     */
     @Test
     fun aBuildWithoutTheUserModelFails() = with(trays) {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
-        val classes = extended(bundle)
-        val trimmed = PatchContexts.of(classes.filter { it.type != USER })
-        assertThrows(PatchException::class.java) {
+        val USER = FixtureDex.models(bundle).user
+        val classes = FixtureDex.completeSlice(extended(bundle)).filter { it.type != USER }.map {
+            ImmutableClassDef(it.type, it.accessFlags, it.superclass, it.interfaces, it.sourceFile, it.annotations, it.fields, it.methods)
+        }
+        val trimmed = PatchContexts.of(classes)
+        val refused = assertThrows(PatchException::class.java) {
             val rings = trimmed.findStoryRings()
             trimmed.findStoryTray(rings.reelClass, STORY_PRIORITY, PRIORITY_ORDER)
         }
+        assertTrue("refused for the User: ${refused.message}", refused.message.orEmpty().let { "User model" in it || "owner getter" in it })
         assertEquals("a refusal must not hook a list", 0, trimmed.calls(PRIORITY_ORDER))
     }
 
@@ -118,7 +128,7 @@ class StoriesPriorityHookTest {
         (trayClasses(bundle) + ExtensionDex.classDef(STORY_PRIORITY) + userModel(bundle)).map { ImmutableClassDef.of(it) }.distinctBy { it.type }
 
     private fun userModel(bundle: File): List<ClassDef> =
-        app.morphe.patches.instagram.FixtureDex.classes(bundle, setOf(USER)).values.toList()
+        app.morphe.patches.instagram.FixtureDex.classes(bundle, setOf(app.morphe.patches.instagram.FixtureDex.models(bundle).user)).values.toList()
 
     private fun BytecodePatchContext.sort() {
         val rings = findStoryRings()

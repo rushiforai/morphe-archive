@@ -7,6 +7,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.player;
@@ -1355,11 +1356,6 @@ public class PlayerPatch {
         }
     }
 
-    private static boolean useNativeTimestampQualityClick(View view) {
-        return VideoQualityDialogButton.replacesTimestampQuality(view)
-                && Settings.APPEND_TIME_STAMP_INFORMATION_TYPE.get();
-    }
-
     /**
      * Delays the menu until a single tap is confirmed. A second tap cancels the menu
      * and invokes YouTube's original action to toggle elapsed and remaining time.
@@ -1395,6 +1391,12 @@ public class PlayerPatch {
         private TimestampClickListener(View view, View.OnClickListener original) {
             this.original = original;
             nativeView = new WeakReference<>(view);
+        }
+
+        // A double tap uses only the native listener, not the player menu's resources.
+        private static boolean useNativeTimestampQualityClick(View view) {
+            return VideoQualityDialogButton.replacesTimestampQuality(view)
+                    && Settings.APPEND_TIME_STAMP_INFORMATION_TYPE.get();
         }
 
         private void invokeOriginal() {
@@ -1442,16 +1444,8 @@ public class PlayerPatch {
                 VideoUtils.showYouTubeLegacyVideoQualityFlyoutMenu();
             }
         } else {
-            switch (Settings.APPEND_TIME_STAMP_INFORMATION_PLAYBACK_SPEED_MENU_TYPE.get()) {
-                case YOUTUBE_LEGACY ->
-                        VideoUtils.showYouTubeLegacyPlaybackSpeedFlyoutMenu();
-                case CUSTOM_NO_THEME ->
-                        VideoUtils.showCustomNoThemePlaybackSpeedDialog(context);
-                case CUSTOM_LEGACY ->
-                        VideoUtils.showCustomLegacyPlaybackSpeedDialog(context);
-                case CUSTOM_MODERN ->
-                        VideoUtils.showCustomModernPlaybackSpeedDialog(context);
-            }
+            VideoUtils.showPlaybackSpeedDialog(
+                    context, Settings.APPEND_TIME_STAMP_INFORMATION_PLAYBACK_SPEED_MENU_TYPE);
         }
     }
 

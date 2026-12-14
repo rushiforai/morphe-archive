@@ -79,8 +79,8 @@ public enum PatchFamily {
     STORY_SOUND(FamilyNames.STORY_SOUND, "storySound", null, Settings.START_STORIES_WITH_SOUND,
             Settings.START_STORIES_ON_SILENT),
     STORY_SWIPE_REPLY(FamilyNames.STORY_SWIPE_REPLY, "storySwipeReply", null, Settings.STOP_STORY_SWIPE_REPLY,
-            Settings.STOP_STORY_SIDE_TAPS, Settings.STORY_MIDDLE_TAP_PAUSE, Settings.STORY_DOUBLE_TAP_SKIP,
-            Settings.STORY_MOVE_BUTTONS),
+            Settings.STOP_STORY_SIDE_TAPS, Settings.STORY_MIDDLE_TAP_PAUSE, Settings.STORY_REEL_SHARE_PAUSE,
+            Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS),
     STORY_REPLY_BOX(FamilyNames.STORY_REPLY_BOX, "storyReplyBox", null, Settings.HIDE_STORY_REPLY_BOX,
             Settings.HIDE_STORY_LIKE_BUTTON, Settings.HIDE_STORY_COMMENT_BUTTON, Settings.HIDE_STORY_SHARE_BUTTON,
             Settings.HIDE_STORY_COMMENTS),
@@ -168,7 +168,7 @@ public enum PatchFamily {
     STORY_RING(FamilyNames.STORY_RING, "storyRingSize", null, Settings.STORY_RING, Settings.HIDE_OTHER_STORY_RINGS,
             Settings.HIDE_HIGHLIGHT_RINGS),
     STORY_PROGRESS_BAR(FamilyNames.STORY_PROGRESS_BAR, "storyProgressBar", null, Settings.THICKER_STORY_BAR),
-    STORY_SEEK_BAR(FamilyNames.STORY_SEEK_BAR, "storySeekBar", null, Settings.STORY_SEEK_BAR),
+    STORY_SEEK_BAR(FamilyNames.STORY_SEEK_BAR, "storySeekBar", null, Settings.STORY_SEEK_BAR, Settings.STORY_SCRUBBER),
     STORY_SPEED(FamilyNames.STORY_SPEED, "storySpeed", null, Settings.STORY_SPEED_BUTTON, Settings.STORY_SPEED_IN_MENU,
             Settings.HOLD_STORY_FAST, Settings.HOLD_STORY_FAST_SIDES),
     FEED_REELS(FamilyNames.FEED_REELS, "feedReels", null, Settings.HIDE_FEED_REELS),
@@ -209,7 +209,8 @@ public enum PatchFamily {
             Settings.HIDE_NEW_MESSAGE_SUGGESTIONS),
     INSTANTS(FamilyNames.INSTANTS, "instants", null, Settings.HIDE_INSTANTS),
     SHARE_SHEET(FamilyNames.SHARE_SHEET, "shareSheet", null, Settings.HIDE_SHARE_SHEET_GROUP, Settings.HIDE_SHARE_SHEET_SEARCH,
-            Settings.HIDE_SHARE_SHEET_PEOPLE, Settings.QUICK_SEND, Settings.MORE_QUICK_SEND_PEOPLE),
+            Settings.HIDE_SHARE_SHEET_PEOPLE, Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH, Settings.QUICK_SEND,
+            Settings.MORE_QUICK_SEND_PEOPLE),
     REPOST_BUTTON(FamilyNames.REPOST_BUTTON, "repostButton", null, Settings.HIDE_REPOST_BUTTON),
     BOTTOM_SPACE(FamilyNames.BOTTOM_SPACE, "bottomSpace", null, Settings.REMOVE_BOTTOM_SPACE),
     PHONE_LAYOUT(FamilyNames.PHONE_LAYOUT, "phoneLayout", null, Settings.PHONE_LAYOUT),
@@ -230,7 +231,8 @@ public enum PatchFamily {
             Settings.FULL_SCREEN_PROFILE, Settings.SEE_THROUGH_STATUS_BAR, Settings.SEE_THROUGH_STATUS_BAR_REELS),
     SAVED_ON_PROFILE(FamilyNames.SAVED_ON_PROFILE, "savedOnProfile", null, Settings.SAVED_ON_PROFILE,
             Settings.SAVED_FAST_SCROLL, Settings.FAST_SCROLL_HOME, Settings.FAST_SCROLL_CHATS,
-            Settings.HIDE_SAVED_NEW_COLLECTION, Settings.HIDE_SAVED_REELS_TAB, Settings.HIDE_EXPLORE_SAVED),
+            Settings.HIDE_SAVED_NEW_COLLECTION, Settings.HIDE_SAVED_REELS_TAB, Settings.HIDE_EXPLORE_SAVED,
+            Settings.LIKES_SHORTCUT),
     STOP_HEARTBEAT(FamilyNames.STOP_HEARTBEAT, "stopHeartbeat", null, Settings.STOP_HEARTBEAT,
             Settings.STOP_UPLOAD_ALARM, Settings.STOP_BACKGROUND_FETCH, Settings.STOP_GALLERY_SCAN,
             Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS, Settings.STOP_BACKGROUND_HELPERS),
@@ -393,11 +395,11 @@ public enum PatchFamily {
             Settings.HIDE_REEL_LOCK_MESSAGE),
     REEL_AUTO_SCROLL(FamilyNames.REEL_AUTO_SCROLL, "reelAutoScroll", null, Settings.KEEP_REEL_AUTO_SCROLL,
             Settings.REEL_AUTO_ADVANCE),
-    LIKED_REELS_SCROLL(FamilyNames.LIKED_REELS_SCROLL, "likedReelsScroll", null, Settings.LIKED_REELS_SCROLL),
     REEL_SCROLLING(FamilyNames.REEL_SCROLLING, "reelScrolling", null, Settings.STOP_REELS_SCROLLING,
             Settings.REEL_SCROLL_FROM_PROFILE, Settings.REEL_SCROLL_FROM_SEARCH, Settings.REEL_SCROLL_FROM_AUDIO,
             Settings.PLAY_ONE_REEL, Settings.REEL_CAP),
     SAVED_REELS_SWIPE(FamilyNames.SAVED_REELS_SWIPE, "savedReelsSwipe", null, Settings.SWIPE_SAVED_REELS),
+    LIKED_REELS_SWIPE(FamilyNames.LIKED_REELS_SWIPE, "likedReelsSwipe", null, Settings.SWIPE_LIKED_REELS),
     SWIPE_TO_PROFILE(FamilyNames.SWIPE_TO_PROFILE, "swipeToProfile", null, Settings.REEL_SWIPE_TO_PROFILE),
     REEL_PROFILE_TAB_BAR(FamilyNames.REEL_PROFILE_TAB_BAR, "reelProfileTabBar", null, Settings.REEL_PROFILE_TAB_BAR),
     REEL_LINK_TAB_BAR(FamilyNames.REEL_LINK_TAB_BAR, "reelLinkTabBar", null, Settings.REEL_LINK_TAB_BAR,
@@ -405,7 +407,8 @@ public enum PatchFamily {
     REEL_ORIGIN(FamilyNames.REEL_ORIGIN, "reelOrigin", null, Settings.FIND_REEL_ORIGIN,
             Settings.FIND_REEL_ORIGIN_ON_TAP),
     STORY_DOWNLOAD(FamilyNames.STORY_DOWNLOAD, "storyDownload", null, Settings.DOWNLOAD_STORIES,
-            Settings.DOWNLOAD_BUTTON_ON_STORIES, Settings.TEXT_BUTTON_ON_STORIES, Settings.STORY_COPY_TEXT_IN_MENU),
+            Settings.DOWNLOAD_BUTTON_ON_STORIES, Settings.STORY_HIGHLIGHT_COVER, Settings.TEXT_BUTTON_ON_STORIES,
+            Settings.STORY_COPY_TEXT_IN_MENU),
     VIDEO_DOWNLOAD(FamilyNames.VIDEO_DOWNLOAD, "videoDownload", null, Settings.DOWNLOAD_VIDEOS, Settings.DOWNLOAD_PHOTOS,
             Settings.POST_DETAILS, Settings.POST_MENU_BLOCK, Settings.POST_MENU_SPEED,
             Settings.DOWNLOAD_SKIP_SAVED, Settings.VIEWING_HISTORY),
@@ -921,6 +924,23 @@ public enum PatchFamily {
         return SAVED_ON_PROFILE.inBuild() && SettingsStatus.exploreSaved();
     }
 
+    /** Whether a test says this build can open Likes, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean likesShortcutForTests;
+
+    /**
+     * Whether this build can open the Likes screen from a row (#1030). Saved on your profile goes in
+     * without it when the screen launch Instagram's Bloks links use didn't match, so its switch isn't
+     * offered then.
+     */
+    public static boolean likesShortcutInBuild() {
+        Boolean forced = likesShortcutForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(SAVED_ON_PROFILE);
+        return SAVED_ON_PROFILE.inBuild() && SettingsStatus.likesShortcut();
+    }
+
     /** Whether a test says this build changes a reel's hold speed with a slide, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean reelHoldSlideForTests;
@@ -1097,6 +1117,9 @@ public enum PatchFamily {
                 }
                 if (family == SAVED_ON_PROFILE && !exploreSavedInBuild()) {
                     lines.add("  Hide Saved on the Search tab: not in this build (the Search tab's top bar didn't match)");
+                }
+                if (family == SAVED_ON_PROFILE && !likesShortcutInBuild()) {
+                    lines.add("  Likes in the profile menu: not in this build (the launch Bloks links use didn't match)");
                 }
                 if (family == FOLLOWING_FEED && !favoritesFeedInBuild()) {
                     lines.add("  Favorites from the tab bar: not in this build (Home's feed switch or the tab bar didn't match)");

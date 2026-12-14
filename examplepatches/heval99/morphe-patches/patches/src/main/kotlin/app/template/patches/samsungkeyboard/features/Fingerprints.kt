@@ -1,9 +1,8 @@
 package app.template.patches.samsungkeyboard.features
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.literal
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -46,36 +45,58 @@ internal object FeaturesClinitFingerprint : Fingerprint(
     strings = listOf(FLOATING_CURSOR_KEY, FLOATING_ONEHAND_KEY),
 )
 
-/** How many toolbar items show in the top row: a switch over the keyboard mode that answers 7 or 8 (4 in the small modes). */
+/**
+ * The toolbar item cap as the toolbar view model sees it (bl.c.i() in 5.9.50.48, an R8 name re-anchored
+ * per release): it delegates i()I to the active uk.e preset.
+ */
 internal object ToolbarCapFingerprint : Fingerprint(
+    definingClass = "Lbl/c;",
+    name = "i",
     returnType = "I",
     parameters = listOf(),
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     filters = listOf(
-        opcode(Opcode.PACKED_SWITCH),
-        literal(8),
-        literal(4),
-        literal(7),
+        methodCall(name = "i", parameters = listOf(), returnType = "I"),
     ),
 )
 
-/** Loads the user's saved toolbar order and trims it to the cap; used to confirm the cap method. */
+/** The same cap as the saved-toolbar loader sees it (uk.g.i(), inherited by uk.b). */
+internal object ToolbarUserSetCapFingerprint : Fingerprint(
+    definingClass = "Luk/g;",
+    name = "i",
+    returnType = "I",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(name = "i", parameters = listOf(), returnType = "I"),
+    ),
+)
+
+/** Loads the user's saved toolbar order and clamps it with the same i() cap; the Math.min is the cross-check. */
 internal object ToolbarUserSetLoaderFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
-    strings = listOf("loadUserSet", "edit_toolbar"),
+    strings = listOf("loadUserSet"),
+    filters = listOf(
+        methodCall(name = "i", parameters = listOf(), returnType = "I"),
+        methodCall(definingClass = "Ljava/lang/Math;", name = "min", parameters = listOf("I", "I"), returnType = "I"),
+    ),
 )
 
 /** Receives the inline autofill suggestions and skips them when the field already has text before the cursor. */
 internal object InlineSuggestionsResponseFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf("Landroid/view/inputmethod/InlineSuggestionsResponse;"),
-    filters = listOf(string(SKIP_SUGGESTIONS_LOG)),
+    parameters = listOf("Landroid/content/Context;", "Ljava/util/List;"),
+    filters = listOf(
+        methodCall(definingClass = "Ljava/lang/CharSequence;", name = "length", parameters = listOf(), returnType = "I"),
+        string(SKIP_SUGGESTIONS_LOG),
+    ),
 )
 
-/** Plays a key-tap vibration unless the "vibration" feature flag says the phone has none. */
+/** The key-vibration gate: qj.i.o() reads zh.j.p6 (haptic support) and the system vibration state. */
 internal object KeyVibrationGateFingerprint : Fingerprint(
-    returnType = "V",
-    parameters = listOf("I"),
-    filters = listOf(string("vib is off")),
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.SGET_BOOLEAN, definingClass = "Lzh/j;", name = "p6", type = "Z"),
+        methodCall(definingClass = "Lem/f;", name = "Q", parameters = listOf(), returnType = "Z"),
+    ),
 )

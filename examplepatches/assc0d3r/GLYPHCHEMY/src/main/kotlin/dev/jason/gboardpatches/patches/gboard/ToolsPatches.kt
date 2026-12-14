@@ -10,6 +10,7 @@ import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWrit
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_1
 
 /**
  * Gboard's Scan Text (OCR).
@@ -26,7 +27,7 @@ val gboardOcrScanTextPatch = resourcePatch(
         "engine bundled in the patch, so it works without Play Services. Latin text only.",
     default = true,
 ) {
-    compatibleWith(gboard)
+    compatibleWith(gboardCompatibility18_8_1())
 
     dependsOn(
         gboardPatchesSettingsPatch,
@@ -53,7 +54,7 @@ val gboardAiWritingToolsPatch = resourcePatch(
         "selected text, in every language and keyboard.",
     default = true,
 ) {
-    compatibleWith(gboard)
+    compatibleWith(gboardCompatibility18_8_1())
 
     dependsOn(
         gboardPatchesSettingsPatch,

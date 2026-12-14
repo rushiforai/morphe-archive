@@ -1,5 +1,173 @@
 # Changelog
 
+## [1.46.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.46.0...v1.46.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** cover all Gold & Crystal spend paths for 50% discounts ([498ad45](https://github.com/REP-Julian/Morphe-Patches/commit/498ad456801f3b5190e6b2d1774bd9d837dc7370))
+
+## [1.46.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.45.0...v1.46.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** update Bonus Gold 5X, Crit Gold 10X, and Bonus XP 3X ([b18a202](https://github.com/REP-Julian/Morphe-Patches/commit/b18a202c4c370cc48edded00d14091f2160ad26e))
+
+## [1.45.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.44.0...v1.45.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** add 10 safe (72-100%) mods across combat, economy, town, utility ([f4481b9](https://github.com/REP-Julian/Morphe-Patches/commit/f4481b9e4c564775fbfaf15825785019615625a1))
+
+## [1.44.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.43.0...v1.44.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** upgrade all mods to 70%+ safe (50% discounts, 2x worker/contract, paced wave skip 10) ([0defe40](https://github.com/REP-Julian/Morphe-Patches/commit/0defe40ae43e0dfae064bc2a111e9e7982cb64f9))
+
+## [1.43.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.42.1...v1.43.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** upgrade Anti-Ban & Anti-Cheat to Full Stealth Shield (39 hooks + error.dat wipe) ([ec19684](https://github.com/REP-Julian/Morphe-Patches/commit/ec196842c8aa254e4e56977a83d1d652f82508eb))
+
+## [1.42.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.42.0...v1.42.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** calculate Mod Risk Calculator as sum/count average of active gameplay mods ([d982c33](https://github.com/REP-Julian/Morphe-Patches/commit/d982c33e8280a7801bdf11156131293c0ce4ece6))
+
+## [1.42.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.41.2...v1.42.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** replace God Mode/Inf MP/HP with Fast MP & HP Recovery and % risk breakdown ([56c3e7b](https://github.com/REP-Julian/Morphe-Patches/commit/56c3e7be78156c3b8614d56be142dad9e793ae89))
+
+## [1.41.2](https://github.com/REP-Julian/Morphe-Patches/compare/v1.41.1...v1.41.2) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** cap multi-mod stack penalty so low-risk mods don't tank score ([0c70c7e](https://github.com/REP-Julian/Morphe-Patches/commit/0c70c7ed7d3da81e565b2a644f5a703dc3de5ed5))
+
+## [1.41.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.41.0...v1.41.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** use ceiling + stack risk math and remove false Anti-Ban penalty ([f8c37b8](https://github.com/REP-Julian/Morphe-Patches/commit/f8c37b88cb90ec4fbf7b547de8edc94c7fcbab1f))
+
+## [1.41.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.40.2...v1.41.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** add live Mod Risk Calculator badge and breakdown dialog ([d4d7883](https://github.com/REP-Julian/Morphe-Patches/commit/d4d78834a7953260ff4234ac14c3e21f251394c0))
+
+## [1.40.2](https://github.com/REP-Julian/Morphe-Patches/compare/v1.40.1...v1.40.2) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** remove Free Auto Battle toggle ([6ae1ce0](https://github.com/REP-Julian/Morphe-Patches/commit/6ae1ce06d77bfb18c153acfaa4031fbedaaacab7))
+
+## [1.40.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.40.0...v1.40.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** keep HWID spoof OFF by default on startup ([d9c2626](https://github.com/REP-Julian/Morphe-Patches/commit/d9c2626283341b7870c8772fec3926cf91647d7d))
+
+## [1.40.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.39.3...v1.40.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** add Free Auto Battle (Gold Mode) toggle ([e2773b5](https://github.com/REP-Julian/Morphe-Patches/commit/e2773b5cf17771d75ce0426de0f7d420e7c8534f))
+
+## [1.39.3](https://github.com/REP-Julian/Morphe-Patches/compare/v1.39.2...v1.39.3) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** fix Auto Wave Skip 10 offset (0x40) and add Auto Wave Skip 20 ([62cbff9](https://github.com/REP-Julian/Morphe-Patches/commit/62cbff98d004ede97f73a3af1babcb185fce8861))
+
+## [1.39.2](https://github.com/REP-Julian/Morphe-Patches/compare/v1.39.1...v1.39.2) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** add mutex, timestamps, and readable names to modmenu log ([d4f159b](https://github.com/REP-Julian/Morphe-Patches/commit/d4f159bdec1b879a50aa8ae8aa6d9dbd59ebf2eb))
+
+## [1.39.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.39.0...v1.39.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** deduplicate patch logs and log inline hook + Dark Crystal hits ([3c94682](https://github.com/REP-Julian/Morphe-Patches/commit/3c94682a3c4addc094f0f3322ca9e1cc79d05ccd))
+
+## [1.39.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.38.0...v1.39.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** boost Orc chances (50/50/62%) and Dark Crystal 3X gain ([dd3109a](https://github.com/REP-Julian/Morphe-Patches/commit/dd3109a813f50a04b1c3f5aac855d556a7805016))
+
+## [1.38.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.37.1...v1.38.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** add Auto Wave Skip 10 toggle ([3dd003c](https://github.com/REP-Julian/Morphe-Patches/commit/3dd003cff76532e633111325360dba407820f759))
+
+## [1.37.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.37.0...v1.37.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** restore RVAs for stackable multipliers and MacroDetector ([6f46da3](https://github.com/REP-Julian/Morphe-Patches/commit/6f46da3c5f289e6a8ab4f8b19eaa4bc0ed71730d))
+
+## [1.37.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.36.1...v1.37.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** make Crit DMG, Bonus Gold, Crit Gold, Bonus XP stackable ([7348303](https://github.com/REP-Julian/Morphe-Patches/commit/7348303e309c6e1825c1177b1023f0311d416a1c))
+
+## [1.36.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.36.0...v1.36.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** use file offsets for MacroDetector hooks ([ca155bc](https://github.com/REP-Julian/Morphe-Patches/commit/ca155bc98b408a499afe04759de1fb0c75134528))
+
+## [1.36.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.35.2...v1.36.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** add MacroDetector shield to Anti-Ban ([994deeb](https://github.com/REP-Julian/Morphe-Patches/commit/994deeb24a007e6c679711a158e0ca92ae855af2))
+
+## [1.35.2](https://github.com/REP-Julian/Morphe-Patches/compare/v1.35.1...v1.35.2) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** default Stream Proof OFF and auto-hide on screen share ([064ba7a](https://github.com/REP-Julian/Morphe-Patches/commit/064ba7a966b367b7cfd4dd9045a570879de8c9f8))
+
+## [1.35.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.35.0...v1.35.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** hide Stream Proof pill with alpha 0 instead of FLAG_SECURE ([1725d67](https://github.com/REP-Julian/Morphe-Patches/commit/1725d67e78d81753fb694e88cc4e92ddb4e93ee0))
+
+## [1.35.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.34.1...v1.35.0) (2026-12-13)
+
+### ✨ New Features
+
+* **growcastle:** add Stream Proof (FLAG_SECURE) toggle in Utility ([2c607f2](https://github.com/REP-Julian/Morphe-Patches/commit/2c607f2606cd373b0c972adb350f4b69774d1913))
+
+## [1.34.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.34.0...v1.34.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** block send/sendmsg and runtime libs in Offline Mode ([4bcd584](https://github.com/REP-Julian/Morphe-Patches/commit/4bcd584a4d77b317bf0648151a3e88aa0b7a1b9c))
+
+## [1.34.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.33.0...v1.34.0) (2026-12-13)
+
+### ✨ New Features
+
+* **growcastle:** add Offline Mode toggle and network gate ([632d56d](https://github.com/REP-Julian/Morphe-Patches/commit/632d56da23c53ba07518e4437a648ccc3978863a))
+
+## [1.32.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.32.0...v1.32.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **xp-hero:** restore XP135NativeEditor.kt from 118c808 ([7fda146](https://github.com/REP-Julian/Morphe-Patches/commit/7fda146286b91d2ce4c53bf514cc109988e5ca0f))
+
 ## [1.31.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.31.0...v1.31.1) (2026-12-13)
 
 ### 🐛 Bug Fixes

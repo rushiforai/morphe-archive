@@ -147,4 +147,23 @@ class LiquidGlassNavigationDockPatchTest {
             .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         assertTrue(calls.any { it.name == "adjustReelsScrubberBottomDimen" })
     }
+
+    @Test
+    fun `tab item touch hook intercepts via onTabChildTouch`() {
+        val onTouch = instanceMethod(
+            definingClass = "Lfixture/TabTouchHandler;",
+            name = "onTouch",
+            params = listOf("Landroid/view/View;", "Landroid/view/MotionEvent;"),
+            registers = 6,
+            body = """
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(),
+        )
+        installTabItemTouchHook(onTouch)
+
+        val calls = onTouch.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        assertTrue(calls.any { it.name == "onTabChildTouch" })
+    }
 }

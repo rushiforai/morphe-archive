@@ -10,7 +10,6 @@ import app.template.patches.firefox.shared.fieldRef
 import app.template.patches.firefox.shared.firefoxClass
 import app.template.patches.firefox.shared.insns
 import app.template.patches.firefox.shared.methodRef
-import app.template.patches.firefox.shared.moveResultRegister
 import app.template.patches.firefox.shared.params
 import app.template.patches.firefox.shared.registers
 import app.template.patches.firefox.shared.returnNull
@@ -24,14 +23,11 @@ import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 internal const val NIMBUS_MESSAGING_STORAGE = "Lmozilla/components/service/nimbus/messaging/NimbusMessagingStorage;"
 internal const val MESSAGE_NOTIFICATION_WORKER = "Lorg/mozilla/fenix/messaging/MessageNotificationWorker;"
-internal const val WORKER_RESULT_SUCCESS = "Landroidx/work/ListenableWorker\$Result\$Success;"
 internal const val HOME_ACTIVITY = "Lorg/mozilla/fenix/HomeActivity;"
-internal const val BROWSERS_COMPANION = "Lmozilla/components/support/utils/Browsers\$Companion;"
 internal const val SET_AS_DEFAULT_PROMPT_LAMBDA = "Lorg/mozilla/fenix/HomeActivity\$maybeShowSetAsDefaultBrowserPrompt\$1;"
 internal const val ONBOARDING_MAPPER_LAMBDA_PREFIX = "Lorg/mozilla/fenix/onboarding/view/OnboardingMapperKt\$\$"
 internal const val ONBOARDING_CARD_DATA = "Lorg/mozilla/fenix/nimbus/OnboardingCardData;"
@@ -47,66 +43,79 @@ val hidePromotionalPromptsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_FIREFOX)
 
     execute {
-        // ── 1. Nimbus messages (home cards, notifications): there is never a next message ───
+        // â”€â”€ 1. Nimbus messages (home cards, notifications): there is never a next message â”€â”€â”€
         //  getNextMessage(surface, messages, attributes) is the public entry every surface asks; its
         //  private 4-argument overload is only called from it. The result is nullable.
         concreteMethod(NIMBUS_MESSAGING_STORAGE, "getNextMessage", listOf("Ljava/lang/String;", "Ljava/util/List;", "Ljava/util/Map;"))
             .returnNull()
 
-        // ── 2. Microsurveys read as switched off ────────────────────────────────────────────
+        // â”€â”€ 2. Microsurveys read as switched off â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         settingsGetter("getMicrosurveyFeatureEnabled").returnEarly(false)
 
-        // ── 3. The message notification worker succeeds without posting anything ────────────
-        //  Result.success() is the `new Result$Success` + `<init>()V` the method already uses.
-        val doWork = concreteMethod(MESSAGE_NOTIFICATION_WORKER, "doWork", listOf("Lkotlin/coroutines/Continuation;"))
+        // â”€â”€ 3. The message notification worker succeeds without posting anything â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        //  162.0 renamed the Kotlin Continuation parameter (Ly64) and WorkManager's
+        //  Result.Success (androidx.work.b$a$c), so find doWork by shape and construct the same
+        //  success class its stock body builds.
+        val worker = mutableClassDefBy(MESSAGE_NOTIFICATION_WORKER)
+        val doWork = worker.methods.singleOrNull {
+            it.name == "doWork" && it.returnType == "Ljava/lang/Object;" && it.parameterTypes.size == 1
+        } ?: throw PatchException("$MESSAGE_NOTIFICATION_WORKER->doWork(Continuation) not found")
+        val successType = doWork.insns().firstNotNullOfOrNull { insn ->
+            if (insn.opcode == Opcode.NEW_INSTANCE) {
+                insn.typeRef()?.takeIf { it.startsWith("Landroidx/work/") && '$' in it }
+            } else null
+        } ?: throw PatchException("$MESSAGE_NOTIFICATION_WORKER->doWork builds no androidx.work result")
         val successInit = doWork.insns().firstNotNullOfOrNull { insn ->
             insn.methodRef()?.takeIf {
-                insn.opcode == Opcode.INVOKE_DIRECT && it.definingClass == WORKER_RESULT_SUCCESS && it.name == "<init>" &&
+                insn.opcode == Opcode.INVOKE_DIRECT && it.definingClass == successType && it.name == "<init>" &&
                     it.parameterTypes.isEmpty()
             }
-        } ?: throw PatchException("$MESSAGE_NOTIFICATION_WORKER->doWork builds no $WORKER_RESULT_SUCCESS")
+        } ?: throw PatchException("$MESSAGE_NOTIFICATION_WORKER->doWork builds no $successType")
         doWork.addInstructionsChecked(
             0,
             """
-                new-instance v0, $WORKER_RESULT_SUCCESS
+                new-instance v0, $successType
                 invoke-direct {v0}, ${successInit.smali()}
                 return-object v0
             """,
         )
 
-        // ── 4. "Set as default browser" system prompt at start: Firefox reads as default ────
-        //  HomeActivity.onCreate inlines maybeShowSetAsDefaultBrowserPrompt(shouldShow,
-        //  isDefaultBrowser, sdk >= Q). The single Browsers.isDefaultBrowser(Context) result is
-        //  set to true right after its move-result; it only feeds that check.
+        // â”€â”€ 4. "Set as default browser" system prompt at start: Firefox reads as default â”€â”€â”€â”€
+        //  162.0 no longer calls Browsers.isDefaultBrowser in onCreate. The prompt is built from
+        //  HomeActivity$maybeShowSetAsDefaultBrowserPrompt$1 and a shared Liw action, guarded by
+        //  shouldShowSetAsDefaultPrompt() && !uc2$a.b(Context) && sdk >= Q. Force the
+        //  default-browser check true (the same result the old patch forced) so the prompt is skipped.
         val onCreate = concreteMethod(HOME_ACTIVITY, "onCreate", listOf("Landroid/os/Bundle;"))
         val onCreateInsns = onCreate.insns()
-        val isDefaultCalls = onCreateInsns.indices.filter {
-            onCreateInsns[it].opcode == Opcode.INVOKE_STATIC &&
-                onCreateInsns[it].methodRef()?.let { ref ->
-                    ref.definingClass == BROWSERS_COMPANION && ref.name == "isDefaultBrowser" &&
-                        ref.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")
+        val prompt = onCreateInsns.indices.singleOrNull { i ->
+            onCreateInsns[i].opcode == Opcode.SGET_OBJECT &&
+                onCreateInsns[i].fieldRef()?.let {
+                    it.definingClass == SET_AS_DEFAULT_PROMPT_LAMBDA && it.name == "INSTANCE" &&
+                        it.type == SET_AS_DEFAULT_PROMPT_LAMBDA
                 } == true
-        }
-        val isDefaultCall = isDefaultCalls.singleOrNull()
-            ?: throw PatchException("$HOME_ACTIVITY.onCreate calls isDefaultBrowser ${isDefaultCalls.size} times, expected 1")
-        val isDefaultRegister = onCreate.moveResultRegister(isDefaultCall + 1)
-        val promptWindow = onCreateInsns.subList(isDefaultCall, minOf(onCreateInsns.size, isDefaultCall + 60))
-        val checksSdkQ = promptWindow.take(6).any {
-            it.opcode == Opcode.CONST_16 && (it as NarrowLiteralInstruction).narrowLiteral == 0x1d
-        }
-        val showsPrompt = promptWindow.any {
-            it.opcode == Opcode.SGET_OBJECT && it.fieldRef()?.definingClass == SET_AS_DEFAULT_PROMPT_LAMBDA
-        }
-        if (!checksSdkQ || !showsPrompt) {
+        } ?: throw PatchException("$HOME_ACTIVITY.onCreate does not build $SET_AS_DEFAULT_PROMPT_LAMBDA")
+        val skip = (prompt - 1 downTo maxOf(0, prompt - 12)).firstOrNull {
+            onCreateInsns[it].opcode == Opcode.IF_NEZ
+        } ?: throw PatchException("$HOME_ACTIVITY.onCreate: no if-nez guard before the default-browser prompt")
+        val defaultRegister = (onCreateInsns[skip] as OneRegisterInstruction).registerA
+        val moveResult = (skip - 1 downTo maxOf(0, skip - 40)).firstOrNull {
+            onCreateInsns[it].opcode == Opcode.MOVE_RESULT &&
+                (onCreateInsns[it] as OneRegisterInstruction).registerA == defaultRegister
+        } ?: throw PatchException("$HOME_ACTIVITY.onCreate: the prompt guard has no move-result v$defaultRegister")
+        val guardCall = onCreateInsns[moveResult - 1]
+        val guardRef = guardCall.methodRef()
+        if (guardCall.opcode != Opcode.INVOKE_STATIC || guardRef == null || guardRef.returnType != "Z" ||
+            guardRef.parameterTypes.map(CharSequence::toString) != listOf("Landroid/content/Context;")
+        ) {
             throw PatchException(
-                "$HOME_ACTIVITY.onCreate: isDefaultBrowser is not the default-browser prompt check " +
-                    "(SDK Q check $checksSdkQ, prompt lambda $showsPrompt)",
+                "$HOME_ACTIVITY.onCreate: the default-browser prompt guard is not a static (Context)Z call: " +
+                    "${guardCall.opcode} $guardRef",
             )
         }
-        onCreate.requireNoBranchTargetAt(isDefaultCall + 2, "forcing isDefaultBrowser true")
-        onCreate.addInstructionChecked(isDefaultCall + 2, "const/16 v$isDefaultRegister, 0x1")
+        onCreate.requireNoBranchTargetAt(moveResult + 1, "forcing the default-browser check true")
+        onCreate.addInstructionChecked(moveResult + 1, "const/4 v$defaultRegister, 0x1")
 
-        // ── 5. Onboarding: no "Set as default" card and no Sync sign-in page ────────────────
+        // â”€â”€ 5. Onboarding: no "Set as default" card and no Sync sign-in page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         //  toPageUiData filters the Nimbus cards through an R8 lambda capturing boolean flags
         //  (showDefaultBrowser, showNotification, showAddWidget, showToolbar up to 159.0.1; only
         //  showDefaultBrowser in 160.0), found by shape: the only Function1 in OnboardingMapperKt
@@ -124,9 +133,12 @@ val hidePromotionalPromptsPatch = bytecodePatch(
                 lambdas += classDef.type
             }
         }
-        val lambda = firefoxClass(
-            lambdas.singleOrNull() ?: throw PatchException("Expected one OnboardingMapperKt Function1 with an all-boolean <init>, found $lambdas"),
-        )
+        val lambdaType = lambdas.singleOrNull()
+        if (lambdaType == null && lambdas.isNotEmpty()) {
+            throw PatchException("Expected at most one OnboardingMapperKt Function1 with an all-boolean <init>, found $lambdas")
+        }
+        if (lambdaType != null) {
+        val lambda = firefoxClass(lambdaType)
         val flags = lambda.methods.single { it.name == "<init>" }.params().size
         val lambdaInit = concreteMethod(lambda.type, "<init>", List(flags) { "Z" })
         val filter = concreteMethod(lambda.type, "invoke", listOf("Ljava/lang/Object;"))
@@ -175,17 +187,19 @@ val hidePromotionalPromptsPatch = bytecodePatch(
             """,
             ExternalLabel("stock", filter.getInstruction(cardTypeCast + 1)),
         )
+        }
 
-        // ── 6. Follow-up onboarding (day 2/3 default browser, day 5 sign-in, day 7 VPN) ─────
+        // â”€â”€ 6. Follow-up onboarding (day 2/3 default browser, day 5 sign-in, day 7 VPN) â”€â”€â”€â”€â”€
         concreteMethod(CONTINUOUS_ONBOARDING_FEATURE, "start", emptyList()).returnEarly()
 
-        // ── 7. The automatic rating prompt never opens ──────────────────────────────────────
+        // â”€â”€ 7. The automatic rating prompt never opens â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         //  The binding that reacts to "eligible" returns Unit at once. Settings > Rate on Google
-        //  Play calls tryLaunchPlayStoreReview directly and keeps working.
-        concreteMethod(
-            SHOW_REVIEW_PROMPT_BINDING,
-            "onState",
-            listOf("Lkotlinx/coroutines/flow/Flow;", "Lkotlin/coroutines/Continuation;"),
-        ).returnUnit()
+        //  Play calls tryLaunchPlayStoreReview directly and keeps working. 162.0 renamed the
+        //  Kotlin Flow and Continuation types, so match onState by shape.
+        val reviewPrompt = mutableClassDefBy(SHOW_REVIEW_PROMPT_BINDING)
+        val onState = reviewPrompt.methods.singleOrNull {
+            it.name == "onState" && it.returnType == "Ljava/lang/Object;" && it.parameterTypes.size == 2
+        } ?: throw PatchException("$SHOW_REVIEW_PROMPT_BINDING->onState(Flow, Continuation) not found")
+        onState.returnUnit()
     }
 }

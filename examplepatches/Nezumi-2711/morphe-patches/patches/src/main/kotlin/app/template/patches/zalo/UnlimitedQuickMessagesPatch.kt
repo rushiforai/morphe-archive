@@ -103,6 +103,7 @@ val unlimitedQuickMessagesPatch = patch(
             }
 
         classDefForEach { classDef ->
+            if (classDef.isExtensionClass()) return@classDefForEach
             classDef.methods.forEach { original ->
                 val instructions = original.implementation?.instructions?.toList() ?: return@forEach
                 val noArgs = original.parameterTypes.isEmpty()

@@ -13,10 +13,11 @@ import java.io.File
 private const val PKG = "me.piebridge.brevent"
 private const val FORCED_BREFOIL = 10
 
-// The patch forces the count getter located by the 1185657756 XOR mask; after patching that
-// literal is gone from the getter's body, so the test enters from the tier-5 gate instead
-// (a no-arg boolean method that still holds the mask) and checks the ()I getters it sums.
-private const val BREFOIL_XOR_MASK = 1185657756
+// The patch forces the count getter located by the -811809598 XOR mask (4.2.32.1; rotated
+// from 1185657756); after patching that literal is gone from the getter's body, so the test
+// enters from the tier-5 gate instead (a no-arg boolean method that still holds the mask) and
+// checks the ()I getters it sums.
+private const val BREFOIL_XOR_MASK = -811809598
 
 class BreventSmokeTest {
 
@@ -36,7 +37,7 @@ class BreventSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "4.2.31.1",
+            version = "4.2.32.1",
             patchNames = setOf("Enable Premium"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

@@ -19,7 +19,7 @@ private val SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
  * Morphe re-signs the APK, so Firebase sees a different X-Android-Cert and
  * rejects requests (notably firebaseinstallations.googleapis.com) with 403.
  *
- * <p>In 2.2.3 every Firebase SDK obtains the certificate SHA-1 from one
+ * <p>In 2.4.1 every Firebase SDK obtains the certificate SHA-1 from one
  * digest producer. Replacing that method's result with the digest of the
  * original Locket certificate covers Firebase Installations, Remote Config,
  * App Check and Firebase Auth at once.

@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics.ui;
@@ -566,7 +567,7 @@ final class LyricsReadingCalc {
         }
         StringBuilder wholeLetters = new StringBuilder();
         appendNormalizedLetters(wholeLetters, trimmedWhole);
-        return !wholeLetters.isEmpty() && !romajiLetters.toString().equals(wholeLetters.toString());
+        return wholeLetters.length() != 0 && !romajiLetters.toString().equals(wholeLetters.toString());
     }
 
     private static void appendNormalizedLetters(StringBuilder out, String source) {

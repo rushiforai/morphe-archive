@@ -846,9 +846,7 @@ Si prega di scaricare %2$s dal sito web"</string>
 Ci sono delle limitazioni strutturali della patch, poiché Attività come Ricerca e Impostazioni in YouTube Music non sono pubbliche
 
 Problemi noti:
-• Quando un'attività sostituita come Ricerca e Impostazioni viene chiusa, si apre la pagina iniziale
-
-Fai clic per aprire le impostazioni \"Modifica pagina iniziale\""</string>
+• Quando un'attività sostituita come Ricerca e Impostazioni viene chiusa, si apre la pagina iniziale"</string>
     <string name="revanced_replace_navigation_button_about_title">Informazioni sul pulsante Sostituisci</string>
     <string name="revanced_replace_navigation_samples_button_summary">Sostituisce il pulsante Esempi con il pulsante Cerca</string>
     <string name="revanced_replace_navigation_samples_button_title">Sostituisci il pulsante Esempi</string>

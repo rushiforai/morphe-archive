@@ -31,39 +31,32 @@ internal object Scores365ControlsCategory {
     const val DISPLAY = "Display"
 }
 
-/** The dev-only "Change Server" row the Settings page adds last; the new row is built like it. */
-private const val DEV_ROW_TITLE = "Change Server"
-
 /** A stable string of the Settings page's list builder, so the "Change Server" match is that page's. */
-private const val NOTIFICATIONS_ROW_TITLE = "SETTINGS_CATEGORY_NOTIFICATIONS"
-
-private const val BOLAO_ACTIVITY = "Lcom/scores365/bolao/BolaoWebActivity;"
+private const val DEV_ROW_TITLE = "Change Server"
 
 private const val ROW_TITLE = "Patch settings"
 
 /**
- * The Settings page's list builder (15.0.0: akg.t0): returns the ArrayList of rows, among them the
- * dev-only "Change Server" row built with `new xo7(String, int id, int icon)`.
+ * The Settings page's list builder (15.0.4: q4i.r0): returns the ArrayList of rows, among them the
+ * dev-only "Change Server" row built with `new oe8(String, int id, int icon)`. 15.0.4 moved the
+ * normal row titles to the shared d2c.b mapper, so "Change Server" is the only settings title left
+ * inline in this method.
  */
 internal object SettingsListBuilderFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf(),
-    strings = listOf(DEV_ROW_TITLE, NOTIFICATIONS_ROW_TITLE),
+    strings = listOf(DEV_ROW_TITLE),
 )
 
 /**
- * The Settings page's row click handler (15.0.0: akg.N0(int)): a click on a row looks the row up
- * and, for the Bolao row, starts [BOLAO_ACTIVITY]; every other row is an item class with an int id
- * that selects the action.
+ * The Settings page's row click handler (15.0.4: q4i.L0(int)): the Bolao branch is gone and rows are
+ * dispatched through rkr.j, so the handler is found in the list builder's class; a click on a row
+ * looks the row up and its int id selects the action.
  */
 internal object SettingsRowClickFingerprint : Fingerprint(
+    classFingerprint = SettingsListBuilderFingerprint,
     returnType = "V",
     parameters = listOf("I"),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any {
-            it.opcode == Opcode.CONST_CLASS && ((it as ReferenceInstruction).reference as? TypeReference)?.type == BOLAO_ACTIVITY
-        } == true
-    },
 )
 
 private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -184,6 +177,7 @@ private val scores365ControlsEntryPatch = bytecodePatch(
 internal val scores365Controls = hevalControlsPatch(
     COMPATIBILITY_365SCORES,
     dependencies = setOf(scores365ControlsEntryPatch),
+    mountHost = "com.facebook.CustomTabMainActivity",
 )
 
 // Expose the host patch, so Manager lists "Patch settings".

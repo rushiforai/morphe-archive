@@ -14,11 +14,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.io.UnsupportedEncodingException;
+import java.net.Inet6Address;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -28,7 +31,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicLong;
+
+import dev.jason.gboardpatches.extension.lanftp.runtime.LanFtpLoginRateLimiter;
 
 public final class ClipboardSyncWebPortal {
     public static final int DEFAULT_PORT = 8080;
@@ -40,6 +47,14 @@ public final class ClipboardSyncWebPortal {
     private static final int MAX_REQUEST_BODY_BYTES = 1024 * 1024;
     private static final int MAX_IMAGE_REQUEST_BODY_BYTES = WebClipboardMediaStore.MAX_IMAGE_BYTES;
     private static final int IMAGE_READ_TIMEOUT_MS = 30_000;
+    /** Requests read at once; more connections are closed so they cannot use up memory. */
+    private static final int MAX_CONCURRENT_REQUESTS = 16;
+    private static final int MAX_HEADER_LINES = 100;
+    /** 10 wrong codes per 5 minutes in total: guessing all 10,000 codes takes days. */
+    private static final int MAX_PEER_PAIRING_FAILURES = 5;
+    private static final int MAX_GLOBAL_PAIRING_FAILURES = 10;
+    private static final long PAIRING_FAILURE_WINDOW_MS = 5 * 60_000L;
+    private static final int MAX_PAIRED_PEERS = 64;
     private static final AtomicLong NEXT_PORTAL_INSTANCE_SEQUENCE = new AtomicLong(1L);
 
     private final int requestedPort;
@@ -54,6 +69,14 @@ public final class ClipboardSyncWebPortal {
     private final Object clientsLock = new Object();
     private final List<EventClient> eventClients = new ArrayList<>();
     private final Set<String> revokedClientIds = new LinkedHashSet<>();
+    private final Semaphore requestSlots = new Semaphore(MAX_CONCURRENT_REQUESTS);
+    private final LanFtpLoginRateLimiter pairingLimiter = new LanFtpLoginRateLimiter(
+            MAX_PEER_PAIRING_FAILURES, MAX_GLOBAL_PAIRING_FAILURES, PAIRING_FAILURE_WINDOW_MS);
+    /**
+     * Addresses that already entered the right code. They skip the failure limit, so a guessing
+     * device cannot lock out browsers that are already paired; only new pairings wait.
+     */
+    private final Set<String> pairedPeers = ConcurrentHashMap.newKeySet();
     private final WebClipboardEchoSuppressor webEchoSuppressor =
             new WebClipboardEchoSuppressor(WEB_ECHO_SUPPRESSION_WINDOW_MS);
     private final WebClipboardEchoSuppressor webImageEchoSuppressor =
@@ -200,6 +223,7 @@ public final class ClipboardSyncWebPortal {
         }
         synchronized (clientsLock) {
             revokedClientIds.clear();
+            pairedPeers.clear();
         }
         serverSocket = new ServerSocket();
         serverSocket.bind(new InetSocketAddress(requestedPort));
@@ -638,9 +662,24 @@ public final class ClipboardSyncWebPortal {
         while (!stopped) {
             try {
                 Socket socket = listenSocket.accept();
-                Thread thread = new Thread(() -> handleClient(socket), "ClipboardSyncWebPortalClient");
-                thread.setDaemon(true);
-                thread.start();
+                if (!isLocalPeer(socket.getInetAddress()) || !requestSlots.tryAcquire()) {
+                    closeQuietly(socket);
+                    continue;
+                }
+                try {
+                    Thread thread = new Thread(() -> {
+                        try {
+                            handleClient(socket);
+                        } finally {
+                            requestSlots.release();
+                        }
+                    }, "ClipboardSyncWebPortalClient");
+                    thread.setDaemon(true);
+                    thread.start();
+                } catch (Throwable error) {
+                    requestSlots.release();
+                    closeQuietly(socket);
+                }
             } catch (Throwable ignored) {
                 if (!stopped) {
                     sleepQuietly(100L);
@@ -759,9 +798,15 @@ public final class ClipboardSyncWebPortal {
             request.query = parseQuery(request.path.substring(queryIndex + 1));
             request.path = request.path.substring(0, queryIndex);
         }
+        InetAddress peer = socket == null ? null : socket.getInetAddress();
+        request.peer = peer == null ? "" : peer.getHostAddress();
         long contentLength = 0L;
         String line;
+        int headerLines = 0;
         while ((line = readHttpLine(input)) != null && !line.isEmpty()) {
+            if (++headerLines > MAX_HEADER_LINES) {
+                throw new IOException("Too many request headers");
+            }
             int separator = line.indexOf(':');
             if (separator <= 0) {
                 continue;
@@ -883,6 +928,14 @@ public final class ClipboardSyncWebPortal {
         if (!securityConfig.pairingRequired) {
             return true;
         }
+        // Checked once per request, so one wrong code counts as one failure.
+        if (request.authorized == null) {
+            request.authorized = checkPairingCode(request);
+        }
+        return request.authorized;
+    }
+
+    private boolean checkPairingCode(Request request) {
         String suppliedCode = request.query("code");
         if (suppliedCode.isBlank()) {
             suppliedCode = request.query("pairingCode");
@@ -899,8 +952,45 @@ public final class ClipboardSyncWebPortal {
         if (suppliedCode.isBlank()) {
             return false;
         }
-        return securityConfig.pairingCode.equals(
-                WebClipboardPreferences.sanitizePairingCode(suppliedCode));
+        long now = System.currentTimeMillis();
+        boolean paired = pairedPeers.contains(request.peer);
+        if (!paired && !pairingLimiter.isAllowed(request.peer, now)) {
+            return false;
+        }
+        boolean matches = MessageDigest.isEqual(
+                securityConfig.pairingCode.getBytes(StandardCharsets.UTF_8),
+                WebClipboardPreferences.sanitizePairingCode(suppliedCode)
+                        .getBytes(StandardCharsets.UTF_8));
+        if (matches) {
+            pairingLimiter.recordSuccess(request.peer);
+            if (pairedPeers.size() < MAX_PAIRED_PEERS) {
+                pairedPeers.add(request.peer);
+            }
+        } else if (!paired) {
+            pairingLimiter.recordFailure(request.peer, now);
+        }
+        return matches;
+    }
+
+    /**
+     * Only this phone and private networks (Wi-Fi, hotspot) may connect. A public address, for
+     * example on mobile data with a public IP, is closed before anything is read.
+     */
+    static boolean isLocalPeer(InetAddress address) {
+        if (address == null) {
+            return false;
+        }
+        if (address.isLoopbackAddress() || address.isSiteLocalAddress()
+                || address.isLinkLocalAddress()) {
+            return true;
+        }
+        byte[] bytes = address.getAddress();
+        // 100.64.0.0/10 (shared address space): Tailscale and similar VPNs, not the internet.
+        if (bytes.length == 4 && (bytes[0] & 0xFF) == 100 && (bytes[1] & 0xC0) == 64) {
+            return true;
+        }
+        // IPv6 unique local addresses (fc00::/7) are the IPv6 private range.
+        return address instanceof Inet6Address && (bytes[0] & 0xFE) == 0xFC;
     }
 
     private boolean isLoopbackIngressAuthorized(Request request) {
@@ -1665,6 +1755,8 @@ public final class ClipboardSyncWebPortal {
         Map<String, String> query;
         boolean bodyTooLarge;
         boolean bodyIncomplete;
+        String peer = "";
+        Boolean authorized;
 
         String header(String name) {
             if (headers == null || name == null) {

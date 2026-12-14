@@ -42,8 +42,14 @@ import app.zaxor.aurora.AuroraChipFlowLayout;
 import app.zaxor.aurora.AuroraComponents;
 import app.zaxor.aurora.AuroraConfig;
 import app.zaxor.aurora.AuroraGeometry;
+import app.zaxor.aurora.AuroraHookHealth;
+import app.zaxor.aurora.AuroraHubChrome;
+import app.zaxor.aurora.AuroraI18n;
+import app.zaxor.aurora.AuroraLanguagePickerDialog;
 import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraSupportCenterDialog;
 import app.zaxor.aurora.AuroraTextSafety;
+import app.zaxor.aurora.AuroraThemeStudioDialog;
 import app.zaxor.aurora.AuroraTokens;
 
 public final class InstagramSettingsDialog {
@@ -99,6 +105,7 @@ public final class InstagramSettingsDialog {
 
         final LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
+        app.zaxor.aurora.AuroraI18n.applyLayoutDirection(root, app.zaxor.aurora.AuroraI18n.getActiveLanguageMode());
         int padH = Math.round(16 * dp);
         int padV = Math.round(16 * dp);
         AuroraGeometry.applySafeAreaInsets(root, padH, padV, padH, Math.round(24 * dp));
@@ -191,6 +198,83 @@ public final class InstagramSettingsDialog {
             Toast.makeText(activity, vi ? "Đã sao chép hồ sơ .kxprof" : "Copied .kxprof profile", Toast.LENGTH_SHORT).show();
         });
         heroFlow.addView(backupPill);
+
+        final AuroraTokens.BrandSpec igBrand = new AuroraTokens.BrandSpec(
+                "Instagram Aurora",
+                "Privacy, Media Studio & Clean Feed Suite",
+                BuildConfig.BUNDLE_VERSION,
+                AuroraHubChrome.resolveHostVersion(activity),
+                IG_ACCENT_PRIMARY,
+                IG_ACCENT_SECONDARY,
+                IG_ACCENT_TERTIARY,
+                "https://github.com/k4z3x0r/kazexor-patches",
+                new String[]{
+                        "Aurora X0R v6.0 Spatial Glass Hub (100% Clean-Room, Non-Root)",
+                        "250 modular patches for Instagram 458.0.0.58.163: Full Atomic Privacy/Ghost Suite, In-Chat Recalled DM Keeper, Flip-to-Hide Panic, 9:16 Safe-Zone, Circadian OLED Shift, DM CRM Notes & Granular UI Hiders"
+                }
+        );
+        AuroraSupportCenterDialog.registerDiagnosticsProvider(
+                igBrand.appName,
+                new AuroraSupportCenterDialog.SupportDiagnosticsProvider() {
+                    @Override
+                    public String getNonSensitiveFlagsSummary() {
+                        return "active=" + InstagramSettings.activeCount()
+                                + "/" + InstagramSettings.appliedCount()
+                                + " paused=" + InstagramSettings.isMasterPaused()
+                                + " floatingPill=" + InstagramSettings.isFloatingPillEnabled();
+                    }
+
+                    @Override
+                    public String getLastErrorExcerpt() {
+                        return "";
+                    }
+                });
+        TextView supportPill = makePill(
+                activity,
+                vi ? "Hỗ trợ & Báo lỗi (GitHub ★)" : "Support & Bug Report (GitHub ★)",
+                0xFF065F46,
+                Color.WHITE,
+                dp);
+        supportPill.setMinimumHeight(Math.round(44 * dp));
+        supportPill.setOnClickListener(v -> AuroraSupportCenterDialog.show(
+                activity,
+                igBrand,
+                InstagramSettings.activeCount(),
+                InstagramSettings.appliedCount(),
+                vi ? "vi" : "en"));
+        heroFlow.addView(supportPill);
+
+        TextView themePill = makePill(
+                activity,
+                vi ? "Giao diện (14 Theme)" : "Theme Studio (14)",
+                0xFF312E81,
+                Color.WHITE,
+                dp);
+        themePill.setMinimumHeight(Math.round(44 * dp));
+        themePill.setOnClickListener(v -> AuroraThemeStudioDialog.show(
+                activity, igBrand, vi, () -> {
+                    dialog.dismiss();
+                    show(activity, onDismiss);
+                }));
+        heroFlow.addView(themePill);
+
+        final String curLang = AuroraConfig.getLanguageMode(activity);
+        TextView langPill = makePill(
+                activity,
+                vi ? "Ngôn ngữ (248)" : "Language (248)",
+                0xFF0369A1,
+                Color.WHITE,
+                dp);
+        langPill.setMinimumHeight(Math.round(44 * dp));
+        langPill.setOnClickListener(v -> AuroraLanguagePickerDialog.show(
+                activity, igBrand, curLang, chosen -> {
+                    AuroraConfig.setLanguageMode(activity, chosen);
+                    AuroraI18n.syncActiveLanguageMode(chosen);
+                    dialog.dismiss();
+                    show(activity, onDismiss);
+                }));
+        heroFlow.addView(langPill);
+
         heroCard.addView(heroFlow);
 
         // 3) Live Glass Search Bar
@@ -236,8 +320,10 @@ public final class InstagramSettingsDialog {
         final Runnable refreshHero = () -> {
             boolean paused = InstagramSettings.isMasterPaused();
             heroStats.setText(vi
-                    ? (InstagramSettings.activeCount() + " / " + InstagramSettings.appliedCount() + " tính năng đang bật")
-                    : (InstagramSettings.activeCount() + " / " + InstagramSettings.appliedCount() + " features active"));
+                    ? (InstagramSettings.activeCount() + " / " + InstagramSettings.appliedCount()
+                            + " tính năng đang bật • Móc: " + AuroraHookHealth.totalHookHits())
+                    : (InstagramSettings.activeCount() + " / " + InstagramSettings.appliedCount()
+                            + " features active • Hits: " + AuroraHookHealth.totalHookHits()));
             pausePill.setText(paused
                     ? (vi ? "Master Pause: ĐANG TẠM DỪNG" : "Master Pause: PAUSED")
                     : (vi ? "Master Pause: Đang hoạt động" : "Master Pause: Running"));
@@ -432,6 +518,44 @@ public final class InstagramSettingsDialog {
         if (InstagramSettings.isApplied(InstagramPatchFeature.BIOMETRIC_PIN_LOCK)) {
             tiles.add(makeStudioTile(activity, vi ? "Khóa PIN" : "PBKDF2 PIN",
                     vi ? "Bảo mật ứng dụng" : "App Lock", dp, () -> openSetPinDialog(activity, vi)));
+        }
+        if (InstagramSettings.isApplied(InstagramPatchFeature.DM_MACROS_AND_BOOKMARKS)) {
+            tiles.add(makeStudioTile(activity, vi ? "DM Macros" : "DM Macros",
+                    vi ? "Lệnh tắt /slash" : "Quick-Reply /slash", dp, () -> InstagramPrivacyAndDmEngine.openDmMacrosStudioDialog(activity, vi)));
+        }
+        if (InstagramSettings.isApplied(InstagramPatchFeature.REELS_SCROLL_LOCK_QUOTA)) {
+            tiles.add(makeStudioTile(activity, vi ? "Hạn mức Reels" : "Reels Quota",
+                    vi ? "Khóa cuộn & Gate" : "Scroll Lock & Gate", dp, () -> InstagramMediaAndPlaybackEngine.openReelsQuotaDialog(activity, vi)));
+        }
+        if (InstagramSettings.isApplied(InstagramPatchFeature.KEYWORD_BOT_COMMENT_FILTER)) {
+            tiles.add(makeStudioTile(activity, vi ? "Lọc Từ Khóa" : "Keyword Shield",
+                    vi ? "Ẩn bài & Bot spam" : "Feed & Bot Filter", dp, () -> InstagramFeedAndUiApexEngine.openKeywordShieldDialog(activity, vi)));
+        }
+        if (InstagramSettings.isApplied(InstagramPatchFeature.AUTO_ECO_CACHE_PRO_HUD)) {
+            tiles.add(makeStudioTile(activity, vi ? "Dọn Cache" : "Cache Cleaner",
+                    vi ? "Giải phóng dung lượng" : "Free Media Cache", dp, () -> InstagramFeedAndUiApexEngine.openCacheCleanerDialog(activity, vi)));
+        }
+        if (InstagramSettings.isApplied(InstagramPatchFeature.VIRTUAL_GPS_SPOOFER)) {
+            tiles.add(makeStudioTile(activity, vi ? "Giả lập GPS" : "GPS Spoofer",
+                    InstagramSystemAndChatEngine.getSpoofedLabel(), dp, () -> InstagramSystemAndChatEngine.openGpsSpooferDialog(activity, vi)));
+        }
+        if (InstagramSettings.isApplied(InstagramPatchFeature.GRANULAR_SURFACE_HIDER)
+                || InstagramSettings.isApplied(InstagramPatchFeature.GRANULAR_BUTTON_SETTINGS_HIDER)) {
+            tiles.add(makeStudioTile(activity, vi ? "Ẩn Thành Phần Lẻ" : "Granular Declutter",
+                    vi ? "Story • Feed • Nút bấm" : "Surfaces & Buttons", dp, () -> InstagramDeclutterAndLayoutEngine.openGranularDeclutterDialog(activity, vi)));
+        }
+        if (InstagramSettings.isApplied(InstagramPatchFeature.DM_CONTACT_CRM_NOTES)) {
+            tiles.add(makeStudioTile(activity, vi ? "Ghi Chú DM" : "DM CRM Notes",
+                    vi ? "Nhãn riêng @username" : "Private @user Tags", dp, () -> InstagramSignatureExclusiveEngine.openCrmNotesDialog(activity, vi)));
+        }
+        if (InstagramSettings.isApplied(InstagramPatchFeature.MEDIA_FORENSIC_QUOTE_INSPECTOR)) {
+            tiles.add(makeStudioTile(activity, vi ? "Soi CDN Media" : "Media Forensic",
+                    vi ? "URL gốc & CDN host" : "CDN & Clean Links", dp, () -> InstagramSignatureExclusiveEngine.openMediaForensicDialog(activity, vi)));
+        }
+        if (InstagramSettings.isApplied(InstagramPatchFeature.CUSTOM_LAUNCHER_ICON)
+                || InstagramSettings.isApplied(InstagramPatchFeature.CUSTOM_BRANDING_LIKE_FX_IOS)) {
+            tiles.add(makeStudioTile(activity, vi ? "Đổi Logo App" : "App Logo Studio",
+                    vi ? "8 biểu tượng sẵn" : "Built-in Designer Icons", dp, () -> InstagramLiveGestureEngine.openLauncherIconSwitcherDialog(activity, vi)));
         }
         if (tiles.isEmpty()) return;
 

@@ -68,14 +68,22 @@ private const val ACTIVITY = "Landroid/app/Activity;"
 private const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
 private const val SEE_FEWER_OPTION = "$OPTION->$SEE_FEWER:$OPTION"
 
+/**
+ * Not interested as 458's redesigned reel menu names it: that menu lists its rows from the reduced
+ * list (0AEb.A07 on 386421780), which holds NOT_INTERESTED, where the older menu used [SEE_FEWER].
+ */
+internal const val NOT_INTERESTED_NAME = "NOT_INTERESTED"
+private const val NOT_INTERESTED_OPTION = "$OPTION->$NOT_INTERESTED_NAME:$OPTION"
+
 private const val WHAT = "Download any reel, Don't suggest in the reel menu"
 
 /**
- * The builder of the sheet after Not interested, [method]: at [put] it hands the sheet its pick
+ * Where the sheet after Not interested is built, [method]: at [put] it hands the sheet its pick
  * handler from register [listener], whose interface's [handler] takes the sheet's dict and an
  * answer, the dict being in register [dict], and at [show] it shows the sheet. [scratch] is a local
  * nothing reads after [put] or [show] before writing it. [options] is the dict's getter of its
- * answers.
+ * answers. [method] is the builder loading the sheet's marker up to 457, and on 458 the method that
+ * builder hands the Activity and the dict to.
  */
 internal class FollowUpSheet(
     val method: Method,
@@ -96,9 +104,12 @@ internal class DontSuggestSites(val sheet: FollowUpSheet, val handler: Method, v
  * that loads [FOLLOW_UP_MARKER] and [AUTHOR_OPTION]. In it, the one object put in a field whose type
  * is an interface with a pick handler taking the sheet's dict and an answer, the sheet's dict
  * handed to the same sheet before that, and the first static call after it taking an Activity and
- * the sheet, which shows it. The hook goes right after the put, which nothing jumps to, and needs
- * the handler and the dict in registers a plain call can name and a local nothing reads after the
- * put or after the show. Fails naming what's missing.
+ * the sheet, which shows it. 458's builder lists the answers and leaves the sheet to the one method
+ * it hands an Activity and the dict to ([sheetOpener], LX/0nPH;->A01 there), so the put, the dict and
+ * the show are looked for in that one when the builder puts no pick handler itself. The hook goes
+ * right after the put, which nothing jumps to, and needs the handler and the dict in registers a
+ * plain call can name and a local nothing reads after the put or after the show. Fails naming
+ * what's missing.
  */
 internal fun BytecodePatchContext.findFollowUpSheet(): FollowUpSheet {
     val found = classesLoadingString(FOLLOW_UP_MARKER).flatMap { owner ->
@@ -107,30 +118,32 @@ internal fun BytecodePatchContext.findFollowUpSheet(): FollowUpSheet {
                 loadsString(method, FOLLOW_UP_MARKER) && loadsString(method, AUTHOR_OPTION)
         }
     }
-    val method = found.singleOrNull()
+    val builder = found.singleOrNull()
         ?: refuse("expected one static builder of the sheet after Not interested loading $FOLLOW_UP_MARKER and $AUTHOR_OPTION, found ${found.size}")
+    val listing = "${builder.definingClass}->${builder.name}"
+    val listed = builder.implementation!!.instructions.toList()
+
+    val method = if (handlerPuts(listed).isNotEmpty()) builder else sheetOpener(listed) ?: builder
     val where = "${method.definingClass}->${method.name}"
     val code = method.implementation!!.instructions.toList()
 
-    val puts = code.indices.mapNotNull { at ->
-        val instruction = code[at]
-        if (instruction.opcode != Opcode.IPUT_OBJECT) return@mapNotNull null
-        val field = (instruction as ReferenceInstruction).reference as FieldReference
-        pickHandler(field.type)?.let { at to it }
-    }
+    val puts = handlerPuts(code)
     val (put, handler) = puts.singleOrNull()
         ?: refuse("expected one pick handler taking $DEMOTION_DICT and $FOLLOW_UP_OPTION put in $where, found ${puts.size}")
     val putting = code[put] as TwoRegisterInstruction
     val listener = putting.registerA
     val sheet = putting.registerB
 
-    val dict = (put - 1 downTo 0).firstNotNullOfOrNull { at ->
-        val call = code[at] as? FiveRegisterInstruction ?: return@firstNotNullOfOrNull null
-        val called = (code[at] as ReferenceInstruction).reference as? MethodReference ?: return@firstNotNullOfOrNull null
-        if (code[at].opcode != Opcode.INVOKE_VIRTUAL || call.registerCount != 2 || call.registerC != sheet) return@firstNotNullOfOrNull null
-        if (called.parameterTypes.map(Any::toString) != listOf(DEMOTION_DICT)) return@firstNotNullOfOrNull null
-        call.registerD
+    val handed = (put - 1 downTo 0).firstOrNull { at ->
+        val call = code[at] as? FiveRegisterInstruction ?: return@firstOrNull false
+        val called = (code[at] as ReferenceInstruction).reference as? MethodReference ?: return@firstOrNull false
+        code[at].opcode == Opcode.INVOKE_VIRTUAL && call.registerCount == 2 && call.registerC == sheet &&
+            called.parameterTypes.map(Any::toString) == listOf(DEMOTION_DICT)
     } ?: refuse("$where hands its sheet no $DEMOTION_DICT before its pick handler")
+    val dict = (code[handed] as FiveRegisterInstruction).registerD
+    if ((handed + 1 until put).any { dict in code[it].written() }) {
+        refuse("$where writes over the dict in v$dict between handing it to its sheet and putting the pick handler")
+    }
 
     val show = (put + 1 until code.size).firstOrNull { at ->
         val call = code[at] as? FiveRegisterInstruction ?: return@firstOrNull false
@@ -147,17 +160,45 @@ internal fun BytecodePatchContext.findFollowUpSheet(): FollowUpSheet {
     val unset = (put + 1..show).flatMap { code[it].written() }.filter { it in after }.distinct().sorted()
     if (unset.isNotEmpty()) refuse("$where reads ${unset.joinToString { "v$it" }} after showing its sheet, which skipping the show leaves unset")
 
-    val options = code.mapNotNull { instruction ->
+    val options = listed.mapNotNull { instruction ->
         val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
         if (instruction.opcode != Opcode.INVOKE_INTERFACE || called.definingClass != DEMOTION_DICT) return@mapNotNull null
         if (called.parameterTypes.isNotEmpty() || called.returnType != "Ljava/util/List;") return@mapNotNull null
         "${called.definingClass}->${called.name}()${called.returnType}"
     }.distinct()
-    val getter = options.singleOrNull() ?: refuse("expected one getter of the dict's answers in $where, found $options")
-    if (code.none { it.opcode == Opcode.INVOKE_INTERFACE && it.referenceText() == FOLLOW_UP_ID }) {
-        refuse("$where never reads an answer's id through $FOLLOW_UP_ID")
+    val getter = options.singleOrNull() ?: refuse("expected one getter of the dict's answers in $listing, found $options")
+    if (listed.none { it.opcode == Opcode.INVOKE_INTERFACE && it.referenceText() == FOLLOW_UP_ID }) {
+        refuse("$listing never reads an answer's id through $FOLLOW_UP_ID")
     }
     return FollowUpSheet(method, put, show, listener, dict, scratch, handler, getter)
+}
+
+/** Each put in [code] of an object into a field whose type has a pick handler ([pickHandler]): its index and that handler. */
+private fun BytecodePatchContext.handlerPuts(code: List<Instruction>): List<Pair<Int, String>> = code.indices.mapNotNull { at ->
+    val instruction = code[at]
+    if (instruction.opcode != Opcode.IPUT_OBJECT) return@mapNotNull null
+    val field = (instruction as ReferenceInstruction).reference as FieldReference
+    pickHandler(field.type)?.let { at to it }
+}
+
+/**
+ * The method a builder with the code [listed] leaves its sheet to: the one method with code of its
+ * own that it calls on an object, returning nothing and taking an Activity and the sheet's dict.
+ * Null when it calls none or more than one.
+ */
+private fun BytecodePatchContext.sheetOpener(listed: List<Instruction>): Method? {
+    val calls = listed.filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
+        .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+        .filter { call ->
+            val taken = call.parameterTypes.map(Any::toString)
+            call.returnType == "V" && ACTIVITY in taken && DEMOTION_DICT in taken
+        }
+        .distinctBy { it.toString() }
+    val call = calls.singleOrNull() ?: return null
+    return classDefByOrNull(call.definingClass)?.methods?.singleOrNull { method ->
+        method.name == call.name && method.returnType == "V" && method.implementation != null &&
+            method.parameterTypes.map(Any::toString) == call.parameterTypes.map(Any::toString)
+    }
 }
 
 /** The pick handler of [type] when it's an interface with exactly one, as a method reference, else null. */
@@ -185,7 +226,9 @@ internal fun BytecodePatchContext.findDontSuggestSites(): DontSuggestSites {
     }
     requireStatusMethod(REEL_DONT_SUGGEST_STATUS)
     val option = classDefByOrNull(OPTION) ?: refuse("the menu's options $OPTION are missing")
-    if (option.fields.none { it.name == SEE_FEWER && it.type == OPTION }) refuse("$OPTION has no $SEE_FEWER")
+    for (name in listOf(SEE_FEWER, NOT_INTERESTED_NAME)) {
+        if (option.fields.none { it.name == name && it.type == OPTION }) refuse("$OPTION has no $name")
+    }
 
     val sheet = findFollowUpSheet()
     val handler = reelMenuHandler(WHAT)
@@ -196,7 +239,8 @@ internal fun BytecodePatchContext.findDontSuggestSites(): DontSuggestSites {
 
 /**
  * Writes Don't suggest in the reel menu. The adder of one row adds our row first when it's handed
- * Not interested ([DONT_SUGGEST_ROW]), so the row sits right above it. The handler asks
+ * Not interested ([DONT_SUGGEST_ROW]), as [SEE_FEWER] or as [NOT_INTERESTED_NAME], which 458's
+ * redesigned menu uses, so the row sits right above it. The handler asks
  * [DONT_SUGGEST_ASKED] first thing and, for our row, runs on with Not interested in its option's
  * register, Download's ordinal our option carries never reaching Instagram's own branches. Right
  * after the sheet after Not interested is handed its pick handler, [DONT_SUGGEST_PICK] may answer
@@ -224,7 +268,10 @@ internal fun BytecodePatchContext.addDontSuggest(sites: DontSuggestSites) {
         """
             move-object/from16 v0, p2
             sget-object v1, $SEE_FEWER_OPTION
+            if-eq v0, v1, :ours
+            sget-object v1, $NOT_INTERESTED_OPTION
             if-ne v0, v1, :add
+            :ours
             move-object/from16 v0, p0
             move-object/from16 v1, p1
             move-object/from16 v2, p3
@@ -234,6 +281,7 @@ internal fun BytecodePatchContext.addDontSuggest(sites: DontSuggestSites) {
         ExternalLabel("add", rows.getInstruction(0)),
     )
 
+    // A tap on our row runs as SEE_FEWER, which 458's handler takes down the same branch as NOT_INTERESTED.
     val menu = mutable(sites.handler)
     menu.requireLocals(WHAT, 1)
     menu.addInstructionsWithLabels(

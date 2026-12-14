@@ -351,6 +351,25 @@ public final class AuroraFlagLabStore {
         return "true".equalsIgnoreCase(ov) || "1".equals(ov);
     }
 
+    /** Enables every eligible curated preset in one tap (skipping null or sensitive keys). */
+    public static int enableAllPresets(Context context, String appId, List<FlagPreset> presets) {
+        if (presets == null || presets.isEmpty()) {
+            return 0;
+        }
+        int count = 0;
+        for (FlagPreset preset : presets) {
+            if (preset == null || preset.key == null || preset.key.isEmpty() || isSensitiveKey(preset.key)) {
+                continue;
+            }
+            String val = preset.enabledValue != null ? preset.enabledValue : "true";
+            if (context != null) {
+                setOverride(context, appId, preset.key, val, "preset", preset.kind);
+            }
+            count++;
+        }
+        return count;
+    }
+
     /** Persists an override and mirrors it into the host SharedPreferences if source is {@code pref:<name>}. */
     public static void setOverride(
             Context context,

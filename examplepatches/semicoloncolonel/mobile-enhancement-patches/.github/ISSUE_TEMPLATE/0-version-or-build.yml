@@ -68,7 +68,6 @@ body:
         - "Fox Local"
         - "Fox News"
         - "Fox One"
-        - "FreeDrama"
         - "GoWish"
         - "HBO Max"
         - "Hinge"
@@ -150,7 +149,6 @@ body:
         - "Yahoo News"
         - "Yonhap News English"
         - "YouTube TV"
-        - "Zedge Wallpapers & Ringtones"
         - "Other (name it in the description)"
     validations:
       required: true

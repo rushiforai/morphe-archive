@@ -47,7 +47,7 @@ class FotMobSignInOnlySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = SIGN_IN_PKG,
-            version = "243.18582.20261126",
+            version = "245.18750.20261204",
             patchNames = setOf("GmsCore support", "Spoof signature"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             options = mapOf("GmsCore support" to mapOf("signInOnly" to true)),

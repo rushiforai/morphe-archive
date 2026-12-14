@@ -126,6 +126,12 @@ internal fun ensureFacebookCoreHooks() {
             tabOnLayout.addInstructions(idx, "invoke-static {p0}, $tabCleanCall")
         }
     }
+
+    // 5. Menu "Settings & privacy" native Aqua Settings row (HushFacebook port)
+    applyFacebookMenuSettingsRowHooks()
+
+    // 6. Restore self-trust on re-signed builds (fixes opening profiles/Pages/groups from Search)
+    applyFacebookResignedTrustHook()
 }
 
 /** Wires FbFragmentActivity.dispatchTouchEvent() once for Anti-Stalk & Copy Everything patches. */

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Morphe Patching"
+  short_description: "Build Android patches and private Manager sources"
+  default_prompt: "Use $morphe-patching to create or port a patch for my Android application and validate its bundle."
+policy:
+  allow_implicit_invocation: true

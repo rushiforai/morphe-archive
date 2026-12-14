@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-11
  */
 
@@ -65,8 +66,12 @@ public final class RecordingHttpServer {
     private final List<Request> requests = Collections.synchronizedList(new ArrayList<>());
 
     public RecordingHttpServer(Function<Request, Reply> responder) throws IOException {
+        this(InetAddress.getLoopbackAddress(), responder);
+    }
+
+    public RecordingHttpServer(InetAddress address, Function<Request, Reply> responder) throws IOException {
         this.responder = responder;
-        socket = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+        socket = new ServerSocket(0, 50, address);
 
         Thread acceptor = new Thread(this::acceptLoop, "RecordingHttpServer");
         acceptor.setDaemon(true);

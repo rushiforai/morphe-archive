@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -201,6 +202,9 @@ public class CaptionLineTest {
         Settings.REGION_AS_FLAG.resetToDefault();
         Settings.REGION_FLAG_WITH_CODE.resetToDefault();
         Settings.SHOW_AUTHOR_HANDLE.resetToDefault();
+        Settings.FEED_TEXT_BACKDROP.resetToDefault();
+        Settings.COUNTRY_DATE_FOLD_COUNTRY.resetToDefault();
+        Settings.COUNTRY_DATE_COUNTRY_OPENED.resetToDefault();
         SettingsStatus.authorRegionEnabled = regionPatched;
         Locale.setDefault(locale);
     }
@@ -253,6 +257,119 @@ public class CaptionLineTest {
         CaptionLine.show(cell.name, cell.root, "United States");
         assertEquals("the post time's shadow at 30% of its own", 0x0A000000, line.getShadowColor());
         assertEquals(1f, line.getShadowRadius(), 0f);
+    }
+
+    /** #652: Backdrop behind video text put a band behind the name and date, but not behind the line. */
+    @Test
+    public void theLineGetsTheBackdropBehindVideoText() {
+        Cell cell = new Cell(context, "aittaac", true);
+        Settings.FEED_TEXT_BACKDROP.save("black");
+
+        CaptionLine.show(cell.name, cell.root, "Azerbaijan");
+        TextView line = cell.line();
+        assertTrue(line.getBackground() instanceof GradientDrawable);
+        assertEquals(0x99000000, ((GradientDrawable) line.getBackground()).getColor().getDefaultColor());
+
+        Settings.FEED_TEXT_BACKDROP.save("white");
+        CaptionLine.show(cell.name, cell.root, "Azerbaijan");
+        assertEquals(0xCCFFFFFF, ((GradientDrawable) line.getBackground()).getColor().getDefaultColor());
+
+        Settings.FEED_TEXT_BACKDROP.save("off");
+        CaptionLine.show(cell.name, cell.root, "Azerbaijan");
+        assertNull(line.getBackground());
+    }
+
+    /**
+     * #652: the line ended in an ellipsis, so a long country name pushed the date off it. The
+     * country is cut short now and the date always shows.
+     */
+    @Test
+    public void aLongCountryIsCutShortAndTheDateStays() {
+        Cell cell = new Cell(context, "aittaac", true);
+        String country = "Saint Vincent and the Grenadines";
+        CaptionLine.show(cell.name, cell.root, country);
+        TextView line = cell.line();
+        assertEquals("not laid out yet, the whole line", country + " · 4h ago", line.getText().toString());
+
+        int room = width(line, "Saint Vincent · 4h ago");
+        layOutAt(cell.overlay, room);
+        CaptionLine.show(cell.name, cell.root, country);
+        String text = line.getText().toString();
+        assertTrue(text, text.endsWith(" · 4h ago"));
+        assertTrue(text, text.startsWith("Saint Vinc"));
+        assertTrue(text, text.contains(String.valueOf((char) 0x2026)));
+        assertTrue(text, width(line, text) <= room);
+
+        layOutAt(cell.overlay, 4000);
+        CaptionLine.show(cell.name, cell.root, country);
+        assertEquals("room again brings the whole name back", country + " · 4h ago", line.getText().toString());
+
+        layOutAt(cell.overlay, width(line, "4h ago") + 1);
+        CaptionLine.show(cell.name, cell.root, country);
+        assertEquals("no room for any of the country leaves the date", "4h ago", line.getText().toString());
+
+        // A flag is two regional letters, and the cut never leaves one of them alone.
+        String flagged = AuthorRegion.flag("AZ") + " Azerbaijan";
+        String flagOnly = AuthorRegion.flag("AZ") + (char) 0x2026 + " · 4h ago";
+        layOutAt(cell.overlay, width(line, flagOnly));
+        CaptionLine.show(cell.name, cell.root, flagged);
+        assertEquals(flagOnly, line.getText().toString());
+        layOutAt(cell.overlay, width(line, flagOnly) - 1);
+        CaptionLine.show(cell.name, cell.root, flagged);
+        assertEquals("4h ago", line.getText().toString());
+    }
+
+    /**
+     * #652: Fold the country into a dot shows a dot for the country, a tap on the line opens it or
+     * folds it back, and the next video keeps what the last tap chose.
+     */
+    @Test
+    public void aFoldedCountryIsADotATapOpensItAndTheNextVideoKeepsTheChoice() {
+        Settings.COUNTRY_DATE_FOLD_COUNTRY.save(true);
+        String dot = String.valueOf((char) 0x2022);
+        Cell cell = new Cell(context, "aittaac", true);
+        CaptionLine.show(cell.name, cell.root, "Azerbaijan");
+        TextView line = cell.line();
+        assertEquals(dot + " 4h ago", line.getText().toString());
+        assertTrue(line.isClickable());
+
+        assertTrue(line.performClick());
+        assertEquals("Azerbaijan · 4h ago", line.getText().toString());
+        assertTrue(Settings.COUNTRY_DATE_COUNTRY_OPENED.get());
+        CaptionLine.show(cell.name, cell.root, "Azerbaijan");
+        assertEquals("a layout pass keeps it open", "Azerbaijan · 4h ago", line.getText().toString());
+
+        CaptionLine.clear();
+        Cell next = new Cell(context, "jasonthegreat", true);
+        CaptionLine.show(next.name, next.root, "United States");
+        assertEquals("the next video opens the same way", "United States · 4h ago", next.line().getText().toString());
+        assertTrue(next.line().performClick());
+        assertEquals(dot + " 4h ago", next.line().getText().toString());
+        assertFalse(Settings.COUNTRY_DATE_COUNTRY_OPENED.get());
+
+        // With only the country to show, or the switch off, taps go through to the video.
+        next.postTime.setVisibility(View.GONE);
+        CaptionLine.show(next.name, next.root, "United States");
+        assertEquals("United States", next.line().getText().toString());
+        assertFalse(next.line().isClickable());
+        next.postTime.setVisibility(View.VISIBLE);
+        CaptionLine.show(next.name, next.root, "United States");
+        assertEquals(dot + " 4h ago", next.line().getText().toString());
+        assertTrue(next.line().isClickable());
+        Settings.COUNTRY_DATE_FOLD_COUNTRY.save(false);
+        CaptionLine.show(next.name, next.root, "United States");
+        assertEquals("United States · 4h ago", next.line().getText().toString());
+        assertFalse(next.line().isClickable());
+    }
+
+    private static int width(TextView line, String text) {
+        return (int) Math.ceil(line.getPaint().measureText(text));
+    }
+
+    private static void layOutAt(View view, int width) {
+        view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        view.layout(0, 0, width, view.getMeasuredHeight());
     }
 
     @Test

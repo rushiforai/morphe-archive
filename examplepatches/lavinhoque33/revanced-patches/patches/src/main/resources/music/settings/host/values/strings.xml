@@ -435,6 +435,13 @@ Logging out also removes the authorization from the authorized apps of your Disc
     <string name="morphe_music_jam_scan_qr">Scan QR</string>
     <string name="morphe_music_jam_seek_not_ready">Song did not become ready to seek</string>
     <string name="morphe_music_jam_seek_to">Seek to %s?</string>
+    <string name="morphe_music_jam_open_layer">Open Jam Layer</string>
+    <string name="morphe_music_jam_pairing_denied">Pairing canceled. Tap Set up Jam Layer to try again.</string>
+    <string name="morphe_music_jam_root_official_layer">Mounted Music uses the official Jam Layer app.</string>
+    <string name="morphe_music_jam_runtime_layer_unavailable">Open Jam Layer and check its permissions.</string>
+    <string name="morphe_music_jam_runtime_operation_failed">Jam could not complete that action.</string>
+    <string name="morphe_music_jam_runtime_pairing_required">Set up Jam Layer again to reconnect.</string>
+    <string name="morphe_music_jam_runtime_unavailable">Install or update RVX Runtime to use Jam on root.</string>
     <string name="morphe_music_jam_setup_layer">Set up Jam Layer</string>
     <string name="morphe_music_jam_share_prompt">Share a queue. Let everyone add songs</string>
     <string name="morphe_music_jam_show_qr">Show QR</string>
@@ -1380,13 +1387,8 @@ This does not bypass the age restriction. It just accepts it automatically"</str
     <string name="revanced_replace_flyout_menu_report_only_player_title">Keep Report in comments</string>
     <string name="revanced_replace_flyout_menu_report_summary">Replaces the Report menu with the Playback speed menu</string>
     <string name="revanced_replace_flyout_menu_report_title">Replace Report menu</string>
-    <string name="revanced_replace_navigation_button_about_summary">"This feature is experimental
-There are structural limitations of the patch, as Activities such as Search and Settings in YouTube Music are not public
-
-Known issues:
-• When a replaced Activity such as Search and Settings is closed, the start page opens
-
-Click to open the 'Change start page' settings"</string>
+    <string name="revanced_replace_navigation_button_about_summary">"Replacing navigation buttons is experimental.
+Closing Search or Settings after opening it from a replacement button takes you to your start page."</string>
     <string name="revanced_replace_navigation_button_about_title">About replace button</string>
     <string name="revanced_replace_navigation_samples_button_summary">Replaces the Samples button with the Search button</string>
     <string name="revanced_replace_navigation_samples_button_title">Replace Samples button</string>

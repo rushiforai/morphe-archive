@@ -36,20 +36,8 @@ public final class OpenMeteoWeather {
     private OpenMeteoWeather() {
     }
 
-    /** Fetches a forecast for a Niagara coordinates object, or {@link #FAILED}. Never throws. */
-    public static String forecast(Object coordinates) {
-        if (coordinates == null) {
-            android.util.Log.e("OpenMeteoWeather", "coordinates null");
-            return FAILED;
-        }
+    public static String forecast(float lat, float lon) {
         try {
-            float[] latLon = NiagaraWeather.latLonOf(coordinates);
-            if (latLon == null) {
-                android.util.Log.e("OpenMeteoWeather", "no float fields on " + coordinates.getClass());
-                return FAILED;
-            }
-            final float lat = latLon[0];
-            final float lon = latLon[1];
             String result = NiagaraWeather.offMain("openmeteo-fetch", 20_000L,
                 () -> fetch(lat, lon));
             if (result == null) {

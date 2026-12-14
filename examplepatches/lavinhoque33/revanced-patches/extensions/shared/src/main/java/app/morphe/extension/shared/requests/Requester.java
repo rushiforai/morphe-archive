@@ -7,6 +7,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.shared.requests;
@@ -44,7 +45,7 @@ public class Requester {
 
     /**
      * Opens the connections of every request made through this class.
-     * Set by the Network proxy patch; without it the platform connection is used.
+     * Set by the Network proxy patch; without it the default extension transport is used.
      */
     public interface ConnectionProvider {
         HttpURLConnection openConnection(URL url) throws IOException;
@@ -85,7 +86,7 @@ public class Requester {
     /** Preserves a caller's direct transport unless the request has an explicitly scoped route. */
     public static HttpURLConnection openDirectConnection(URL url) throws IOException {
         ConnectionProvider provider = scopedConnection.get();
-        return provider == null ? (HttpURLConnection) url.openConnection() : provider.openConnection(url);
+        return provider == null ? openDefaultConnection(url) : provider.openConnection(url);
     }
 
     /**
@@ -125,7 +126,33 @@ public class Requester {
             return provider.openConnection(url);
         }
 
+        return openDefaultConnection(url);
+    }
+
+    /** The default HTTP transport, without the extension's scoped or configured proxy override. */
+    public static HttpURLConnection openDefaultConnection(URL url) throws IOException {
+        String protocol = url.getProtocol();
+        if (("http".equalsIgnoreCase(protocol) || "https".equalsIgnoreCase(protocol))
+                && needsAddressFallback(url.getHost())) {
+            return new FastFallbackHttpURLConnection(url);
+        }
         return (HttpURLConnection) url.openConnection();
+    }
+
+    private static boolean needsAddressFallback(String host) {
+        // Literals have no alternate address, and local loopback does not need a network race.
+        if (host.indexOf(':') >= 0) return false;
+        int length = host.length();
+        if (length > 0 && host.charAt(length - 1) == '.') length--;
+        int suffix = length - "localhost".length();
+        if (suffix >= 0 && host.regionMatches(true, suffix, "localhost", 0, "localhost".length())
+                && (suffix == 0 || host.charAt(suffix - 1) == '.')) return false;
+
+        for (int index = 0; index < host.length(); index++) {
+            char character = host.charAt(index);
+            if (character != '.' && (character < '0' || character > '9')) return true;
+        }
+        return false;
     }
 
     public static HttpURLConnection getConnectionFromRoute(String apiUrl, Route route, String... params) throws IOException {

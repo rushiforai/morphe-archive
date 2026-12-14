@@ -18,7 +18,8 @@ public final class TutorialFlow {
         QUICK_SETUP,
         TIPS,
         GITHUB_STAR,
-        READY;
+        READY,
+        UPDATES;
 
         static Step fromId(String id) {
             if (id == null) {
@@ -44,12 +45,25 @@ public final class TutorialFlow {
                     LinimalFeature.AMOLED_THEME,
                     LinimalFeature.EXTERNAL_BROWSER));
 
-    private static final Step[] STEPS = Step.values();
-
+    private static final List<Step> GUIDE = Arrays.asList(
+            Step.WELCOME, Step.QUICK_SETUP, Step.TIPS, Step.GITHUB_STAR, Step.READY);
+    private final List<Step> steps;
     private int index;
 
+    public TutorialFlow() {
+        this(false, false, null);
+    }
+
+    TutorialFlow(boolean autoLaunched, boolean initialGuidePending, String savedStep) {
+        // 最終ページではすでに確認済み。回転時は保存済みの画面を優先し、更新画面に切り替えません。
+        boolean updates = autoLaunched && (savedStep == null
+                ? !initialGuidePending : Step.UPDATES.name().equals(savedStep));
+        steps = updates ? Collections.singletonList(Step.UPDATES) : GUIDE;
+        restore(savedStep);
+    }
+
     public Step getCurrentStep() {
-        return STEPS[index];
+        return steps.get(index);
     }
 
     public int getCurrentIndex() {
@@ -57,7 +71,7 @@ public final class TutorialFlow {
     }
 
     public int getTotalSteps() {
-        return STEPS.length;
+        return steps.size();
     }
 
     public boolean isFirst() {
@@ -65,7 +79,7 @@ public final class TutorialFlow {
     }
 
     public boolean isLast() {
-        return index == STEPS.length - 1;
+        return index == steps.size() - 1;
     }
 
     /** 次のステップへ進みます。すでに最終ステップなら false です。 */
@@ -91,8 +105,7 @@ public final class TutorialFlow {
     }
 
     public void restore(String stepId) {
-        Step restored = Step.fromId(stepId);
-        index = restored.ordinal();
+        index = Math.max(0, steps.indexOf(Step.fromId(stepId)));
     }
 
     /**
@@ -100,11 +113,16 @@ public final class TutorialFlow {
      * 順序は {@link #QUICK_SETUP_FEATURES} に従います。
      */
     public static List<FeatureCatalog.Entry> quickSetupEntries(List<String> installedFeatureIds) {
+        return installedEntries(QUICK_SETUP_FEATURES, installedFeatureIds);
+    }
+
+    static List<FeatureCatalog.Entry> installedEntries(
+            List<LinimalFeature> features, List<String> installedFeatureIds) {
         if (installedFeatureIds == null || installedFeatureIds.isEmpty()) {
             return Collections.emptyList();
         }
         List<FeatureCatalog.Entry> entries = new ArrayList<>();
-        for (LinimalFeature feature : QUICK_SETUP_FEATURES) {
+        for (LinimalFeature feature : features) {
             if (!installedFeatureIds.contains(feature.getFeatureId())) {
                 continue;
             }

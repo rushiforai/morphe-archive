@@ -4,6 +4,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-13
+ * Modified by lavin33, 2026-12-04
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
@@ -14,6 +15,7 @@ import static app.morphe.extension.shared.utils.StringRef.str;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -25,6 +27,7 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.shared.runtime.RuntimeClient;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
@@ -155,20 +158,24 @@ public final class WebViewCheck {
      * Opens the Play Store page of the WebView, which can turn it on, install it and update it.
      * Without the Play Store, opens the app info, where it can be turned on.
      */
-    private static void openWebViewPage(Context context, String packageName) {
+    static void openWebViewPage(Context context, String packageName) {
         try {
             PackageManager packageManager = context.getPackageManager();
             Intent playStore = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + packageName))
                     .setPackage(PLAY_STORE_PACKAGE)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             // Check first, because YouTube shows its own error toast when an activity is not found.
-            if (playStore.resolveActivity(packageManager) != null) {
-                context.startActivity(playStore);
-                return;
+            if (playStore.resolveActivity(packageManager) != null || RuntimeClient.isMounted(context)) {
+                try {
+                    context.startActivity(playStore);
+                    return;
+                } catch (ActivityNotFoundException | SecurityException unavailable) {
+                    // Mounted apps cannot rely on manifest queries. Fall back to the system's app settings.
+                }
             }
 
             try {
-                packageManager.getApplicationInfo(packageName, 0);
+                if (!RuntimeClient.isMounted(context)) packageManager.getApplicationInfo(packageName, 0);
             } catch (PackageManager.NameNotFoundException ex) {
                 // The app info of a package that is not installed closes right away.
                 Logger.printInfo(() -> "No Play Store and WebView is not installed: " + packageName, ex);

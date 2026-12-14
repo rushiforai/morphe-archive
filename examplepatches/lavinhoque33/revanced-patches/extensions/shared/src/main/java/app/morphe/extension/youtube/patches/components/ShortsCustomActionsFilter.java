@@ -11,6 +11,7 @@
  * - Francesco Marastoni (https://github.com/Francesco146)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-20.
  *
  * ------------------------------------------------------------------------
@@ -91,8 +92,6 @@ public final class ShortsCustomActionsFilter extends LazyBufferFilter {
     private final StringFilterGroup playerFlyoutMenu;
 
     private final StringFilterGroup likeDislikeButton;
-
-    public static volatile boolean isShortsFlyoutMenuVisible;
 
     public ShortsCustomActionsFilter() {
         likeDislikeButton = new StringFilterGroup(
@@ -210,7 +209,6 @@ public final class ShortsCustomActionsFilter extends LazyBufferFilter {
             return false;
         }
         if (matchedGroup == playerFlyoutMenu) {
-            isShortsFlyoutMenuVisible = true;
             findVideoId(buffer.get());
         } else if (matchedGroup == likeDislikeButton && videoIdFilterGroup.check(buffer.get()).isFiltered()) {
             findVideoId(buffer.get());

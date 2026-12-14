@@ -129,9 +129,15 @@ foreach ($field in @('patch_sources', 'selected_patches')) {
 $catalog = Get-Content -LiteralPath (Join-Path $Root 'patches-list.json') -Raw | ConvertFrom-Json
 $target = Get-PatchTarget -PatchList $catalog
 Assert-True ($target.PackageName -eq 'com.facebook.katana') 'The catalog package was not resolved.'
-Assert-True (@($target.PackageVersions).Count -eq 1 -and $target.PackageVersion -eq $target.PackageVersions[0]) `
+Assert-True (@($target.PackageVersions).Count -ge 1 -and $target.PackageVersion -eq $target.PackageVersions[0]) `
     "The catalog's declared Facebook builds were not read: $($target.PackageVersions -join ', ')"
 foreach ($patch in @($catalog.patches)) {
+    # Facebook Lite's patches (#92) name Lite alone and declare Lite's own build.
+    $patchApps = @($patch.compatiblePackages.PSObject.Properties.Name)
+    if ($patchApps -cnotcontains 'com.facebook.katana') {
+        Assert-True (($patchApps -join ',') -ceq 'com.facebook.lite') "$($patch.name) names neither Facebook nor Facebook Lite alone."
+        continue
+    }
     Assert-True (((@($patch.compatiblePackages.'com.facebook.katana') | Sort-Object) -join ',') -eq
         ((@($target.PackageVersions) | Sort-Object) -join ',')) `
         "$($patch.name) declares other Facebook builds than the rest of the catalog."
@@ -211,6 +217,8 @@ Assert-True ((Test-DeclaredBuild -Target $three -VersionName '99.1.0.0.1' -Versi
 $metaSigners = @('911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27',
     'e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1')
 foreach ($patch in @($catalog.patches)) {
+    # Facebook Lite's patches declare Lite's own signer (#92).
+    if (@($patch.compatiblePackages.PSObject.Properties.Name) -cnotcontains 'com.facebook.katana') { continue }
     $declaredSigners = @($patch.compatibility | Where-Object { $_.packageName -eq 'com.facebook.katana' } |
         ForEach-Object { @($_.signatures) } | Sort-Object -Unique)
     Assert-True (($declaredSigners -join ',') -eq ($metaSigners -join ',')) `
@@ -1742,7 +1750,7 @@ try {
     # the unanchored pattern also matched PackageVersions[0], the newest build alone; the release
     # root section below runs the check on a receipt of its own as well.
     $factsSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'validate-release-facts.ps1') -Raw
-    Assert-True ($factsSource -match '-ExpectedPatchNames @\(\$resolvedList\.PatchList\.patches' -and
+    Assert-True ($factsSource -match '-ExpectedPatchNames @\(Get-AppPatchNames -PatchList \$resolvedList\.PatchList ' -and
         $factsSource -match '\$receiptTarget = Get-PatchTarget -PatchList \$resolvedList\.PatchList' -and
         $factsSource -match '-ExpectedPackageName \$receiptTarget\.PackageName' -and
         $factsSource -match '-ExpectedPackageVersions \$receiptTarget\.PackageVersions(?![\w.\[])' -and
@@ -2842,7 +2850,7 @@ try {
         $index = $indexText | ConvertFrom-Json
         $indexVersion = "$($index.version)"
         $fixtureCatalog = Get-Content -LiteralPath (Join-Path $factsRoot 'patches-list.json') -Raw | ConvertFrom-Json
-        $count = @($fixtureCatalog.patches).Count
+        $count = (Get-PatchTarget -PatchList $fixtureCatalog).PatchCount
         $synced = $indexText
         # Bounded by digits, and by a dot on the left, so a version never rewrites part of a build
         # number: 0.10.1 is inside 583.0.0.10.10.
@@ -2886,7 +2894,7 @@ try {
     function Sync-FixtureReadme {
         $fixtureVersion = ((Get-Content -LiteralPath (Join-Path $factsRoot 'gradle.properties')) `
             -match '^version\s*=' | Select-Object -First 1) -replace '^version\s*=\s*', ''
-        $count = @((Get-Content -LiteralPath (Join-Path $factsRoot 'patches-list.json') -Raw | ConvertFrom-Json).patches).Count
+        $count = (Get-PatchTarget -PatchList (Get-Content -LiteralPath (Join-Path $factsRoot 'patches-list.json') -Raw | ConvertFrom-Json)).PatchCount
         $readmePath = Join-Path $factsRoot 'README.md'
         $text = Get-Content -LiteralPath $readmePath -Raw
         $publishedCount = [regex]::Match($text, '(?i)latest (?:published )?release is (?:still )?\[v[^\]]*\]\([^)\s]*\), with (\d+) patches')
@@ -5488,7 +5496,7 @@ try {
     $releaseCatalogForIndex = Get-Content -LiteralPath (Join-Path $releaseRepo 'patches-list.json') -Raw |
         ConvertFrom-Json
     $releaseTargetForIndex = Get-PatchTarget -PatchList $releaseCatalogForIndex
-    $releasePatchCountForIndex = @($releaseCatalogForIndex.patches).Count
+    $releasePatchCountForIndex = $releaseTargetForIndex.PatchCount
     $releaseFloor = (Read-CatalogToolchain -Source 'the copied catalog' `
         -Text (Get-Content -LiteralPath (Join-Path $releaseRepo 'gradle/libs.versions.toml') -Raw)).ManagerFloor
     $releaseIndexPath = Join-Path $releaseRepo 'patches-bundle.json'
@@ -5552,7 +5560,9 @@ try {
     $releaseVersionHere = Get-BundleVersion -Root $releaseRepo
     $releaseCatalog = Get-Content -LiteralPath (Join-Path $releaseRepo 'patches-list.json') -Raw | ConvertFrom-Json
     $releaseTarget = Get-PatchTarget -PatchList $releaseCatalog
-    $releaseNames = @($releaseCatalog.patches | ForEach-Object { [string]$_.name })
+    # The receipt proves Facebook's patches; the bundle carries Facebook Lite's too (#92).
+    $releaseNames = @(Get-AppPatchNames -PatchList $releaseCatalog -PackageName $releaseTarget.PackageName)
+    $releaseBundleNames = @($releaseCatalog.patches | ForEach-Object { [string]$_.name })
     $releaseToolchain = Read-CatalogToolchain -Source 'the release fixture catalog' `
         -Text (Get-Content -LiteralPath (Join-Path $releaseRepo 'gradle/libs.versions.toml') -Raw)
     $releaseReceipt = Join-Path $releaseRepo "release-receipt-$releaseVersionHere.json"
@@ -6352,8 +6362,10 @@ try {
     # gigabytes, and then refuse its own receipt.
     $declaredOthers = @($releaseTarget.PackageVersions | Where-Object { $unproved -notcontains $_ })
     foreach ($partial in @(@($newerBuild), @($declaredOthers + @($newerBuild)))) {
+        # Every declared build the given fixtures leave out, newest first, as the refusal names them.
+        $missingHere = @($releaseTarget.PackageVersions | Where-Object { $partial -notcontains $_ })
         Assert-Throws { Invoke-ReceiptBuilder -Fixtures @($partial | ForEach-Object { $fixturePaths[$_] }) } `
-            "*No fixture is the declared $($releaseTarget.PackageName) $($unproved -join ', ')*Nothing was patched*" `
+            "*No fixture is the declared $($releaseTarget.PackageName) $($missingHere -join ', ')*Nothing was patched*" `
             "build-release-receipt.ps1 went ahead with fixtures of $($partial -join ', ') only."
         if (Test-Path -LiteralPath $javaLog) {
             throw ("build-release-receipt.ps1 patched before it found a declared build missing: " +
@@ -6506,7 +6518,8 @@ try {
             @{ Mode = 'old'; Pattern = "*zipalign exited 1*without naming an entry*the 16 KB check didn't run*Unknown option*" })) {
         $env:HUSHFACEBOOK_CONTRACT_ZIPALIGN = $alignment.Mode
         try {
-            Assert-Throws { Invoke-ReceiptBuilder -Fixtures @($allFixtures | Select-Object -First 1) } $alignment.Pattern `
+            # One fixture of every declared build: the builder refuses a missing one before it aligns anything.
+            Assert-Throws { Invoke-ReceiptBuilder -Fixtures @($releaseTarget.PackageVersions | ForEach-Object { $fixturePaths[$_] }) } $alignment.Pattern `
                 "build-release-receipt.ps1 went ahead past a zipalign that answered '$($alignment.Mode)'."
         } finally {
             Remove-Item Env:\HUSHFACEBOOK_CONTRACT_ZIPALIGN -ErrorAction SilentlyContinue
@@ -6977,16 +6990,18 @@ function Invoke-InBuildQueue {
     # Another Meta app at a build the catalog declares. Neither script may hand it to the CLI: each
     # refuses it by name before anything is patched. The builder gets it beside the newest declared
     # build, so every declared build has a fixture and only the package check stands in the way.
-    $otherPackage = 'com.facebook.lite'
-    $otherApkm = Join-Path $fixtures "facebook-lite-$($unproved[0])-arm64-v8a.apkm"
+    # Messenger, since Facebook Lite has patches of its own now (#92) and patch-for-device takes it.
+    $otherPackage = 'com.facebook.orca'
+    $otherApkm = Join-Path $fixtures "messenger-$($unproved[0])-arm64-v8a.apkm"
     New-TestBundleArchive -Path $otherApkm -Entries ([ordered]@{
         'info.json' = "{`"versioncode`":`"$versionCode`"}"
         'base.apk' = Get-FixtureManifest -Build $unproved[0] -Code "$versionCode" -Package $otherPackage })
     $otherRefusal = "*$(Split-Path -Leaf $otherApkm) is $otherPackage, not the catalog's target $($releaseTarget.PackageName)*"
-    Assert-Throws { Invoke-ReceiptBuilder -Fixtures @($fixturePaths[$releaseTarget.PackageVersion], $otherApkm) } $otherRefusal `
+    Assert-Throws { Invoke-ReceiptBuilder -Fixtures @(@($releaseTarget.PackageVersions | ForEach-Object { $fixturePaths[$_] }) + @($otherApkm)) } $otherRefusal `
         'build-release-receipt.ps1 took a fixture of another package.'
     Assert-True (-not (Test-Path -LiteralPath $javaLog)) 'build-release-receipt.ps1 started the CLI on another package.'
-    Assert-Throws { Invoke-DeviceBuild -Apk $otherApkm } $otherRefusal 'patch-for-device.ps1 took another package.'
+    Assert-Throws { Invoke-DeviceBuild -Apk $otherApkm } "*No patch in patches-list.json is compatible with $otherPackage*" `
+        'patch-for-device.ps1 took another package.'
     Assert-True (-not (Test-Path -LiteralPath $javaLog)) 'patch-for-device.ps1 started the CLI on another package.'
 
     # The builder, the release check and the device build given relative paths, from a location
@@ -7039,7 +7054,7 @@ function Invoke-InBuildQueue {
     Invoke-FixtureGit -Root $releaseRoot -Arguments @('init', '--bare', '--quiet', $publishedRepo) | Out-Null
     Invoke-FixtureGit -Root $releaseRepo -Arguments @('config', "url.$publishedRepo.insteadOf", $indexRepository) | Out-Null
     Invoke-FixtureGit -Root $releaseRepo -Arguments @('push', '--quiet', $publishedRepo, "refs/tags/v$indexVersionHere") | Out-Null
-    Set-Content -LiteralPath (Join-Path $tools 'patch-names.txt') -Encoding ASCII -Value @($releaseNames | ForEach-Object { "Name: $_" })
+    Set-Content -LiteralPath (Join-Path $tools 'patch-names.txt') -Encoding ASCII -Value @($releaseBundleNames | ForEach-Object { "Name: $_" })
     $listJava = Join-Path $tools 'list-java.cmd'
     [System.IO.File]::WriteAllText($listJava, ((@(
         '@echo off',
@@ -7119,7 +7134,7 @@ function Invoke-InBuildQueue {
         }
         function gh {
             $global:LASTEXITCODE = 0
-            "Hushfacebook v${indexVersionHere}: $($releaseNames.Count) patches for Facebook $($releaseTarget.PackageVersion)."
+            "Hushfacebook v${indexVersionHere}: $($releaseTarget.PatchCount) patches for Facebook $($releaseTarget.PackageVersion)."
         }
     }
     function Invoke-IndexPushCheck([hashtable]$Arguments) {
@@ -7402,7 +7417,7 @@ function Invoke-InBuildQueue {
                     "no bundle built here is compared with the hosted patches-$indexVersionHere.mpp byte for byte",
                     "published bundle is pinned to v$indexVersionHere ($releaseCommit)",
                     'the published bundle carries classes.dex',
-                    "the published bundle carries $($releaseNames.Count) patches, as described",
+                    "the published bundle carries $($releaseBundleNames.Count) patches, as described",
                     "the bundle stamps patcher $($releaseToolchain.PatcherVersion), as the catalog pins",
                     "the receipt proves $($releaseNames.Count) patches on",
                     "the hosted patches-$indexVersionHere.cdx.json is the SBOM the receipt names",

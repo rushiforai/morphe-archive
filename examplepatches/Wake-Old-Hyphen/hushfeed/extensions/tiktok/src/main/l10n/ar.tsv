@@ -740,7 +740,7 @@ Hide the description under the creator's name on the feed.	إخفاء الوصف
 Hide the event badge	إخفاء شارة الحدث
 Hide the floating promotional badge over the feed.	إخفاء الشارة الترويجية العائمة فوق الخلاصة.
 Hide the follow button on the feed	أخف زر المتابعة في الخلاصة
-Hide the friend recommendation card and the other cards TikTok slots between videos.	إخفاء بطاقة اقتراح الأصدقاء والبطاقات الأخرى التي يدرجها TikTok بين مقاطع الفيديو.
+Hide the People you may know card and the other cards TikTok slots between videos.	إخفاء بطاقة «أشخاص قد تعرفهم» والبطاقات الأخرى التي يدرجها TikTok بين مقاطع الفيديو.
 Hide the launcher shortcuts	إخفاء اختصارات المشغل
 Hide the music line	إخفاء سطر الموسيقى
 Hide photo posts from the feed.	إخفاء منشورات الصور من الخلاصة.
@@ -828,6 +828,7 @@ LIVE	LIVE
 LIVE replays	إعادة تشغيل LIVE
 LIVE settings	إعدادات LIVE
 LIVE share actions	إجراءات المشاركة في LIVE
+LIVE unmuted	تم تشغيل صوت LIVE
 LIVE videos	فيديوهات LIVE
 Lab data reset	إعادة تعيين بيانات Lab
 Lab data reset with no undo	إعادة تعيين بيانات Lab دون تراجع
@@ -1207,6 +1208,7 @@ Show gates	إظهار البوابات
 Show last report	عرض آخر تقرير
 Show the hide button on videos	إظهار زر الإخفاء على الفيديوهات
 Show the Not interested button	إظهار زر غير مهتم
+Mute	كتم الصوت
 Mute feed videos	كتم صوت فيديوهات الخلاصة
 Muted	مكتوم
 Sound on	الصوت مفعل
@@ -1304,10 +1306,12 @@ Feed tabs to keep	علامات تبويب الخلاصة للإبقاء
 Hide the streak button in a chat and the reminder message that goes with it.	أخفِ زر السلسلة في الدردشة ورسالة التذكير المرفقة به.
 Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.	انقر على قلب التعليق مرتين خلال %1$d ثانية. النقر المزدوج على التعليق نفسه يحتاج أيضًا إلى نقرة ثانية. يبقى إزالة الإعجاب فوريًا.
 Tap a story's heart twice within %1$d seconds. Removing a like stays immediate.	اضغط مرتين على قلب القصة خلال %1$d ثانية. إزالة الإعجاب تبقى فورية.
-Tap Repost on the bar under a video twice within %1$d seconds. A repost with a note is left alone.	اضغط على إعادة النشر في الشريط أسفل الفيديو مرتين خلال %1$d ثوان. لا تتأثر إعادة النشر المصحوبة بملاحظة.
+Tap Repost on the bar under a video twice within %1$d seconds. Where holding Like reposts, hold it twice. A repost with a note is left alone.	اضغط على إعادة النشر في الشريط أسفل الفيديو مرتين خلال %1$d ثوان. حيث يعيد الضغط المطول على «تسجيل إعجاب» النشر، اضغط عليه مطولاً مرتين. لا تتأثر إعادة النشر المصحوبة بملاحظة.
 Tap again to follow	اضغط مرة أخرى للمتابعة
 Tap again to like	اضغط مرة أخرى للإعجاب
 Tap again to repost	اضغط مرة أخرى لإعادة النشر
+# context: Toast after a first hold on the feed's Like button when holding Like would repost the video; a second hold on it within a few seconds reposts
+Hold again to repost	اضغط مطولاً مرة أخرى لإعادة النشر
 Tap the feed Follow button twice within %1$d seconds.	اضغط زر «متابعة» في الخلاصة مرتين خلال %1$d ثانية.
 Tap the like heart twice within %1$d seconds. Removing a like stays immediate.	اضغط مرتين على قلب الإعجاب خلال %1$d ثانية. إزالة الإعجاب تبقى فورية.
 Tap to start the feed	اضغط لبدء الموجز
@@ -1898,6 +1902,8 @@ LIVE viewers range	نطاق مشاهدي LIVE
 Show only LIVEs with this many people watching.	إظهار بثوث LIVE التي يشاهدها هذا العدد من الأشخاص فقط.
 LIVE followers range	نطاق متابعي LIVE
 Show only LIVEs from creators with this many followers.	إظهار بثوث LIVE فقط من منشئي محتوى لديهم هذا العدد من المتابعين.
+Minutes a LIVE has been on	دقائق بث LIVE منذ بدايته
+Show only LIVEs that started this many minutes ago.	إظهار بثوث LIVE التي بدأت قبل هذا العدد من الدقائق فقط.
 Hide the comment bar on opened videos	إخفاء شريط التعليقات في الفيديوهات المفتوحة
 Hide the Clear display controls	إخفاء عناصر التحكم في عرض نظيف
 Keep the progress bar	الإبقاء على شريط التقدم
@@ -1964,7 +1970,7 @@ Posts	المنشورات
 Show exact counts	إظهار الأعداد الدقيقة
 Show counts as full numbers, like 1,234,567 instead of 1.2M.	عرض الأعداد كأرقام كاملة، مثل 1,234,567 بدلا من 1.2M.
 Play SDR instead of HDR	تشغيل SDR بدلا من HDR
-HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. Videos with no standard version still play in HDR.	فيديوهات HDR تجعل الشاشة ساطعة بشكل إضافي. هذا يشغّل النسخة القياسية (SDR) بدلاً منها، حتى لا تقفز الشاشة إلى السطوع الكامل. الفيديوهات التي لا تحتوي على نسخة قياسية تبقى تُشغَّل بصيغة HDR.
+HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. On Android 13 and later it also draws videos inside TikTok instead of on a layer of their own, so one with no standard version (Dolby Vision, HDR10+) stays at normal brightness. It can use a little more battery.	فيديوهات HDR تجعل الشاشة ساطعة بشكل إضافي. هذا يشغّل النسخة القياسية (SDR) بدلاً منها، حتى لا تقفز الشاشة إلى السطوع الكامل. في Android 13 وما بعده يرسم الفيديوهات أيضًا داخل TikTok بدلًا من طبقة خاصة بها، فيبقى الفيديو الذي لا يملك نسخة قياسية (Dolby Vision، HDR10+) بالسطوع العادي. قد يستهلك بطارية أكثر قليلًا.
 Remove story rings	إزالة حلقات القصص
 Take the story ring off profile pictures on the feed, in comments and on profiles. Tapping a picture opens the profile instead of the story.	إزالة حلقة القصة من صور الملف الشخصي في الخلاصة وفي التعليقات وفي الملفات الشخصية. النقر على صورة يفتح الملف الشخصي بدلاً من القصة.
 Remove the LIVE ring	إزالة حلقة LIVE
@@ -2567,6 +2573,7 @@ LIVE ended or dropped. Recording saved to %1$s	انتهى الـ LIVE أو ان�
 Storage almost full. Recording saved to %1$s	مساحة التخزين شبه ممتلئة. تم حفظ التسجيل في %1$s
 Size limit reached. Recording saved to %1$s	تم بلوغ حد الحجم. تم حفظ التسجيل في %1$s
 2 GB reached. Recording goes on in a new video.	تم بلوغ 2 GB. يستمر التسجيل في فيديو جديد.
+Recording goes on in a new video	يستمر التسجيل في فيديو جديد
 TikTok closed. What was recorded is saved to %1$s	تم إغلاق TikTok. تم حفظ ما تم تسجيله في %1$s
 Recording stopped early. Saved to %1$s	توقف التسجيل مبكرا. تم الحفظ في %1$s
 This LIVE's stream can't be saved	لا يمكن حفظ بث هذا LIVE
@@ -2844,6 +2851,7 @@ Under the @username on someone else's profile, show the month and year the accou
 Joined %s	انضم في %s
 Keep unsent messages	الاحتفاظ بالرسائل غير المرسلة
 When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	عندما يتراجع شخص ما عن إرسال رسالة، تبقى في محادثتك بدلا من أن تختفي. الرسائل التي تتراجع أنت عن إرسالها تظل محذوفة.
+Unmute	إلغاء كتم الصوت
 Unsent messages	رسائل ملغاة
 Mark kept messages	تعليم الرسائل المحفوظة
 Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	يضيف (غير مرسل) بعد نص الرسالة التي تم الاحتفاظ بها، لتمييزها عن الباقي.
@@ -2870,7 +2878,9 @@ Sticker added to Saved	تمت إضافة الملصق إلى المحفوظات
 Recently used	المستخدمة مؤخرا
 # context: A video's share sheet. Make sticker is a button Hushfeed adds after Save cover, and it turns the video's cover into one of your saved comment stickers. Keep it about as short as Save cover, since share sheet labels get two short lines under the icon
 Make sticker	إنشاء ملصق
+TikTok refused the comment: %1$s	رفض TikTok التعليق: %1$s
 TikTok refused the like: %1$s	رفض TikTok الإعجاب: %1$s
+TikTok refused the comment with code %1$s	رفض TikTok التعليق بالرمز %1$s
 TikTok refused the like with code %1$s	رفض TikTok الإعجاب بالرمز %1$s
 Hide read receipts	إخفاء إيصالات القراءة
 Stops TikTok telling people you've read their messages. Your own unread badges still clear as usual.	يمنع TikTok من إخبار الأشخاص بأنك قرأت رسائلهم. لا تزال شارات الرسائل غير المقروءة لديك تختفي كالمعتاد.
@@ -3011,6 +3021,10 @@ Checks your followers first and says how many it found, then unfollows them one 
 Checking who you follow: %1$d	جارٍ التحقق ممن تتابعهم: %1$d
 Checking your followers: %1$d	جارٍ التحقق من متابعيك: %1$d
 Everyone you follow follows you back	كل من تتابعهم يتابعونك
+Couldn't change the sound. Reopen the LIVE.	تعذر تغيير الصوت. أعد فتح LIVE.
+Follow	متابعة
+Followed the host	أنت تتابع المضيف الآن
+Couldn't follow. Try again.	تعذرت المتابعة. حاول مرة أخرى.
 Couldn't check who follows you back. Try again.	تعذر التحقق ممن يتابعك. حاول مرة أخرى.
 Accounts to unfollow: %1$d. Starting in %2$d	حسابات لإلغاء متابعتها: %1$d. البدء خلال %2$d
 Unfollowed: %1$d	أُلغيت المتابعة: %1$d
@@ -3212,7 +3226,7 @@ That list is full	هذه القائمة ممتلئة
 # context: Row title of the switch that adds a search to the Liked and Favorites tabs of a profile
 Search Liked and Favorites grids	بحث في شبكات «أعجبني» و«المفضلات»
 # context: Summary under that switch; Search is the button's own label
-Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it.	يضيف زر «بحث» أعلى شبكتي «أعجبني» و«المفضلات». اكتب كلمة من الوصف أو اسم المنشئ أو صوت لترى فقط المقاطع المحملة التي تحتويها.
+Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it. Each collection in Favorites gets one too, which searches only that collection.	يضيف زر «بحث» أعلى شبكتي «أعجبني» و«المفضلات». اكتب كلمة من الوصف أو اسم المنشئ أو صوت لترى فقط المقاطع المحملة التي تحتويها. وتحصل كل مجموعة في «المفضلات» على واحد أيضًا يبحث في تلك المجموعة وحدها.
 # context: Hint in the search box over a Liked or Favorites grid
 Caption, creator or sound	الوصف أو المنشئ أو الصوت
 # context: Row title of the switch that makes holding the Profile tab open TikTok's account switcher
@@ -3247,7 +3261,9 @@ Leave TikTok	مغادرة TikTok
 You can continue now.	يمكنك المتابعة الآن.
 # context: A checklist in Feed filter of the tabs along the top of TikTok's search results (Top, Shop, LIVE, Places...)
 Hide search result tabs	إخفاء تبويبات نتائج البحث
-Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you, and Top always stays.	اختر التبويبات التي تريد إزالتها من أعلى نتائج البحث، مثل المتجر أو LIVE أو الأماكن. تحتوي القائمة على التبويبات التي عرضها لك TikTok، ويبقى «الأعلى» دائما.
+Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you. With Top hidden, a search opens on Videos.	اختر التبويبات التي تريد إزالتها من أعلى نتائج البحث، مثل المتجر أو LIVE أو الأماكن. تحتوي القائمة على التبويبات التي عرضها لك TikTok. عند إخفاء «الأعلى» يفتح البحث على «فيديوهات».
+# context: Row label in the Hide search result tabs checklist for TikTok's Top tab, used when TikTok serves the tab without a name; Top is TikTok's own label of the first search results tab
+Top (the first tab)	الأعلى (التبويب الأول)
 # context: Shown in that checklist before TikTok has served any search tabs on this phone
 No search tabs have been seen yet	لم تظهر أي تبويبات بحث حتى الآن
 Search for something once, then return here to choose its tabs.	ابحث عن شيء مرة واحدة، ثم عد إلى هنا لاختيار تبويباته.
@@ -3385,6 +3401,7 @@ Letting the host see you	جارٍ السماح للمضيف برؤيتك
 The host can see you now	يمكن للمضيف رؤيتك الآن
 The host sees you next time you open it	سيراك المضيف في المرة القادمة التي تفتحه فيها
 Couldn't reach TikTok. Open this LIVE again.	تعذّر الوصول إلى TikTok. افتح هذا LIVE مرة أخرى.
+LIVE muted	تم كتم صوت LIVE
 LIVE name alerts	تنبيهات الاسم في LIVE
 Tells you when your name comes up in a LIVE, in the chat or said out loud in a room with captions on. You get a notification when TikTok's notifications are on, and a banner in the room when they're off.	يخبرك عندما يُذكر اسمك في LIVE، في الدردشة أو بصوت عالٍ في غرفة فيها الترجمة النصية مفعّلة. يصلك إشعار عندما تكون إشعارات TikTok مفعّلة، ولافتة في الغرفة عندما تكون متوقفة.
 Names to listen for	أسماء للاستماع إليها
@@ -4257,3 +4274,189 @@ Not interested in this video?	غير مهتم بهذا الفيديو؟
 Block this creator?	حظر هذا الصانع؟
 # context: Ask before sheet title, asked before TikTok's Following button unfollows an account (#639)
 Unfollow this account?	إلغاء متابعة هذا الحساب؟
+# context: Feed screen page, under 'Show the country and date under the caption': the line under the caption shows a dot where the country goes, and a tap on the line shows the country or folds it back (#652)
+Fold the country into a dot	طيّ البلد في نقطة
+# context: Feed screen page: note under 'Fold the country into a dot' (#652). The line is the one 'Show the country and date under the caption' adds
+The line under the caption shows a dot in place of the country, so the date has room. Tap the line to show the country or fold it back, and it stays that way for the next videos.	يعرض السطر أسفل الوصف نقطة بدل البلد، فيبقى مكان للتاريخ. اضغط على السطر لإظهار البلد أو طيّه من جديد، ويبقى كذلك في الفيديوهات التالية.
+# context: Privacy page, the box a running account cleanup shows: its count, time left, hint and log lines (#650)
+Comments removed: %1$d of %2$d	التعليقات المحذوفة: %1$d من %2$d
+Unfollowed: %1$d of %2$d	أُلغيت المتابعة: %1$d من %2$d
+Checked: %1$d	تم فحص: %1$d
+About %1$d min left	يتبقى نحو %1$d د
+It keeps going if you close this box, and pauses while TikTok isn't on screen.	يستمر إذا أغلقت هذا المربع، ويتوقف مؤقتًا ما دام TikTok غير ظاهر على الشاشة.
+Paused while TikTok wasn't on screen	توقف مؤقتًا بينما لم يكن TikTok على الشاشة
+Removed: %1$s	تمت الإزالة: %1$s
+Unfollowed: %1$s	أُلغيت المتابعة: %1$s
+Skipped %1$s: %2$s	تم تخطي %1$s: %2$s
+TikTok refused it (code %1$d)	رفضه TikTok (الرمز %1$d)
+TikTok refused it	رفضه TikTok
+Left %1$s: no date	تُرك %1$s: بلا تاريخ
+TikTok's answer: %1$s	رد TikTok: %1$s
+# context: Privacy page, banner while 'Unfollow accounts that don't follow you back' reads the following list: %1$d accounts read so far out of the %2$d TikTok counts (#663)
+Checking who you follow: %1$d of %2$d	جارٍ التحقق ممن تتابعهم: %1$d من %2$d
+# context: Privacy page, 'Unfollow accounts that don't follow you back': %1$d is how many accounts TikTok says you follow, %2$d how many its following list gave, %3$d the difference, accounts the check never saw (#663)
+TikTok counts %1$d but listed %2$d. %3$d couldn't be checked.	TikTok يحسب %1$d لكنه أدرج %2$d. تعذر التحقق من %3$d.
+# context: Privacy page, the box of 'Unfollow accounts that don't follow you back': why TikTok's following list is shorter than the number on the profile (#663)
+TikTok leaves banned, deactivated and hidden accounts out of its list.	TikTok يستبعد الحسابات المحظورة والمعطلة والمخفية من قائمته.
+# context: Privacy page, 'Unfollow accounts that don't follow you back': the following list was longer than the %1$d accounts one check reads (#663)
+Only the first %1$d accounts you follow were checked.	تم التحقق من أول %1$d حسابًا تتابعه فقط.
+# context: Privacy page, the box of 'Unfollow accounts that don't follow you back' once the run ended: how many of the accounts it found are still followed (#663)
+Not unfollowed: %1$d	لم تُلغَ متابعتها: %1$d
+# context: Privacy page, button in the box of 'Unfollow accounts that don't follow you back' after TikTok refused part of the run: unfollows the accounts that are left, with longer pauses (#663)
+Try the rest again	إعادة محاولة الباقي
+# context: Privacy page, first log line in the box when 'Try the rest again' started the run: it waits longer between unfollows (#663)
+Going slower this time	بوتيرة أبطأ هذه المرة
+# context: Comments page, title of the choice right under 'Open the comments at full height': how tall the comment sheet opens, as a share of the screen (#666)
+Comment sheet height	ارتفاع لوحة التعليقات
+# context: Comments page, first choice of 'Comment sheet height': leave the comment sheet at the height TikTok picks. The other choices are numbers, 40% to 90% (#666)
+TikTok's height	ارتفاع TikTok
+# context: Comments page, note under the chosen value of 'Comment sheet height'. 'Open the comments at full height' is the switch right above it and keeps that switch's translated name (#666)
+How much of the screen the comment sheet opens at. Open the comments at full height wins while it's on.	مقدار الشاشة الذي تفتح عنده لوحة التعليقات. يتقدم خيار فتح التعليقات بكامل الارتفاع ما دام مفعلا.
+# context: Feed screen page, Video info section, right under 'Hide the music line': the track name line under the caption may grow as wide as the free room beside it before it's cut off with an ellipsis (#682)
+Let the music line use the free width	السماح لسطر الموسيقى باستخدام المساحة الفارغة
+# context: Feed screen page: note under 'Let the music line use the free width' (#682). TikTok gives the line a fixed shorter width of its own
+The track name runs on across the room beside the caption before it's cut off, rather than stopping at TikTok's shorter width.	يمتد اسم المسار عبر المساحة بجانب الوصف قبل أن يُقطع، بدلًا من التوقف عند العرض الأقصر الذي يحدده TikTok.
+# context: Feed screen page, Video info section: a number in dp that moves the caption, music line and the buttons on the right of the video up, away from the progress bar and the bottom tabs (#680)
+Raise the caption and buttons	رفع الوصف والأزرار
+# context: Feed screen page: note under 'Raise the caption and buttons' (#680). dp is the unit the number is in; videos opened from a profile or search results aren't moved
+Lifts the caption, the music line and the buttons on the right this many dp on the main feed, away from the progress bar and the tabs. Videos you open from a profile or search keep their spot.	يرفع الوصف وسطر الموسيقى والأزرار على اليمين بهذا العدد من dp في الخلاصة الرئيسية، بعيدًا عن شريط التقدم وعلامات التبويب. تبقى الفيديوهات التي تفتحها من ملف شخصي أو من البحث في مكانها.
+# context: Playback page, Auto-advance section: switch that shows TikTok's own Auto scroll row in the press-and-hold menu of a video without turning on Auto-advance (#674). Use the same word for Auto scroll as 'Hide TikTok's Auto scroll button'
+Show Auto scroll in the hold menu	إظهار التمرير التلقائي في قائمة الضغط المطول
+# context: note under 'Show Auto scroll in the hold menu' (#674). Auto-advance is the 'Auto-advance videos' switch; the last sentence matches the existing 'Restart TikTok to apply this.' entry
+Puts TikTok's own Auto scroll in the menu you get when you press and hold a video, without Auto-advance. Nothing scrolls until you turn Auto scroll on there. Restart TikTok to apply this.	يضيف التمرير التلقائي الخاص بـ TikTok إلى القائمة التي تظهر عند الضغط المطول على فيديو، دون «التقدم التلقائي». لا يتم التمرير حتى تشغّل التمرير التلقائي من هناك. أعد تشغيل TikTok لتطبيق هذا.
+# context: Comments page: switch that hides TikTok's 'Comment refined by AI for faster answers' box under your own new comment, which offers a Post to feed button (#673)
+Hide the Post to feed prompt	إخفاء اقتراح النشر في الخلاصة
+# context: note under 'Hide the Post to feed prompt' (#673). 'Post to feed' and 'Post to get answers' are TikTok's own button and line labels
+Hide the box TikTok sometimes puts under a comment you just posted, with an AI rewrite of it and a Post to feed button, and the Post to get answers line it leaves once closed. Your comment posts as usual.	يخفي المربع الذي يضعه TikTok أحيانًا تحت تعليق نشرته للتو، مع نسخة أعاد الذكاء الاصطناعي صياغتها وزر للنشر في الخلاصة، والسطر الذي يدعوك للنشر للحصول على إجابات بعد إغلاقه. يُنشر تعليقك كالمعتاد.
+# context: Inbox > In a chat: hide TikTok's notes among a chat's messages (emoji game invite, Streak hint, turn on message notifications) and the row of shortcut buttons above the message box (Share post, Saved replies) (#681)
+Hide chat tips	إخفاء تلميحات الدردشة
+TikTok's own notes in a chat stop showing, like a new emoji game, how to unlock a Streak or turning on message notifications. Messages people send aren't touched.	تتوقف ملاحظات TikTok الخاصة في الدردشة عن الظهور، مثل لعبة إيموجي جديدة أو كيفية فتح Streak أو تشغيل إشعارات الرسائل. لا تتأثر الرسائل التي يرسلها الأشخاص.
+Hide the shortcuts above the message box	إخفاء الاختصارات فوق مربع الرسالة
+The row of buttons over the message box, like Share post and Saved replies, stops showing. The message box, the + button and your stickers work as before.	يتوقف صف الأزرار فوق مربع الرسالة عن الظهور، مثل مشاركة منشور والردود المحفوظة. يعمل مربع الرسالة وزر + والملصقات لديك كما كانت.
+Excluded accounts	الحسابات المستثناة
+Ghost mode lets these accounts see your story views, profile visits, typing, LIVE joins, likes and shared links. Online status is sent for your whole account, so it still applies to everyone. Needs Ghost mode on.	يسمح وضع الشبح لهذه الحسابات برؤية مشاهدات القصص وزيارات الملف الشخصي وحالة الكتابة ودخول البث المباشر والإعجابات والروابط المشتركة. تُرسَل حالة الاتصال لحسابك بالكامل، لذا تظل تنطبق على الجميع. يتطلب تفعيل وضع الشبح.
+An exclusion names one account, so a pattern can't be one: %1$s	يحدد الاستثناء حساباً واحداً فقط، لذا لا يمكن استخدام نمط: %1$s
+An exclusion takes a handle or id, not a display name: %1$s	يقبل الاستثناء اسم المستخدم أو المعرّف، وليس اسم العرض: %1$s
+Search excluded accounts	البحث في الحسابات المستثناة
+Add an account	إضافة حساب
+Add excluded account	إضافة حساب مستثنى
+Enter an account handle or id	أدخل اسم مستخدم أو معرّف حساب
+That account is already in the list	هذا الحساب موجود بالفعل في القائمة
+No accounts are excluded yet. Add a handle or user ID above.	لا توجد حسابات مستثناة بعد. أضف اسم مستخدم أو معرّف مستخدم أعلاه.
+No excluded accounts match this search. Clear the search to see them all.	لا توجد حسابات مستثناة تطابق هذا البحث. امسح البحث لعرضها جميعاً.
+# context: label under the second picture in a setting's help sheet, the switch turned on
+On	تشغيل
+# context: screen reader text for a help sheet's two pictures: setting name, first label, second label
+Picture: %1$s, %2$s, then %3$s	صورة: %1$s، %2$s، ثم %3$s
+# context: switch on the settings home page that leaves the all-settings list view
+Show settings by category	عرض الإعدادات حسب الفئة
+# context: switch on the settings home page that turns the category grid back into rows
+Show categories as rows	عرض الفئات كصفوف
+# context: row title in Feed navigation; picks a TikTok page for one more bottom-bar button
+Extra button in the bottom bar	زر إضافي في الشريط السفلي
+# context: note under Extra button in the bottom bar
+One more button after your last bottom tab. A tap opens the TikTok page picked here, and your other tabs stay where they are.	زر إضافي بعد آخر علامة تبويب في الأسفل. النقر عليه يفتح صفحة TikTok المختارة هنا، وتبقى علامات التبويب الأخرى في أماكنها.
+# context: TikTok's own page name (Settings and privacy > Activity center > Watch history); use TikTok's label in this language
+Watch history	سجل المشاهدة
+# context: TikTok's own page name (profile menu > Settings and privacy); use TikTok's label in this language
+Settings and privacy	الإعدادات والخصوصية
+# context: short name under the extra bottom-bar button that opens Watch history; as short as TikTok's tab names
+History	السجل
+# context: toast when the extra bottom-bar button's page fails to open; fits two lines of 28
+TikTok didn't open that page	لم يفتح TikTok تلك الصفحة
+# context: row title on the App page; dots at the screen edges that move with a car's motion, like iOS Vehicle Motion Cues
+Vehicle motion cues	إشارات حركة المركبة
+# context: description of Vehicle motion cues
+Dots along the sides of the screen sway as the car speeds up, brakes and turns, which can ease motion sickness when you watch as a passenger. They come in only while the phone feels the car moving, and the motion sensor is read only while TikTok is open.	تتمايل نقاط على جانبي الشاشة حين تسرع السيارة أو تكبح أو تنعطف، وهذا قد يخفف دوار الحركة حين تشاهد وأنت راكب. لا تظهر إلا حين يشعر الهاتف بحركة السيارة، ولا يُقرأ مستشعر الحركة إلا وTikTok مفتوح.
+# context: row title on the Colors and language page (#676)
+Show descriptions under each setting	عرض الوصف تحت كل إعداد
+# context: description of Show descriptions under each setting; ? is the help badge
+Prints what each setting does right under its name, the way these settings used to look, instead of behind a ? button.	يكتب ما يفعله كل إعداد تحت اسمه مباشرة، كما كانت هذه الإعدادات تبدو من قبل، بدل إخفائه خلف زر ?.
+# context: switch above the Block popups checklist on the Feed screen page (#647)
+Hide every pop-up	إخفاء كل النوافذ المنبثقة
+# context: description of Hide every pop-up; below = the Block popups checklist under it
+Hides every prompt and promo sheet TikTok's pop-up layer tries to show, new ones included, so you don't have to tick them one by one below. Sign-in, CAPTCHA, verification, age, privacy and ban prompts still show. If something you tap stops opening, turn this off.	يخفي كل تنبيه ولوحة ترويجية تحاول طبقة النوافذ المنبثقة في TikTok عرضها، بما فيها الجديدة، فلا تحتاج إلى تحديدها واحدة واحدة في الأسفل. تبقى تنبيهات تسجيل الدخول وCAPTCHA والتحقق والعمر والخصوصية والحظر ظاهرة. إذا توقف شيء تنقر عليه عن الفتح، فأوقف هذا.
+# context: Feed screen page: Count my likes and follows; warns when this many likes went out in the last hour (#686)
+Hourly like limit	حد الإعجابات في الساعة
+Hourly follow limit	حد المتابعات في الساعة
+The note after a like warns you once this many went out in the last hour, since quick bursts are what TikTok reacts to. The like still goes through. It needs Count my likes and follows on.	تنبّهك الملاحظة بعد الإعجاب عندما يُرسل هذا العدد خلال الساعة الأخيرة، لأن الدفعات السريعة هي ما يتفاعل معه TikTok. ويتم الإعجاب رغم ذلك. يتطلب تشغيل «عدّ إعجاباتي ومتابعاتي».
+The note after a follow warns you once this many went out in the last hour, since quick bursts are what TikTok reacts to. The follow still goes through. It needs Count my likes and follows on.	تنبّهك الملاحظة بعد المتابعة عندما يُرسل هذا العدد خلال الساعة الأخيرة، لأن الدفعات السريعة هي ما يتفاعل معه TikTok. وتتم المتابعة رغم ذلك. يتطلب تشغيل «عدّ إعجاباتي ومتابعاتي».
+# context: Feed screen page: a switch that counts the comments and replies you send (#686)
+Count my comments	عدّ تعليقاتي
+After each comment or reply you send, a short note says how many you've sent today. The count stays on this phone.	بعد كل تعليق أو رد ترسله، تخبرك ملاحظة قصيرة بعدد ما أرسلته اليوم. يبقى العدد على هذا الهاتف.
+Daily comment limit	حد التعليقات اليومي
+A reminder you set for yourself, not one from TikTok. The note after each comment says when you're close to it and when you've reached it, and the comment still goes through. It needs Count my comments on.	تذكير تضعه لنفسك، وليس حدًا من TikTok. الملاحظة بعد كل تعليق تخبرك متى تقترب منه ومتى تصل إليه، ويُرسل التعليق رغم ذلك. يتطلب تشغيل «عدّ تعليقاتي».
+Hourly comment limit	حد التعليقات في الساعة
+The note after a comment warns you once this many went out in the last hour. The comment still goes through. It needs Count my comments on.	تنبّهك الملاحظة بعد التعليق عندما يُرسل هذا العدد خلال الساعة الأخيرة. ويُرسل التعليق رغم ذلك. يتطلب تشغيل «عدّ تعليقاتي».
+# context: Feed screen page: when the like, follow and comment counts go back to 0; the choices are After 24 hours and At midnight (#686)
+Counts start over	متى يبدأ العد من جديد
+After 24 hours	بعد 24 ساعة
+At midnight	عند منتصف الليل
+# context: Counts start over: the note; After 24 hours and At midnight are the two choices above it, use their translations
+After 24 hours counts what you sent in the last 24 hours. At midnight starts the counts at 0 when your day starts. The history keeps each day either way.	«بعد 24 ساعة» يعدّ ما أرسلته في آخر 24 ساعة. «عند منتصف الليل» يبدأ العد من 0 مع بداية يومك. ويحتفظ السجل بكل يوم في الحالتين.
+%1$d comments a day	%1$d تعليق يوميًا
+%1$d likes an hour	%1$d إعجاب في الساعة
+%1$d follows an hour	%1$d متابعة في الساعة
+%1$d comments an hour	%1$d تعليق في الساعة
+# context: Feed screen page: saves the per-day like, follow and comment counts to a file (#686)
+Export count history	تصدير سجل العدّ
+Saves how many likes, follows and comments you sent each day as a CSV or JSON file in Download/Hushfeed. Each day is kept on this phone for a year.	يحفظ عدد الإعجابات والمتابعات والتعليقات التي أرسلتها كل يوم في ملف CSV أو JSON داخل Download/Hushfeed. يبقى كل يوم على هذا الهاتف لمدة سنة.
+No counts kept yet	لا توجد أعداد محفوظة بعد
+Count history saved to %1$s	حُفظ سجل العدّ في %1$s
+# context: Count my comments: toast after a comment with no daily comment limit set (#686)
+Comments today: %1$d	التعليقات اليوم: %1$d
+%1$d of %2$d comments today. Limit reached.	%1$d من %2$d تعليق اليوم. وصلت إلى الحد.
+%1$d of %2$d comments today. Close to your limit.	%1$d من %2$d تعليق اليوم. اقتربت من حدك.
+%1$d of %2$d comments today	%1$d من %2$d تعليق اليوم
+# context: Hourly like limit: toast once the likes sent in the last hour reach the picked number (#686)
+%1$d likes in the last hour. Slow down.	%1$d إعجاب في الساعة الأخيرة. تمهّل.
+%1$d follows in the last hour. Slow down.	%1$d متابعة في الساعة الأخيرة. تمهّل.
+%1$d comments in the last hour. Slow down.	%1$d تعليق في الساعة الأخيرة. تمهّل.
+# context: Feed screen page, under 'Pages under the bar' with the other See-through bottom bar switches: a feed video whose shape is shorter than the screen sits between the status bar and the tabs instead of running on under them, the way TikTok lays it out on iPhones (#582)
+Only videos that fill the screen go under the bars	فقط الفيديوهات التي تملأ الشاشة تمتد أسفل الأشرطة
+# context: Feed screen page: note under 'Only videos that fill the screen go under the bars' (#582). 'See-through bottom bar' is the switch above it and keeps that switch's translated name
+A video shorter than the screen stays between the status bar and the tabs on the main feed, the way TikTok shows it on an iPhone. A taller one still runs on under them. Needs See-through bottom bar.	في الخلاصة الرئيسية، يبقى الفيديو الأقصر من الشاشة بين شريط الحالة وعلامات التبويب، كما يعرضه TikTok على iPhone. أما الفيديو الأطول فيظل يمتد أسفلهما. يتطلب شريط سفلي شفاف.
+# context: heading on Backup and restore over the preset rows
+Presets	الإعدادات المسبقة
+Apply a preset	تطبيق إعداد مسبق
+Viewer, Privacy, Creator, Research or one of yours. Only its own settings change, and you see each change first.	المشاهد أو الخصوصية أو صانع المحتوى أو البحث أو أحد إعداداتك. تتغير إعداداته فقط، وترى كل تغيير أولًا.
+Save current settings as a preset	حفظ الإعدادات الحالية كإعداد مسبق
+Keeps every setting you changed from its default under a name, to apply later or share.	يحفظ كل إعداد غيّرته عن قيمته الافتراضية تحت اسم، لتطبيقه لاحقًا أو مشاركته.
+Export a preset	تصدير إعداد مسبق
+Saves a preset as a file in Download/Hushfeed, for another phone or a friend.	يحفظ إعدادًا مسبقًا كملف في Download/Hushfeed، لهاتف آخر أو لصديق.
+Import a preset	استيراد إعداد مسبق
+Choose a preset file. It's added to your presets, and you see what it changes before anything does.	اختر ملف إعداد مسبق. يُضاف إلى إعداداتك المسبقة، وترى ما يغيره قبل أن يتغير أي شيء.
+Your settings already match this preset	إعداداتك تطابق هذا الإعداد المسبق بالفعل
+%1$s deleted	تم حذف %1$s
+Couldn't delete that preset. Try again.	تعذر حذف هذا الإعداد المسبق. حاول مرة أخرى.
+# context: a preset preview's value for a typed text setting, after its row title and a colon
+your text	نصك
+That preset couldn't be applied. Nothing was changed.	تعذر تطبيق هذا الإعداد المسبق. لم يتغير شيء.
+Settings put back	أُعيدت الإعدادات
+# context: the field's label and hint in the Save current settings as a preset dialog
+Preset name	اسم الإعداد المسبق
+Preset saved	تم حفظ الإعداد المسبق
+Type a name for the preset	اكتب اسمًا للإعداد المسبق
+A built-in preset has that name. Pick another.	يحمل إعداد مسبق مدمج هذا الاسم. اختر اسمًا آخر.
+Every setting is at its default, so there's nothing to save.	كل الإعدادات على قيمها الافتراضية، فلا يوجد ما يُحفظ.
+You can keep %1$d presets. Delete one first.	يمكنك الاحتفاظ بـ %1$d إعدادًا مسبقًا. احذف واحدًا أولًا.
+The preset couldn't be saved. Try again.	تعذر حفظ الإعداد المسبق. حاول مرة أخرى.
+Preset saved to %1$s	حُفظ الإعداد المسبق في %1$s
+%1$s added	تمت إضافة %1$s
+%1$s added. Settings a preset can't change were left out: %2$d	تمت إضافة %1$s. الإعدادات التي لا يغيرها إعداد مسبق تُركت: %2$d
+That file couldn't be read. Try again.	تعذرت قراءة هذا الملف. حاول مرة أخرى.
+# context: a built-in preset's name: a clean feed for watching
+Viewer	المشاهد
+# context: a built-in preset's name: pacing and numbers for your own account
+Creator	صانع المحتوى
+# context: a built-in preset's name: countries, dates, exact numbers and detailed saves
+Research	البحث
+That file is too large to be a preset	هذا الملف أكبر من أن يكون إعدادًا مسبقًا
+That file isn't a Hushfeed preset	هذا الملف ليس إعدادًا مسبقًا من Hushfeed
+That preset is from a newer Hushfeed. Update Hushfeed, then import it again.	هذا الإعداد المسبق من إصدار أحدث من Hushfeed. حدّث Hushfeed ثم استورده مرة أخرى.
+Nothing in that preset can be changed here	لا شيء في هذا الإعداد المسبق يمكن تغييره هنا
+# context: Feed filter > Limits row: hide posts from accounts younger than this many days
+Minimum account age	الحد الأدنى لعمر الحساب
+Days. Zero keeps every account. Hides posts from accounts made more recently, like the brand new ones content farms post from. The age comes from the account's ID, and Creator exceptions still show.	الأيام. الصفر يبقي كل الحسابات. يخفي منشورات الحسابات التي أُنشئت بعد ذلك، مثل الحسابات الجديدة تمامًا التي تنشر منها مزارع المحتوى. يُحسب العمر من معرّف الحساب، وتظل استثناءات صناع المحتوى ظاهرة.
+# context: a reason the feed filter names in its notice: posts hidden by Minimum account age
+Account age	عمر الحساب

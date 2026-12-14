@@ -47,7 +47,7 @@ class ColourResolverFixtureTest {
     }
 
     /** Builds that make the navigation bar's view in more than one method. */
-    private val navigationBarMakers = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2)
+    private val navigationBarMakers = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2, "590.1.0.55.111" to 2)
 
     /** The call the FdsColorScheme wrapper hands the context and token to: the view resolver. */
     private fun viewResolver(scheme: ClassDef): MethodReference = scheme.methods.mapNotNull { method ->
@@ -81,9 +81,27 @@ class ColourResolverFixtureTest {
         val named = FixtureDex.classes(bundle, setOf(DARK_COLOR_SCHEME, FDS_COLOR_SCHEME)) + (colors.type to colors)
         val view = viewResolver(named.getValue(FDS_COLOR_SCHEME))
         val viewClass = FixtureDex.classes(bundle, setOf(view.definingClass))
-        val asked = intCalls(viewClass.getValue(view.definingClass).methods.single { it.descriptor() == view.toString() }).single()
-        return named + viewClass + FixtureDex.classes(bundle, setOf(asked.definingClass))
+        val viewMethod = viewClass.getValue(view.definingClass).methods.single { it.descriptor() == view.toString() }
+        // 590's view resolver also unboxes cached answers and reads some tokens' ColorData, and asks
+        // the theme resolver from two places: the one it asks with its own context and token.
+        val asked = intCalls(viewMethod).filter { it.parameterTypes.map(CharSequence::toString) == viewMethod.parameterTypes.map(CharSequence::toString) }
+            .distinctBy { it.toString() }.single()
+        // 590's traced lambda reads a token's ColorData and asks the same theme resolver.
+        val theme = asked.toString()
+        val lambdas = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it.toString() == theme } }) { method ->
+            val calls = method.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.orEmpty()
+            method.definingClass != view.definingClass && calls.any { it.toString() == theme } &&
+                calls.any { it.definingClass == FDS_COLOR_DATA && it.returnType == "I" }
+        }.map { it.definingClass }.toSet()
+        return named + viewClass + FixtureDex.classes(bundle, setOf(asked.definingClass) + lambdas)
     }
+
+    /**
+     * Route one's resolvers and hooked returns per declared build: Mig's dark scheme, FDSColors' and
+     * the theme resolver, and from 590 the view resolver and its traced lambda too, for the colour
+     * each reads off a token's ColorData without asking the theme resolver.
+     */
+    private val routeOneHooks = mapOf("589.0.0.103.55" to (3 to 4), "590.1.0.55.111" to (5 to 6))
 
     @Test
     fun `route one hooks three resolvers and four returns, each token intact, on each declared build`() =
@@ -113,8 +131,9 @@ class ColourResolverFixtureTest {
                         } ?: 0)
                     }
                     .filterValues { it > 0 }
-                assertEquals("${bundle.name}: resolvers hooked, $hooked", 3, hooked.size)
-                assertEquals("${bundle.name}: returns hooked, $hooked", 4, hooked.values.sum())
+                val (resolvers, returns) = routeOneHooks[version] ?: throw AssertionError("${bundle.name}: route one's hooks have no pin for $version")
+                assertEquals("${bundle.name}: resolvers hooked, $hooked", resolvers, hooked.size)
+                assertEquals("${bundle.name}: returns hooked, $hooked", returns, hooked.values.sum())
 
                 // FDS's resolver is hooked, and the step reading a palette's colour has no other caller,
                 // so no palette colour gets past the hook (#141).
@@ -329,13 +348,29 @@ class ColourResolverFixtureTest {
                     }
                 }
                 // 586 makes it in two places (arm64 LX/02Pp;->A03, which takes Boolean overrides, and A04), each with its own colour call.
-                // 587 too (arm64 LX/02Rz;->A03 and A04), and 589 (arm64 LX/02VE;->A03 and A04).
+                // 587 too (arm64 LX/02Rz;->A03 and A04), 589 (arm64 LX/02VE;->A03 and A04) and 590 (arm64 LX/02Mg;->A03 and A04).
                 // Its Android 9 build makes it in one (LX/02Qb;->A03).
                 val android9 = name.substringAfter("-$version-").contains("-minapi")
                 assertEquals("$name: methods giving a view the navigation bar's id, ${makers.map { it.descriptor() }}",
                     if (android9) 1 else navigationBarMakers[version] ?: 1, makers.size)
+                fun asksForContext(call: MethodReference) = call.parameterTypes.firstOrNull()?.toString() == "Landroid/content/Context;"
+                // 590 hands the colour to a static that asks for it and sets the view's background (arm64
+                // LX/0278;->A06, asking LX/0278;->A02, read 2026-12-13), so its ask is read one call in.
+                fun setterAsk(maker: Method): MethodReference {
+                    val setters = maker.implementation!!.instructions
+                        .filter { it.opcode == Opcode.INVOKE_STATIC }
+                        .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+                        .filter { it.returnType == "V" && it.parameterTypes.take(2).map { type -> type.toString() } ==
+                            listOf("Landroid/content/Context;", "Landroid/view/View;") }
+                        .distinctBy { it.toString() }
+                    val setter = setters.singleOrNull() ?: throw AssertionError("$name: ${maker.descriptor()} asks no colour and sets " +
+                        "no background through one static, found ${setters.map { it.toString() }}")
+                    val method = FixtureDex.classes(bundle, setOf(setter.definingClass)).getValue(setter.definingClass)
+                        .methods.single { it.descriptor() == setter.toString() }
+                    return intCalls(method).single(::asksForContext)
+                }
                 val askedByMaker = makers.associate { maker ->
-                    maker.descriptor() to intCalls(maker).single { it.parameterTypes.firstOrNull()?.toString() == "Landroid/content/Context;" }
+                    maker.descriptor() to (intCalls(maker).singleOrNull(::asksForContext) ?: setterAsk(maker))
                 }
 
                 val routeOne = routeOneClasses(bundle)
@@ -453,8 +488,10 @@ class ColourResolverFixtureTest {
                         ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
                     }.orEmpty()
                 }.toSet()
+                // 590 keeps the grey's helper in the fragment itself (`A03`, #252728 or black), asked from
+                // outside it: a bar helper the Video tab holds is the tab's too.
                 val tabHelpers = helperCalls.filterKeys { it.definingClass == videoTab }.values.flatten().toSet() +
-                    (helpers intersect videoTabCalls)
+                    (helpers intersect videoTabCalls) + helpers.filter { it.startsWith("$videoTab->") }
                 assertTrue("$name: no Video tab painter in $barNames",
                     bars.any { it.definingClass == videoTab || it.descriptor() in tabHelpers })
                 // A helper is left out of the sweep for every caller it has, so one holding a dark grey

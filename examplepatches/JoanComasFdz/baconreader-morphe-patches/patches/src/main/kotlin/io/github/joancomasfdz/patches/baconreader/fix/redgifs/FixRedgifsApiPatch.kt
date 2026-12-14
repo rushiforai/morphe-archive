@@ -5,7 +5,6 @@
 package io.github.joancomasfdz.patches.baconreader.fix.redgifs
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.getReference
@@ -31,25 +30,26 @@ val fixRedgifsApiPatch = bytecodePatch(
     dependsOn(sharedExtensionPatch)
 
     execute {
+        // Redirecting the call that adds BaconReader's interceptor, rather than the builder's build(), covers both
+        // of the method's build paths, including the one taken when setting up SSL fails.
         GetOkHttpClientFingerprint.method.apply {
-            // Remove conflicting OkHttp interceptors.
-            val originalInterceptorInstallIndex = indexOfFirstInstructionOrThrow {
+            val headerInterceptorIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.NEW_INSTANCE &&
                     getReference<TypeReference>()?.type ==
                     "Lcom/onelouder/baconreader/media/gfycat/RedGifsManager\$HeaderInterceptor;"
             }
-            removeInstructions(originalInterceptorInstallIndex, 5)
-
-            val index = indexOfFirstInstructionOrThrow {
+            val addInterceptorIndex = indexOfFirstInstructionOrThrow(headerInterceptorIndex) {
                 val reference = getReference<MethodReference>()
-                reference?.name == "build" && reference.definingClass == "Lokhttp3/OkHttpClient\$Builder;"
+                reference?.name == "addInterceptor" &&
+                    reference.definingClass == "Lokhttp3/OkHttpClient\$Builder;"
             }
-            val register = getInstruction<FiveRegisterInstruction>(index).registerC
+            val instruction = getInstruction<FiveRegisterInstruction>(addInterceptorIndex)
 
             replaceInstruction(
-                index,
-                "invoke-static { v$register }, $EXTENSION_CLASS_DESCRIPTOR->" +
-                    "install(Lokhttp3/OkHttpClient\$Builder;)Lokhttp3/OkHttpClient;",
+                addInterceptorIndex,
+                "invoke-static { v${instruction.registerC}, v${instruction.registerD} }, " +
+                    "$EXTENSION_CLASS_DESCRIPTOR->replaceInterceptor(" +
+                    "Lokhttp3/OkHttpClient\$Builder;Lokhttp3/Interceptor;)Lokhttp3/OkHttpClient\$Builder;",
             )
         }
     }

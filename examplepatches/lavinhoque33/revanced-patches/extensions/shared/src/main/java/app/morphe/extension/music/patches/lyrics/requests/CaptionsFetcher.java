@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2625
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.music.patches.lyrics.requests;
@@ -795,7 +796,8 @@ public final class CaptionsFetcher {
             byte[] hash = md.digest(input.getBytes(StandardCharsets.UTF_8));
             StringBuilder hex = new StringBuilder(hash.length * 2);
             for (byte b : hash) {
-                hex.append(String.format("%02x", b));
+                // The server expects ASCII digits regardless of the device locale.
+                hex.append(String.format(Locale.US, "%02x", b));
             }
             return "SAPISIDHASH " + timestamp + "_" + hex;
         } catch (Exception ex) {

@@ -1,7 +1,6 @@
 package app.xposed.extension;
 
 import android.content.Context;
-import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Matrix;
@@ -120,8 +119,7 @@ final class BadgeDrawable extends Drawable {
     }
 
     private static boolean isDark(Context context) {
-        return (context.getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        return Ui.isDark(context);
     }
 
     float spanScale() {

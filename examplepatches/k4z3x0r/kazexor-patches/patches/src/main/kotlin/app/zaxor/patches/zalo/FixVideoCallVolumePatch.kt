@@ -88,7 +88,7 @@ val fixVideoCallVolumePatch = patch(
     default = false,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Calls & Media")
+    category("02 · Calls & Media")
 
     dependsOn(nativeSignaturePatch)
     extendWith(ZALO_EXTENSION_FILE)

@@ -536,4 +536,109 @@ final class SBrowserXVideoLocales {
         if ("uk".equals(lang)) return "Відтворення відео в режимі PiP для сайтів без підтримки";
         return "Enable PiP video playback for unsupported sites";
     }
+
+    static String getPipIgnoreAudioFocusTitle() {
+        String lang = SBrowserXStrings.getAppLang();
+        switch (lang) {
+            case "ru": return "Не ставить PiP на паузу при звуке из других приложений";
+            case "uk": return "Не ставити PiP на паузу при звуці з інших додатків";
+            case "es": return "Seguir reproduciendo PiP con otras apps";
+            case "pt": return "Manter vídeo PiP reproduzindo com outros apps";
+            case "de": return "PiP bei Ton aus anderen Apps weiter abspielen";
+            case "fr": return "Continuer la lecture PiP avec d'autres applis";
+            case "it": return "Continua riproduzione PiP con altre app";
+            case "pl": return "Odtwarzaj PiP mimo dźwięku z innych aplikacji";
+            case "tr": return "Diğer uygulamalarda PiP oynatmayı sürdür";
+            case "ar": return "استمرار تشغيل PiP مع التطبيقات الأخرى";
+            case "fa": return "ادامه پخش PiP همراه با سایر برنامه‌ها";
+            case "hi": return "अन्य ऐप्स के साथ PiP वीडियो चलाते रहें";
+            case "zh": return "允许画中画与其他应用同时播放";
+            case "ja": return "他のアプリ再生中も PiP を継続";
+            case "ko": return "다른 앱 재생 중에도 PiP 계속 재생";
+            case "id": return "Tetap putar video PiP bersama aplikasi lain";
+            case "vi": return "Tiếp tục phát video PiP cùng ứng dụng khác";
+            case "nl": return "PiP-video blijven afspelen bij andere apps";
+            case "sw": return "Endelea kucheza video ya PiP na programu nyingine";
+            default: return "Allow PiP video to keep playing with other apps";
+        }
+    }
+
+    static String getPipIgnoreAudioFocusSummary() {
+        String lang = SBrowserXStrings.getAppLang();
+        switch (lang) {
+            case "ru": return "Видео в мини-окне продолжит играть, даже если другое приложение запустит аудио или видео";
+            case "uk": return "Відео у міні-вікні продовжить грати, навіть якщо інший додаток запустить аудіо чи відео";
+            case "es": return "Mantiene el vídeo PiP activo incluso si otra app toma el foco de audio";
+            case "pt": return "Mantém o vídeo em PiP tocando mesmo quando outro app usa o áudio";
+            case "de": return "Spielt das PiP-Video weiter, auch wenn eine andere App den Audiofokus übernimmt";
+            case "fr": return "Laisse la vidéo PiP jouer même lorsqu'une autre application prend le focus audio";
+            case "it": return "Mantiene il video PiP in riproduzione anche quando un'altra app usa l'audio";
+            case "pl": return "Utrzymuje odtwarzanie wideo PiP, nawet gdy inna aplikacja przejmie dźwięk";
+            case "tr": return "Başka bir uygulama ses odağı alsa bile PiP videosunu oynatmaya devam eder";
+            case "ar": return "يبقي فيديو PiP قيد التشغيل حتى عند تشغيل صوت من تطبيق آخر";
+            case "fa": return "پخش ویدیو در پنجره کوچک را حتی هنگام پخش صدا از برنامه دیگر ادامه می‌دهد";
+            case "hi": return "किसी अन्य ऐप द्वारा ऑडियो लेने पर भी PiP वीडियो चालू रखें";
+            case "zh": return "即使其他应用占用音频焦点，也保持画中画视频继续播放";
+            case "ja": return "他のアプリが音声を再生しても PiP 動画を停止しません";
+            case "ko": return "다른 앱이 오디오 포커스를 가져가도 PiP 동영상을 계속 재생합니다";
+            case "id": return "Tetap memutar video PiP meski aplikasi lain mengambil fokus audio";
+            case "vi": return "Giữ video PiP tiếp tục phát ngay cả khi ứng dụng khác phát âm thanh";
+            case "nl": return "Houdt PiP-video spelend, ook als een andere app de audiofocus overneemt";
+            case "sw": return "Huendeleza video ya PiP ikicheza hata programu nyingine ikitumia sauti";
+            default: return "Keep PiP video playing even when another app takes audio focus";
+        }
+    }
+
+    static String getMuteLabel() {
+        String lang = SBrowserXStrings.getAppLang();
+        switch (lang) {
+            case "ru": return "Выключить звук";
+            case "uk": return "Вимкнути звук";
+            case "es": return "Silenciar";
+            case "pt": return "Silenciar";
+            case "de": return "Stumm";
+            case "fr": return "Muet";
+            case "it": return "Muto";
+            case "pl": return "Wycisz";
+            case "tr": return "Sessiz";
+            case "ar": return "كتم الصوت";
+            case "fa": return "بی‌صدا";
+            case "hi": return "म्यूट";
+            case "zh": return "静音";
+            case "ja": return "ミュート";
+            case "ko": return "음소거";
+            case "id": return "Bisukan";
+            case "vi": return "Tắt tiếng";
+            case "nl": return "Dempen";
+            case "sw": return "Nyamazisha";
+            default: return "Mute";
+        }
+    }
+
+    static String getMuteToast(boolean muted) {
+        String lang = SBrowserXStrings.getAppLang();
+        switch (lang) {
+            case "ru": return muted ? "Звук выключен" : "Звук включён";
+            case "uk": return muted ? "Звук вимкнено" : "Звук увімкнено";
+            case "es": return muted ? "Silenciado" : "Con sonido";
+            case "pt": return muted ? "Sem som" : "Com som";
+            case "de": return muted ? "Stummgeschaltet" : "Ton an";
+            case "fr": return muted ? "Son coupé" : "Son activé";
+            case "it": return muted ? "Audio disattivato" : "Audio attivato";
+            case "pl": return muted ? "Wyciszono" : "Dźwięk włączony";
+            case "tr": return muted ? "Sesi kapatıldı" : "Sesi açıldı";
+            case "ar": return muted ? "تم كتم الصوت" : "تم تشغيل الصوت";
+            case "fa": return muted ? "بی‌صدا شد" : "صدا وصل شد";
+            case "hi": return muted ? "म्यूट किया गया" : "अनम्यूट किया गया";
+            case "zh": return muted ? "已静音" : "已取消静音";
+            case "ja": return muted ? "ミュート" : "ミュート解除";
+            case "ko": return muted ? "음소거됨" : "음소거 해제됨";
+            case "id": return muted ? "Dibisukan" : "Suara aktif";
+            case "vi": return muted ? "Đã tắt tiếng" : "Đã bật tiếng";
+            case "nl": return muted ? "Gedempt" : "Geluid aan";
+            case "sw": return muted ? "Imenyamazishwa" : "Sauti imewashwa";
+            default: return muted ? "Muted" : "Unmuted";
+        }
+    }
+
 }

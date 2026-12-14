@@ -22,7 +22,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rInlineVideoPipPatch = patch(
-    name = "X0R Inline floating video player",
+    name = "Inline floating video player",
     description = "Plays shared YouTube, TikTok, Instagram Reel, and Facebook Watch links in a floating window over your chat after phishing safety checks pass. [Toggle in Settings: Live]",
     default = true,
 ) {

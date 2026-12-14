@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-28.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-08.
  */
 package app.morphe.extension.music.patches.downloads;
@@ -19,7 +20,14 @@ final class PlaylistText {
      */
     static String failureReason(Throwable failure) {
         String message = failure.getMessage();
-        String line = message == null ? "" : message.strip().lines().findFirst().orElse("").strip();
+        String line = message == null ? "" : message.strip();
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c == '\r' || c == '\n') {
+                line = line.substring(0, i).stripTrailing();
+                break;
+            }
+        }
         if (line.isEmpty()) line = failure.getClass().getSimpleName();
 
         return line.length() <= MAX_REASON ? line : line.substring(0, MAX_REASON - 1) + "…";

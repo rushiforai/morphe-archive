@@ -1,9 +1,9 @@
 {
-  "created_at": "2026-12-09T20:01:37",
-  "description": "### \u2728 New Features\n\n* **Discord - Share media as file (`shareMediaAsFile`):** Added a Voice & Media switch so the full-screen media viewer's Share action sends the media file itself instead of only a CDN link ([#15](https://github.com/fyfixCOM/fifix/pull/15))\n* **Discord - Send original quality (`originalQuality`):** Added a Sending switch to upload JPEG, PNG, GIF, and WebP photos byte for byte, convert HEIC at quality 0.95, and skip video transcoding under your upload limit while still compressing oversized uploads to fit ([#16](https://github.com/fyfixCOM/fifix/pull/16))\n\n### \ud83d\udc1b Bug Fixes\n\n* **Discord - Save attachments & Browse server emojis (`saveMediaAssets`):** Fixed downloads ending in \"Saved link to clipboard\" or failing silently on multi-attachment saves in Discord 355.10 by passing `0` instead of a file name string to `downloadMediaAsset` ([#14](https://github.com/fyfixCOM/fifix/pull/14))\n\n### \ud83d\udd27 Improvements\n\n* **Discord - Build & verification tooling:** Fixed `port_check.py` `selectModules` parity scanning, updated `hermes_vm.sh` ICU download to Launchpad with SHA verification, fixed Windows classpath handling in `verify_apk.sh`, refreshed `module-map.md`, and fixed `/*__FEATURES__*/{}` in boot and benchmark scripts ([#17](https://github.com/fyfixCOM/fifix/pull/17))\n",
-  "download_url": "https://github.com/fyfixCOM/fifix/releases/download/v0.1.20/fifix-0.1.20.mpp",
-  "page_url": "https://github.com/fyfixCOM/fifix/releases/tag/v0.1.20",
+  "created_at": "2026-12-14T11:14:01",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **Discord - Voice note speed & background play (`voicePlayback`):** Fixed an immediate startup crash (`VerifyError`) in Discord 355.10 caused by `AudioPlayerManager` registering `VoiceSpeed` with an overwritten parameter register instead of `Application.onCreate` context and the singleton player field ([#19](https://github.com/fyfixCOM/fifix/issues/19), [#18](https://github.com/fyfixCOM/fifix/issues/18))\n* **Discord - Verification (`verify_methods.py`, `VerifyApk.kt`):** Fixed `verify_methods.py` missing `invoke-*` reference type mismatches and added Android SDK hierarchy assignability checks plus `VoiceSpeed` bytecode guards\n",
+  "download_url": "https://github.com/fyfixCOM/fifix/releases/download/v0.1.22/fifix-0.1.22.mpp",
+  "page_url": "https://github.com/fyfixCOM/fifix/releases/tag/v0.1.22",
   "public_key": "SDmNmMm9bctTcxhNGpXanJxv87Xup1g5YfvWgRn/rx8=",
   "signature_download_url": "",
-  "version": "0.1.20"
+  "version": "0.1.22"
 }

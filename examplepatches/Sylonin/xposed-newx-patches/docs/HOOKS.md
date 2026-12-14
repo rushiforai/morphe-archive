@@ -1,4 +1,4 @@
-# Hook map (NewX, X 12.40 to 12.48)
+# Hook map (NewX, X 12.50)
 
 NewX is the Jetpack Compose rewrite of X. R8 renames almost every class and member, and the
 names change between releases. The patch therefore never names an obfuscated member. It finds
@@ -75,12 +75,14 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
 - The badge row (the method in the same class that calls `y.a` and tests `instance-of x2`)
   gives the badge list type, `kotlinx.collections.immutable.b`.
 - The name rows get an `xposed:` item appended through `Hooks.onNameRow`. They are the
-  static methods in the same class that call the badge row and take `(name, ...)` first and
+  static methods in the same package that call the badge row and take `(name, ...)` first and
   the badge list. `y.p` (post headers and user rows) and `y.e` (the reply header and the chat
   title) also take a later `String`, the handle. `y.g` (the profile header, the 1:1 chat
-  header and mini profiles) takes none. The patch clears the list's `$changed` bits so the
-  row compares the new list with the last one. `NameBadges` returns the same list object for
-  the same inputs, so unchanged rows still skip.
+  header and mini profiles) takes none. In 12.50 the post and user row is in a class of its
+  own (`com.x.ui.common.user.b1`) next to the row class (`b0`); other packages call the badge
+  row too, such as scheduled calls and broadcast controls, and are not name rows. The patch
+  clears the list's `$changed` bits so the row compares the new list with the last one.
+  `NameBadges` returns the same list object for the same inputs, so unchanged rows still skip.
 - Rows without a handle, and `y.e` rows whose handle is null, find it through the list. X
   builds every badge list with one static builder in the same class, `(User, ...) -> list`
   (`y.s`, which ends in `toImmutableList`). It calls `Hooks.beginBadgeList(user)` first and

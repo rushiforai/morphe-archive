@@ -57,11 +57,13 @@ class HideAffiliateLinksFixtureTest {
     /** How many Z predicates the reel overlay asks before adding the card, and how many are [REC_PILL], per build. */
     private val expectedReelChecks = mapOf(
         "589.0.0.103.55" to (2 to 1),
+        "590.1.0.55.111" to (2 to 1),
     )
 
     /** Whether the CTA filter still carries its kept name, per build: 585 dropped it. */
     private val namedCtaFilter = mapOf(
         "589.0.0.103.55" to false,
+        "590.1.0.55.111" to false,
     )
 
     /**
@@ -72,22 +74,30 @@ class HideAffiliateLinksFixtureTest {
      */
     private val commentCardForm = mapOf(
         "589.0.0.103.55" to "CASE",
+        "590.1.0.55.111" to "CASE",
     )
     private val android9CommentCardForm = mapOf(
         "589.0.0.103.55" to "CASE",
+        "590.1.0.55.111" to "CASE",
     )
 
     /**
      * Whether a build's banner tag is hooked where the profile reads it back (587 on, which names the
      * key through a string table where it stores it; 588 arm64 `LX/0AXq;->A02`) rather than in its one store.
+     * 590 spells the key out in one store again (arm64, read 2026-12-13), so the patch hooks that store.
      */
     private val profileEntryRead = mapOf(
         "589.0.0.103.55" to true,
+        "590.1.0.55.111" to false,
     )
 
     /** Per build and ABI, how many times the profile's reader reads the banner tag (arm64 588: `LX/0AXq;->A02` twice). */
     private val profileEntryReadCount = mapOf(
         "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to 2,
+            "armeabi-v7a" to 2,
+        ),
+        "590.1.0.55.111" to mapOf(
             "arm64-v8a" to 2,
             "armeabi-v7a" to 2,
         ),

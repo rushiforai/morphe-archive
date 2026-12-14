@@ -51,20 +51,8 @@ public final class MetNorwayWeather {
     private MetNorwayWeather() {
     }
 
-    /** Fetches a forecast for a Niagara coordinates object, or {@link #FAILED}. Never throws. */
-    public static String forecast(Object coordinates) {
-        if (coordinates == null) {
-            android.util.Log.e("MetNorwayWeather", "coordinates null");
-            return FAILED;
-        }
+    public static String forecast(float lat, float lon) {
         try {
-            float[] latLon = NiagaraWeather.latLonOf(coordinates);
-            if (latLon == null) {
-                android.util.Log.e("MetNorwayWeather", "no float fields on " + coordinates.getClass());
-                return FAILED;
-            }
-            final float lat = latLon[0];
-            final float lon = latLon[1];
             String result = NiagaraWeather.offMain("metno-fetch", 20_000L,
                 () -> fetch(lat, lon));
             if (result == null) {

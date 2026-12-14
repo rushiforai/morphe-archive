@@ -3,7 +3,7 @@ package app.dieroboter.patches.klondike
 import app.morphe.patcher.patch.bytecodePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_KLONDIKE
 
-private const val APPSFLYER = "Lcom/appsflyer/internal/AFa1cSDK;"
+private const val APPSFLYER = "Lcom/appsflyer/internal/AFa1uSDK;"
 private const val FB_EVENTS = "Lcom/facebook/appevents/AppEventsLogger;"
 private const val DOODLE_BI = "Lcom/doodlemobile/doodle_bi/DoodleBI;"
 
@@ -12,27 +12,30 @@ private const val STRING = "Ljava/lang/String;"
 private const val MAP = "Ljava/util/Map;"
 
 /**
- * Disable analytics and tracking (Klondike Solitaire 5.9).
+ * Disable analytics and tracking (Klondike Solitaire 6.0).
  *
  * Three reporting channels, all Java, all reached through named public APIs:
  *
- * - AppsFlyer 6.12.4: the public AppsFlyerLib class is abstract; the patch
- *   no-ops the concrete implementation behind it (internal AFa1cSDK):
+ * - AppsFlyer 6.18.1: the public AppsFlyerLib class is abstract; the patch
+ *   no-ops the concrete implementation behind it (internal AFa1uSDK):
  *   start() (all 3 overloads) and logEvent() (both overloads). init() is
  *   deliberately left alone: it only stores configuration and returns the
  *   singleton (callers chain off the return value), while every
  *   data-bearing call goes through start/logEvent.
  * - Facebook AppEvents: activateApp() (all 4 overloads), logEvent() (all 6),
  *   logPurchase() (all 3) and setUserData() (both) are no-oped.
- * - DoodleBI, DoodleMobile's own BI layer and the game's only Firebase
- *   consumer: the generic logEvent/logOnlyOnceEvent sinks, all ten
+ * - DoodleBI, DoodleMobile's own BI layer: the generic
+ *   logEvent/logOnlyOnceEvent sinks, all ten
  *   Log/_Log ad-revenue and LTV event methods, both purchase recorders and
  *   commitPendingEvents() are no-oped. Its onCreate() initializers are
  *   deliberately kept: they create the singleton the launcher activity
  *   dereferences at startup (no-oping them crashed v1.4.0-dev.3 at launch
  *   with an NPE, per the on-device trace). Initialization sends nothing by
- *   itself; with the sinks dead, Firebase Analytics has no sender left in
- *   the app (verified: no other code calls FirebaseAnalytics.logEvent).
+ *   itself. KlondikeActivity also calls FirebaseAnalytics logEvent directly
+ *   (behind a try/catch and a non-empty-list guard), but the manifest patch
+ *   removes FirebaseInitProvider and nothing calls
+ *   FirebaseApp.initializeApp manually, so that path has no initialized
+ *   Firebase app to send through.
  *
  * 35 methods in total, all void, all prepended with return-void by
  * [noOpMethod]; every target is asserted to match exactly one method.
@@ -42,7 +45,7 @@ val disableAnalyticsPatch = bytecodePatch(
     name = "Disable analytics and tracking",
     description = "Disables AppsFlyer (session start and event logging), Facebook AppEvents " +
         "(activation, events, purchases, user data) and DoodleBI, the game's own reporting " +
-        "layer and its only Firebase Analytics consumer. No usage or ad-revenue events " +
+        "layer. No usage or ad-revenue events " +
         "leave the device through these channels.",
     default = true
 ) {

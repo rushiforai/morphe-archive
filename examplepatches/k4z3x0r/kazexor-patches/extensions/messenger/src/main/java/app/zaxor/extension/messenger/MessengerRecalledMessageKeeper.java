@@ -471,8 +471,10 @@ public final class MessengerRecalledMessageKeeper {
                 boolean isLocal = snap.mediaUrl.startsWith("/")
                         || snap.mediaUrl.startsWith("file://")
                         || snap.mediaUrl.startsWith("content://");
-                if (isLocal) {
-                    MessengerRecalledVaultStore.archiveMediaAsync(snap, false);
+                boolean isRemotePhoto = MessengerRecalledVaultStore.TYPE_PHOTO.equals(snap.contentType)
+                        && (snap.mediaUrl.startsWith("https://") || snap.mediaUrl.startsWith("http://"));
+                if (isLocal || isRemotePhoto) {
+                    MessengerRecalledVaultStore.archiveMediaAsync(snap, isRemotePhoto);
                 }
             }
         }

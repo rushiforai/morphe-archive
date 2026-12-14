@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.9.0** (`main`) · **48 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0** (`main`) · **48 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -23,7 +23,7 @@
 | **Hide Facebook ads &amp; suggestions** | Filters Sponsored posts, Multi-Ads, People You May Know, Suggested Pages, and Quick Promotions from News Feed. Configurable in Aqua Settings. |
 | **Hide Meta AI** | Hides Meta AI comment suggestion pills, NUX banners, search prompts, and floating AI buttons. Configurable in Aqua Settings. |
 | **Hide navigation tabs** | Lets you hide unused tabs (Reels, Video, Marketplace, Friends, Dating) from Facebook's navigation bar live in Aqua Settings. |
-| **Liquid Glass navigation bar** | Moves Facebook's navigation tab bar to the bottom and renders a real-time GPU Liquid Glass floating bar (AGSL refraction, color-adapting edge light, spring capsule, magnifying press droplet) with auto-hide on scroll and live Aqua Settings toggles. |
+| **Liquid Glass navigation bar** | Moves Facebook's navigation tab bar to the bottom as a compact iOS-style floating pill styled in crisp Facebook Light/Dark colors with native scroll-away auto-hide and live Aqua Settings toggles. |
 | **One-tap Media Downloader** | Adds a floating one-tap Aqua download button to save HD Videos, Reels, Stories, and full-resolution Photos directly to Movies/Aqua and Pictures/Aqua. |
 | **Open links in external browser &amp; clean tracking** | Opens links in your default external browser instead of Facebook's in-app browser and strips tracking parameters (fbclid, mibextid, utm_*) on open and clipboard copy. |
 
@@ -39,7 +39,7 @@
 |---|---|
 | **Allow screenshots &amp; screen recording** | Removes FLAG_SECURE restrictions on ephemeral, disappearing, View Once, Quicksnap, and video-call viewers so screenshots and screen recordings work freely. Supports live toggling in Settings. |
 | **Anonymous story viewing** | View Messenger Stories without sending seen receipts to the author (toggleable live in Aqua Settings). |
-| **Bigger chat preview** | Expands the width and height of the Inbox long-press chat preview window for easier reading. Supports live toggling in Settings. |
+| **Bigger chat preview** | Gives the long-press chat preview 65% of the preview height without shrinking for long menus, and lets you scroll messages directly inside the preview. Supports live toggling in Settings. |
 | **Check for patch updates** | Notifies you inside Messenger when a newer Aqua patch version is published on GitHub. |
 | **Confirm before calling** | Shows a confirmation dialog before placing a voice or video call in Messenger to prevent accidental taps. |
 | **Disable screenshot detection** | Prevent Messenger from detecting screenshots or screen recordings and notifying the other person in Vanish Mode or E2EE chats (toggleable live in Aqua Settings). |
@@ -50,8 +50,8 @@
 | **Hide inbox ads and promos** | Hide Messenger Inbox ads, sponsored units, quick promotion banners, PYMK cards, and suggested community clutter (toggleable in Aqua Settings). |
 | **Hide read receipts** | Prevent Messenger from sending "Seen" read receipts when viewing conversations (toggleable live in Aqua Settings). |
 | **Hide typing indicator** | Prevent Messenger from broadcasting your "Typing..." status to others while composing (toggleable live in Aqua Settings). |
-| **Liquid Glass navigation bar** | Replaces Messenger's bottom tab bar with a real-time GPU Liquid Glass floating bar (AGSL refraction, color-adapting edge light, spring capsule, magnifying press droplet). Supports live toggling in Aqua Settings. |
-| **Preview chat on long press** | Unlocks Messenger's long-press chat preview in Inbox, E2EE, and Message Requests with authentic iPhone Peek &amp; Pop physics, blur, haptics, and a scrollable iOS context menu. |
+| **Liquid Glass navigation bar** | Enables Messenger's native floating pill bottom tab bar with real-time GPU frosted blur over chats (Android 12+) and automatic hide-on-scroll. Configurable in Aqua Settings. |
+| **Preview chat on long press** | Unlocks Messenger's native long-press chat preview in Inbox, E2EE, and Message Requests with smooth drag-to-scroll inside the preview without marking conversations as read. |
 
 ---
 

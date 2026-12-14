@@ -141,15 +141,36 @@ public final class LlmProviderConfig {
                 || protocol == Protocol.ANTHROPIC_MESSAGES;
     }
 
+    /**
+     * Normalizes a user-entered endpoint URL into `[baseUrl, endpointPath]` so Gemini model changes
+     * and `/models` listing always work even when the user pastes a full `:generateContent` URL.
+     */
+    public static String[] normalizeUserEndpoint(Protocol proto, String rawEndpoint) {
+        String ep = rawEndpoint == null ? "" : rawEndpoint.trim();
+        while (ep.endsWith("/")) ep = ep.substring(0, ep.length() - 1);
+        if (ep.isEmpty()) return new String[] { "", "" };
+        if (proto == Protocol.GOOGLE_GEMINI) {
+            String stripped = ep.replaceFirst("(?i)/v1(?:beta)?/models(?:/[^/?#]+(?::[a-zA-Z]+)?)?$", "");
+            return new String[] { stripped, "" };
+        }
+        String base = ep.replaceFirst("(?i)/v1/(?:chat/completions|responses|messages)$", "")
+                .replaceFirst("(?i)/(?:chat/completions|responses|messages)$", "");
+        return new String[] { base, ep };
+    }
+
     public String resolvedEndpointUrl() {
         String base = baseUrl == null ? "" : baseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         String path = endpointPath == null ? "" : endpointPath.trim();
+        while (path.endsWith("/")) path = path.substring(0, path.length() - 1);
         if (protocol == Protocol.GOOGLE_GEMINI) {
-            if (!path.isEmpty()) {
+            base = base.replaceFirst("(?i)/v1(?:beta)?/models(?:/[^/?#]+(?::[a-zA-Z]+)?)?$", "");
+            String cleanModel = modelId == null ? "" : modelId.trim();
+            if (!path.isEmpty() && !path.equalsIgnoreCase(base)
+                    && !path.matches("(?i).*/v1(?:beta)?/models(?:/[^/?#]+(?::[a-zA-Z]+)?)?$")) {
                 return path.startsWith("http") ? path : (base + (path.startsWith("/") ? path : "/" + path));
             }
-            return base + "/v1beta/models/" + (modelId == null ? "" : modelId.trim()) + ":generateContent";
+            return base + "/v1beta/models/" + cleanModel + ":generateContent";
         }
         if (path.isEmpty()) {
             if (protocol == Protocol.OPENAI_RESPONSES) path = "/v1/responses";
@@ -163,7 +184,11 @@ public final class LlmProviderConfig {
     public String resolvedModelsListUrl() {
         String base = baseUrl == null ? "" : baseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
-        if (protocol == Protocol.GOOGLE_GEMINI) return base + "/v1beta/models";
+        if (protocol == Protocol.GOOGLE_GEMINI) {
+            base = base.replaceFirst("(?i)/v1(?:beta)?/models(?:/[^/?#]+(?::[a-zA-Z]+)?)?$", "");
+            return base + "/v1beta/models";
+        }
+        base = base.replaceFirst("(?i)/(?:chat/completions|responses|messages)$", "");
         if (base.endsWith("/v1")) return base + "/models";
         return base + "/v1/models";
     }

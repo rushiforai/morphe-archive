@@ -5,7 +5,9 @@ package io.github.joancomasfdz.patches.baconreader.fix.loadmore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import io.github.joancomasfdz.patches.baconreader.misc.extension.EXTENSION_PACKAGE
 import io.github.joancomasfdz.patches.baconreader.misc.extension.sharedExtensionPatch
 import io.github.joancomasfdz.patches.shared.Constants.COMPATIBILITY_BACONREADER
@@ -37,5 +39,15 @@ val fixLoadMoreCommentsPatch = bytecodePatch(
                 move-result-object p4
             """,
         )
+
+        // Reddit sends no count where it cuts a deep thread ("continue this thread"): the row drops " (0 replies)".
+        MoreHolderUpdateViewFingerprint.method.apply {
+            val setTextIndex = MoreHolderUpdateViewFingerprint.instructionMatches[1].index
+            val viewRegister = getInstruction<FiveRegisterInstruction>(setTextIndex).registerC
+            addInstruction(
+                setTextIndex + 1,
+                "invoke-static { v$viewRegister }, $EXTENSION_CLASS_DESCRIPTOR->dropZeroCount(Landroid/widget/TextView;)V",
+            )
+        }
     }
 }

@@ -1,5 +1,7 @@
 # Issue #13 モデル選択の鍵と利用条件の更新
 
+> 2026-12-14 に判明した、条件が保存されていても鍵付き行が消える経路は [追加検証](issue-13-settings.md) を参照。
+
 [報告](https://github.com/ryuya0124/gemini-microg-patches/issues/13)は、Proで4 Carbonを選択でき、送信直後にAutoへ戻るというもの。報告時の構成はv0.3.14、Google 17.80.18.ve、microG 7.4.0。以下は2026-12-12に再現できた経路で、報告者の応答内容は未確認。
 
 ## 調査結果

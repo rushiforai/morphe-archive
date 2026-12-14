@@ -14,12 +14,14 @@ import app.template.patches.shared.Constants.COMPATIBILITY_BRAVE_EXPERIMENTAL
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import app.template.patches.shared.addInstructionChecked
 
-private const val SHARED_PREFERENCES = "Landroid/content/SharedPreferences;"
+// Since 1.101.63 these prefs are read through Chromium's wrapper (ChromeSharedPreferences.getInstance()
+// .readInt / readBoolean) on the same SharedPreferences file; 1.100.62 called SharedPreferences directly.
+private const val PREFS_MANAGER = "Lorg/chromium/base/shared_preferences/SharedPreferencesManager;"
 
 /**
- * Overrides the value a method reads for [prefKey] from SharedPreferences: finds the
- * `const-string prefKey` followed closely by `getter`, and sets the getter's result register
- * to [value] right after its move-result.
+ * Overrides the value a method reads for [prefKey]: finds the `const-string prefKey` followed
+ * closely by the SharedPreferencesManager [getter], and sets the getter's result register to
+ * [value] right after its move-result.
  */
 context(_: BytecodePatchContext)
 private fun forcePrefRead(
@@ -32,7 +34,7 @@ private fun forcePrefRead(
     val filters = listOf(
         string(prefKey),
         methodCall(
-            definingClass = SHARED_PREFERENCES,
+            definingClass = PREFS_MANAGER,
             name = getter,
             location = InstructionLocation.MatchAfterWithin(5),
         ),
@@ -64,7 +66,7 @@ val hidePromotionalPromptsPatch = bytecodePatch(
         //  Brave's own "never again" value.
         forcePrefRead(
             prefKey = "brave_default_timer_day",
-            getter = "getInt",
+            getter = "readInt",
             value = -1,
             strings = listOf(string("brave_default_app_open_counter", StringComparisonType.CONTAINS)),
         )
@@ -97,14 +99,14 @@ val hidePromotionalPromptsPatch = bytecodePatch(
         // ── 4. "Try the Brave Search widget" popup ─────────────────────────────────────────
         forcePrefRead(
             prefKey = "should_show_search_widget_promo",
-            getter = "getBoolean",
+            getter = "readBoolean",
             value = 0,
         )
 
         // ── 5. Brave VPN callout card in Settings ──────────────────────────────────────────
         forcePrefRead(
             prefKey = "brave_vpn_callout",
-            getter = "getBoolean",
+            getter = "readBoolean",
             value = 0,
             definingClass = "Lorg/chromium/chrome/browser/settings/BraveMainPreferencesBase;",
         )

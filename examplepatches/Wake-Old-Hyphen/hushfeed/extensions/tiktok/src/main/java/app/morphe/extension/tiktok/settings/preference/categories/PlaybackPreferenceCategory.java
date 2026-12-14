@@ -77,6 +77,11 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                             + "also lose the Auto scroll switch beside videos. Works with "
                             + "Auto-advance off too.",
                     Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION));
+            addPreference(new TogglePreference(context, "Show Auto scroll in the hold menu",
+                    "Puts TikTok's own Auto scroll in the menu you get when you press and hold a "
+                            + "video, without Auto-advance. Nothing scrolls until you turn Auto "
+                            + "scroll on there. Restart TikTok to apply this.",
+                    Settings.AUTO_SCROLL_IN_MENU));
             addPreference(new TogglePreference(context, "Auto-advance in search results",
                     "Also turns on TikTok's own Auto scroll for videos opened from search. "
                             + "Restart TikTok to apply this.",
@@ -674,7 +679,10 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
             addPreference(new TogglePreference(context, "Play SDR instead of HDR",
                     "HDR videos light the screen extra bright. This plays the standard (SDR) "
                             + "version instead, so the screen doesn't jump to full brightness. "
-                            + "Videos with no standard version still play in HDR.",
+                            + "On Android 13 and later it also draws videos inside TikTok instead "
+                            + "of on a layer of their own, so one with no standard version "
+                            + "(Dolby Vision, HDR10+) stays at normal brightness. "
+                            + "It can use a little more battery.",
                     Settings.PLAY_SDR));
         }
         if (SettingsStatus.h264PlaybackEnabled) {

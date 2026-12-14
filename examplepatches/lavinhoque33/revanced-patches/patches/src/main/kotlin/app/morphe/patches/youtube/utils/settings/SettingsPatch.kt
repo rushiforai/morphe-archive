@@ -13,6 +13,7 @@
  * (inlined Cairo fragment flag).
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-30.
  *
@@ -69,6 +70,7 @@ import app.morphe.patches.shared.extension.Constants.EXTENSION_UTILS_CLASS_DESCR
 import app.morphe.patches.shared.mainactivity.injectConstructorMethodCall
 import app.morphe.patches.shared.misc.settings.YOUTUBE_SETTINGS_ENTRY_KEY
 import app.morphe.patches.shared.misc.settings.YOUTUBE_SETTINGS_SECTION_KEY
+import app.morphe.patches.shared.misc.settings.copyRuntimeStatusResources
 import app.morphe.patches.shared.misc.settings.customSettingsNameInstructions
 import app.morphe.patches.shared.settings.baseSettingsPatch
 import app.morphe.patches.youtube.layout.hide.settingsmenu.PreferenceScreenSyntheticFingerprint
@@ -506,6 +508,7 @@ val settingsPatch = resourcePatch(
             copyXmlNode("youtube/settings/host", "values/$xmlFile", "resources")
         }
         copyXmlNode("shared/settings", "values/styles.xml", "resources")
+        copyRuntimeStatusResources()
 
         val valuesV21Directory = get("res").resolve("values-v21")
         if (!valuesV21Directory.isDirectory)

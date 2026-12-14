@@ -851,9 +851,11 @@
     </string>
     <string name="gboard_patches_expressive_look_title">
         <translation locale="en">Expressive look</translation>
+        <translation locale="ja">Expressive ルック</translation>
     </string>
     <string name="gboard_patches_expressive_look_summary">
-        <translation locale="en">Rounded top corners and sunburst toolbar buttons. Takes effect when the keyboard restarts.</translation>
+        <translation locale="en">Rounded top corners and sunburst toolbar buttons. Restarts the keyboard to take effect.</translation>
+        <translation locale="ja">上部角丸とサンバースト風ツールバーボタン。切り替えるとキーボードが自動で再起動します。</translation>
     </string>
     <string name="gboard_patches_frequently_used_emojis_title">
         <translation locale="en">Frequently used emojis</translation>

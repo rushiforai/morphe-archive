@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-12-08.
  * Written by lavinhoque33, 2026-11-17.
@@ -9,23 +10,28 @@ package app.morphe.extension.youtube.patches.player;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.content.pm.PackageInfo;
 import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.widget.ListView;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.LooperMode;
+import org.robolectric.shadows.ShadowDialog;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -33,9 +39,12 @@ import java.util.List;
 
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.swipe.SwipeControlsPatch;
+import app.morphe.extension.youtube.patches.video.CustomPlaybackSpeedPatch.PlaybackSpeedMenuType;
 import app.morphe.extension.youtube.patches.video.PlaybackSpeedPatch;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.ShortsPlayerState;
 import app.morphe.extension.youtube.shared.VideoInformation;
+import app.morphe.extension.youtube.utils.VideoUtils;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest = Config.NONE, sdk = 28)
@@ -69,6 +78,54 @@ public class PlaybackInteractionTest {
         PlaybackSpeedPatch.newVideoStarted("", "", "set-up-video-" + setUpCount++, "", 1000, false);
         PlaybackSpeedPatch.newPlayerStarted();
         timeBar = new View(application);
+    }
+
+    @Test
+    public void legacySpeedSheetUsesTheCurrentSpeedAndAppliesTheChosenRowWithoutNativeSheet() {
+        var activity = Robolectric.buildActivity(Activity.class).setup().get();
+        Settings.ENABLE_CUSTOM_PLAYBACK_SPEED.save(true);
+        Settings.OVERLAY_BUTTON_SPEED_DIALOG_TYPE.save(PlaybackSpeedMenuType.YOUTUBE_LEGACY);
+        openVideo("legacy-speed-video", false);
+        VideoInformation.setPlaybackSpeed(1.25f);
+        appliedSpeeds.clear();
+
+        VideoUtils.showPlaybackSpeedDialog(activity, Settings.OVERLAY_BUTTON_SPEED_DIALOG_TYPE);
+        var dialog = ShadowDialog.getLatestDialog();
+        ListView list = dialog.findViewById(android.R.id.list);
+        assertNotNull(list);
+        assertEquals("1.25x", list.getItemAtPosition(list.getCheckedItemPosition()));
+
+        int fasterRow = list.getCount() - 1;
+        assertEquals("2.5x", list.getItemAtPosition(fasterRow));
+        list.performItemClick(null, fasterRow, list.getItemIdAtPosition(fasterRow));
+
+        assertEquals(List.of(2.5f), appliedSpeeds);
+        assertEquals(2.5f, VideoInformation.getPlaybackSpeed(), 0);
+    }
+
+    @Test
+    public void shortsLegacySpeedRowAppliesToTheActiveShort() {
+        var activity = Robolectric.buildActivity(Activity.class).setup().get();
+        Settings.ENABLE_CUSTOM_PLAYBACK_SPEED.save(true);
+        Settings.DEFAULT_PLAYBACK_SPEED_SHORTS.save(-2.0f);
+        Settings.SHORTS_CUSTOM_ACTIONS_SPEED_DIALOG_TYPE.save(PlaybackSpeedMenuType.YOUTUBE_LEGACY);
+        VideoInformation.setPlaybackSpeedMenu(appliedSpeeds::add);
+        ShortsPlayerState.set(ShortsPlayerState.OPEN);
+
+        try {
+            VideoUtils.showPlaybackSpeedDialog(activity, Settings.SHORTS_CUSTOM_ACTIONS_SPEED_DIALOG_TYPE);
+            ListView list = ShadowDialog.getLatestDialog().findViewById(android.R.id.list);
+            assertNotNull(list);
+
+            int slowRow = 2;
+            assertEquals("0.75x", list.getItemAtPosition(slowRow));
+            list.performItemClick(null, slowRow, list.getItemIdAtPosition(slowRow));
+
+            assertEquals(List.of(0.75f), appliedSpeeds);
+            assertEquals(0.75f, PlaybackSpeedPatch.getShortsPlaybackSpeed(1.0f), 0);
+        } finally {
+            ShortsPlayerState.set(ShortsPlayerState.CLOSED);
+        }
     }
 
     @Test

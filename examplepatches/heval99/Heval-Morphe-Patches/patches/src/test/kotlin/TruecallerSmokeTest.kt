@@ -376,7 +376,7 @@ class TruecallerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.46.7",
+            version = "26.48.7",
             patchNames = setOf(
                 "Enable Premium",
                 "Disable ads",
@@ -419,6 +419,7 @@ class TruecallerSmokeTest {
             ),
             allPatches = allPatches,
         )
+        assertMountHost(classes, "com.truecaller.ui.FeedbackFormActivity")
         val byType = classes.associateBy { it.type }
 
         assertHevalControls(byType, allPatches)
@@ -1678,6 +1679,49 @@ class TruecallerSmokeTest {
         check(suppressHelper.instructions().count { it.opcode == Opcode.INVOKE_VIRTUAL && it.call()?.definingClass == contact } == 1) {
             "morpheSuppressAcs does not test the contact once"
         }
+
+        // Issue #232: both after-call launchers (the AfterCallScreen implementation's two
+        // (AfterCallHistoryEvent)V methods) start with the same gate: null event or null HistoryEvent
+        // continues as stock, else morpheSuppressAcs(event.getHistoryEvent()) true returns at once.
+        val afterCallEvent = "Lcom/truecaller/acs/data/AfterCallHistoryEvent;"
+        val launchers = classes.filter { "Lcom/truecaller/acs/AfterCallScreen;" in it.interfaces }.flatMap { cls ->
+            cls.methods.filter { it.returnType == "V" && it.params() == listOf(afterCallEvent) && it.implementation != null }
+        }
+        check(launchers.size == 2) { "expected two AfterCallScreen launcher methods, found ${launchers.size}" }
+        check(byType.getValue(afterCallEvent).methods.any {
+            it.name == "getHistoryEvent" && it.returnType == history && it.params().isEmpty() && it.implementation != null
+        }) { "AfterCallHistoryEvent has no getHistoryEvent()" }
+        for (launcher in launchers) {
+            val label = "${launcher.definingClass}->${launcher.name}"
+            val code = launcher.implementation!!
+            // this + the event are the last two registers; v0 must be a local, i.e. below both.
+            check(code.registerCount >= 3) { "$label has no local register for the gate" }
+            val eventRegister = code.registerCount - 1
+            val insns = launcher.instructions()
+            val ops = insns.take(9).map { it.opcode }
+            check(ops == listOf(
+                Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, Opcode.INVOKE_STATIC,
+                Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID, Opcode.NOP,
+            )) { "$label does not start with the after-call gate: $ops" }
+            check((insns[0] as OneRegisterInstruction).registerA == eventRegister) { "$label: the null test is not on the event parameter" }
+            val read = insns[1].call()!!
+            check(read.definingClass == afterCallEvent && read.name == "getHistoryEvent" && read.returnType == history &&
+                read.parameterTypes.isEmpty() && (insns[1] as RegisterRangeInstruction).let {
+                    it.registerCount == 1 && it.startRegister == eventRegister
+                }
+            ) { "$label does not read AfterCallHistoryEvent.getHistoryEvent() from the event parameter" }
+            val temp = (insns[2] as OneRegisterInstruction).registerA
+            check(temp == 0 && (insns[3] as OneRegisterInstruction).registerA == temp) { "$label: the HistoryEvent is not held in v0 and null-tested" }
+            val call = insns[4] as FiveRegisterInstruction
+            check(insns[4].call()?.let { it.definingClass == history && it.name == "morpheSuppressAcs" && it.returnType == "Z" } == true &&
+                call.registerCount == 1 && call.registerC == temp
+            ) { "$label does not pass the HistoryEvent to morpheSuppressAcs" }
+            check((insns[5] as OneRegisterInstruction).registerA == temp && (insns[6] as OneRegisterInstruction).registerA == temp) {
+                "$label does not branch on the morpheSuppressAcs result"
+            }
+            // Every null or false path lands on the nop in front of the stock code.
+            check(listOf(0, 3, 6).all { insns.branchTarget(it) == 8 }) { "$label: the gate branches do not continue at the stock code" }
+        }
     }
 
     private fun assertPromoCooldownReads(classes: List<ClassDef>) {
@@ -1731,7 +1775,7 @@ class TruecallerSmokeTest {
         // finally to the stock code. Hide family button and Restore classic call log add one each,
         // Disable ads five (incl. the Offer Hub), Hide business media the seven verified business
         // campaign toggles, Disable contact upload the Call Assistant number sync and the contact
-        // editor name suggestion, Disable auto-launch one, Disable nags ten, Hide promotions six
+        // editor name suggestion, Disable auto-launch one, Disable nags eleven (incl. the call-log tabs tooltip), Hide promotions six
         // (incl. the Verified Business / priority call awareness announcements) plus the Firebase experiment "DisableWVMNotifications_65487" (on), Hide after-call
         // screen for contacts two, Disable Who viewed me one and Disable telemetry four
         // (installed-apps and app process heartbeats, telecom operator name upload, CleverTap
@@ -1778,6 +1822,7 @@ class TruecallerSmokeTest {
             "featureShowACSAllOutgoing" to 0,
             "DisableWVMNotifications_65487" to 1,
             "featureInvalidProfileNotification" to 0,
+            "featureCtTabsMigrationTooltip" to 0,
             "featureWhoViewedMe" to 0,
         ) + TELEMETRY_TOGGLE_KEYS.associateWith { 0 }
         // The overrides of Heval Controls features apply only while their feature is on; the rest
@@ -1788,6 +1833,7 @@ class TruecallerSmokeTest {
             "featureAutoAppLaunchPassive" to DISABLE_AUTO_LAUNCH,
             "DisableWVMNotifications_65487" to HIDE_PROMOTIONS,
             "featureInvalidProfileNotification" to DISABLE_NAGS,
+            "featureCtTabsMigrationTooltip" to DISABLE_NAGS,
             "featureWhoViewedMe" to DISABLE_WHO_VIEWED_ME,
         ) + listOf(
             "featureBizVerifiedCampaigns", "featureBizVerifiedCampaignForOutgoingCalls", "featureBizVerifiedCampaignInRevampedInCallUi",
@@ -1811,7 +1857,7 @@ class TruecallerSmokeTest {
         // method with another key's resolver read would pass assertResolverReads).
         for (key in listOf(
             "featureInvalidProfileNotification", "featureWhoViewedMe", "featureVerifiedBusinessAwareness",
-            "featureBizPriorityCallAwareness",
+            "featureBizPriorityCallAwareness", "featureCtTabsMigrationTooltip",
         ) + TELEMETRY_TOGGLE_KEYS) {
             assertPassesKeyToResolver(classes, resolvers, key)
         }
@@ -2921,8 +2967,8 @@ class TruecallerSmokeTest {
         val callers = classes.methodsWhere { _, m -> m.instructions().any { it.call()?.name == CALL_LOG_SUBTITLE_HELPER } }
         val (callerClass, mapper) = callers.singleOrNull()
             ?: error("expected one caller of $label, found ${callers.map { (c, m) -> "${c.type}.${m.name}" }}")
-        check(callerClass.type == mapperClass.type && mapper.params() == listOf("Ljava/util/List;")) { "$label is called from ${callerClass.type}.${mapper.name}" }
-        val where = "${mapperClass.type}.${mapper.name}(List)"
+        check(callerClass.type == mapperClass.type && mapper.params() == listOf("Ljava/util/List;", "Z")) { "$label is called from ${callerClass.type}.${mapper.name}" }
+        val where = "${mapperClass.type}.${mapper.name}(List, Z)"
         val minsns = mapper.instructions()
         val call = minsns.indices.single { minsns[it].call()?.name == CALL_LOG_SUBTITLE_HELPER }
         val construction = minsns.indices.single { minsns[it].call()?.let { c -> c.definingClass == rowClass.type && c.name == "<init>" } == true }
@@ -2941,7 +2987,7 @@ class TruecallerSmokeTest {
             "${rowClass.type}.<init> does not take the subtitle label as a parameter"
         }
         val labelRegister = (minsns[construction] as RegisterRangeInstruction).startRegister + 1 + widths.take(subtitleParam).sum()
-        val entryCast = minsns.first { it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == sourceClass.type }
+        val entryCast = minsns.subList(0, construction).last { it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == sourceClass.type }
         val entryRegister = (entryCast as OneRegisterInstruction).registerA
 
         val (labelIn, entryIn, invoke, result, labelOut) = minsns.subList(call - 2, call + 3)

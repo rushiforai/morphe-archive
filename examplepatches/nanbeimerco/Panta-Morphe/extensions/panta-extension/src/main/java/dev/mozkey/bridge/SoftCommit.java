@@ -65,10 +65,18 @@ public final class SoftCommit extends InputConnectionWrapper {
     }
 
     private final InputConnection target;
+    /** True when target is an in-process EditText connection (e.g. Gboard Translate / search box). */
+    private final boolean inlineEditor;
 
     private SoftCommit(InputConnection target) {
         super(target, true);
         this.target = target;
+        String cls = target.getClass().getName();
+        this.inlineEditor = cls.contains("EditableInputConnection") || cls.contains("EditTextOnKeyboard");
+    }
+
+    private boolean passThroughInline() {
+        return inlineEditor || SegmentStrip.isInlineEditorActive();
     }
 
     // Gboard checks that its connection equals the binding's; the wrapper stands for its target.
@@ -102,7 +110,8 @@ public final class SoftCommit extends InputConnectionWrapper {
                 currentTarget = ic;
                 current = new SoftCommit(ic);
                 current.refreshMeltypeContext();
-                d("wrap " + ic.getClass().getName());
+                SegmentStrip.refreshInlineEditor();
+                d("wrap " + ic.getClass().getName() + (current.inlineEditor ? " (inline)" : ""));
             }
             return current;
         }
@@ -135,7 +144,12 @@ public final class SoftCommit extends InputConnectionWrapper {
         final boolean unchanged = ss == se && selStart == ss && selEnd == se;
         selStart = ss;
         selEnd = se;
-        if (native_ || cs >= 0) {
+        if (passThroughInline() || native_ || cs >= 0) {
+            if (passThroughInline() && start >= 0) {
+                start = -1;
+                written = "";
+                SegmentStrip.onSentenceClosed();
+            }
             expected.clear();
             return cs;
         }
@@ -158,6 +172,19 @@ public final class SoftCommit extends InputConnectionWrapper {
                 // the latest edit's entry waiting, and the user's taps look stale for 3 s.
                 for (int[] e : expected) {
                     if (e[0] == ss && e[5] == 0 && e[4] == editSeq) { hit = e; break; }
+                }
+            }
+            // If consecutive following entries are ownSelection snaps to the same cursor
+            // (the editor coalesces redundant setSelection calls), consume them together
+            // so no leftover entry traps subsequent taps.
+            if (hit != null && hit[5] == 0 && hit[7] == 1) {
+                for (int[] e : expected) {
+                    if (e[4] <= hit[4]) continue;
+                    if (e[0] == ss && e[5] == 0 && e[7] == 1 && e.length > 9 && e[9] == 1) {
+                        hit = e;
+                    } else {
+                        break;
+                    }
                 }
             }
             if (hit != null) {
@@ -187,9 +214,16 @@ public final class SoftCommit extends InputConnectionWrapper {
         }
         // A report of our own edits that we did not predict (the editor coalesced or lagged
         // behind a burst of glide taps), while edits of ours are still unreported: not a tap.
+        // Only text rewrites (replace) count as pending here: an ownSelection cursor snap must
+        // not swallow a user tap, otherwise tap -> ignored -> snap -> new ownSelection loops forever.
         if (ss == se && start >= 0 && ss >= start && ss <= start + written.length()) {
             boolean pending = false;
-            for (int[] e : expected) if (e[5] == 0) { pending = true; break; }
+            for (int[] e : expected) {
+                if (e[5] == 0 && !(e.length > 9 && e[9] == 1)) {
+                    pending = true;
+                    break;
+                }
+            }
             if (pending) {
                 d("stale selection " + ss + " ignored");
                 fixedCandEnd = ss;
@@ -306,6 +340,15 @@ public final class SoftCommit extends InputConnectionWrapper {
         synchronized (LOCK) {
             d("setComposingText '" + text + "' " + newCursorPosition + " start=" + start
                 + " written='" + written + "' sel=" + selStart + " native=" + native_);
+            if (passThroughInline()) {
+                if (start >= 0) {
+                    start = -1;
+                    written = "";
+                    expected.clear();
+                    SegmentStrip.onSentenceClosed();
+                }
+                return super.setComposingText(text, newCursorPosition);
+            }
             if (native_) return super.setComposingText(text, newCursorPosition);
             String t = text == null ? "" : text.toString();
             if (start < 0) {
@@ -353,6 +396,16 @@ public final class SoftCommit extends InputConnectionWrapper {
     public boolean commitText(CharSequence text, int newCursorPosition) {
         synchronized (LOCK) {
             d("commitText '" + text + "' start=" + start + " native=" + native_);
+            if (passThroughInline()) {
+                if (start >= 0) {
+                    start = -1;
+                    written = "";
+                    expected.clear();
+                    SegmentStrip.onSentenceClosed();
+                }
+                native_ = false;
+                return super.commitText(text, newCursorPosition);
+            }
             boolean enter = MozkeyBridge.takeEnterCommit();
             boolean space = MozkeyBridge.takeSpaceCommit();
             int commitCursor = MozkeyBridge.takeCommitCursor();
@@ -610,6 +663,16 @@ public final class SoftCommit extends InputConnectionWrapper {
     @Override
     public boolean finishComposingText() {
         synchronized (LOCK) {
+            if (passThroughInline()) {
+                if (start >= 0) {
+                    start = -1;
+                    written = "";
+                    expected.clear();
+                    SegmentStrip.onSentenceClosed();
+                }
+                native_ = false;
+                return super.finishComposingText();
+            }
             if (native_) {
                 native_ = false;
                 return super.finishComposingText();
@@ -639,8 +702,18 @@ public final class SoftCommit extends InputConnectionWrapper {
 
     // Runs under LOCK.
     private boolean selection(int s, int e, int own) {
+        d((own == 1 ? "ownSelection " : "gboard setSelection ") + s + "-" + e
+            + " start=" + start + " len=" + written.length() + " expected=" + expected.size());
         if (!native_ && start >= 0 && s == e && s >= start && s <= start + written.length()) {
-            expected.addLast(new int[] {s, start, start + written.length(), now(), ++editSeq, 0, s, own});
+            int[] last = expected.peekLast();
+            boolean dupOwn = own == 1 && last != null && last[0] == s && last[5] == 0
+                && last[7] == 1 && last.length > 9 && last[9] == 1;
+            if (dupOwn) {
+                last[3] = now();
+            } else {
+                // [9]: 1 marks an ownSelection cursor snap (excluded from pending stale-tap guard).
+                expected.addLast(new int[] {s, start, start + written.length(), now(), ++editSeq, 0, s, own, 0, own});
+            }
             selStart = selEnd = s;
         }
         return super.setSelection(s, e);
@@ -662,7 +735,15 @@ public final class SoftCommit extends InputConnectionWrapper {
     public boolean setComposingText(CharSequence text, int newCursorPosition,
                                     android.view.inputmethod.TextAttribute attr) {
         synchronized (LOCK) {
-            if (native_) return super.setComposingText(text, newCursorPosition, attr);
+            if (native_ || passThroughInline()) {
+                if (passThroughInline() && start >= 0) {
+                    start = -1;
+                    written = "";
+                    expected.clear();
+                    SegmentStrip.onSentenceClosed();
+                }
+                return super.setComposingText(text, newCursorPosition, attr);
+            }
         }
         return setComposingText(text, newCursorPosition);
     }

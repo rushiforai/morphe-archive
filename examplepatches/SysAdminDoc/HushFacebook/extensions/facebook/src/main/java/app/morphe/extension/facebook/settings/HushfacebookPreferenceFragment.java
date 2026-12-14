@@ -83,6 +83,7 @@ import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.misc.HeaderText;
 import app.morphe.extension.facebook.misc.IconDensity;
 import app.morphe.extension.facebook.misc.LogoEmoji;
+import app.morphe.extension.facebook.profile.BulkDelete;
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
 import app.morphe.extension.facebook.stories.StoriesTrayCircles;
 import app.morphe.extension.facebook.misc.OpeningPause;
@@ -979,6 +980,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             TabOrderRow.showSaved(findPreference(TabOrderRow.ROW));
             MenuOrderRow.showSaved(findPreference(MenuOrderRow.POST_ROW), false);
             MenuOrderRow.showSaved(findPreference(MenuOrderRow.REEL_ROW), true);
+            MenuTileOrderRow.showSaved(findPreference(MenuTileOrderRow.ROW));
         }
         if (refreshWaysIn != null) refreshWaysIn.run();
     }
@@ -3325,9 +3327,41 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return row;
     }
 
+    /** Delete your posts in bulk's Deletes a day row (#635): the day's limit, three digits, blank for 50. */
+    static ValueRows.PercentRow deletesADayRow(Context context) {
+        return percentRow(context, Settings.DELETE_POSTS_A_DAY, L10n.t("Deletes a day"),
+                L10n.f("The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.",
+                        1, BulkDelete.MAX_CAP, BulkDelete.DEFAULT_CAP),
+                BulkDelete.DEFAULT_CAP, HushfacebookPreferenceFragment::deletesADaySummary);
+    }
+
+    /** What the Deletes a day row says for [text], the digits typed there. */
+    static String deletesADaySummary(String text) {
+        return L10n.f("Up to %1$s posts a day, one every 3 seconds.", BulkDelete.cap(text));
+    }
+
     /** What the Fewest likes row says for [text], the digits typed there. */
     static String likeFloorSummary(String text) {
         return L10n.f("Reels with fewer than %1$s likes leave the Reels tab.", ReelLikes.floor(text));
+    }
+
+    /** Menu tiles before See more's row (#721): a count of tiles, two digits, blank for Facebook's. */
+    static ValueRows.PercentRow menuTilesShownRow(Context context) {
+        ValueRows.PercentRow row = percentRow(context, Settings.MENU_TILES_SHOWN, L10n.t("Menu tiles before See more"),
+                L10n.f("How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank "
+                        + "for as many as Facebook picks. Open See more in the Menu shows them all.", 1, MenuTiles.MAX_SHOWN),
+                0, HushfacebookPreferenceFragment::menuTilesShownSummary);
+        EditText field = row.getEditText();
+        field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(2)});
+        field.setHint(null);
+        return row;
+    }
+
+    /** What the Menu tiles before See more row says for [text], the digits typed there. */
+    static String menuTilesShownSummary(String text) {
+        int count = MenuTiles.shownCount(text);
+        if (count == 0) return L10n.t("As many as Facebook picks.");
+        return L10n.f("Tiles before See more: %1$s.", count);
     }
 
     /**

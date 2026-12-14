@@ -30,9 +30,26 @@ public sealed class PatchesSettings(AndroidDriver driver)
     /// <summary>Taps <paramref name="setting"/>'s title, which switches it.</summary>
     public Task TickAsync(PatchSetting setting) => OnScreen.PressAsync(driver, Titled(setting.ToShownText()));
 
-    /// <summary>Scrolls the screen down until <paramref name="setting"/>'s title shows.</summary>
-    public Task ScrollToAsync(PatchSetting setting) =>
-        OnScreen.ScrollToAsync(driver, List, Titled(setting.ToShownText()), $"\"{setting.ToShownText()}\"");
+    /// <summary>
+    /// Scrolls the screen down until <paramref name="setting"/>'s title shows, then a little more while its row's switch
+    /// is still below the screen: a setting with a long summary has a tall row, whose switch sits by its middle.
+    /// </summary>
+    public async Task ScrollToAsync(PatchSetting setting)
+    {
+        await OnScreen.ScrollToAsync(driver, List, Titled(setting.ToShownText()), $"\"{setting.ToShownText()}\"");
+        for (var scrolls = 0; scrolls < 5 && !await Task.Run(() => SwitchShownBy(setting)); scrolls++)
+        {
+            await OnScreen.DoAsync(driver, () => OnScreen.ScrollGesture(driver, driver.FindElement(List), "down", 0.2));
+        }
+    }
+
+    // Whether a switch shows on the setting's row: below its title's top, as ReadSwitchAsync finds it.
+    private bool SwitchShownBy(PatchSetting setting)
+    {
+        var title = driver.FindElements(Titled(setting.ToShownText())).FirstOrDefault(found => found.Displayed);
+        return title is not null && driver.FindElements(Locate.Switch())
+            .Any(found => found.Displayed && found.Location.Y + found.Size.Height > title.Location.Y);
+    }
 
     /// <summary>
     /// Scrolls the screen until the titles of <paramref name="first"/> through <paramref name="last"/>, settings that fit

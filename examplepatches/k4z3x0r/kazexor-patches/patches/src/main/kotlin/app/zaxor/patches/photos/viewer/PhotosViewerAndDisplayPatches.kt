@@ -97,8 +97,8 @@ val photosHighRefreshKeepAwakePatch = patch(
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosViewerBrightnessNightDimmerPatch = patch(
-    name = "Viewer brightness boost & OLED night dimmer",
-    description = "Auto-boosts brightness in full-screen viewer, applies an adjustable 0–65% warm amber OLED night dimmer, plus orientation lock & monochrome viewing.",
+    name = "Viewer brightness, OLED night dimmer & Ultra HDR SDR",
+    description = "Auto-boosts brightness in full-screen viewer, applies a 0–65% warm amber OLED night dimmer, locks viewer windows to anti-glare SDR (1.0x HDR headroom), plus orientation lock & monochrome viewing.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -109,35 +109,17 @@ val photosViewerBrightnessNightDimmerPatch = patch(
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.VIEWER_MAX_BRIGHTNESS)
         markPhotosFeatureApplied(PhotosFeatureId.OLED_NIGHT_DIMMER)
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 4. Anti-glare Ultra HDR SDR viewer lock
-// ---------------------------------------------------------------------------
-@Suppress("unused")
-val photosDisableUltraHdrBoostPatch = patch(
-    name = "Anti-glare Ultra HDR SDR viewer lock",
-    description = "Locks viewer windows to SDR (COLOR_MODE_DEFAULT + 1.0x HDR headroom on Android 14+) to stop blinding Ultra HDR flashes at night.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_PHOTOS)
-    category(CATEGORY_VIEWER)
-    dependsOn(photosSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
         markPhotosFeatureApplied(PhotosFeatureId.DISABLE_ULTRA_HDR_BOOST)
     }
 }
 
 // ---------------------------------------------------------------------------
-// 5. Hide or 2-tap confirm TV Cast button
+// 4. TV Cast 2-tap guard & double-back exit
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosHideConfirmCastButtonPatch = patch(
-    name = "Hide or 2-tap confirm TV Cast button",
-    description = "Hides the Chromecast/TV Cast icon in the viewer or requires a 2-tap confirmation to prevent accidental living-room casting.",
+    name = "TV Cast 2-tap guard & double-back exit",
+    description = "Hides or requires 2-tap confirmation on the TV Cast button and requires pressing Back twice within 2s on Home and viewer so accidental gestures never cast or exit Photos.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -147,24 +129,6 @@ val photosHideConfirmCastButtonPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.HIDE_CONFIRM_CAST_BUTTON)
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 6. Double-back exit viewer guard
-// ---------------------------------------------------------------------------
-@Suppress("unused")
-val photosDoubleBackExitPatch = patch(
-    name = "Double-back exit viewer guard",
-    description = "Requires pressing Back twice within 2 seconds on Home and full-screen viewer so accidental swipe gestures never close Photos.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_PHOTOS)
-    category(CATEGORY_VIEWER)
-    dependsOn(photosSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
         markPhotosFeatureApplied(PhotosFeatureId.DOUBLE_BACK_EXIT)
         PhotosPatchKernel.bindActivityBackPressGuard(
             startActivityDesc = PHOTOS_HOME_ACTIVITY_DESC,
@@ -250,8 +214,8 @@ private val photosStartMutedOption = booleanOption(
 
 @Suppress("unused")
 val photosVideoPlaybackControlsPatch = patch(
-    name = "Video playback speed, loop & autoplay guard",
-    description = "Persistent video speed presets (0.5x–2.0x), outer-edge hold-to-2x boost, auto-loop, start muted, headphone-disconnect auto-pause, and session video loudness normalizer.",
+    name = "Video speed, loop, autoplay & grid preview guard",
+    description = "Persistent video speed presets (0.5x–2.0x), outer-edge hold-to-2x boost, auto-loop, start muted, headphone-disconnect auto-pause, loudness normalizer, and stops muted grid video autoplay previews.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -264,30 +228,11 @@ val photosVideoPlaybackControlsPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.VIDEO_PLAYBACK_CONTROLS)
+        markPhotosFeatureApplied(PhotosFeatureId.DISABLE_GRID_VIDEO_AUTOPLAY)
 
         applyPhotosDefault("photos_video_speed_x100", photosDefaultVideoSpeedOption.value ?: "100")
         applyPhotosDefault("photos_video_loop", (photosLoopVideosOption.value == true).toString())
         applyPhotosDefault("photos_video_start_muted", (photosStartMutedOption.value == true).toString())
-        ensurePhotosVideoPlaybackHooked()
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 10. Disable grid video autoplay previews
-// ---------------------------------------------------------------------------
-@Suppress("unused")
-val photosDisableGridVideoAutoplayPatch = patch(
-    name = "Disable grid video autoplay previews",
-    description = "Stops muted video previews from auto-playing while scrolling the main Photos grid to save battery and protect privacy in public.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_PHOTOS)
-    category(CATEGORY_VIEWER)
-    dependsOn(photosSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        markPhotosFeatureApplied(PhotosFeatureId.DISABLE_GRID_VIDEO_AUTOPLAY)
         ensurePhotosVideoPlaybackHooked()
     }
 }

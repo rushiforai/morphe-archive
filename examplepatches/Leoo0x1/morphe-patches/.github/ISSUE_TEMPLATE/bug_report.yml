@@ -1,17 +1,16 @@
-name: Bug report
+name: 🐞 Bug report
 description: Report a bug or an issue.
 title: "bug: "
-labels: ["bug"]
+labels: ["Bug report"]
 body:
   - type: markdown
     attributes:
       value: |
-        # Leoo0x1 Patches bug report
+        # Leoo0x1 patches bug report
 
         Before creating a new bug report, please keep the following in mind:
 
-        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/Leoo0x1/morphe-patches/issues?q=label%3A%22Bug+report%22).
-        - Include Discord, Android and Morphe versions plus the Leoo0x1 diagnostics. Do not share tokens or private audio.
+        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/Leoo0x1/morphe-patches/issues?q=is%3Aissue).
   - type: textarea
     attributes:
       label: Bug description

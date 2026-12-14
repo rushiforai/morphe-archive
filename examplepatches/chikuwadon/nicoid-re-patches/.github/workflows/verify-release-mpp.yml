@@ -24,6 +24,10 @@ on:
       - '.github/release-notes/v2.4.2.md'
       - '.github/release-notes/v2.4.3.md'
       - '.github/release-notes/v2.4.6.md'
+      - '.github/release-notes/v2.5.0.md'
+      - '.github/scripts/prepare-v2.5.0-mpp.sh'
+      - '.github/workflows/publish-v2.5.0.yml'
+      - 'porting/revisions/v2.5.0-release/**'
       - 'CHANGELOG.md'
       - '.github/scripts/prepare-v2.4.0-mpp.sh'
       - '.github/scripts/prepare-v2.4.1-mpp.sh'
@@ -113,6 +117,10 @@ on:
       - '.github/release-notes/v2.4.2.md'
       - '.github/release-notes/v2.4.3.md'
       - '.github/release-notes/v2.4.6.md'
+      - '.github/release-notes/v2.5.0.md'
+      - '.github/scripts/prepare-v2.5.0-mpp.sh'
+      - '.github/workflows/publish-v2.5.0.yml'
+      - 'porting/revisions/v2.5.0-release/**'
       - 'CHANGELOG.md'
       - '.github/scripts/prepare-v2.4.0-mpp.sh'
       - '.github/scripts/prepare-v2.4.1-mpp.sh'
@@ -223,8 +231,16 @@ jobs:
       - name: Validate canonical helper ownership and shadowed Java changes
         run: python3 porting/tests/VerifyCanonicalHelpers.py
       - name: Check the approved stable staging contract and release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]7[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]0[[:space:]]*$' gradle.properties; then
+            bash -n .github/scripts/prepare-v2.5.0-mpp.sh
+            python3 -m py_compile porting/revisions/v2.5.0-release/restore.py
+            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.5.0-mpp.sh
+            fi
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]7[[:space:]]*$' gradle.properties; then
             bash -n .github/scripts/prepare-v2.4.7-mpp.sh
             python3 -m py_compile .github/scripts/verify-v2.4.7-prepared-release.py
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]6[[:space:]]*$' gradle.properties; then

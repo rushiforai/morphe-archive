@@ -38,19 +38,21 @@ class ExpertPlayerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "11.6.3",
+            version = "11.9.0",
             patchNames = setOf("Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
-        // Step 1: PairIP's license check returns at once.
+        // Step 1: PairIP's license check returns at once when the build has it. 11.9.0's official
+        // direct APK no longer ships com.pairip classes, so the patch skips the step and there is
+        // nothing to assert here.
         val license = classes.firstOrNull { it.type == PAIRIP_LICENSE }
-            ?: error("$PAIRIP_LICENSE not found in emitted dexes")
-
-        assertReturnsEarlyVoid(
-            license.method("checkLicense", listOf("Landroid/content/Context;")),
-            label = "LicenseClient.checkLicense(Context)",
-        )
+        if (license != null) {
+            assertReturnsEarlyVoid(
+                license.method("checkLicense", listOf("Landroid/content/Context;")),
+                label = "LicenseClient.checkLicense(Context)",
+            )
+        }
 
         // Step 2: every google_mobile_ads plugin load reports NO_FILL to Dart.
         val loads = assertFlutterGmaPluginLoadsFail(classes)
@@ -87,7 +89,7 @@ class ExpertPlayerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "11.6.3",
+            version = "11.9.0",
             patchNames = setOf("Enable Premium"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

@@ -32,9 +32,28 @@ KOTLIN_DEPENDENCIES = [
     ('org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.8.0/kotlinx-coroutines-core-jvm-1.8.0.jar', '9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5'),
     ('org/jetbrains/annotations/13.0/annotations-13.0.jar', 'ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478'),
 ]
+YANDEX_AUDIO_SUITES = ('YandexAudioMethods', 'YandexPauseMethods', 'YandexRequestMethods')
+YANDEX_CONTROLLER_FIXTURES = [
+    'app/morphe/extension/shared/innertube/utils/PlayerResponseOuterClass.java',
+    'app/morphe/extension/shared/utils/Logger.java',
+    'app/morphe/extension/shared/utils/Utils.java',
+    'app/morphe/extension/youtube/settings/Settings.java',
+    'app/morphe/extension/youtube/shared/VideoInformation.java',
+    'com/google/protobuf/MessageLite.java',
+]
+YANDEX_SEEK_METHODS = [
+    'pauseAudio', 'resumeAudio', 'seekAudio', 'onAudioSeekCompleted', 'clearAudioSeek',
+    'isVideoSeekJump', 'canSeekAudio', 'startPreparedAudio', 'shouldPlayTranslationAudio',
+]
 EXTRACTED = {
-    'YandexAudioMethods': ('VoiceOverTranslationPatch', ['setVideoTime', 'pauseAudio', 'resumeAudio', 'shouldPlayTranslationAudio', 'applyPlaybackSpeedToPlayer', 'onAudioCompleted']),
-    'YandexRequestMethods': ('VoiceOverTranslationPatch', ['requestTranslation', 'pollTranslation', 'handleAudioRequested']),
+    'YandexAudioMethods': ('VoiceOverTranslationPatch', [
+        'setVideoTime', 'isCurrentTranslationRequest', 'isCurrentTranslationRequestGeneration',
+        'applyPlaybackSpeedToPlayer', 'onAudioCompleted', *YANDEX_SEEK_METHODS,
+    ]),
+    'YandexRequestMethods': ('VoiceOverTranslationPatch', [
+        'requestTranslation', 'pollTranslation', 'handleAudioRequested',
+        'handleAudioPlaybackError', 'finishTranslationRequest',
+    ]),
     'NativePlaybackMethods': ('../../shared/VideoInformation', ['isPlayerPlaying']),
     'TtsPlaybackMethods': ('TtsEngine', ['pause', 'resume', 'startPlayer', 'setPlaybackRate', 'startPreparedPlayback', 'onPlaybackCompleted']),
     'GooglePauseMethods': ('GoogleVoiceOverTranslationPatch', [
@@ -46,8 +65,8 @@ EXTRACTED = {
         'clearPausedVideoState', 'invalidateTranslationRequest', 'isCurrentTranslationRequest',
         'isCurrentTranslationRequestGeneration', 'pauseVideoForTranslation',
         'resumeVideoAfterTranslationReady', 'startTranslationRequest',
-        'shouldPlayTranslationAudio', 'startAutomaticTranslation',
-        'resumeAudio', 'pauseAudio', 'toggleTranslation', 'isTranslationRequested',
+        'onAudioPrepared', *YANDEX_SEEK_METHODS, 'startAutomaticTranslation',
+        'toggleTranslation', 'isTranslationRequested',
         'startTranslation', 'isOngoingLive', 'translationFailed', 'suspendTranslation',
     ]),
 }
@@ -66,7 +85,7 @@ BOUNDARY_METHODS = [
 
 def extract_method(source, name):
     """Read the actual checked-out method on every run; never maintain a test copy."""
-    match = re.search(r'    (?:public |private |protected |static )*(?:void|boolean) '
+    match = re.search(r'    (?:public |private |protected |static )*(?:void|boolean|String) '
                       + re.escape(name) + r'\([^)]*\) \{', source)
     if match is None:
         raise ValueError(f'Production method not found: {name}')
@@ -86,10 +105,13 @@ def extract_method(source, name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--yandex-audio', action='store_true', help='Run Yandex seek, pause and error recovery tests')
     parser.add_argument('--mutation', action='store_true')
     parser.add_argument('--java-home', default=os.environ.get('JAVA_HOME'))
     parser.add_argument('--output', type=Path, default=ROOT / 'build/translation-playback-tests')
     args = parser.parse_args()
+    if args.yandex_audio and args.mutation:
+        parser.error('--yandex-audio cannot be combined with --mutation')
     java = str(Path(args.java_home) / 'bin/java') if args.java_home else 'java'
     javac = str(Path(args.java_home) / 'bin/javac') if args.java_home else 'javac'
     output = args.output.resolve()
@@ -99,7 +121,10 @@ def main():
     for directory in (dependencies, generated, classes):
         directory.mkdir(parents=True, exist_ok=True)
     jars = []
-    for coordinate, expected_hash in DEPENDENCIES[:None if args.mutation else 2] + KOTLIN_DEPENDENCIES:
+    required_jars = DEPENDENCIES[:None if args.mutation else 2]
+    if not args.yandex_audio:
+        required_jars += KOTLIN_DEPENDENCIES
+    for coordinate, expected_hash in required_jars:
         path = dependencies / Path(coordinate).name
         if not path.exists():
             with urllib.request.urlopen('https://repo.maven.apache.org/maven2/' + coordinate) as response:
@@ -108,8 +133,11 @@ def main():
             raise ValueError(f'Dependency checksum mismatch: {path.name}')
         jars.append(path)
     for target, (origin, methods) in EXTRACTED.items():
+        if args.yandex_audio and target not in YANDEX_AUDIO_SUITES:
+            continue
         source = (MAIN / RELATIVE_PACKAGE / f'{origin}.java').read_text()
         body = '\n'.join(extract_method(source, method) for method in methods)
+        body = body.replace('synchronized (VoiceOverTranslationPatch.class)', 'synchronized (' + target + '.class)')
         if target == 'YandexAudioMethods':
             for setup, method in (('fileCompletionSetup', 'startAudioPlaybackFromFile'),
                                   ('directCompletionSetup', 'startAudioPlaybackDirect')):
@@ -129,7 +157,29 @@ def main():
             for name, callback in zip(('filePrepared', 'directPrepared'), callbacks):
                 body += '\n    static void ' + name + '(MediaPlayer player, MediaPlayer mp, long requestId, String videoId) {' + callback + '\n    }'
         template = (HERE / f'{target}.java.in').read_text()
+        if target == 'YandexRequestMethods':
+            client = (MAIN / RELATIVE_PACKAGE / 'VotApiClient.java').read_text()
+            cache_methods = '\n'.join(extract_method(client, name) for name in (
+                'translationCacheKey', 'invalidateTranslationCacheEntry',
+            ))
+            template = template.replace('// CACHE_METHODS', cache_methods)
         (generated / f'{target}.java').write_text(template.replace('// PRODUCTION_METHODS', body))
+    classpath = os.pathsep.join(map(str, [classes, *jars]))
+    if args.yandex_audio:
+        fixtures = HERE / 'fixtures'
+        sources = [generated / f'{target}.java' for target in YANDEX_AUDIO_SUITES]
+        sources += [fixtures / RELATIVE_PACKAGE / f'{target}Test.java' for target in YANDEX_AUDIO_SUITES]
+        sources += [fixtures / path for path in YANDEX_CONTROLLER_FIXTURES]
+        sources += [fixtures / RELATIVE_PACKAGE / f'{name}.java' for name in (
+            'GoogleVoiceOverTranslationPatch', 'VoiceOverTranslationPatch', 'TranslationPlaybackControllerTest',
+        )]
+        sources += [MAIN / RELATIVE_PACKAGE / f'{name}.java' for name in (
+            'TranslationPlaybackState', 'TranslationPlaybackController',
+        )]
+        subprocess.run([javac, '-g', '-cp', classpath, '-d', str(classes), *map(str, sources)], check=True)
+        tests = [f'{PACKAGE}.{target}Test' for target in YANDEX_AUDIO_SUITES]
+        subprocess.run([java, '-cp', classpath, 'org.junit.runner.JUnitCore', *tests], check=True)
+        return
     preference = (MAIN / 'app/morphe/extension/shared/settings/preference/AbstractPreferenceFragment.java').read_text()
     listener = re.search(r'    private final SharedPreferences.OnSharedPreferenceChangeListener listener = .*?\n    };', preference, re.S)
     if listener is None:
@@ -141,7 +191,6 @@ def main():
     source_files += [MAIN / RELATIVE_PACKAGE / f'{name}.java' for name in
                      ('TranslationPlaybackState', 'TranslationPlaybackController')]
     source_files.append(TEST / RELATIVE_PACKAGE / 'TranslationPlaybackStateTest.java')
-    classpath = os.pathsep.join(map(str, [classes, *jars]))
     button_test = HERE / 'fixtures' / RELATIVE_PACKAGE / 'YandexButtonMethodsTest.java'
     source_files.remove(button_test)
     subprocess.run([javac, '-g', '-cp', classpath, '-d', str(classes), *map(str, source_files)], check=True)

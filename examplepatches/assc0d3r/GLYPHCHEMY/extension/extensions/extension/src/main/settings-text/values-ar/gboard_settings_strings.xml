@@ -70,4 +70,8 @@
     <string name="gboard_edit_ap_label_arrow_right">يمين</string>
     <string name="gboard_edit_ap_label_arrow_up">أعلى</string>
     <string name="gboard_edit_ap_label_arrow_down">أسفل</string>
+    <string name="gboard_edit_ap_autocorrect">تشغيل/إيقاف التصحيح التلقائي</string>
+    <string name="gboard_edit_ap_label_autocorrect">التصحيح التلقائي</string>
+    <string name="gboard_edit_ap_autocorrect_on">تم تشغيل التصحيح التلقائي</string>
+    <string name="gboard_edit_ap_autocorrect_off">تم إيقاف التصحيح التلقائي</string>
 </resources>

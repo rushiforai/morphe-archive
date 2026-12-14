@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 Dmitry Cherednichenko (dmitrcher)
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by dmitrcher, 2026-12-01.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-30.
@@ -44,6 +45,10 @@ final class PlaylistPause {
 
     private static SharedPreferences preferences(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    static boolean isPaused(String id) {
+        return preferences(Utils.getContext()).contains(id);
     }
 
     static boolean blocksAutomaticResume(String id) {
@@ -157,8 +162,8 @@ final class PlaylistPause {
                 return;
             }
             PlaylistDownloads.onPaused(id);
+            showPaused(context, id, title);
         }
-        showPaused(context, id, title);
     }
 
     static final class Receiver extends BroadcastReceiver {

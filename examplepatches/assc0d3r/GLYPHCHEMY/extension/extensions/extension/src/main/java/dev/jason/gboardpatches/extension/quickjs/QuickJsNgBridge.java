@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URL;
@@ -534,6 +535,7 @@ public final class QuickJsNgBridge {
             int responseBodyLimitBytes) throws IOException {
         String normalizedMethod = normalizedMethod(method);
         URL parsedUrl = validatedHttpUrl(url);
+        requireHttpsForCredentials(parsedUrl, headers);
         if ("PATCH".equals(normalizedMethod)) {
             return rawHttpRequestForScript(normalizedMethod, parsedUrl, headers, body, timeoutMs,
                     responseBodyLimitBytes);
@@ -644,6 +646,45 @@ public final class QuickJsNgBridge {
             }
         }
         return url;
+    }
+
+    /**
+     * Plain http:// can be read by anyone on the same Wi-Fi, so API keys and tokens only go over
+     * https://, or to this phone or a private-network address (a home server, for example).
+     */
+    static void requireHttpsForCredentials(URL url, Map<String, String> headers)
+            throws IOException {
+        if (headers == null || !"http".equalsIgnoreCase(url.getProtocol())
+                || isLocalHost(url.getHost())) {
+            return;
+        }
+        for (String name : headers.keySet()) {
+            String lower = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+            if (lower.equals("authorization") || lower.equals("proxy-authorization")
+                    || lower.contains("api-key") || lower.contains("apikey")
+                    || lower.contains("token")) {
+                throw new IOException("Refusing to send the " + name
+                        + " header over http://; use https://");
+            }
+        }
+    }
+
+    private static boolean isLocalHost(String host) {
+        String lower = host == null ? "" : host.toLowerCase(Locale.ROOT);
+        if (lower.equals("localhost") || lower.endsWith(".local") || lower.endsWith(".lan")) {
+            return true;
+        }
+        // Only literal addresses: looking a name up would mean a DNS request.
+        if (!lower.matches("[0-9.]+") && !lower.contains(":")) {
+            return false;
+        }
+        try {
+            InetAddress address = InetAddress.getByName(lower.replace("[", "").replace("]", ""));
+            return address.isLoopbackAddress() || address.isSiteLocalAddress()
+                    || address.isLinkLocalAddress();
+        } catch (IOException | RuntimeException invalid) {
+            return false;
+        }
     }
 
     private static int timeoutMillis(long timeoutMs) throws IOException {

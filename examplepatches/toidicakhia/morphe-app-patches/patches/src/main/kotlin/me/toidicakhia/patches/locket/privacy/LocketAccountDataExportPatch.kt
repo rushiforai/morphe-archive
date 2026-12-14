@@ -11,7 +11,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
  * Enables Locket's built-in account data export in Privacy settings. Native
- * 2.2.3 gates this feature with `android_user_data_export_enabled`.
+ * 2.4.1 gates this feature with `android_user_data_export_enabled`.
  * Applies after restart.
  *
  * Adapted from RyuuseiAkira/locket-patches.

@@ -100,11 +100,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Fetch Nai64 metadata (GitLab)
+      - name: Fetch Nai64 metadata (GitHub)
         if: steps.sync.outputs.UPSTREAM_CHANGED == 'true'
         id: nai64
         env:
-          NAI64_META_URL: https://gitlab.com/api/v4/projects/kmru%2Fnai64extrapatches/repository/files/patches-bundle.json/raw?ref=main
+          NAI64_META_URL: https://raw.githubusercontent.com/Nai64/Nai64ExtraPatches/main/patches-bundle.json
         run: |
           set -euo pipefail
           mkdir -p nai64-meta
@@ -132,7 +132,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['48.1.3']
+        version: ['48.2.1']
     steps:
       - uses: actions/checkout@v4
 

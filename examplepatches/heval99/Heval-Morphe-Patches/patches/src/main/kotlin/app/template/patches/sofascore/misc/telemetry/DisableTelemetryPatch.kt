@@ -82,15 +82,17 @@ val disableTelemetryPatch = bytecodePatch(
         }
         // Exactly one: the settings class is R8-merged, a second no-arg boolean would be forced false too.
         if (crashlyticsGetters != 1) throw PatchException("Expected one Crashlytics collection-enabled getter, found $crashlyticsGetters")
-        val crashlyticsApiPatched = mutableMapOf<String, Int>()
-        mutableClassDefBy(FIREBASE_CRASHLYTICS).methods
-            .filter { it.name in CRASHLYTICS_API_METHODS && it.returnType == "V" && it.implementation != null }
-            .forEach {
-                crashlyticsApiPatched.merge(it.name, 1, Int::plus)
-                it.returnEarly()
+        classDefByOrNull(FIREBASE_CRASHLYTICS)?.let { cls ->
+            val crashlyticsApiPatched = mutableMapOf<String, Int>()
+            mutableClassDefBy(cls.type).methods
+                .filter { it.name in CRASHLYTICS_API_METHODS && it.returnType == "V" && it.implementation != null }
+                .forEach {
+                    crashlyticsApiPatched.merge(it.name, 1, Int::plus)
+                    it.returnEarly()
+                }
+            CRASHLYTICS_API_METHODS.forEach { name ->
+                if ((crashlyticsApiPatched[name] ?: 0) == 0) throw PatchException("No concrete FirebaseCrashlytics.$name() found")
             }
-        CRASHLYTICS_API_METHODS.forEach { name ->
-            if ((crashlyticsApiPatched[name] ?: 0) == 0) throw PatchException("No concrete FirebaseCrashlytics.$name() found")
         }
 
         // 3b. Crashlytics NDK (new in 26.11.23): prepareNativeSession is what builds the native session and
@@ -98,12 +100,14 @@ val disableTelemetryPatch = bytecodePatch(
         // it merely sets a flag). Both return at once, so no native handler is installed. The Java side stays
         // consistent: the session id field stays null, hasCrashDataForCurrentSession then answers false, and
         // the core finds no native session files. Static reasoning only, not run on a device.
-        val crashlyticsNdk = mutableClassDefBy(FIREBASE_CRASHLYTICS_NDK).methods
-            .filter { it.name in CRASHLYTICS_NDK_METHODS && it.returnType == "V" && it.implementation != null }
-        if (crashlyticsNdk.map { it.name }.toSet() != CRASHLYTICS_NDK_METHODS) {
-            throw PatchException("FirebaseCrashlyticsNdk is missing a concrete ${CRASHLYTICS_NDK_METHODS}")
+        classDefByOrNull(FIREBASE_CRASHLYTICS_NDK)?.let { cls ->
+            val crashlyticsNdk = mutableClassDefBy(cls.type).methods
+                .filter { it.name in CRASHLYTICS_NDK_METHODS && it.returnType == "V" && it.implementation != null }
+            if (crashlyticsNdk.map { it.name }.toSet() != CRASHLYTICS_NDK_METHODS) {
+                throw PatchException("FirebaseCrashlyticsNdk is missing a concrete ${CRASHLYTICS_NDK_METHODS}")
+            }
+            crashlyticsNdk.forEach { it.returnEarly() }
         }
-        crashlyticsNdk.forEach { it.returnEarly() }
 
         // 4. Sofascore NATS analytics: the app's own first-party event sender (every analytics
         // event, enriched with user_id, analytics_user_id, the account id, the advertising id,

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-12T18:01:28",
-  "description": "## [1.21.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.20.0...v1.21.0) (2026-12-12)\n### ✨ New Features\n\n* **telegram:** squash current test snapshot into dev ([a7cc0b5](https://github.com/rahul9999xda/morphe-patches/commit/a7cc0b572c44b82a94b38aac50d12423ae4a3b74))\n",
-  "download_url": "https://github.com/rahul9999xda/morphe-patches/releases/download/v1.21.0/patches-1.21.0.mpp",
+  "created_at": "2026-12-14T10:01:44",
+  "description": "## [1.22.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.21.0...v1.22.0) (2026-12-14)\n### 🏗️ Build / Compatibility\n\n* Update Morphe patches Gradle plugin to 2.3.1 ([e9c01de](https://github.com/rahul9999xda/morphe-patches/commit/e9c01deabb3273e72f13ea22919772c867170322))\n",
+  "download_url": "https://github.com/rahul9999xda/morphe-patches/releases/download/v1.22.0/patches-1.22.0.mpp",
   "signature_download_url": "",
-  "version": "1.21.0"
+  "version": "1.22.0"
 }

@@ -100,7 +100,7 @@ val showCallerNumberInCallLogPatch = truecallerControls.featurePatch(
     // say which arguments are the subtitle label and the number.
     val mapperClass = CallLogRowMapperFingerprint.classDef
     val mapper = CallLogRowMapperFingerprint.method
-    val where = "${mapperClass.type}->${mapper.name}(List)"
+    val where = "${mapperClass.type}->${mapper.name}(List, Z)"
     val instructions = mapper.instructions.toList()
     val constructions = instructions.indices.filter { instructions[it].call()?.isConstructorOf(rowClass.type) == true }
     val construction = constructions.singleOrNull()
@@ -122,9 +122,12 @@ val showCallerNumberInCallLogPatch = truecallerControls.featurePatch(
     val numberArgument = argumentRegister(numberParameter)
     if (labelRegister > 255) throw PatchException("$where: the subtitle label is in v$labelRegister, out of move/from16 range")
 
-    // 4. The CallLogHistoryEntryData element: the first check-cast to it, kept up to the row. The
-    // mapper passes its normalisedNumber as the row's normalisedNumber.
-    val cast = instructions.indexOfFirst { it.opcode == Opcode.CHECK_CAST && it.type() == sourceType }
+    // 4. The CallLogHistoryEntryData element: the last check-cast to it before the row (26.48.7 has
+    // a preliminary missed-call scan with earlier casts), kept up to the row. The mapper passes its
+    // normalisedNumber as the row's normalisedNumber.
+    val cast = (construction - 1 downTo 0).firstOrNull {
+        instructions[it].opcode == Opcode.CHECK_CAST && instructions[it].type() == sourceType
+    } ?: -1
     if (cast !in 0 until construction) throw PatchException("$where does not cast its list elements to $sourceType")
     val entryRegister = (instructions[cast] as OneRegisterInstruction).registerA
     if ((cast + 1 until construction).any { instructions[it].writes(entryRegister) }) {

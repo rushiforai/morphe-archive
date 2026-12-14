@@ -1852,6 +1852,7 @@ public final class MobileSpeedCameras {
     private static void applyNavigatingState(boolean on) {
         if (navigating == on) return;
         navigating = on;
+        Steer.navigation(on);
         if (on && debugNavActive) {
             debugNavActive = false;
             debugPrimaryCam = null;

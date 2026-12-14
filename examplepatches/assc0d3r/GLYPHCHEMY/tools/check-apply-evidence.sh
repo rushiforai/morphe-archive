@@ -5,7 +5,7 @@
 # incompatible with the target build:
 #
 #   INFO: Skipping "Emojis, stickers & GIFs Tab Order": incompatible with
-#   com.google.android.inputmethod.latin 18.8.0.1022711984-beta-arm64-v8a
+#   com.google.android.inputmethod.latin 18.8.0.1022711984-arm64-v8a
 #   INFO: Saved to dist/out.apk
 #
 # So `morphe-cli ... && echo verified` proves nothing, and neither does the presence of an APK: a
@@ -87,3 +87,4 @@ for name in "$@"; do
 done
 
 exit "${status}"
+

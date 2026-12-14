@@ -13,7 +13,14 @@ TIMESTAMP = re.compile(r'^(?:\d{4}-)?\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+\s+')
 
 THREADTIME = re.compile(r'^\d+\s+\d+\s+([VDIWEFAS])\s+([^:]+):\s?')
 
+TRACE = re.compile(r'^\s*(?:at\s+|Caused by:|Suppressed:|\.\.\. \d+ more)')
+
 def summarize(path, limit=20, max_distinct=10000):
+    with path.open('rb') as stream:
+        return summarize_stream(stream, limit, max_distinct)
+
+
+def summarize_stream(stream, limit=20, max_distinct=10000):
     if limit < 0:
         raise ValueError('limit must be nonnegative')
     if max_distinct < 1 or limit > max_distinct:
@@ -26,36 +33,35 @@ def summarize(path, limit=20, max_distinct=10000):
     active = None
     traces = {}
     trace_counts = Counter()
-    with path.open("rb") as stream:
-        for raw in stream:
-            digest.update(raw)
-            size += len(raw)
-            lines += 1
-            line = raw.decode("utf-8", errors="replace").rstrip()
-            normalized = TIMESTAMP.sub('', line)
-            thread = THREADTIME.match(normalized)
-            trace_text = normalized[thread.end():] if thread else normalized
-            if thread:
-                normalized = f'{thread[1]}/{thread[2].strip()}: {trace_text}'
-            if active is not None and re.match(r'^\s*(?:at\s+|Caused by:|Suppressed:|\.\.\. \d+ more)', trace_text):
-                trace_counts[active] += 1
-                if len(traces[active]) < 8:
-                    traces[active].append({'line': lines, 'text': trace_text[:500], 'truncated': len(trace_text)>500})
+    for raw in stream:
+        digest.update(raw)
+        size += len(raw)
+        lines += 1
+        line = raw.decode("utf-8", errors="replace").rstrip()
+        normalized = TIMESTAMP.sub('', line)
+        thread = THREADTIME.match(normalized)
+        trace_text = normalized[thread.end():] if thread else normalized
+        if thread:
+            normalized = f'{thread[1]}/{thread[2].strip()}: {trace_text}'
+        if active is not None and TRACE.match(trace_text):
+            trace_counts[active] += 1
+            if len(traces[active]) < 8:
+                traces[active].append({'line': lines, 'text': trace_text[:500], 'truncated': len(trace_text)>500})
+            continue
+        else:
+            active = None
+        if PATTERN.search(line):
+            key = normalized
+            matched += 1
+            if key not in counts and len(counts) >= max_distinct:
+                overflow += 1
                 continue
-            else:
-                active = None
-            if PATTERN.search(line):
-                key = normalized
-                matched += 1
-                if key not in counts and len(counts) >= max_distinct:
-                    overflow += 1
-                    continue
-                counts[key] += 1
-                if len(examples) < limit and key not in examples:
-                    examples[key] = lines
-                    traces[key] = []
-                if key in examples:
-                    active = key
+            counts[key] += 1
+            if len(examples) < limit and key not in examples:
+                examples[key] = lines
+                traces[key] = []
+            if key in examples:
+                active = key
     return {"sha256": digest.hexdigest(), "bytes": size, "lines": lines,
             "matched_lines": matched, "distinct_matches": len(counts) if not overflow else None,
             "distinct_matches_lower_bound": len(counts) + bool(overflow),

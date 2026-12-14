@@ -91,11 +91,9 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     CUSTOM_THEME_RUNTIME_HANDLE_ACTIVITY_RESULT("Ldev/jason/gboardpatches/extension/customtheme/GboardCustomThemeOfficialImportRuntime;->handleActivityResult(Ljava/lang/Object;IILandroid/content/Intent;)Z"),
     CUSTOM_THEME_RUNTIME_INTERCEPT_PLUS("Ldev/jason/gboardpatches/extension/customtheme/GboardCustomThemeOfficialImportRuntime;->interceptPlus(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;I)Z"),
     DEVICE_INTELLIGENCE_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/featureflags/GboardFeatureFlagsRuntime;->applyDeviceIntelligenceFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
-    EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/edge_to_edge_padding/GboardEdgeToEdgeKeyboardPolicy;->applyEdgeToEdgeFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
     FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE("Ldev/jason/gboardpatches/extension/featureflags/GboardFeatureFlagsRuntime;->applyOverriddenFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
-    DISABLE_GIFS_STICKERS_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/disablegifsstickers/GboardDisableGifsStickersRuntime;->applyFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
     GRAMMAR_CHECKER_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/featureflags/GboardFeatureFlagsRuntime;->applyGrammarCheckerFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
-    INLINE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/featureflags/GboardFeatureFlagsRuntime;->applyInlineSuggestionsFlagValue(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
+    INLINE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/featureflags/GboardFeatureFlagsRuntime;->applyInlineSuggestionsFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
     DATA_BACKUP_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/backuprestore/GboardDataBackupFlagRuntime;->applyFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
     KEY_SHAPE_SELECTION_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/featureflags/GboardFeatureFlagsRuntime;->applyKeyShapeSelectionFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
     ENGLISH_UPPERCASE_TOGGLE_RUNTIME_CACHE_PATCHED_METADATA("Ldev/jason/gboardpatches/extension/keyboard/GboardEnglishUppercaseToggleRuntime;->cachePatchedMetadata(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
@@ -151,8 +149,6 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     SPACEBAR_GESTURE_RUNTIME_AFTER_SOFT_KEY_BIND("Ldev/jason/gboardpatches/extension/spacebargesture/GboardSpacebarGlobeKeyRuntime;->afterSoftKeyBind(Landroid/view/View;)V"),
     SPACEBAR_CHEVRON_RUNTIME_AFTER_SOFT_KEY_BIND("Ldev/jason/gboardpatches/extension/spacebargesture/GboardSpacebarChevronRuntime;->afterSoftKeyBind(Landroid/view/View;)V"),
     TOOLBAR_ROUND_CHIPS_RUNTIME_AFTER_SOFT_KEY_BIND("Ldev/jason/gboardpatches/extension/toolbarroundchips/GboardToolbarRoundChipsRuntime;->afterSoftKeyBind(Landroid/view/View;)V"),
-    TOOLBAR_ROUND_CHIPS_RUNTIME_CREATE_CHIP_DRAWABLE("Ldev/jason/gboardpatches/extension/toolbarroundchips/GboardToolbarRoundChipsRuntime;->createSecondToolbarChipDrawable(Landroid/content/Context;IZ)Landroid/graphics/drawable/Drawable;"),
-    TOOLBAR_ROUND_CHIPS_RUNTIME_SAMPLE_RENDERED_COLOR("Ldev/jason/gboardpatches/extension/toolbarroundchips/GboardToolbarRoundChipsRuntime;->sampleRenderedColor(Landroid/view/View;)I"),
     SWIPE_DISMISS_RUNTIME_ON_HEADER_TOUCH("Ldev/jason/gboardpatches/extension/swipedismiss/GboardSwipeDismissRuntime;->onHeaderTouch(Landroid/view/View;Landroid/view/MotionEvent;)Z"),
     SWIPE_LEFT_DELETE_RUNTIME_CAPTURE_KEY("Ldev/custom/gboardpatches/keyboard/SwipeLeftDeleteRuntime;->captureKey(Ljava/lang/Object;)V"),
     SWIPE_LEFT_DELETE_RUNTIME_HANDLE_TOUCH("Ldev/custom/gboardpatches/keyboard/SwipeLeftDeleteRuntime;->handleTouch(Ljava/lang/Object;Landroid/view/MotionEvent;I)Z"),
@@ -196,6 +192,10 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     FAVEMOJI_RUNTIME_ENSURE_SYNCED_ON_STARTUP("Ldev/jason/gboardpatches/extension/favemoji/FavemojiHelper;->ensureSyncedOnStartup(Landroid/content/Context;)V"),
     CUSTOMSETTINGS_RUNTIME_UNDO_MAX_CHUNK("Ldev/jason/gboardpatches/extension/customsettings/CustomSettingsHelper;->applyUndoMaxChunkFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
     CUSTOMSETTINGS_RUNTIME_EMOJI_PICKER_COLUMNS("Ldev/jason/gboardpatches/extension/customsettings/CustomSettingsHelper;->applyEmojiPickerColumnsFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
+    SPACE_SWIPE_LANGUAGE_RUNTIME_ON_INPUT("Ldev/jason/gboardpatches/extension/spaceswipe/GboardSpaceSwipeLanguageRuntime;->onInput(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
+    SUGGESTION_SLOTS_RUNTIME_COUNT("Ldev/jason/gboardpatches/extension/suggestionslots/GboardSuggestionSlotsRuntime;->getSlotCount(Landroid/content/Context;I)I"),
+    TOOLBAR_ROUND_CHIPS_RUNTIME_CREATE_CHIP_DRAWABLE("Ldev/jason/gboardpatches/extension/toolbarroundchips/GboardToolbarRoundChipsRuntime;->createSecondToolbarChipDrawable(Landroid/content/Context;IZ)Landroid/graphics/drawable/Drawable;"),
+    TOOLBAR_ROUND_CHIPS_RUNTIME_SAMPLE_RENDERED_COLOR("Ldev/jason/gboardpatches/extension/toolbarroundchips/GboardToolbarRoundChipsRuntime;->sampleRenderedColor(Landroid/view/View;)I"),
 }
 
 internal data class RuntimeAbi(

@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2269
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-02.
  */
 
@@ -33,6 +34,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.music.settings.Settings;
+import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.utils.Logger;
 
 public final class OpenAIClient {
@@ -159,7 +161,7 @@ public final class OpenAIClient {
             // refuse max_tokens, and the feature never sends it.
             JSONObject body = chatBody(model, "hi", extraBody);
 
-            conn = (HttpURLConnection) new URL(chatUrl(baseUrl)).openConnection();
+            conn = Requester.openDirectConnection(new URL(chatUrl(baseUrl)));
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(READ_TIMEOUT_MS);
@@ -239,7 +241,7 @@ public final class OpenAIClient {
             return null;
         }
         try {
-            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            HttpURLConnection conn = Requester.openDirectConnection(new URL(url));
             try {
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
@@ -510,7 +512,7 @@ public final class OpenAIClient {
             byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
 
             URL url = new URL(chatUrl(baseUrl));
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            HttpURLConnection conn = Requester.openDirectConnection(url);
             try {
                 conn.setRequestMethod("POST");
                 conn.setConnectTimeout(CONNECT_TIMEOUT_MS);

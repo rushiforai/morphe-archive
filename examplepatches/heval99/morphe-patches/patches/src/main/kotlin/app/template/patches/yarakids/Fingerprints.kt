@@ -1,6 +1,7 @@
 package app.template.patches.yarakids
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -18,8 +19,9 @@ internal object PremiumGetterFingerprint : Fingerprint(
     ),
 )
 
-// Every method that READS the flag (the getter and the two direct readers below). The only writer
-// (putBoolean) has no getBoolean call, so it is not matched. Expected: exactly 3.
+// Every method that READS the flag. 47 has six (the getter, the banner constructor, the
+// (Activity,int) reader and three more direct readers). The only writer (putBoolean) has no
+// getBoolean call, so it is not matched.
 internal object SubscribedReadersFingerprint : Fingerprint(
     filters = listOf(
         string("key_is_subscribed"),
@@ -45,15 +47,12 @@ internal object ActivityIntReaderFingerprint : Fingerprint(
     filters = listOf(string("key_is_subscribed")),
 )
 
-// Static interstitial loader: requests an ad and logs "admob_requested" to Analytics.
+// Interstitial loader: requests an ad and logs "admob_requested" through the app's analytics
+// wrapper. 47 changed it from a static (Activity) method to an instance (Context) method and
+// dropped the direct FirebaseAnalytics.getInstance call; the three stable strings still identify it.
 internal object InterstitialLoaderFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
-    parameters = listOf("Landroid/app/Activity;"),
-    filters = listOf(
-        methodCall(definingClass = "Lcom/google/firebase/analytics/FirebaseAnalytics;", name = "getInstance"),
-        string("req_ad_type"),
-        string("interstitial"),
-        string("admob_requested"),
-    ),
+    parameters = listOf("Landroid/content/Context;"),
+    filters = listOf(string("Requesting interstitial ad via coordinator", StringComparisonType.STARTS_WITH)),
 )

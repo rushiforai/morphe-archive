@@ -11,26 +11,50 @@ import android.util.Log;
 
 import java.lang.ref.WeakReference;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 
 import app.patchlab.settings.PatchLabPrefs;
 
 /**
- * PatchLab Advanced Audio Engine.
+ * PatchLab Advanced Audio Engine (v2 — non-blocking off ExoPlayer audio thread).
  *
  * Uses native Android AudioEffect APIs (Equalizer 5-to-10 bands depending on device HAL,
- * BassBoost, LoudnessEnhancer) bound directly to YouTube's ExoPlayer AudioSessionId,
+ * BassBoost, LoudnessEnhancer) bound to YouTube's ExoPlayer AudioSessionId,
  * plus real-time hardware Stereo Balance via AudioTrack.setStereoVolume(left, right).
+ *
+ * CRITICAL: All AudioEffect creation, Binder configuration, and release operations execute
+ * asynchronously on a dedicated single-thread background executor so ExoPlayer's
+ * DefaultAudioSink.handleBuffer() hot path NEVER blocks on AudioFlinger IPC or locks.
  */
 public final class AudioEngine {
     private static final String TAG = "PatchLab-Audio";
     private static final int MAX_SAFE_LOUDNESS_MB = 600; // +6 dB ceiling to prevent clipping
 
+    private static final ExecutorService AUDIO_FX_EXECUTOR = Executors.newSingleThreadExecutor(
+            new ThreadFactory() {
+                @Override
+                public Thread newThread(Runnable r) {
+                    Thread t = new Thread(r, "PatchLab-AudioFx");
+                    t.setDaemon(true);
+                    return t;
+                }
+            });
+
     private static volatile int activeSessionId = 0;
+    private static volatile int attachedSessionId = 0;
+    private static volatile int failedSessionId = 0;
+    private static volatile boolean settingsDirty = false;
+
     private static volatile WeakReference<AudioTrack> lastAudioTrackRef = new WeakReference<AudioTrack>(null);
     private static volatile float lastBaseVolume = 1.0f;
+
+    // Only accessed on AUDIO_FX_EXECUTOR (plus synchronized guard for safety)
     private static Equalizer equalizer;
     private static BassBoost bassBoost;
     private static LoudnessEnhancer loudnessEnhancer;
+
     private static volatile short bandCount = 5;
     private static volatile short minLevelMb = -1500;
     private static volatile short maxLevelMb = 1500;
@@ -41,21 +65,42 @@ public final class AudioEngine {
 
     /**
      * Hooked from ExoPlayer DefaultAudioSink right after AudioTrack.getAudioSessionId().
+     * Lock-free and non-blocking on the hot audio thread: dispatches any AudioEffect work
+     * to AUDIO_FX_EXECUTOR only when the session changes or user settings changed.
      */
-    public static synchronized void onAudioSessionId(int sessionId) {
+    public static void onAudioSessionId(final int sessionId) {
         if (sessionId <= 0) return;
-        boolean changed = (sessionId != activeSessionId);
         activeSessionId = sessionId;
+
         if (!PatchLabPrefs.isAudioEngineEnabled()) {
-            releaseAll();
-            lastStatus = "Desactivado (bypass puro)";
+            if (attachedSessionId != 0) {
+                AUDIO_FX_EXECUTOR.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        releaseAllInternal("Desactivado (bypass puro)");
+                    }
+                });
+            } else {
+                lastStatus = "Desactivado (bypass puro)";
+            }
             return;
         }
-        if (changed || equalizer == null) {
-            attachEffects(sessionId);
-        } else {
-            applyCurrentSettings();
+
+        // Fast lock-free exit when session is already configured and settings haven't changed
+        if (sessionId == attachedSessionId && !settingsDirty) {
+            return;
         }
+        // Never retry in a loop if this HAL session already rejected AudioEffect
+        if (sessionId == failedSessionId && !settingsDirty) {
+            return;
+        }
+
+        AUDIO_FX_EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                syncSessionOnWorker(sessionId);
+            }
+        });
     }
 
     /**
@@ -101,25 +146,29 @@ public final class AudioEngine {
         }
     }
 
-    public static synchronized void applyCurrentSettings() {
+    public static void applyCurrentSettings() {
         reapplyTrackVolume();
-        if (!PatchLabPrefs.isAudioEngineEnabled()) {
-            releaseAll();
-            lastStatus = "Desactivado (bypass puro)";
-            return;
-        }
-        if (activeSessionId > 0) {
-            if (equalizer == null) {
-                attachEffects(activeSessionId);
-            } else {
-                configureEffectsLocked();
+        settingsDirty = true;
+        failedSessionId = 0;
+        final int session = activeSessionId;
+        AUDIO_FX_EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (!PatchLabPrefs.isAudioEngineEnabled()) {
+                    releaseAllInternal("Desactivado (bypass puro)");
+                    return;
+                }
+                if (session > 0) {
+                    syncSessionOnWorker(session);
+                } else {
+                    settingsDirty = false;
+                    lastStatus = "En espera de sesión de audio activa";
+                }
             }
-        } else {
-            lastStatus = "En espera de sesión de audio activa";
-        }
+        });
     }
 
-    public static synchronized void applyProfile(String profile) {
+    public static void applyProfile(String profile) {
         if (profile == null) profile = "flat";
         PatchLabPrefs.setString("audio_profile", profile);
         int[] gainsMb;
@@ -160,7 +209,7 @@ public final class AudioEngine {
         applyCurrentSettings();
     }
 
-    public static synchronized void resetDefaults() {
+    public static void resetDefaults() {
         PatchLabPrefs.setEnabled("audio_engine_enabled", false);
         PatchLabPrefs.setString("audio_profile", "flat");
         for (int i = 0; i < 10; i++) {
@@ -169,9 +218,15 @@ public final class AudioEngine {
         PatchLabPrefs.setInt("audio_bass_boost", 0);
         PatchLabPrefs.setEnabled("audio_normalize", false);
         PatchLabPrefs.setFloat("audio_stereo_balance", 0f);
-        releaseAll();
+        settingsDirty = false;
+        failedSessionId = 0;
         reapplyTrackVolume();
-        lastStatus = "Restablecido a valores predeterminados";
+        AUDIO_FX_EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                releaseAllInternal("Restablecido a valores predeterminados");
+            }
+        });
     }
 
     public static void setBandGainMb(int bandIndex, int gainMb) {
@@ -220,44 +275,60 @@ public final class AudioEngine {
                 lastStatus);
     }
 
-    private static void attachEffects(int sessionId) {
-        releaseAll();
+    private static synchronized void syncSessionOnWorker(int sessionId) {
+        if (sessionId <= 0 || sessionId != activeSessionId) {
+            return; // Superseded by a newer AudioTrack session
+        }
+        if (!PatchLabPrefs.isAudioEngineEnabled()) {
+            releaseAllInternal("Desactivado (bypass puro)");
+            return;
+        }
+        if (sessionId == attachedSessionId && equalizer != null && !settingsDirty) {
+            return;
+        }
+        if (sessionId != attachedSessionId || equalizer == null) {
+            attachEffectsLocked(sessionId);
+        } else {
+            configureEffectsLocked(sessionId);
+        }
+    }
+
+    private static void attachEffectsLocked(int sessionId) {
+        releaseEffectsOnlyLocked();
         try {
-            equalizer = new Equalizer(0, sessionId);
-            bandCount = equalizer.getNumberOfBands();
-            short[] range = equalizer.getBandLevelRange();
+            Equalizer eq = new Equalizer(0, sessionId);
+            bandCount = eq.getNumberOfBands();
+            short[] range = eq.getBandLevelRange();
             if (range != null && range.length == 2) {
                 minLevelMb = range[0];
                 maxLevelMb = range[1];
             }
-            try {
-                bassBoost = new BassBoost(0, sessionId);
-            } catch (Throwable ignored) {
-                bassBoost = null;
-            }
-            try {
-                loudnessEnhancer = new LoudnessEnhancer(sessionId);
-            } catch (Throwable ignored) {
-                loudnessEnhancer = null;
-            }
+            equalizer = eq;
+            attachedSessionId = sessionId;
+            failedSessionId = 0;
             effectsSupported = true;
-            configureEffectsLocked();
-            Log.i(TAG, "AudioEngine attached to session=" + sessionId + " bands=" + bandCount);
+            configureEffectsLocked(sessionId);
+            Log.i(TAG, "AudioEngine attached async to session=" + sessionId + " bands=" + bandCount);
         } catch (Throwable t) {
             effectsSupported = false;
+            failedSessionId = sessionId;
+            attachedSessionId = 0;
+            settingsDirty = false;
             lastStatus = "No compatible en este entorno (" + t.getClass().getSimpleName() + ")";
-            Log.w(TAG, "AudioEffect attach failed: " + t.getMessage());
-            releaseAll();
+            Log.w(TAG, "AudioEffect attach failed for session=" + sessionId + ": " + t.getMessage());
+            releaseEffectsOnlyLocked();
         }
     }
 
-    private static void configureEffectsLocked() {
+    private static void configureEffectsLocked(int sessionId) {
         try {
             if (equalizer != null) {
                 short bands = equalizer.getNumberOfBands();
                 int posSum = 0;
+                boolean anyNonZero = false;
                 for (short b = 0; b < bands; b++) {
                     int g = PatchLabPrefs.getInt("audio_eq_band_" + b, 0);
+                    if (g != 0) anyNonZero = true;
                     if (g > 0) posSum += g;
                 }
                 int headroomTrim = (bands > 0 && (posSum / bands) > 350) ? 150 : 0;
@@ -266,34 +337,66 @@ public final class AudioEngine {
                     short clamped = (short) Math.max(minLevelMb, Math.min(Math.min(maxLevelMb, (short) 900), raw));
                     equalizer.setBandLevel(b, clamped);
                 }
-                equalizer.setEnabled(true);
+                equalizer.setEnabled(anyNonZero);
             }
-            if (bassBoost != null) {
-                int strength = PatchLabPrefs.getAudioBassBoost();
-                if (strength > 0 && bassBoost.getStrengthSupported()) {
+
+            // Lazily attach BassBoost ONLY when user requests strength > 0 to minimize HAL effect nodes
+            int strength = PatchLabPrefs.getAudioBassBoost();
+            if (strength > 0) {
+                if (bassBoost == null) {
+                    try { bassBoost = new BassBoost(0, sessionId); } catch (Throwable ignored) { bassBoost = null; }
+                }
+                if (bassBoost != null && bassBoost.getStrengthSupported()) {
                     bassBoost.setStrength((short) Math.min(800, strength));
                     bassBoost.setEnabled(true);
-                } else {
-                    bassBoost.setEnabled(false);
                 }
+            } else if (bassBoost != null) {
+                try { bassBoost.setEnabled(false); bassBoost.release(); } catch (Throwable ignored) {}
+                bassBoost = null;
             }
-            if (loudnessEnhancer != null) {
-                if (PatchLabPrefs.isAudioNormalizeEnabled()) {
+
+            // Lazily attach LoudnessEnhancer ONLY when normalization is enabled
+            if (PatchLabPrefs.isAudioNormalizeEnabled()) {
+                if (loudnessEnhancer == null) {
+                    try { loudnessEnhancer = new LoudnessEnhancer(sessionId); } catch (Throwable ignored) { loudnessEnhancer = null; }
+                }
+                if (loudnessEnhancer != null) {
                     int gain = Math.min(MAX_SAFE_LOUDNESS_MB,
                             Math.max(0, PatchLabPrefs.getInt("audio_loudness_gain_mb", 350)));
                     loudnessEnhancer.setTargetGain(gain);
                     loudnessEnhancer.setEnabled(true);
-                } else {
-                    loudnessEnhancer.setEnabled(false);
                 }
+            } else if (loudnessEnhancer != null) {
+                try { loudnessEnhancer.setEnabled(false); loudnessEnhancer.release(); } catch (Throwable ignored) {}
+                loudnessEnhancer = null;
             }
+
+            settingsDirty = false;
             lastStatus = "Activo (" + PatchLabPrefs.getAudioProfile() + ")";
         } catch (Throwable t) {
+            settingsDirty = false;
             lastStatus = "Error DSP: " + t.getMessage();
+            Log.w(TAG, "AudioEffect configure failed: " + t.getMessage());
         }
     }
 
-    public static synchronized void releaseAll() {
+    public static void releaseAll() {
+        AUDIO_FX_EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                releaseAllInternal("Inactivo");
+            }
+        });
+    }
+
+    private static synchronized void releaseAllInternal(String status) {
+        releaseEffectsOnlyLocked();
+        attachedSessionId = 0;
+        settingsDirty = false;
+        if (status != null) lastStatus = status;
+    }
+
+    private static void releaseEffectsOnlyLocked() {
         if (equalizer != null) {
             try { equalizer.setEnabled(false); equalizer.release(); } catch (Throwable ignored) {}
             equalizer = null;

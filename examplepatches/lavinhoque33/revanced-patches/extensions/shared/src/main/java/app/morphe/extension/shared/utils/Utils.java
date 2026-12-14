@@ -11,6 +11,7 @@ import static app.morphe.extension.shared.utils.StringRef.str;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Application;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.app.Fragment;
@@ -77,6 +78,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.shared.runtime.RuntimeClient;
 import app.morphe.extension.shared.settings.AppLanguage;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -446,6 +448,9 @@ public class Utils {
         Logger.printInfo(() -> "Set context: " + appContext);
 
         BaseThemeUtils.setThemeColor();
+        if (appContext instanceof Application application) {
+            RuntimeClient.start(application);
+        }
     }
 
     public static void setClipboard(@NonNull String text) {

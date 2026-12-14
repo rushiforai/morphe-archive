@@ -52,12 +52,43 @@ val hideImportantSendersPatch = truecallerControls.featurePatch(
             }
             val listRegister = (call as? FiveRegisterInstruction)?.registerC
                 ?: throw PatchException("The important senders list is read by ${call?.opcode}, expected invoke-interface")
-            val listRead = instructions.getOrNull(instructions.lastWriter(result - 1, listRegister))
-            val field = (listRead as? ReferenceInstruction)?.reference as? FieldReference
-            if (listRead?.opcode != Opcode.IGET_OBJECT || field != importantSenders ||
-                (listRead as OneRegisterInstruction).registerA != listRegister
-            ) {
-                throw PatchException("The important senders guard reads $field, not $importantSenders")
+            // The list register may be a move-object copy of the actual field read (26.47.6
+            // loads importantSenders into v12 and copies it into the list register). Follow
+            // move-object chains back to the iget that reads importantSenders.
+            fun hasImportantSendersRead(register: Int, before: Int): Boolean =
+                (before - 1 downTo 0).any { index ->
+                    val read = instructions[index]
+                    val field = (read as? ReferenceInstruction)?.reference as? FieldReference
+                    read.opcode == Opcode.IGET_OBJECT && field == importantSenders &&
+                        (read as OneRegisterInstruction).registerA == register
+                }
+
+            // The list register may be a move-object copy of importantSenders (26.47.6 loads
+            // v12 then moves it to v7). Follow up to eight move-object hops and require that an
+            // iget of the state's importantSenders field reaches the list register.
+            var readRegister = listRegister
+            var before = result - 1
+            var matched = false
+            var hops = 0
+            while (!matched && hops < 8) {
+                hops++
+                if (hasImportantSendersRead(readRegister, before)) {
+                    matched = true
+                    break
+                }
+                val writerIndex = instructions.lastWriter(before, readRegister)
+                val writer = instructions.getOrNull(writerIndex)
+                if (writer?.opcode !in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)) {
+                    break
+                }
+                readRegister = (writer as TwoRegisterInstruction).registerB
+                before = writerIndex
+            }
+            if (!matched) {
+                throw PatchException(
+                    "The important senders guard does not read $importantSenders " +
+                        "(list=v$listRegister result=$result readRegister=v$readRegister hops=$hops)",
+                )
             }
         }
 

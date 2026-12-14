@@ -809,7 +809,17 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                 generator.accessFlags = generator.accessFlags or AccessFlags.PUBLIC.value
             }
 
-            // Upgrade uaRefresh() (created by mapMarkersPatch) to restore Maps' places via SavedOnMap.placesFor().
+            // Find the real on/off switch: (Z)Z on PersonalPlaceLabelGenerator.
+            val switchMethod = generator.methods.singleOrNull {
+                !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.returnType == "Z" &&
+                    paramsOf(it) == listOf("Z") &&
+                    it.implementation != null
+            }
+
+            // Upgrade uaRefresh() (created by mapMarkersPatch) to:
+            //  1) re-enable the generator via switchMethod(true) if Maps disabled it before nav/route started,
+            //  2) restore Maps' places via SavedOnMap.placesFor() once a route closes.
             val uaRefresh = generator.methods.firstOrNull { it.name == "uaRefresh" && it.implementation != null }
             if (uaRefresh != null) {
                 val insns = uaRefresh.implementation!!.instructions.toList()
@@ -836,14 +846,26 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                         )
                     }
                 }
-            }
-
-            // Find the real on/off switch: (Z)Z on PersonalPlaceLabelGenerator.
-            val switchMethod = generator.methods.singleOrNull {
-                !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                    it.returnType == "Z" &&
-                    paramsOf(it) == listOf("Z") &&
-                    it.implementation != null
+                if (switchMethod != null) {
+                    val alreadyHasNeedsEnable = uaRefresh.implementation!!.instructions.any {
+                        ((it.ref() as? MethodReference)?.let { r ->
+                            r.definingClass == savedOnMap && r.name == "needsEnable"
+                        }) == true
+                    }
+                    if (!alreadyHasNeedsEnable) {
+                        uaRefresh.addInstructions(
+                            0,
+                            """
+                                invoke-static { p0 }, $savedOnMap->needsEnable(Ljava/lang/Object;)Z
+                                move-result v0
+                                if-eqz v0, :ua_already_on
+                                const/4 v1, 0x1
+                                invoke-virtual { p0, v1 }, $genType->${switchMethod.name}(Z)Z
+                                :ua_already_on
+                            """,
+                        )
+                    }
+                }
             }
 
             // Locate the generator's owner (its constructor parameter) BEFORE adding constructor hooks.
@@ -981,7 +1003,9 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                 }
             }
 
-            if (!hookedToggle && switchMethod != null) {
+            // Always hook switchMethod(Z)Z with overrideShown() as defense-in-depth so no secondary
+            // navigation controller can disable PersonalPlaceLabelGenerator during active Turn-by-Turn Navigation.
+            if (switchMethod != null) {
                 val thisReg = switchMethod.parameterRegister(0)
                 val argReg = switchMethod.parameterRegister(1)
                 switchMethod.addInstructions(

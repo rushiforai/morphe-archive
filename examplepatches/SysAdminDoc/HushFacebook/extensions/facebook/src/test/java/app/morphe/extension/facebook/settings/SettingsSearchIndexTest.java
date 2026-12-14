@@ -144,6 +144,9 @@ public class SettingsSearchIndexTest {
                 {"criteria", Settings.HIDE_FEW_LIKE_REELS.key},
                 {"minimum", Settings.HIDE_FEW_LIKE_REELS.key},
                 {"unfollowed", Settings.HIDE_GROUP_POSTS_NOT_JOINED.key},
+                {"fullscreen", Settings.FEED_VIDEO_TAP_SHOWS_PAUSE.key},
+                {"viewer", Settings.FEED_VIDEO_TAP_SHOWS_PAUSE.key},
+                {"bio", Settings.SELECT_HELD_TEXT.key},
         };
         List<String> missed = new ArrayList<>();
         for (Object[] noun : nouns) {
@@ -153,6 +156,19 @@ public class SettingsSearchIndexTest {
             if (!found(wanted)) missed.add(typed + " -> " + wanted);
         }
         assertTrue("found nothing they name: " + missed, missed.isEmpty());
+    }
+
+    /**
+     * #690 asked for a tray of friends' stories only, without the Pages', which Hide stories from
+     * Pages already does. What they'd type for it finds that switch.
+     */
+    @Test public void friendsStoriesOnlyFindsHideStoriesFromPages() {
+        row = page.findPreference(Settings.HIDE_PAGE_STORIES.key);
+        assertNotNull(row);
+        for (String words : new String[] {"friends stories", "only friends", "stories from friends", "friend"}) {
+            page.navigation.search(words);
+            assertTrue("\"" + words + "\" didn't find Hide stories from Pages", containsRow());
+        }
     }
 
     /** Whether the results hold the row keyed or titled [wanted]. */

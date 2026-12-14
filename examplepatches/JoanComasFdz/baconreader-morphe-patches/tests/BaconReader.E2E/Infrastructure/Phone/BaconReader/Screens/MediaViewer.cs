@@ -36,6 +36,9 @@ public sealed class MediaViewer(AndroidDriver driver)
     private const string Loading = "Loading media";
     private const string Failed = "Media failed to load";
 
+    /// <summary>The text of an image, GIF or video post, under its media, and the images of the text.</summary>
+    public PostMediaText PostMediaText { get; } = new(driver);
+
     /// <summary>The menu "More options" opens: "Save".</summary>
     public OverflowMenu MoreOptions { get; } = new(driver);
 

@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/alexandreL/morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-13)
+
+### ✨ New Features
+
+* **whm:** patches Wim Hof Method 80.1.37 (PairIP, tracking, onboarding, cold tools) ([f52652c](https://github.com/alexandreL/morphe-patches/commit/f52652cb8ffb65cb90b892340807283ab7d103d3))
+
 ## 1.0.0 (2026-10-27)
 
 ### 🐛 Bug Fixes

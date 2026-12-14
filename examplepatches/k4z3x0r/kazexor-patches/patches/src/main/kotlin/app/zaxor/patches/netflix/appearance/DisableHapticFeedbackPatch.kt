@@ -64,19 +64,8 @@ private val VIBRATE_EFFECT_ATTRS_TARGET = ImmutableMethodReference(
     "V",
 )
 
-@Suppress("unused")
-val disableHapticFeedbackPatch = patch(
-    name = "Disable Haptic & Vibration Feedback",
-    description = "Silences View, Compose, and Vibrator haptic feedback across the Netflix UI.",
-    default = true,
-) {
-    category(CATEGORY_APPEARANCE)
-    compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        markNetflixFeatureApplied(NetflixFeatureId.DISABLE_HAPTIC_FEEDBACK)
+internal fun applyDisableHapticFeedback() {
+    markNetflixFeatureApplied(NetflixFeatureId.DISABLE_HAPTIC_FEEDBACK)
 
         var replaced = 0
         classDefForEach { cls ->
@@ -128,5 +117,4 @@ val disableHapticFeedbackPatch = patch(
         if (replaced == 0) {
             throw PatchException("Netflix haptic feedback / vibrator call sites not found")
         }
-    }
 }

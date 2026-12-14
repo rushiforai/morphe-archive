@@ -132,6 +132,10 @@ public class ZaloPhotosZeroMbSyncTest {
         assertFalse(ZaloPhotosZeroMbSync.isAutoSyncDue(true, true, now, 0L));
         assertFalse(ZaloPhotosZeroMbSync.isAutoSyncDue(true, false, now, now - 60_000L));
         assertTrue(ZaloPhotosZeroMbSync.isAutoSyncDue(true, false, now, now - (31L * 60L * 1000L)));
+        assertFalse(ZaloPhotosZeroMbSync.isInstantPauseSyncDue(false, false, now, 0L));
+        assertFalse(ZaloPhotosZeroMbSync.isInstantPauseSyncDue(true, true, now, 0L));
+        assertFalse(ZaloPhotosZeroMbSync.isInstantPauseSyncDue(true, false, now, now - 5_000L));
+        assertTrue(ZaloPhotosZeroMbSync.isInstantPauseSyncDue(true, false, now, now - 16_000L));
 
         assertTrue(SettingsBackup.isBackupableKey(ZaxorPrefs.PHOTOS_ZERO_MB_AUTO_SYNC));
         assertTrue(SettingsBackup.isBackupableKey(ZaxorPrefs.PHOTOS_ZERO_MB_INCLUDE_VIDEOS));

@@ -21,27 +21,17 @@ import app.zaxor.patches.spotify.shared.SpotifyFeatureId
 import app.zaxor.patches.spotify.shared.markSpotifyFeatureApplied
 
 @Suppress("unused")
-val spotifyLyricsLrcExporterPatch = bytecodePatch(
-    name = "Spotify Lyrics Copy & Timed .LRC Exporter",
-    description = "Adds 1-tap full lyrics copy and timed .lrc file export into Documents/SpotifyX0R directly inside Spotify X0R Hub. [Off by default, toggle live in Aurora X0R]",
+val spotifyLyricsLrcAndSpeedStudioPatch = bytecodePatch(
+    name = "Lyrics .LRC Exporter & Custom Speed Studio",
+    description = "Combines 1-tap full lyrics copy & timed .lrc file export with live 0.5x–3.0x Music & Podcast Speed Studio inside Aurora Hub. [Off by default]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_SPOTIFY)
     category(CATEGORY_LYRICS_VAULT)
     dependsOn(spotifySettingsMenuPatch)
     extendWith(EXTENSION_FILE)
-    execute { markSpotifyFeatureApplied(SpotifyFeatureId.LYRICS_LRC_EXPORTER) }
-}
-
-@Suppress("unused")
-val spotifyCustomSpeedStudioPatch = bytecodePatch(
-    name = "Spotify Custom Music & Podcast Speed Studio",
-    description = "Adds live playback speed presets (0.5x–3.0x) with vocal pitch-lock option directly inside Spotify X0R Hub. [Off by default, toggle live in Aurora X0R]",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_SPOTIFY)
-    category(CATEGORY_AUDIO)
-    dependsOn(spotifySettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-    execute { markSpotifyFeatureApplied(SpotifyFeatureId.CUSTOM_SPEED_STUDIO) }
+    execute {
+        markSpotifyFeatureApplied(SpotifyFeatureId.LYRICS_LRC_EXPORTER)
+        markSpotifyFeatureApplied(SpotifyFeatureId.CUSTOM_SPEED_STUDIO)
+    }
 }

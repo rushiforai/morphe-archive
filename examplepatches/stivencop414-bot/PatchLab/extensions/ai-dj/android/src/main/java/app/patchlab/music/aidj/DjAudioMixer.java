@@ -1,11 +1,17 @@
 package app.patchlab.music.aidj;
 
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.media.MediaPlayer;
+import android.os.Build;
 
 import java.lang.ref.WeakReference;
 import java.util.Iterator;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -54,12 +60,15 @@ public final class DjAudioMixer {
     private final CopyOnWriteArrayList<TrackedMediaPlayer> mediaPlayers = new CopyOnWriteArrayList<>();
     private final Object speechRampLock = new Object();
     private final Object transitionRampLock = new Object();
+    private final Object focusLock = new Object();
+    private final AtomicLong mixerGeneration = new AtomicLong(0L);
 
     private volatile float speechMultiplier = 1.0f;
     private volatile float transitionMultiplier = 1.0f;
     private volatile long duckStartedMs = 0L;
     private volatile long transitionFadeStartedMs = 0L;
     private volatile long lastVocalActiveMs = 0L;
+    private volatile AudioFocusRequest transientDuckRequest = null;
 
     public float getCurrentMultiplier() {
         return clamp(speechMultiplier * transitionMultiplier, 0.0f, 1.0f);
@@ -181,17 +190,20 @@ public final class DjAudioMixer {
     public void duckForSpeech(float targetLevel, int fadeInMs, BooleanSupplier isCancelled) {
         float target = clamp(targetLevel, 0.06f, 0.92f);
         synchronized (speechRampLock) {
+            long gen = mixerGeneration.get();
+            if (isCancelled != null && isCancelled.getAsBoolean()) return;
             long now = System.currentTimeMillis();
             duckStartedMs = now;
             lastVocalActiveMs = now;
-            rampSpeechMultiplier(speechMultiplier, target, Math.max(120, fadeInMs), isCancelled);
+            rampSpeechMultiplier(speechMultiplier, target, Math.max(120, fadeInMs), gen, isCancelled);
         }
     }
 
     public void restoreAfterSpeech(int fadeOutMs) {
         synchronized (speechRampLock) {
+            long gen = mixerGeneration.get();
             try {
-                rampSpeechMultiplier(speechMultiplier, 1.0f, Math.max(160, fadeOutMs), () -> false);
+                rampSpeechMultiplier(speechMultiplier, 1.0f, Math.max(160, fadeOutMs), gen, () -> false);
             } finally {
                 speechMultiplier = 1.0f;
                 duckStartedMs = 0L;
@@ -202,13 +214,60 @@ public final class DjAudioMixer {
     }
 
     /**
+     * Fallback AudioFocus ducking ONLY when no in-process AudioTrack / MediaPlayer is bound
+     * (e.g. hardware-offloaded output paths). Never interrupts normal smooth software mixing.
+     */
+    public boolean requestTransientFocusDuckIfUnbound(Context ctx) {
+        if (ctx == null || getActiveTrackCount() > 0) return false;
+        synchronized (focusLock) {
+            if (transientDuckRequest != null) return true;
+            try {
+                AudioManager am = (AudioManager) ctx.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
+                if (am == null) return false;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    AudioAttributes attrs = new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build();
+                    AudioFocusRequest req = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                            .setAudioAttributes(attrs)
+                            .setWillPauseWhenDucked(false)
+                            .build();
+                    if (am.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                        transientDuckRequest = req;
+                        return true;
+                    }
+                }
+            } catch (Throwable ignored) {}
+            return false;
+        }
+    }
+
+    public void abandonTransientFocusDuck(Context ctx) {
+        AudioFocusRequest req;
+        synchronized (focusLock) {
+            req = transientDuckRequest;
+            transientDuckRequest = null;
+        }
+        if (req == null || ctx == null) return;
+        try {
+            AudioManager am = (AudioManager) ctx.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
+            if (am != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                am.abandonAudioFocusRequest(req);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /**
      * Smoothly fades the outgoing track down before advancing to the next song,
      * eliminating jarring hard-cuts between tracks.
      */
     public void fadeOutForTrackTransition(int fadeMs, BooleanSupplier isCancelled) {
         synchronized (transitionRampLock) {
+            long gen = mixerGeneration.get();
+            if (isCancelled != null && isCancelled.getAsBoolean()) return;
             transitionFadeStartedMs = System.currentTimeMillis();
-            rampTransitionMultiplier(transitionMultiplier, 0.05f, Math.max(140, Math.min(1800, fadeMs)), isCancelled);
+            rampTransitionMultiplier(transitionMultiplier, 0.05f, Math.max(140, Math.min(1800, fadeMs)), gen, isCancelled);
         }
     }
 
@@ -218,8 +277,9 @@ public final class DjAudioMixer {
      */
     public void fadeInAfterTrackTransition(int fadeMs, BooleanSupplier isCancelled) {
         synchronized (transitionRampLock) {
+            long gen = mixerGeneration.get();
             try {
-                rampTransitionMultiplier(transitionMultiplier, 1.0f, Math.max(140, Math.min(1800, fadeMs)), isCancelled);
+                rampTransitionMultiplier(transitionMultiplier, 1.0f, Math.max(140, Math.min(1800, fadeMs)), gen, isCancelled);
             } finally {
                 transitionMultiplier = 1.0f;
                 transitionFadeStartedMs = 0L;
@@ -229,6 +289,7 @@ public final class DjAudioMixer {
     }
 
     public void restoreImmediately() {
+        mixerGeneration.incrementAndGet();
         speechMultiplier = 1.0f;
         transitionMultiplier = 1.0f;
         duckStartedMs = 0L;
@@ -315,14 +376,15 @@ public final class DjAudioMixer {
         return (float) Math.pow(10.0, db / 20.0);
     }
 
-    private void rampSpeechMultiplier(float from, float to, int durationMs, BooleanSupplier isCancelled) {
+    private void rampSpeechMultiplier(float from, float to, int durationMs, long expectedGen, BooleanSupplier isCancelled) {
         int steps = Math.max(1, durationMs / RAMP_STEP_MS);
         for (int i = 1; i <= steps; i++) {
-            if (isCancelled != null && isCancelled.getAsBoolean()) {
+            if (mixerGeneration.get() != expectedGen || (isCancelled != null && isCancelled.getAsBoolean())) {
                 return;
             }
             float progress = (float) i / (float) steps;
             float next = computePerceptualRamp(from, to, progress);
+            if (mixerGeneration.get() != expectedGen) return;
             speechMultiplier = next;
             applyMultiplierToAll(getCurrentMultiplier());
             try {
@@ -332,18 +394,22 @@ public final class DjAudioMixer {
                 return;
             }
         }
+        if (mixerGeneration.get() != expectedGen || (isCancelled != null && isCancelled.getAsBoolean())) {
+            return;
+        }
         speechMultiplier = to;
         applyMultiplierToAll(getCurrentMultiplier());
     }
 
-    private void rampTransitionMultiplier(float from, float to, int durationMs, BooleanSupplier isCancelled) {
+    private void rampTransitionMultiplier(float from, float to, int durationMs, long expectedGen, BooleanSupplier isCancelled) {
         int steps = Math.max(1, durationMs / RAMP_STEP_MS);
         for (int i = 1; i <= steps; i++) {
-            if (isCancelled != null && isCancelled.getAsBoolean()) {
+            if (mixerGeneration.get() != expectedGen || (isCancelled != null && isCancelled.getAsBoolean())) {
                 return;
             }
             float progress = (float) i / (float) steps;
             float next = computePerceptualRamp(from, to, progress);
+            if (mixerGeneration.get() != expectedGen) return;
             transitionMultiplier = next;
             applyMultiplierToAll(getCurrentMultiplier());
             try {
@@ -352,6 +418,9 @@ public final class DjAudioMixer {
                 Thread.currentThread().interrupt();
                 return;
             }
+        }
+        if (mixerGeneration.get() != expectedGen || (isCancelled != null && isCancelled.getAsBoolean())) {
+            return;
         }
         transitionMultiplier = to;
         applyMultiplierToAll(getCurrentMultiplier());

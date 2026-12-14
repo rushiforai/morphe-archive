@@ -5,7 +5,7 @@ import java.io.*;import java.util.*;import java.util.concurrent.*;import java.se
 /** Whole-site BBSMENU catalogue, preserving source categories for native folders. */
 final class SiteBoardCatalog {
  interface Menus {List<SiteBoardMenuProtocol.Choice> get(String kind,int region)throws IOException;}
- static String prefix(String kind){return kind.equals("bakusai")?"hb":kind.equals("futaba")?"hf":"ha";}
+ static String prefix(String kind){return kind.equals("bakusai")?"hb":kind.equals("futaba")?"hf":kind.equals(TanukiProtocol.KIND)?"ht":"ha";}
  static String key(SiteBoardProtocol.Board board){try{byte[] bytes=MessageDigest.getInstance("SHA-256").digest(board.url.getBytes("UTF-8"));StringBuilder out=new StringBuilder(prefix(board.kind));for(int n=0;n<16;n++)out.append(String.format(Locale.ROOT,"%02x",bytes[n]&255));return out.toString();}catch(Exception impossible){throw new IllegalStateException(impossible);}}
  static List<SiteBoardMenuProtocol.Choice> load(String kind,Menus source)throws IOException{
   if(!kind.equals("bakusai"))return source.get(kind,0);

@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.Opcode
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -25,7 +26,7 @@ private const val CAMERA_CONTROLS =
  * mode). The button drives the CameraX zoom controller captured by the
  * Clamp camera zoom patch, and hides and shows together with Locket's
  * camera controls by mirroring the flash button's AnimatedVisibility
- * state (`ck1.a`).
+ * state (`e02.a`).
  */
 @Suppress("unused")
 val locketZoomPickerPatch = bytecodePatch(
@@ -42,12 +43,16 @@ val locketZoomPickerPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(
-                implementation!!.instructions.size - 1,
-                "invoke-static {p0}, $ZOOM_PICKER->install(Landroid/app/Activity;)V"
-            )
-        }
+        // Insert before the final return-void: 2.4.1 appends a cold
+        // null-check branch after it that overwrites p0 with a String, so
+        // the old "before the last instruction" index would land there.
+        val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
+        val returnIndex = onCreate.implementation!!.instructions
+            .indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        onCreate.addInstruction(
+            returnIndex,
+            "invoke-static {p0}, $ZOOM_PICKER->install(Landroid/app/Activity;)V"
+        )
 
         // p0 is the visibility flag, p3 the (remembered) content lambda:
         // the extension only reacts to the flash button's content.

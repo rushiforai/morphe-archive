@@ -9,6 +9,7 @@
  * Written by lavinhoque33, 2026-10-10.
  * Modified by lavinhoque33, 2026-10-24.
  * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.general.offline;
@@ -587,7 +588,7 @@ final class OfflineFormats {
         decoders = new ArrayList<>();
         try {
             for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
-                if (info.isEncoder() || !info.isHardwareAccelerated() || info.isSoftwareOnly()) continue;
+                if (info.isEncoder() || !hardwareCodec(info)) continue;
                 for (String type : info.getSupportedTypes()) {
                     if (!"video/av01".equalsIgnoreCase(type)) continue;
                     MediaCodecInfo.CodecCapabilities capabilities = info.getCapabilitiesForType(type);
@@ -640,12 +641,24 @@ final class OfflineFormats {
         return false;
     }
 
+    private static boolean hardwareCodec(MediaCodecInfo info) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return info.isHardwareAccelerated() && !info.isSoftwareOnly();
+        }
+        // Android 8 and 9 expose codec names but not the hardware/software flags.
+        String name = info.getName().toLowerCase(Locale.US);
+        return (name.startsWith("omx.") || name.startsWith("c2."))
+                && !name.startsWith("omx.google.") && !name.startsWith("omx.ffmpeg.")
+                && !name.startsWith("c2.android.") && !name.startsWith("c2.google.")
+                && !name.contains(".sw.") && !name.endsWith(".sw") && !name.endsWith(".vp9sw");
+    }
+
     private static synchronized List<MediaCodecInfo.VideoCapabilities> vp9HardwareDecoders() {
         if (vp9Decoders != null) return vp9Decoders;
         List<MediaCodecInfo.VideoCapabilities> decoders = new ArrayList<>();
         try {
             for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
-                if (info.isEncoder() || !info.isHardwareAccelerated() || info.isSoftwareOnly()) continue;
+                if (info.isEncoder() || !hardwareCodec(info)) continue;
                 for (String type : info.getSupportedTypes()) {
                     if (!"video/x-vnd.on2.vp9".equalsIgnoreCase(type)) continue;
                     MediaCodecInfo.CodecCapabilities capabilities = info.getCapabilitiesForType(type);

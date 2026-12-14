@@ -127,51 +127,75 @@ class EurosportSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "8.35.0",
+            version = "8.36.0",
             patchNames = setOf("Disable ads", "Disable telemetry", "Hide partner promotions"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val byType = classes.associateBy { it.type }
         fun kept(type: String) = byType[type] ?: error("$type not found in the emitted dexes")
 
-        // Disable ads 1 + Disable telemetry 1: the SdkConfig constructor ends with two blocks, one
-        // per patch, that re-read the Sdk, compare its name() and store enabled = false on a match.
-        val sdkConfig = classes.byToString("SdkConfig(sdk=")
-        val sdkConstructor = sdkConfig.methods.single { it.name == "<init>" && it.parameterTypes.size == 3 }
+        // Disable ads 1 + Disable telemetry 1: the SdkConfig constructor (8.36.0: SdkConfigModel(sdk, enabled))
+        // ends with two blocks, one per patch, that re-read the Sdk, compare its name() and store
+        // enabled = false on each match. They only use the sdk and enabled argument registers, which the
+        // stock stores have consumed before the first block.
+        val sdkConfig = classes.byToString("SdkConfigModel(sdk=")
+        val sdkConstructor = sdkConfig.methods.single {
+            it.name == "<init>" && it.parameterTypes.size in 2..3 && it.params()[1] == "Z"
+        }
         val sdk = sdkConstructor.params()[0]
         val enabled = sdkConfig.fields.single { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "Z" }.name
+        val sdkField = sdkConfig.fields.single { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == sdk }.name
         val sdkInsns = sdkConstructor.instructions()
+        val registers = sdkConstructor.implementation!!.registerCount
+        val thisReg = registers - sdkConstructor.parameterTypes.size - 1
+        val sdkArg = thisReg + 1
+        val enabledArg = thisReg + 2
         assertEquals(Opcode.RETURN_VOID, sdkInsns.last().opcode, "SdkConfig <init> must still end with return-void")
         val blockStarts = sdkInsns.indices.filter {
-            sdkInsns[it].opcode == Opcode.IGET_BOOLEAN && sdkInsns[it].fieldRef()?.name == enabled
+            sdkInsns[it].opcode == Opcode.IGET_OBJECT && sdkInsns[it].fieldRef()?.name == sdkField
         }
         assertEquals(2, blockStarts.size, "SdkConfig <init> should have two kill-switch blocks, found ${blockStarts.size}")
+        // The stock stores of both arguments come before the first block, so the block may reuse their registers.
+        val stockStores = sdkInsns.subList(0, blockStarts.first())
+        assertTrue(
+            stockStores.any { it.opcode == Opcode.IPUT_OBJECT && it.fieldRef()?.name == sdkField && it.register() == sdkArg } &&
+                stockStores.any { it.opcode == Opcode.IPUT_BOOLEAN && it.fieldRef()?.name == enabled && it.register() == enabledArg },
+            "the stock sdk/enabled stores (v$sdkArg, v$enabledArg) must come before the kill-switch blocks"
+        )
         val blocks = blockStarts.map { start ->
-            val accumulator = sdkInsns[start].register()!!
+            val read = sdkInsns[start] as TwoRegisterInstruction
             assertTrue(
-                sdkInsns[start + 1].opcode == Opcode.IGET_OBJECT && sdkInsns[start + 1].fieldRef()?.type == sdk &&
-                    sdkInsns[start + 2].methodRef()?.let { it.definingClass == "Ljava/lang/Enum;" && it.name == "name" } == true &&
-                    sdkInsns[start + 3].opcode == Opcode.MOVE_RESULT_OBJECT,
-                "SdkConfig block at $start does not read the Sdk's name()"
+                read.registerA == sdkArg && read.registerB == thisReg &&
+                    sdkInsns[start + 1].methodRef()?.let { it.definingClass == "Ljava/lang/Enum;" && it.name == "name" } == true &&
+                    sdkInsns[start + 2].opcode == Opcode.MOVE_RESULT_OBJECT && sdkInsns[start + 2].register() == sdkArg,
+                "SdkConfig block at $start does not read the Sdk's name() into v$sdkArg"
             )
             val names = mutableSetOf<String>()
-            var i = start + 4
-            while (sdkInsns[i].opcode == Opcode.CONST_STRING) {
+            var i = start + 3
+            while (i < sdkInsns.size && sdkInsns[i].opcode == Opcode.CONST_STRING) {
                 val name = sdkInsns[i].stringRef()!!
+                val store = sdkInsns[i + 5]
                 assertTrue(
-                    sdkInsns[i + 1].methodRef()?.let { it.definingClass == STRING && it.name == "equals" } == true &&
-                        sdkInsns[i + 2].opcode == Opcode.MOVE_RESULT && sdkInsns[i + 3].opcode == Opcode.IF_EQZ &&
-                        sdkInsns[i + 4].isConstZero(accumulator),
-                    "SdkConfig block at $start: $name does not clear the result register v$accumulator"
+                    sdkInsns[i].register() == enabledArg &&
+                        sdkInsns[i + 1].methodRef()?.let { it.definingClass == STRING && it.name == "equals" } == true &&
+                        sdkInsns[i + 2].opcode == Opcode.MOVE_RESULT && sdkInsns[i + 2].register() == enabledArg &&
+                        sdkInsns[i + 3].opcode == Opcode.IF_EQZ &&
+                        sdkInsns[i + 4].isConstZero(enabledArg) &&
+                        store.opcode == Opcode.IPUT_BOOLEAN && store.fieldRef()?.name == enabled &&
+                        (store as TwoRegisterInstruction).registerA == enabledArg && store.registerB == thisReg,
+                    "SdkConfig block at $start: $name does not store false into $enabled through v$enabledArg"
                 )
                 names += name
-                i += 5
+                i += 6
             }
-            val store = sdkInsns[i]
+            assertEquals(Opcode.NOP, sdkInsns[i].opcode, "SdkConfig block at $start must end with its own nop")
+            // Nothing stock sits between the blocks or after them: each nop is followed by the next block or the
+            // constructor's only return-void.
+            val after = sdkInsns[i + 1]
             assertTrue(
-                store.opcode == Opcode.IPUT_BOOLEAN && store.fieldRef()?.name == enabled &&
-                    (store as TwoRegisterInstruction).registerA == accumulator,
-                "SdkConfig block at $start does not end by storing v$accumulator into $enabled; found ${store.opcode}"
+                (after.opcode == Opcode.IGET_OBJECT && after.fieldRef()?.name == sdkField) ||
+                    (after.opcode == Opcode.RETURN_VOID && i + 1 == sdkInsns.lastIndex),
+                "SdkConfig block at $start is not followed by the next block or the final return-void"
             )
             names
         }

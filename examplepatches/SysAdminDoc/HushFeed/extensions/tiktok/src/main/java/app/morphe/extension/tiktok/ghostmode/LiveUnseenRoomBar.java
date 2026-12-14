@@ -46,6 +46,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.interaction.BioMentions;
+import app.morphe.extension.tiktok.live.LiveControls;
 import app.morphe.extension.tiktok.live.LiveMenuSheet;
 import app.morphe.extension.tiktok.live.LivePipRecord;
 import app.morphe.extension.tiktok.live.LiveRecordChip;
@@ -70,7 +71,9 @@ import app.morphe.extension.tiktok.settings.preference.SettingsUi;
  * <p>The room's own start time is read first. A room from the feed often has none until its enter
  * is answered, and then the start comes from the room's ID, which carries the time the room was
  * made in its top 32 bits, the way a post ID does. The viewer count is the one TikTok loaded with
- * the room, written whole when Show exact counts or Show exact LIVE viewer counts is on.
+ * the room, or in a room TikTok entered the one its own room widget counted last, so it moves
+ * there (#413); a room watched unseen asks TikTok for nothing new and keeps its loaded count. It's
+ * written whole when Show exact counts or Show exact LIVE viewer counts is on.
  *
  * <p>With the LIVE controls patch in the build, the pill ends in the small window's three dots,
  * which open Hushfeed's LIVE menu over the room (#554): stream quality, Record, Copy username and
@@ -146,33 +149,43 @@ public final class LiveUnseenRoomBar {
     /** Rooms the log said where their host came from, or that none was found, once each. */
     private static final Set<String> HOST_NOTED = new HashSet<>();
 
-    /** The room's host as the bar and its card show them; 0 followers when the room doesn't say. */
+    /**
+     * The room's host as the bar and its card show them; 0 followers when the room doesn't say,
+     * and no bio when it holds none.
+     */
     static final class Host {
         final String name;
         final String handle;
         final String picture;
         final long followers;
+        final String bio;
 
         Host(String name, String handle, String picture) {
             this(name, handle, picture, 0);
         }
 
         Host(String name, String handle, String picture, long followers) {
+            this(name, handle, picture, followers, null);
+        }
+
+        Host(String name, String handle, String picture, long followers, String bio) {
             this.name = name;
             this.handle = handle;
             this.picture = picture;
             this.followers = Math.max(0, followers);
+            this.bio = bio == null || bio.trim().isEmpty() ? null : bio.trim();
         }
 
         @Override public boolean equals(Object other) {
             if (!(other instanceof Host)) return false;
             Host host = (Host) other;
             return name.equals(host.name) && Objects.equals(handle, host.handle)
-                    && Objects.equals(picture, host.picture) && followers == host.followers;
+                    && Objects.equals(picture, host.picture) && followers == host.followers
+                    && Objects.equals(bio, host.bio);
         }
 
         @Override public int hashCode() {
-            return Objects.hash(name, handle, picture, followers);
+            return Objects.hash(name, handle, picture, followers, bio);
         }
     }
 
@@ -330,7 +343,10 @@ public final class LiveUnseenRoomBar {
         if (owner == null) return null;
         String handle = Reflect.string(owner, "getUsername", "username");
         String name = Reflect.firstNonBlank(Reflect.string(owner, "getNickName", "nickName"), handle);
-        return name == null ? null : new Host(name, handle, picture(owner), followers(owner));
+        if (name == null) return null;
+        // The LIVE user's bio is its signature field, with no getter (#554).
+        Object bio = Reflect.readField(owner, "signature");
+        return new Host(name, handle, picture(owner), followers(owner), bio instanceof String ? (String) bio : null);
     }
 
     /** The follower count the LIVE user came with (its follow_info), or 0 when it has none. */
@@ -465,7 +481,8 @@ public final class LiveUnseenRoomBar {
             for (int i = 0; urls != null && i < urls.length(); i++) list.add(urls.opt(i));
             JSONObject follow = owner.optJSONObject("follow_info");
             long followers = follow == null ? 0 : follow.optLong("follower_count", 0);
-            return new Host(name.trim(), handle == null ? null : handle.trim(), secure(list), followers);
+            String bio = Reflect.firstNonBlank(owner.optString("bio_description", null), owner.optString("signature", null));
+            return new Host(name.trim(), handle == null ? null : handle.trim(), secure(list), followers, bio);
         } catch (JSONException unreadable) {
             return null;
         }
@@ -493,6 +510,26 @@ public final class LiveUnseenRoomBar {
             if (key != null) KNOWN_HOSTS.put("room:" + key, host);
             if (ownerId != null) KNOWN_HOSTS.put("user:" + ownerId, host);
         }
+        GhostModeExclusions.rememberLiveRoom(key, ownerId, null, host == null ? null : host.handle);
+    }
+
+    /**
+     * Notes the host carried by an Inbox LIVE's enter config and checks whether that host is on
+     * the Ghost mode exclusion list, so the Inbox opens excluded LIVEs normally.
+     */
+    static boolean isEnterConfigExcluded(Object config, String roomKey) {
+        if (!GhostModeExclusions.hasAny()) return false;
+        Object rooms = Reflect.readField(config, "mRoomsData");
+        if (rooms == null) return false;
+        Object cached = Reflect.readField(rooms, "enterRoomCache");
+        String ownerId = cached != null ? ownerIdOf(cached) : null;
+        if (ownerId == null) ownerId = idText(Reflect.readField(rooms, "userId"));
+        if (ownerId == null) ownerId = idText(Reflect.readField(rooms, "enterUserId"));
+        Host host = cached != null ? host(cached) : null;
+        if (host == null) host = fromEnterConfig(config, null, roomKey, ownerId, new String[1]);
+        String handle = host == null ? null : host.handle;
+        GhostModeExclusions.rememberLiveRoom(roomKey, ownerId, null, handle);
+        return GhostModeExclusions.isLiveRoomExcluded(roomKey, ownerId, null, handle);
     }
 
     private static Host known(String key, String ownerId) {
@@ -547,6 +584,7 @@ public final class LiveUnseenRoomBar {
                     if (key != null) LISTED_HOSTS.put("room:" + key, host);
                     if (ownerId != null) LISTED_HOSTS.put("user:" + ownerId, host);
                 }
+                GhostModeExclusions.rememberLiveRoom(key, ownerId, null, host.handle);
             }
             int rooms = read;
             int hosts = named;
@@ -631,17 +669,23 @@ public final class LiveUnseenRoomBar {
 
     /**
      * When the LIVE started, in milliseconds, or 0 when nothing says. The room's own start time
-     * first, then the time its ID was made, when that's within the last week.
+     * first, then the time its ID was made, when that's within the last week. The LIVE feed's
+     * filter reads it too (#57). Never throws.
      */
-    static long startedAtMs(Object room, long nowMs) {
+    public static long startedAtMs(Object room, long nowMs) {
         long started = LiveRoomInfo.startedAtMs(room);
         if (started > 0) return started;
         long fromId = AlwaysShowPublishDatePatch.fromId(LiveRecordChip.roomKey(room), nowMs) * 1000L;
         return fromId > 0 && nowMs - fromId <= LONGEST_FROM_ID_MS ? fromId : 0;
     }
 
-    /** How many are watching as the room TikTok loaded says, or 0 when it doesn't. */
+    /**
+     * How many are watching: in a room TikTok entered, the count its own room widget made last
+     * (#413), else the one the room was loaded with, or 0 when neither says.
+     */
     static long viewers(Object room) {
+        long counted = LiveControls.countedViewers(room);
+        if (counted >= 0) return counted;
         Object count = Reflect.readField(room, "userCount");
         return count instanceof Number ? ((Number) count).longValue() : 0;
     }

@@ -2447,6 +2447,7 @@ The thin line along the top of the comment box goes away.	Đường kẻ mảnh 
 Show Comment when comments are off	Hiện nút Bình luận khi bình luận bị tắt
 Show the post date on reels	Hiện ngày đăng trên reel
 Shows when a reel or a video you open full screen was posted, under the name of who posted it. A change shows from the next reel.	Hiện thời điểm một reel hoặc video bạn mở toàn màn hình được đăng, ngay dưới tên người đăng. Thay đổi có hiệu lực từ reel tiếp theo.
+Shows when a reel or a video you open full screen was posted, at the end of its caption. A change shows from the next reel.	Hiện thời điểm một reel hoặc video bạn mở toàn màn hình được đăng, ở cuối chú thích. Thay đổi có hiệu lực từ reel tiếp theo.
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	Giữ nút Bình luận trên các reel đã tắt bình luận, để bạn vẫn đọc được các bình luận đã có. Thay đổi có hiệu lực từ reel tiếp theo.
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	Nút bên cạnh video dài
@@ -3037,7 +3038,7 @@ A story you scrolled past in the Stories tray leaves it the next time you open F
 # context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
 Gray out watched stories	Làm xám tin đã xem
 # context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
-Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	Tin bạn đã xem sẽ hiện mờ và xám trong hàng tin ở Trang chủ, để tin mới nổi bật hơn. Cũng dùng được với Xem tin ẩn danh. Có hiệu lực lần tới khi Trang chủ tải tin.
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.	Tin bạn đã xem sẽ hiện mờ và xám trong hàng tin ở Trang chủ, để tin mới nổi bật hơn. Cũng dùng được với Xem tin ẩn danh, khi đó vòng quanh ảnh đại diện hoặc trong kết quả tìm kiếm cũng chuyển sang màu xám sau khi bạn đã xem hết tin của người hoặc Trang đó. Hàng tin thay đổi lần tới khi Trang chủ tải tin.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Dùng logo Hushfacebook
 # context: summary under Use the Hushfacebook logo
@@ -3073,7 +3074,11 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	Mục cần ẩn trong menu ba chấm
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	Ẩn khỏi menu ba chấm của bài viết và thước phim
+Hide from the 3-dot menus of posts, reels and stories	Ẩn khỏi menu ba chấm của bài viết, thước phim và tin
+Stories: %1$s	Tin: %1$s
+Mute	Tắt tiếng
+Save photo or video	Lưu ảnh hoặc video
+Create a story	Tạo tin
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	Danh sách mục cần ẩn trong menu ba chấm sẽ trống.
 # context: import preview and toast, one 3-dot menu row will be in that list after the import
@@ -3298,7 +3303,7 @@ A tap on a post's text no longer opens its comments. The Comment button still do
 Settings language	Ngôn ngữ cài đặt
 Same as Facebook	Giống Facebook
 Show feed reels uncropped	Hiện reel trong bảng tin không bị cắt
-Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. Reels drawn after a change pick it up.	Các reel trong bảng tin hiện toàn bộ khung hình theo đúng tỉ lệ của chúng, thay vì bị cắt cho vừa khung của Facebook. Các reel hiện ra sau khi thay đổi sẽ áp dụng.
+Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up. A reel or video shared into a story shows whole too, when its shape is far from the story's.	Các reel trong bảng tin hiện toàn bộ khung hình theo đúng tỉ lệ của chúng, thay vì bị cắt cho vừa khung của Facebook. Reel bạn mở từ bảng tin sẽ nằm giữa thanh trạng thái và ô bình luận. Các reel hiện ra sau khi thay đổi sẽ áp dụng. Reel hoặc video được chia sẻ vào tin cũng hiện đầy đủ khi tỉ lệ của nó khác xa tỉ lệ của tin.
 Remix this reel	Remix thước phim này
 Hold the profile tab for Activity log	Giữ tab trang cá nhân để mở Nhật ký hoạt động
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Giữ tab trang cá nhân để mở Nhật ký hoạt động thay vì chuyển tài khoản. Với tài khoản có tab Menu ở vị trí đó, tab này sẽ làm việc đó. Bạn vẫn có thể chuyển tài khoản từ Menu.
@@ -3572,8 +3577,8 @@ Takes the "Show your support" label off reels and Watch videos, under the captio
 Setting name copied	Đã sao chép tên cài đặt
 # context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
 View-only comments	Bình luận chỉ để đọc
-# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
-Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Bình luận chỉ để đọc. Thích, Trả lời và nút ngón cái hướng xuống biến khỏi hàng dưới mỗi bình luận, ô bình luận biến mất, và nhấn giữ bình luận sẽ không còn có cảm xúc hay Trả lời. Sao chép và Chia sẻ vẫn giữ nguyên.
+# context: summary of that switch; Like, Reply and Copy are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.	Bình luận chỉ để đọc. Thích, Trả lời và nút ngón cái hướng xuống biến khỏi hàng dưới mỗi bình luận, ô bình luận biến mất, và nhấn giữ bình luận sẽ không còn có cảm xúc hay Trả lời. Sao chép vẫn giữ nguyên.
 # context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
 App icon in recent apps	Biểu tượng ứng dụng trong ứng dụng gần đây
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
@@ -3675,3 +3680,127 @@ Download, Save photo, Search photo and Open in another app	Tải xuống, Lưu �
 Your 3-dot menus will keep Facebook's order.	Menu ba chấm của bạn sẽ giữ thứ tự của Facebook.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	Menu ba chấm của bạn sẽ đưa các mục bạn chọn lên trên cùng.
+Hide photo posts in Reels	Ẩn bài viết ảnh trong Reels
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Tab Reels bỏ qua những bài viết ảnh tĩnh mà Facebook chèn vào giữa các video, bắt đầu từ đợt tiếp theo mà Facebook tải. Tắt theo mặc định.
+Upload photos in HD	Tải ảnh lên ở chất lượng HD
+Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Ảnh bạn đăng lên bảng feed được tải lên qua chế độ tải HD của chính Facebook, cạnh dài tối đa 6144 điểm ảnh thay vì 2048. Áp dụng cho ảnh tiếp theo bạn đăng.
+Appear offline	Hiển thị ngoại tuyến
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Bạn bè không thấy bạn đang hoạt động khi bạn dùng Facebook, còn bạn vẫn thấy ai đang hoạt động. Có hiệu lực vào lần tới Facebook chạy nền hoặc quay lại.
+Show them	Hiện
+Turn them all off	Tắt tất cả
+None of them are on.	Không có công tắc nào đang bật.
+Switches Meta can see are off.	Đã tắt các công tắc Meta có thể thấy.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	Người, Trang và trang web trong nhóm
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	Cũng ẩn bài viết trong bảng tin của nhóm và trên tab Nhóm từ người, Trang hoặc trang web trong danh sách của bạn, kể cả bài chia sẻ. Nhóm có trong danh sách sẽ biến khỏi tab Nhóm nhưng vẫn hiện bài viết của nhóm khi bạn mở nhóm đó.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	Ẩn bài chia sẻ trong nhóm từ Trang bạn không theo dõi
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	Trong bảng tin của nhóm và tab Nhóm, ẩn bài viết chia sẻ bài của Trang bạn không theo dõi. Bài chia sẻ từ Trang bạn theo dõi vẫn giữ nguyên, cả bài không xác định được Trang cũng vậy. Mặc định tắt vì chưa được thử trên bảng tin thật.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	Từ của bạn trong ảnh
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	Cũng so từ của bạn với chữ viết trong ảnh, theo cách mô tả ảnh của chính Facebook ghi lại, nên chữ trong quảng cáo dạng ảnh cũng được tính. Chỉ đọc những gì Facebook đã gửi, và không có gì rời khỏi điện thoại. Mặc định tắt vì chưa được thử trên bảng tin thật.
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	Chọn văn bản Facebook không sao chép
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	Nhấn giữ văn bản mà Facebook không làm gì, như phần giới thiệu trên trang cá nhân, sẽ mở nó trong một hộp để bạn chọn và sao chép một phần, giống như Chọn một phần văn bản của bài viết. Thao tác nhấn giữ mà Facebook dùng cho việc gì đó vẫn do Facebook xử lý. Mặc định tắt vì chưa được thử trên điện thoại thật.
+Hide the Reels title in the feed	Ẩn tiêu đề Reels trên bảng tin
+Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.	Bỏ chữ Reels và biểu tượng của nó ở đầu một hàng thước phim trong bảng tin. Menu ba chấm vẫn giữ nguyên. Ẩn tiêu đề Reels lo phần thẻ Reels. Thay đổi sẽ hiện trên các hàng được hiển thị sau đó.
+# context: switch title under Search; puts the groups with the most members first in search results (#683)
+Biggest groups first	Nhóm lớn nhất trước
+# context: summary of the Biggest groups first switch under Search (#683)
+Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	Kết quả tìm kiếm đưa các nhóm có nhiều thành viên nhất lên trước, sắp xếp các kết quả đã tải theo từng đợt khi Facebook gửi đến. Nhóm không hiển thị số thành viên sẽ giữ nguyên vị trí.
+# context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
+Search tab	Tab Tìm kiếm
+# context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
+Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Đặt tab Tìm kiếm của chính Facebook vào thanh tab, trước tab cuối cùng, và gỡ nút tìm kiếm khỏi thanh trên cùng. Một số tài khoản đã có sẵn tab này từ Facebook. Hãy khởi động lại Facebook để thấy thay đổi.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	Mở Xem thêm trong Menu
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Menu của Facebook hiện mọi ô, như thể bạn đã nhấn Xem thêm, và hàng Xem thêm biến mất.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	Số ô trong Menu trước Xem thêm
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Số ô Menu của Facebook hiện trước Xem thêm, từ %1$s đến %2$s. Để trống để Facebook tự chọn. Mở Xem thêm trong Menu sẽ hiện tất cả.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Theo số Facebook chọn.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	Số ô trước Xem thêm: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	Thứ tự ô trong Menu
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Theo thứ tự của Facebook. Nhấn để chọn những ô đứng đầu, theo thứ tự bạn muốn.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	Đứng đầu, theo thứ tự này: %1$s. Các ô khác giữ thứ tự của Facebook.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	Nhấn vào một ô để đưa nó lên đầu. Nhấn lần nữa để đưa nó lên trên.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	Các ô trong Menu sẽ giữ thứ tự của Facebook.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	Menu của bạn sẽ đưa các ô bạn chọn lên đầu.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	Chặn trong menu bài viết
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	Menu của bài viết có thêm Chặn cùng tên người đã đăng. Một lần chạm mở màn hình chặn của chính Facebook cho người đó.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	Chặn %1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	Kéo xuống để khóa reel ở 2x
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	Khi bật Nhấn giữ reel để phát 2x, kéo xuống trong lúc giữ reel rồi thả tay để giữ ở 2x. Chạm vào reel để quay lại. Vuốt sang reel khác cũng trả lại tốc độ.
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	Xóa hàng loạt bài viết của bạn
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Lưu danh sách các bài viết của bạn mà trang cá nhân hiện ra khi bạn cuộn, để bạn chọn một số bài và xóa. Không có gì bị xóa cho đến khi bạn nhấn Xóa bên dưới danh sách.
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	Số bài xóa mỗi ngày
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
+The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	Số bài tối đa bị xóa trong một ngày, từ %1$s đến %2$s. Để trống để dùng %3$s.
+# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
+Up to %1$s posts a day, one every 3 seconds.	Tối đa %1$s bài mỗi ngày, cứ 3 giây một bài.
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	Bài viết của bạn để xóa
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	Chọn bài viết của bạn theo loại và ngày, đọc danh sách rồi xóa.
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	Bài viết
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	Bài viết đã chia sẻ
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	Bài viết
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	Bài viết đã chia sẻ
+# context: label before the start date button over the Your posts to delete list (#635)
+From	Từ
+# context: label before the end date button over the Your posts to delete list (#635)
+To	Đến
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	Ngày bất kỳ
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	Chọn tất cả
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	Xóa %1$d
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	Dừng
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	Đã tìm thấy %1$d. Cuộn trang cá nhân của bạn để tìm thêm.
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	Bản dựng này không thể xóa bài viết từ đây.
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	Đã chọn %1$d
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	Đã xóa %1$d/%2$d, %3$d lỗi
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	Đã xóa bài viết: %1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	Đã dừng. Đã xóa bài viết: %1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	Đã đạt giới hạn ngày. Đã xóa: %1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	Chưa có gì. Khi bật Xóa hàng loạt bài viết của bạn, hãy cuộn trang cá nhân của bạn, mỗi bài viết của bạn hiện ra sẽ được thêm vào danh sách này.
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	Bài viết không có chữ
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	Bài viết chia sẻ không có chữ

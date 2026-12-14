@@ -101,7 +101,7 @@ class StopHeartbeatFixtureTest {
     }
 
     /**
-     * #341: every build has one prefetch scheduler, static, handed the job service class second, with a
+     * #341: every build has one prefetch scheduler, static, handed the job service class next to last, with a
      * register free for the check, and the job service's onStartJob has one too. The patch's own finders
      * pick them, and patched, each asks the extension first: the scheduler with the class it's handed,
      * returning when told, and onStartJob answering false, done, when told.
@@ -133,7 +133,8 @@ class StopHeartbeatFixtureTest {
                 (patched[0] as ReferenceInstruction).reference.toString())
             assertEquals("$label: handing it the job service class", service, ask.startRegister)
             assertEquals(1, ask.registerCount)
-            assertEquals("Ljava/lang/Class;", scheduler.parameterTypes[1].toString())
+            // The service class is the next to last input: 458's scheduler takes one more ahead of it.
+            assertEquals("Ljava/lang/Class;", scheduler.parameterTypes[scheduler.parameterTypes.size - 2].toString())
             assertEquals(Opcode.MOVE_RESULT, patched[1].opcode)
             assertEquals(Opcode.IF_EQZ, patched[2].opcode)
             assertEquals(Opcode.RETURN_VOID, patched[3].opcode)
@@ -278,8 +279,8 @@ class StopHeartbeatFixtureTest {
     }
 
     /**
-     * #341: every build has one account authenticator, and its hasFeatures returns null without ever
-     * answering, which is what keeps Android's account service bound to Instagram. The patch's fingerprint
+     * #341: every build has one account authenticator. Through 457 its hasFeatures returned null without ever
+     * answering, which kept Android's account service bound to Instagram; 458 answers. The patch's fingerprint
      * picks it, and patched, it returns the extension's answer when there is one and runs Instagram's own
      * code otherwise.
      */
@@ -294,8 +295,10 @@ class StopHeartbeatFixtureTest {
             val hasFeatures = context.uniqueMethod("Stop background wake-ups", "account feature check", AccountFeaturesFingerprint)
             assertEquals("$label: the authenticator's own hasFeatures", authenticators.single().type, hasFeatures.definingClass)
             val stock = hasFeatures.implementation!!.instructions.toList()
-            assertEquals("$label: Instagram's hasFeatures returns null and never answers",
-                listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), stock.kinds())
+            // Through 457 it returned null and never answered; 458 answers with a booleanResult of its own.
+            val answersItself = stock.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "booleanResult" }
+            assertTrue("$label: Instagram's hasFeatures returns null or answers itself: ${stock.kinds()}",
+                stock.kinds() == listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT) || answersItself)
             assertTrue("$label: no register free in hasFeatures", hasFeatures.implementation!!.registerCount - 4 >= 1)
 
             answerAccountChecks(hasFeatures)

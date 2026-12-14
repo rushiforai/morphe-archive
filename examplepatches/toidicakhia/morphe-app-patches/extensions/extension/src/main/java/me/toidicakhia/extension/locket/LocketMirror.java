@@ -4,7 +4,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 /**
- * Mirror handling for the front camera in Locket 2.2.3.
+ * Mirror handling for the front camera in Locket 2.4.1.
  *
  * <p>Stock CameraX mirrors front-camera captures (the `mirrorMode` image
  * output option defaults to ON). While the Mirror front camera Extra switch
@@ -28,7 +28,7 @@ public final class LocketMirror {
             return;
         }
         try {
-            Class<?> optionsClass = Class.forName("of7");
+            Class<?> optionsClass = Class.forName("ry7");
             Field optionField = optionsClass.getDeclaredField("H");
             optionField.setAccessible(true);
             Object mirrorOption = optionField.get(null);
@@ -41,19 +41,19 @@ public final class LocketMirror {
 
     private static Method findSetOption(Class<?> builderClass) throws Exception {
         try {
-            return builderClass.getMethod("n", Class.forName("co0"), Object.class);
+            return builderClass.getMethod("n", Class.forName("k31"), Object.class);
         } catch (NoSuchMethodException ignored) {
             for (Class<?> type = builderClass; type != null; type = type.getSuperclass()) {
                 try {
                     Method method = type.getDeclaredMethod(
-                            "n", Class.forName("co0"), Object.class);
+                            "n", Class.forName("k31"), Object.class);
                     method.setAccessible(true);
                     return method;
                 } catch (NoSuchMethodException ignored2) {
                     // Keep walking up the hierarchy.
                 }
             }
-            throw new NoSuchMethodException("mirror-mode setter n(co0, Object)");
+            throw new NoSuchMethodException("mirror-mode setter n(k31, Object)");
         }
     }
 }

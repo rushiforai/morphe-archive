@@ -25,12 +25,13 @@ public final class OnlineAudio {
             player.reset();
         }
         try {
-            for (String stream : YouTubeAudioProvider.sources(source)) {
+            for (AudioStreamInfo stream : YouTubeAudioProvider.sources(source)) {
                 try {
-                    player.setDataSource(context, Uri.parse(stream),
+                    player.setDataSource(context, Uri.parse(stream.url),
                             Collections.singletonMap("android-allow-cross-domain-redirect", "0"));
                     player.setAudioAttributes(attributes);
                     player.prepare();
+                    OnlineAudioInfo.selected(source, stream);
                     return;
                 } catch (IOException | RuntimeException error) {
                     player.reset();

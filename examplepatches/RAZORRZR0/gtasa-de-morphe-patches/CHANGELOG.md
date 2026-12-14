@@ -1,3 +1,84 @@
+## [1.8.0](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-13)
+
+### ✨ New Features
+
+* GTA: SA classic 2.11: CLEO 5 opcodes, PC scripts, audio streams and an ini editor ([feebff2](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/feebff23ff729fba269da042e188e127cf01ecbd))
+* GTA: SA classic 2.11: CLEO comes with all CLEO+ opcodes ([1f2b1f6](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/1f2b1f617bfe2958581d844141b079f338cd48f7))
+* GTA: SA classic 2.11: CLEO menu reworked, CLEO 4 opcodes and all 14 SA scripts ([f265748](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/f26574846aad43e5332869433c723f8750e40294))
+* GTA: SA classic 2.11: Improve traffic AI (Real Traffic Fix) ([7293a14](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/7293a146613db8f880f40641a6fa18f940bdd755))
+* GTA: SA classic 2.11: Improve traffic AI is on by default ([23e76fa](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/23e76fa227f1a14b768be138f4055cc09a90968e))
+* GTA: SA classic 2.11: mods in GTASA/modloader in internal storage ([d01b9cf](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/d01b9cfced9119839a1b94afe57e727939a2e89b))
+* GTA: SA classic 2.11: real-time shadows and lamp lighting in SkyGFX, and PC loading screens ([4ac7146](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/4ac714663bb3120fe47adad9dfa0a9e173be06e6))
+* patches named after their projects, shorter descriptions, SkyGFX experimental shadows option ([7a716da](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/7a716daf022793322204f7d86f8923dccdb4b7f7))
+
+### 🔧 Improvements
+
+* GTA: SA classic 2.11: game thread queues without the render queue lock, RwIm3D in bulk, car reflections every second frame; Project2DFX traffic on its own thread, lamps through a grid, cheaper searchlights ([dd9662c](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/dd9662cf11fd4632a19c14cf47b0fd455fa582db))
+
+### 🐛 Bug Fixes
+
+* GTA: SA classic 2.11: PC script crashes, and touch controls as PC keys ([a0c3651](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/a0c36518068678f554cb40d48553e23cdc1d9fd4))
+
+## [1.8.0-dev.10](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.8.0-dev.9...v1.8.0-dev.10) (2026-12-13)
+
+### ✨ New Features
+
+* patches named after their projects, shorter descriptions, SkyGFX experimental shadows option ([7a716da](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/7a716daf022793322204f7d86f8923dccdb4b7f7))
+
+## [1.8.0-dev.9](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.8.0-dev.8...v1.8.0-dev.9) (2026-12-13)
+
+### ✨ New Features
+
+* GTA: SA classic 2.11: real-time shadows and lamp lighting in SkyGFX, and PC loading screens ([4ac7146](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/4ac714663bb3120fe47adad9dfa0a9e173be06e6))
+
+## [1.8.0-dev.8](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.8.0-dev.7...v1.8.0-dev.8) (2026-12-11)
+
+### ✨ New Features
+
+* GTA: SA classic 2.11: mods in GTASA/modloader in internal storage ([d01b9cf](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/d01b9cfced9119839a1b94afe57e727939a2e89b))
+
+## [1.8.0-dev.7](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.8.0-dev.6...v1.8.0-dev.7) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* GTA: SA classic 2.11: PC script crashes, and touch controls as PC keys ([a0c3651](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/a0c36518068678f554cb40d48553e23cdc1d9fd4))
+
+## [1.8.0-dev.6](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.8.0-dev.5...v1.8.0-dev.6) (2026-12-11)
+
+### ✨ New Features
+
+* GTA: SA classic 2.11: CLEO 5 opcodes, PC scripts, audio streams and an ini editor ([feebff2](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/feebff23ff729fba269da042e188e127cf01ecbd))
+
+## [1.8.0-dev.5](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.8.0-dev.4...v1.8.0-dev.5) (2026-12-11)
+
+### ✨ New Features
+
+* GTA: SA classic 2.11: CLEO menu reworked, CLEO 4 opcodes and all 14 SA scripts ([f265748](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/f26574846aad43e5332869433c723f8750e40294))
+
+## [1.8.0-dev.4](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.8.0-dev.3...v1.8.0-dev.4) (2026-12-10)
+
+### ✨ New Features
+
+* GTA: SA classic 2.11: CLEO comes with all CLEO+ opcodes ([1f2b1f6](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/1f2b1f617bfe2958581d844141b079f338cd48f7))
+
+## [1.8.0-dev.3](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.8.0-dev.2...v1.8.0-dev.3) (2026-12-10)
+
+### 🔧 Improvements
+
+* GTA: SA classic 2.11: game thread queues without the render queue lock, RwIm3D in bulk, car reflections every second frame; Project2DFX traffic on its own thread, lamps through a grid, cheaper searchlights ([dd9662c](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/dd9662cf11fd4632a19c14cf47b0fd455fa582db))
+
+## [1.8.0-dev.2](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-12-08)
+
+### ✨ New Features
+
+* GTA: SA classic 2.11: Improve traffic AI is on by default ([23e76fa](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/23e76fa227f1a14b768be138f4055cc09a90968e))
+
+## [1.8.0-dev.1](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.7.0...v1.8.0-dev.1) (2026-12-08)
+
+### ✨ New Features
+
+* GTA: SA classic 2.11: Improve traffic AI (Real Traffic Fix) ([7293a14](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/7293a146613db8f880f40641a6fa18f940bdd755))
+
 ## [1.7.0](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.6.1...v1.7.0) (2026-12-07)
 
 ### ✨ New Features

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by lavin33, 2026-12-04. -->
 <resources>
     <string name="morphe_glass_menus_screen_title">Glass menus</string>
     <string name="morphe_glass_menus_title">Enable glass menus</string>
@@ -4219,6 +4220,12 @@ Authorization is required to request translation with live voices for videos tha
     <string name="morphe_ghost_play_external_links_no_details">Could not load the video details</string>
     <string name="morphe_ghost_play_external_links_share_title">Add to the share menu</string>
     <string name="morphe_ghost_play_external_links_share_summary">Open a YouTube link that you share from another app with the choice above</string>
+    <string name="morphe_ghost_play_external_links_share_mounted_summary">
+        Open shared YouTube links with the choice above. Requires RVX Runtime 1.1 or later
+    </string>
+    <string name="morphe_ghost_play_external_links_unavailable">
+        Could not ask how to open this link. It was not opened
+    </string>
     <string name="morphe_ghost_play_share_label">Open YouTube link</string>
     <string name="morphe_ghost_play_share_no_link_toast">No YouTube link found in the shared text</string>
     <string name="morphe_ghost_play_manage_channels_title">Auto-ghost channels</string>

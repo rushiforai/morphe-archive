@@ -1783,6 +1783,8 @@ private val haiagaruBytecodePatch = bytecodePatch {
         patchNgEditGesture(packageMetadata.versionName)
         patchViewingUserAgent(packageMetadata.versionName)
         patchReadingChallenge(packageMetadata.versionName)
+        patchReadingAccessError(packageMetadata.versionName)
+        patchEdgeBoardMenu(packageMetadata.versionName)
         patchToolbarIcons(packageMetadata.versionName)
         patchHiddenNgMenu(packageMetadata.versionName)
         patchNativeUploadHistory(packageMetadata.versionName)
@@ -5901,6 +5903,12 @@ val haiagaruPatch = resourcePatch(
                 "bakusai.com" to "/thr_res/",
                 "bakusai.com" to "/thr_tl/",
                 "bakusai.com" to "/yamibaito/",
+                "b.2ch2.net" to "/test/read.cgi/zatsudan/",
+                "b.2ch2.net" to "/zatsudan/",
+                "v.2ch2.net" to "/test/read.cgi/nohara/",
+                "v.2ch2.net" to "/nohara/",
+                "kenmo.org" to "/test/read.cgi/",
+                "kenmo.org" to "/poverty/",
             )) document.addOpenUrlFilter(openUrlActivity, listOf("http", "https"), host,
                 path = path, pathAttribute = "android:pathPrefix")
             document.addOpenUrlFilter(openUrlActivity, listOf("http", "https"), "*.2chan.net",
@@ -6132,6 +6140,11 @@ val haiagaruPatch = resourcePatch(
                     setAttributeNS(ANDROID_XML_NAMESPACE,"android:name",permission)
                 })
             }
+            application.appendChild(document.createElement("service").apply {
+                setAttributeNS(ANDROID_XML_NAMESPACE,"android:name","app.morphe.extension.chmate.SikiSyncJob")
+                setAttributeNS(ANDROID_XML_NAMESPACE,"android:exported","false")
+                setAttributeNS(ANDROID_XML_NAMESPACE,"android:permission","android.permission.BIND_JOB_SERVICE")
+            })
             application.appendChild(document.createElement("service").apply {
                 setAttributeNS(ANDROID_XML_NAMESPACE,"android:name","app.morphe.extension.chmate.ThreadWatchService")
                 setAttributeNS(ANDROID_XML_NAMESPACE,"android:exported","false")

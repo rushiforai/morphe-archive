@@ -61,6 +61,30 @@ private object CurrentChatPostureFingerprint : Fingerprint(
 )
 
 /**
+ * The mini chat's overlay window is never resized for the soft keyboard, so ChatFrameLayout keeps the
+ * keyboard height it last measured; the extension requests a layout when the keyboard visibility changes.
+ * Hooks each constructor right after its FrameLayout super call: `this` is initialized there and still in
+ * p0, which the constructor later reuses as a scratch register.
+ */
+private fun hookChatFrame(): List<MutableMethod> {
+    val frame = mutableClassDefBy("Lcom/zing/zalo/ui/chat/ChatFrameLayout;")
+    val constructors = frame.methods.filter { it.name == "<init>" && it.implementation != null }
+    check(constructors.isNotEmpty()) { "ChatFrameLayout: no constructor with an implementation" }
+    constructors.forEach { ctor ->
+        val superCalls = ctor.implementation!!.instructions.withIndex().filter { (_, ins) ->
+            ins.opcode == Opcode.INVOKE_DIRECT &&
+                ((ins as ReferenceInstruction).reference as MethodReference).let {
+                    it.definingClass == "Landroid/widget/FrameLayout;" && it.name == "<init>"
+                }
+        }
+        check(superCalls.size == 1) { "ChatFrameLayout: expected one FrameLayout super call, found ${superCalls.size}" }
+        ctor.addInstruction(superCalls.single().index + 1,
+            "invoke-static {p0}, $MINI_CHAT_KEYBOARD->attach(Landroid/view/View;)V")
+    }
+    return constructors
+}
+
+/**
  * The mini chat's mixed theme gives the pinned-message banner its dark fill in light mode; the extension
  * re-resolves the background right after the constructor sets it. `setBackground` is called on the banner
  * itself (a ModulesView subclass), in a register the constructor may have moved `this` into, so the hook
@@ -155,7 +179,7 @@ val chatHeadsPatch = patch(
                 return-void
             """.trimIndent(), ExternalLabel("zalo_observe_posture", postureInstructions[flowIndex]))
 
-            registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, hookPinBanner())
+            registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, hookPinBanner(), *hookChatFrame().toTypedArray())
             return@execute
     }
 }

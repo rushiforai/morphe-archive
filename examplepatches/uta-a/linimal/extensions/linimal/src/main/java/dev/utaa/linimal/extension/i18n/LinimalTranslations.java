@@ -228,6 +228,12 @@ final class LinimalTranslations {
 
             // チュートリアル
             {"使い方ガイド", "Getting started"},
+            {"今回の変更点", "What’s new"},
+            {"新機能", "New features"},
+            {"更新時のご案内", "A shorter update guide"},
+            {"更新後は変更点だけを表示します。使い方ガイドは Linimal 設定からいつでも開けます。", "After an update, you’ll only see what’s changed. You can still open Getting started in Linimal settings at any time."},
+            {"トーク内のカメラ", "In-chat camera"},
+            {"一部の端末で撮影できない問題への対策として、カメラと撮影前後の画面を AMOLED テーマの対象から外しました。", "To address a camera issue on some devices, the AMOLED theme no longer applies to the camera or the screens shown just before and after taking a photo."},
             {"Linimal の基本とよく使われる機能を確認します。", "Review the basics and popular features of Linimal."},
             {"スキップ", "Skip"},
             {"Linimal へようこそ", "Welcome to Linimal"},
@@ -464,6 +470,12 @@ final class LinimalTranslations {
 
             // チュートリアル
             {"使い方ガイド", "使用指南"},
+            {"今回の変更点", "本次更新內容"},
+            {"新機能", "新功能"},
+            {"更新時のご案内", "更新提示"},
+            {"更新後は変更点だけを表示します。使い方ガイドは Linimal 設定からいつでも開けます。", "更新後只會顯示變更內容。您仍可隨時從 Linimal 設定開啟「使用指南」。"},
+            {"トーク内のカメラ", "聊天室相機"},
+            {"一部の端末で撮影できない問題への対策として、カメラと撮影前後の画面を AMOLED テーマの対象から外しました。", "為了改善部分裝置無法拍照的問題，相機和拍照前後的畫面不再套用 AMOLED 主題。"},
             {"Linimal の基本とよく使われる機能を確認します。", "檢視 Linimal 的基本操作與常用功能。"},
             {"スキップ", "略過"},
             {"Linimal へようこそ", "歡迎使用 Linimal"},
@@ -700,6 +712,12 @@ final class LinimalTranslations {
 
             // チュートリアル
             {"使い方ガイド", "คู่มือเริ่มต้นใช้งาน"},
+            {"今回の変更点", "มีอะไรใหม่"},
+            {"新機能", "ฟีเจอร์ใหม่"},
+            {"更新時のご案内", "การแจ้งข้อมูลหลังอัปเดต"},
+            {"更新後は変更点だけを表示します。使い方ガイドは Linimal 設定からいつでも開けます。", "หลังอัปเดตจะแสดงเฉพาะสิ่งที่เปลี่ยนแปลง คุณยังเปิดคู่มือเริ่มต้นใช้งานได้ทุกเมื่อจากการตั้งค่า Linimal"},
+            {"トーク内のカメラ", "กล้องในแชท"},
+            {"一部の端末で撮影できない問題への対策として、カメラと撮影前後の画面を AMOLED テーマの対象から外しました。", "เพื่อแก้ปัญหาที่อุปกรณ์บางรุ่นถ่ายรูปไม่ได้ เราจึงยกเว้นการใช้ธีม AMOLED กับกล้องและหน้าจอก่อนและหลังถ่ายรูป"},
             {"Linimal の基本とよく使われる機能を確認します。", "ดูพื้นฐานและฟีเจอร์ยอดนิยมของ Linimal"},
             {"スキップ", "ข้าม"},
             {"Linimal へようこそ", "ยินดีต้อนรับสู่ Linimal"},
@@ -936,6 +954,12 @@ final class LinimalTranslations {
 
             // チュートリアル
             {"使い方ガイド", "Panduan memulai"},
+            {"今回の変更点", "Yang baru"},
+            {"新機能", "Fitur baru"},
+            {"更新時のご案内", "Panduan setelah pembaruan"},
+            {"更新後は変更点だけを表示します。使い方ガイドは Linimal 設定からいつでも開けます。", "Setelah pembaruan, hanya perubahan yang akan ditampilkan. Anda tetap dapat membuka Panduan memulai kapan saja di pengaturan Linimal."},
+            {"トーク内のカメラ", "Kamera dalam obrolan"},
+            {"一部の端末で撮影できない問題への対策として、カメラと撮影前後の画面を AMOLED テーマの対象から外しました。", "Untuk mengatasi masalah pengambilan foto pada beberapa perangkat, tema AMOLED tidak lagi diterapkan pada kamera dan layar sebelum serta sesudah mengambil foto."},
             {"Linimal の基本とよく使われる機能を確認します。", "Pelajari dasar-dasar dan fitur populer Linimal."},
             {"スキップ", "Lewati"},
             {"Linimal へようこそ", "Selamat datang di Linimal"},

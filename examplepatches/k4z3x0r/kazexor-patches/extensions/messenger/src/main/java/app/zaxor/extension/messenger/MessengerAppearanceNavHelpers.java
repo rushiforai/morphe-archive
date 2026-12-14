@@ -89,7 +89,14 @@ public final class MessengerAppearanceNavHelpers {
 
             boolean hideStories = MessengerSettings.isActive(MessengerPatchFeature.HIDE_STORIES_TAB);
             boolean hideAi = MessengerSettings.isActive(MessengerPatchFeature.REMOVE_META_AI);
-            if (!hideStories && !hideAi) {
+            boolean hideNotif = MessengerSettings.isActive(MessengerPatchFeature.X0R_HIDE_NOTIFICATIONS_TAB);
+            boolean hidePeople = MessengerSettings.isActive(MessengerPatchFeature.X0R_HIDE_PEOPLE_TAB);
+            boolean showInstants = MessengerSettings.isActive(MessengerPatchFeature.X0R_SHOW_INSTANTS_TAB);
+            boolean showMenu = MessengerSettings.isActive(MessengerPatchFeature.X0R_SHOW_MENU_TAB);
+            boolean showPeople = MessengerSettings.isActive(MessengerPatchFeature.X0R_SHOW_PEOPLE_TAB);
+            boolean showSettings = MessengerSettings.isActive(MessengerPatchFeature.X0R_SHOW_SETTINGS_TAB);
+            if (!hideStories && !hideAi && !hideNotif && !hidePeople
+                    && !showInstants && !showMenu && !showPeople && !showSettings) {
                 return list;
             }
 
@@ -100,14 +107,36 @@ public final class MessengerAppearanceNavHelpers {
                 if (!(item instanceof Enum<?>)) continue;
                 String name = ((Enum<?>) item).name();
                 if ((hideStories && "MONTAGE".equals(name))
-                        || (hideAi && ("AI".equals(name) || "MUSE".equals(name)))) {
+                        || (hideAi && ("AI".equals(name) || "MUSE".equals(name)))
+                        || (hideNotif && ("NOTIFICATIONS".equals(name) || "HIGHLIGHTS_TAB".equals(name)))
+                        || (hidePeople && !showPeople && ("PEOPLE".equals(name) || "FRIENDS_TAB".equals(name)))) {
                     it.remove();
                 }
+            }
+            if (constants != null) {
+                if (showInstants) injectTabEnumIfMissing(out, constants, "QUICKSNAP", "INSTANTS");
+                if (showPeople) injectTabEnumIfMissing(out, constants, "PEOPLE", "FRIENDS_TAB");
+                if (showMenu) injectTabEnumIfMissing(out, constants, "MENU");
+                if (showSettings) injectTabEnumIfMissing(out, constants, "SETTINGS", "ME_TAB");
             }
             return out;
         } catch (Throwable t) {
             MessengerLogger.w("filterAndInjectTabs skipped: " + t.getMessage());
             return list;
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void injectTabEnumIfMissing(List out, Object[] constants, String... names) {
+        for (String target : names) {
+            for (Object c : constants) {
+                if (c instanceof Enum<?> && target.equals(((Enum<?>) c).name())) {
+                    if (!out.contains(c)) {
+                        out.add(c);
+                    }
+                    return;
+                }
+            }
         }
     }
 
@@ -499,6 +528,17 @@ public final class MessengerAppearanceNavHelpers {
             if (MessengerSettings.isActive(MessengerPatchFeature.HIDE_STORIES_TRAY)) {
                 return;
             }
+            if (MessengerSettings.isActive(MessengerPatchFeature.X0R_THIN_STORY_RINGS)) {
+                float origWidth = paint.getStrokeWidth();
+                int pct = Math.max(20, Math.min(100, MessengerSettings.getStoryRingPct()));
+                paint.setStrokeWidth(Math.max(1f, origWidth * pct / 100f));
+                try {
+                    canvas.drawArc(oval, startAngle, sweepAngle, useCenter, paint);
+                } finally {
+                    paint.setStrokeWidth(origWidth);
+                }
+                return;
+            }
         }
         canvas.drawArc(oval, startAngle, sweepAngle, useCenter, paint);
     }
@@ -795,7 +835,8 @@ public final class MessengerAppearanceNavHelpers {
         boolean hideSuggested = MessengerSettings.isActive(MessengerPatchFeature.HIDE_SEARCH_SUGGESTED);
         boolean hideStrangers = MessengerSettings.isActive(MessengerPatchFeature.HIDE_SEARCH_STRANGERS);
         boolean hideAi = MessengerSettings.isActive(MessengerPatchFeature.REMOVE_META_AI);
-        if (!hideSuggested && !hideStrangers && !hideAi) return listObj;
+        boolean hideReels = MessengerSettings.isActive(MessengerPatchFeature.X0R_HIDE_RECENT_REELS_SEARCH);
+        if (!hideSuggested && !hideStrangers && !hideAi && !hideReels) return listObj;
         try {
             if (sectionEnum instanceof Enum<?>) {
                 String name = ((Enum<?>) sectionEnum).name();
@@ -807,7 +848,8 @@ public final class MessengerAppearanceNavHelpers {
                         || "NON_CONTACT".equals(name)
                         || "DISCOVER_PEOPLE".equals(name)))
                         || (hideAi && ("NULL_STATE_AI_BOTS".equals(name)
-                        || "AI_BOTS".equals(name) || "META_AI".equals(name)));
+                        || "AI_BOTS".equals(name) || "META_AI".equals(name)))
+                        || (hideReels && (name.contains("REEL") || name.contains("WATCH")));
                 if (dropAll) {
                     return copyImmutable(listObj, Collections.emptyList());
                 }
@@ -817,7 +859,8 @@ public final class MessengerAppearanceNavHelpers {
             List<Object> kept = new ArrayList<>(orig.size());
             boolean removed = false;
             for (Object item : orig) {
-                if (shouldDropSearchRow(item, hideStrangers, hideAi)) {
+                if (shouldDropSearchRow(item, hideStrangers, hideAi)
+                        || (hideReels && item != null && item.toString().toLowerCase(java.util.Locale.US).contains("reel"))) {
                     removed = true;
                     continue;
                 }

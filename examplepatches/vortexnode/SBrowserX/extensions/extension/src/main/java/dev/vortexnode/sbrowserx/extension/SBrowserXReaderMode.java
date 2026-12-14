@@ -37,10 +37,11 @@ public final class SBrowserXReaderMode {
                 String lang = SBrowserXStrings.getAppLang();
                 boolean ru = "ru".equals(lang) || "uk".equals(lang);
 
+                boolean amoled = SBrowserXPrefs.isAmoledBlackEnabled(activity);
                 int transPct = SBrowserXPrefs.getBottomBarTransparency(activity);
                 // Map browser transparency setting into translucent frosted-glass range (0.24..0.52) so text softly peeks through
                 float dockAlpha = Math.max(0.24f, Math.min(0.52f, 0.24f + ((100 - transPct) / 100f) * 0.28f));
-                String js = buildToggleJs(night, ru, dockAlpha);
+                String js = buildToggleJs(night, amoled, ru, dockAlpha);
                 Class<?> cbCls = Class.forName("com.sec.terrace.TerraceJavaScriptCallback");
                 Object proxyCb = Proxy.newProxyInstance(
                         cbCls.getClassLoader(),
@@ -68,7 +69,7 @@ public final class SBrowserXReaderMode {
         });
     }
 
-    private static String buildToggleJs(boolean defaultNight, boolean ru, float dockAlpha) {
+    private static String buildToggleJs(boolean defaultNight, boolean amoled, boolean ru, float dockAlpha) {
         String defaultTheme = defaultNight ? "dark" : "light";
         String closeAria = ru ? "Закрыть" : "Close";
         String aLight = String.format(java.util.Locale.US, "%.2f", Math.min(0.56f, dockAlpha + 0.06f));
@@ -214,10 +215,10 @@ public final class SBrowserXReaderMode {
                 + "try{var t0=localStorage.getItem('sbx_reader_theme');if(t0==='light'||t0==='sepia'||t0==='dark')savedTheme=t0;"
                 + "var s0=parseInt(localStorage.getItem('sbx_reader_size')||'18',10);if(s0>=14&&s0<=28)savedSize=s0;}catch(e){}"
                 + "var css="
-                + "'#sbx-reader-root{position:fixed;inset:0;z-index:2147483647;overflow-y:auto;-webkit-overflow-scrolling:touch;color-scheme:only light;font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif;transition:background .18s,color .18s;}'"
+                + "'#sbx-reader-root{position:fixed;inset:0;z-index:2147483647;overflow-y:auto;-webkit-overflow-scrolling:touch;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;color-scheme:only light;font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif;transition:background .18s,color .18s;}'"
                 + "+'#sbx-reader-root[data-theme=light]{background:#ffffff;color:#1b1e23;--sbx-sub:#606773;--sbx-dock:rgba(248,250,255," + aLight + ");--sbx-border:rgba(255,255,255,0.75);--sbx-rim:rgba(20,24,31,0.12);--sbx-hi:inset 0 1px 0 rgba(255,255,255,0.85);--sbx-quote:#f4f6f9;--sbx-btn:rgba(20,24,31,0.07);--sbx-shadow:0 12px 34px rgba(0,0,0,0.16);}'"
                 + "+'#sbx-reader-root[data-theme=sepia]{background:#f7f0e3;color:#362b20;--sbx-sub:#7a6855;--sbx-dock:rgba(245,235,218," + aSepia + ");--sbx-border:rgba(255,248,236,0.72);--sbx-rim:rgba(80,58,34,0.16);--sbx-hi:inset 0 1px 0 rgba(255,250,240,0.8);--sbx-quote:#efe5d3;--sbx-btn:rgba(80,58,34,0.09);--sbx-shadow:0 12px 34px rgba(45,30,15,0.18);}'"
-                + "+'#sbx-reader-root[data-theme=dark]{background:#121316;color:#e6e8ec;--sbx-sub:#98a0ad;--sbx-dock:rgba(36,40,52," + aDark + ");--sbx-border:rgba(255,255,255,0.20);--sbx-rim:rgba(255,255,255,0.16);--sbx-hi:inset 0 1px 0 rgba(255,255,255,0.24);--sbx-quote:#1c1e24;--sbx-btn:rgba(255,255,255,0.12);--sbx-shadow:0 12px 36px rgba(0,0,0,0.52);}'"
+                + "+'#sbx-reader-root[data-theme=dark]{background:" + (amoled ? "#000000" : "#121316") + ";color:" + (amoled ? "#f1f3f5" : "#e6e8ec") + ";--sbx-sub:#98a0ad;--sbx-dock:rgba(36,40,52," + aDark + ");--sbx-border:rgba(255,255,255,0.20);--sbx-rim:rgba(255,255,255,0.16);--sbx-hi:inset 0 1px 0 rgba(255,255,255,0.24);--sbx-quote:" + (amoled ? "#0c0d10" : "#1c1e24") + ";--sbx-btn:rgba(255,255,255,0.12);--sbx-shadow:0 12px 36px rgba(0,0,0,0.52);}'"
                 + "+'.sbx-r-dock{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:30px;background:var(--sbx-dock);-webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%);border:1px solid var(--sbx-rim);box-shadow:var(--sbx-shadow),var(--sbx-hi);z-index:2147483647;transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .2s ease;}'"
                 + "+'.sbx-r-dock.sbx-hidden{transform:translate(-50%,96px);opacity:0;pointer-events:none;}'"
                 + "+'.sbx-r-sep{width:1px;height:20px;background:var(--sbx-border);margin:0 2px;}'"

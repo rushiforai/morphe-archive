@@ -66,6 +66,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean photoUploadHd() {
+        return false;
+    }
+
     public static boolean storyMusicLength() {
         return false;
     }
@@ -111,6 +115,10 @@ public final class SettingsStatus {
     }
 
     public static boolean friendList() {
+        return false;
+    }
+
+    public static boolean deleteOwnPosts() {
         return false;
     }
 
@@ -291,6 +299,10 @@ public final class SettingsStatus {
     }
 
     public static boolean readReceipts() {
+        return false;
+    }
+
+    public static boolean appearOffline() {
         return false;
     }
 
@@ -531,6 +543,10 @@ public final class SettingsStatus {
     }
 
     public static boolean searchInsideProfiles() {
+        return false;
+    }
+
+    public static boolean groupSearchOrder() {
         return false;
     }
 

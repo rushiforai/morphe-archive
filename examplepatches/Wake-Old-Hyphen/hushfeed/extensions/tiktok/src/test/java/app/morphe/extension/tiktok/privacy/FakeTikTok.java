@@ -52,7 +52,7 @@ final class FakeTikTok {
                 @Query("count") int count, @Query("scene") int scene, @Query("creator_id") String creator);
 
         /**
-         * The profile's Reposts tab's own list request, in 48.1.3's shape: the same path with the
+         * The profile's Reposts tab's own list request, in 48.2.1's shape: the same path with the
          * tab's scene, carrier types and experiment flags, and two parameters without a name.
          */
         @Get("tiktok/v1/upvote/item/list")
@@ -256,13 +256,18 @@ final class FakeTikTok {
         public Call doGet(boolean addCommonParam, int maxLength, String url, Map<String, String> query,
                 List<Object> headers, Object extraInfo) {
             account.log("doGet " + url + " " + query + (addCommonParam ? "" : " without the app's query"));
+            if (account.dropping.getAsBoolean()) return new Call(null, Account.dropped());
             return new Call(new RenamedResponse(account.commentHistory(url, query)));
         }
 
         public Call doPost(int maxLength, String url, Map<String, String> query, Map<String, String> fields,
                 List<Object> headers, Object extraInfo) {
             account.log("doPost " + url + " " + fields);
-            if ("/aweme/v1/commit/follow/user/".equals(url)) return new Call(new RenamedResponse(account.unfollow(fields)));
+            if (account.dropping.getAsBoolean()) return new Call(null, Account.dropped());
+            if ("/aweme/v1/commit/follow/user/".equals(url)) {
+                return new Call(new RenamedResponse("1".equals(fields.get("type"))
+                        ? account.follow(fields) : account.unfollow(fields)));
+            }
             Object answer = account.commentDeleteAnswers.get(fields.get("cid"));
             if (answer instanceof RuntimeException) return new Call(null, (RuntimeException) answer);
             if (answer != null) return new Call(new RenamedResponse(answer));
@@ -368,7 +373,7 @@ final class FakeTikTok {
         }
     }
 
-    /** The upvote_scene 48.1.3's Reposts tab sends on your own profile (its MY_UPVOTE_TAB). */
+    /** The upvote_scene 48.2.1's Reposts tab sends on your own profile (its MY_UPVOTE_TAB). */
     static final int OWN_REPOSTS_TAB = 201;
 
     /** The reposts list body. */
@@ -447,6 +452,8 @@ final class FakeTikTok {
         final List<String> following = new ArrayList<>();
         /** The follow status the unfollow answers with; 0 is the unfollow taking. */
         volatile int followStatusAfterUnfollow;
+        /** The follow status a follow answers with; 1 is the follow taking, below 0 leaves it out. */
+        volatile int followStatusAfterFollow = 1;
         final List<String> requests = new ArrayList<>();
         volatile String refuse;
         volatile boolean refuseUnavailable;
@@ -473,6 +480,16 @@ final class FakeTikTok {
         final Map<String, Long> made = new java.util.concurrent.ConcurrentHashMap<>();
         /** When another account reposted each listed video, which is never yours to go by. */
         volatile long othersRepostTime = 1_749_200_000L;
+        /**
+         * Whether TikTok drops the requests sent through its general request service now, as its
+         * network layer does once the app has been in the background a minute (48.1.3 X.0K8u).
+         */
+        volatile java.util.function.BooleanSupplier dropping = () -> false;
+
+        /** What TikTok's network layer fails a dropped request with. */
+        static RuntimeException dropped() {
+            return new IllegalStateException("X.0K8u: Drop background requests when went background for 1 minutes");
+        }
 
         /**
          * What the Reposts tab adds to its list request on your own profile. Only a list asked
@@ -563,6 +580,21 @@ final class FakeTikTok {
             String who = fields.containsKey("sec_user_id") ? fields.get("sec_user_id") : fields.get("user_id");
             Status status = remove(following, who);
             return "{\"status_code\":" + status.status_code + ",\"follow_status\":" + followStatusAfterUnfollow + "}";
+        }
+
+        /**
+         * TikTok's follow, the unfollow's form with type 1: the account joins {@link #following}
+         * unless it's {@link #refuse}, and the answer carries {@link #followStatusAfterFollow},
+         * or no follow_status at all while that's negative.
+         */
+        String follow(Map<String, String> fields) {
+            String who = fields.containsKey("sec_user_id") ? fields.get("sec_user_id") : fields.get("user_id");
+            if (who != null && who.equals(refuse)) return "{\"status_code\":2096,\"status_msg\":\"Slow down\"}";
+            synchronized (following) {
+                following.add(who);
+            }
+            return followStatusAfterFollow < 0 ? "{\"status_code\":0}"
+                    : "{\"status_code\":0,\"follow_status\":" + followStatusAfterFollow + "}";
         }
 
         String deleteComment(String url, Map<String, String> fields) {

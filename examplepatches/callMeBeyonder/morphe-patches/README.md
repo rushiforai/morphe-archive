@@ -16,7 +16,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.30.1](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.30.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;46 patches total
+> **[v1.31.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.31.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;47 patches total
 
 **Apps at a glance:**
 
@@ -40,7 +40,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [Jump Rope Challenge](#app-jump-rope-challenge) | 1.8.1 | XAPK |  | 1 |
 | [KBMH+ - Kettlebell Workouts](#app-kbmh-kettlebell-workouts) | 5.2.1 | XAPK |  | 2 |
 | [MacroFactor](#app-macrofactor) | 5.8.13 | XAPK | 🔒 | 2 |
-| [MacroFactor Workouts](#app-macrofactor-workouts) | 1.5.0 | XAPK | 🔒 | 1 |
+| [MacroFactor Workouts](#app-macrofactor-workouts) | 1.5.0 | XAPK | 🔒 | 2 |
 | [Marathon 26.2](#app-marathon-26-2) | 2.58 | APK |  | 1 |
 | [MovieBox TV](#app-moviebox-tv) | 1.2.3.1113.03 | APK |  | 5 |
 | [RP Hypertrophy](#app-rp-hypertrophy) | 1.11.0 | XAPK |  | 1 |
@@ -348,14 +348,14 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
-| **Stub App Check tokens**<br>*(off by default)* | Makes Firebase App Check's Play Integrity token fetch succeed with a throwaway token, so the app no longer reports "Device integrity can't be verified". The server still rejects the token, so AI food search keeps failing there. Client-side check only. |  |
+| **Stub App Check tokens**<br>*(off by default)* | Makes Firebase App Check's Play Integrity token fetch succeed with a throwaway token, so the app no longer reports "Device integrity can't be verified". The server still rejects the token, so AI features keep failing there. Client-side check only. |  |
 | **Unlock Premium (Root)** | Unlocks all premium features. Requires root: the patched build must be mounted over the genuine Play-signed install — a re-signed sideload will not work. |  |
 
 </details>
 
 <a id="app-macrofactor-workouts"></a>
 <details>
-<summary>MacroFactor Workouts&nbsp;&nbsp;•&nbsp;&nbsp;1 patch&nbsp;&nbsp;•&nbsp;&nbsp;XAPK&nbsp;&nbsp;•&nbsp;&nbsp;🔒 root</summary>
+<summary>MacroFactor Workouts&nbsp;&nbsp;•&nbsp;&nbsp;2 patches&nbsp;&nbsp;•&nbsp;&nbsp;XAPK&nbsp;&nbsp;•&nbsp;&nbsp;🔒 root</summary>
 <br>
 
 **Supported versions:**
@@ -365,6 +365,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
+| **Stub App Check tokens**<br>*(off by default)* | Makes Firebase App Check's Play Integrity token fetch succeed with a throwaway token, so the app no longer reports "Device integrity can't be verified". The server still rejects the token, so AI features keep failing there. Client-side check only. |  |
 | **Unlock Premium (Root)** | Unlocks all premium features. Requires root: the patched build must be mounted over the genuine Play-signed install — a re-signed sideload will not work. |  |
 
 </details>

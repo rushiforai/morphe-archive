@@ -48,7 +48,8 @@ internal val storeLinksPatch = bytecodePatch(
             return found
         }
 
-        // The sticker store button is the site that matters: fail loudly if it is gone or already guarded.
+        // The sticker store accessor (CurationContentLayout.K in 5.9.50.48; the listener delegates to it and
+        // a second copy exists in a31.l.c) is the fail-loud anchor; the scan below guards both sites.
         val sticker = StickerStoreClickFingerprint.method
         if (unguarded(sticker).isEmpty()) throw PatchException("the sticker store click has no unguarded startActivity")
 

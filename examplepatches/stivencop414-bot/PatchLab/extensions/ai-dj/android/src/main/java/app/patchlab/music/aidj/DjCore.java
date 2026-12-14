@@ -153,6 +153,7 @@ public final class DjCore {
             unregisterNoisyReceiver();
             if (orchestrator != null) orchestrator.shutdown();
             audioMixer.restoreImmediately();
+            audioMixer.abandonTransientFocusDuck(appContext);
         }
         DjUiController.refreshIndicator();
     }
@@ -172,12 +173,14 @@ public final class DjCore {
         try {
             DjContextEngine.TrackInfo prevTrack = INSTANCE.activeTrackForLearning;
             long prevStart = INSTANCE.activeTrackStartWallMs;
+            long prevPlayedPosMs = INSTANCE.contextEngine.getEstimatedPositionMs();
 
             boolean changed = INSTANCE.contextEngine.onMetadataChanged(metadata);
             if (changed) {
                 DjContextEngine.ContextSnapshot snap = INSTANCE.contextEngine.snapshot();
                 if (prevTrack != null && prevTrack.isValid() && prevStart > 0L && INSTANCE.profileEngine != null) {
-                    long listenedMs = Math.max(0L, System.currentTimeMillis() - prevStart);
+                    long wallMs = Math.max(0L, System.currentTimeMillis() - prevStart);
+                    long listenedMs = prevPlayedPosMs > 0L ? Math.min(wallMs, prevPlayedPosMs) : wallMs;
                     double ratio = prevTrack.durationMs > 0L
                             ? Math.min(1.0, (double) listenedMs / (double) prevTrack.durationMs)
                             : (listenedMs >= 30_000L ? 0.85 : 0.15);
@@ -404,6 +407,7 @@ public final class DjCore {
             DjDiagnostics.recordGenerated(res.latencyMs, res.audioBytes.length, sample);
             try {
                 float duck = DjSettings.getMusicDuckLevel();
+                audioMixer.requestTransientFocusDuckIfUnbound(appContext);
                 audioMixer.duckForSpeech(duck, DjSettings.getDuckFadeInMs(), () -> false);
                 DjAudioEngine.VoiceEnvelopeListener sidechain = DjSettings.isStudioEffectsEnabled()
                         ? (rms -> audioMixer.updateSidechainFromVocalRms(rms, duck))
@@ -421,6 +425,7 @@ public final class DjCore {
                         : "Audio recibido pero fallo en AudioTrack");
             } finally {
                 audioMixer.restoreAfterSpeech(DjSettings.getDuckFadeOutMs());
+                audioMixer.abandonTransientFocusDuck(appContext);
             }
         });
     }

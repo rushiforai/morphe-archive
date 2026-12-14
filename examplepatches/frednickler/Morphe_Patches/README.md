@@ -26,6 +26,7 @@ Each app has its own dedicated workspace folder under `apps/` containing full te
 | **Swellnet** | `com.app.swellnet` | `5.3.1` | XAPK | Unlock Swellnet Pro (`CustomerInfoFactory` + `CommonKt` + `RNPurchasesModule`) | [apps/swellnet/README.md](apps/swellnet/README.md) |
 | **Surfline** | `com.surfline.android` | `13.3.2` | APKM | Ad-Free & Premium Cams (`EntitlementsManager`) | [apps/surfline/README.md](apps/surfline/README.md) |
 | **Surf-Forecast** | `com.snowfore.surfforecast.com` | `3.0.2` | XAPK | Unlock Pro + Ad-Free (`CustomerInfoFactory` + `CommonKt` + `RNPurchasesModule`) | [apps/surfforecast/README.md](apps/surfforecast/README.md) |
+| **Stab Premium (StabMag)** | `com.maz.combo3891` | `5.2` | XAPK | Unlock Premium & Remove Ads (`PurchaseHelper` + `BaseClass` + `GenericUtilsKt`) | [apps/stabmag/README.md](apps/stabmag/README.md) |
 
 ---
 
@@ -42,7 +43,7 @@ Direct URL: **https://morphe.software/add-source?github=frednickler/Morphe_Patch
 ## 🩹 Patches List
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.3.1](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.3.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
+> **[v1.4.0](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
 <details open>
 <summary>📦 Into the Dead 2&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -118,6 +119,21 @@ Direct URL: **https://morphe.software/add-source?github=frednickler/Morphe_Patch
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Unlock Premium](#unlock-premium) | Unlocks Swellnet Pro / Premium surf forecasts, high-definition camera feeds, and removes ads. |  |
+
+</details>
+
+<details open>
+<summary>📦 Stab Premium&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 5.2 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock Premium & Remove Ads](#unlock-premium-remove-ads) | Unlocks Stab Premium articles and videos, removes free-view limits, and disables banner/video ads. |  |
 
 </details>
 

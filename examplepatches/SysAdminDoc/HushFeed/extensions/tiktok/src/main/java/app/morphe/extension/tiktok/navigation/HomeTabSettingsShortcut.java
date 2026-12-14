@@ -25,6 +25,7 @@ import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.StartupMessage;
 import app.morphe.extension.tiktok.settings.TikTokActivityHook;
 import app.morphe.extension.tiktok.wellbeing.IdleLeave;
+import app.morphe.extension.tiktok.wellbeing.MotionCues;
 
 /**
  * A long press on the Home tab opens Hushfeed's settings (#45), which otherwise sit behind
@@ -62,6 +63,7 @@ public final class HomeTabSettingsShortcut {
             InboxTabReadReceipts.release();
             SearchInsteadOfHome.release();
             SearchBottomTab.release();
+            ShortcutBottomTab.release();
         }
     });
     /** The tab the listener is on, so a rebuilt tab gets it again and an old one is let go. */
@@ -112,6 +114,8 @@ public final class HomeTabSettingsShortcut {
         // And the trim that heads that off, asked for after a collection leaves the Java heap
         // near the line where Android closes the main screen (#419).
         if (context instanceof Activity) HeapRelief.onMainActivityCreate((Activity) context);
+        // And the motion cues (#651), which follow every screen from here and do nothing while off.
+        if (context instanceof Activity) MotionCues.onMainActivityCreate((Activity) context);
         try {
             if (!(context instanceof Activity) || !SettingsStatus.feedNavigationEnabled) return;
             FRONT.add((Activity) context);
@@ -137,6 +141,8 @@ public final class HomeTabSettingsShortcut {
             InboxTabReadReceipts.apply(activity);
             SearchInsteadOfHome.apply(activity);
             SearchBottomTab.apply(activity);
+            // After the Search tab, so the extra button lands last.
+            ShortcutBottomTab.apply(activity);
             View home = FeedVisibility.homeTabView(activity);
             View current = attached.get();
             boolean wanted = Settings.HOME_TAB_OPENS_SETTINGS.get();
@@ -189,6 +195,7 @@ public final class HomeTabSettingsShortcut {
         InboxTabReadReceipts.resetForTests();
         SearchInsteadOfHome.resetForTests();
         SearchBottomTab.resetForTests();
+        ShortcutBottomTab.resetForTests();
         attached = new WeakReference<>(null);
         refused = new WeakReference<>(null);
     }

@@ -27,7 +27,6 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -315,40 +314,40 @@ val toolbarItemCountPatch = bytecodePatch(
         val count = items.value ?: throw PatchException("$what: no value")
         if (count !in TOOLBAR_ITEMS) throw PatchException("$what: $count is not between 8 and 12")
 
-        // 1. The cap method, cross-checked against the saved-toolbar loader: the loader holds the default-set object
-        //    (a field typed as the cap's class) and asks it for the cap through an interface call of the same name.
+        // 1. The cap is split across two delegates in 5.9.50.48: the toolbar view model calls bl.c.i(),
+        //    the saved-toolbar loader calls uk.g.i(); both delegate to the active uk.e preset's i()I.
+        //    The preset family itself is not patched (one implementation returns the fixed 4 of the
+        //    small modes).
         val cap = ToolbarCapFingerprint.method
+        val setCap = ToolbarUserSetCapFingerprint.method
         val loader = ToolbarUserSetLoaderFingerprint.method
         val loaderCode = loader.code()
-        val setFields = loaderCode.mapNotNull { ins ->
-            ins.field()?.takeIf { ins.opcode == Opcode.IGET_OBJECT && it.definingClass == loader.definingClass && it.type == cap.definingClass }
-        }.map { it.key() }.distinct()
-        if (setFields.size != 1) {
-            throw PatchException("$what: ${loader.sig()} reads ${setFields.size} fields typed ${cap.definingClass}, expected one (cap ${cap.sig()})")
-        }
-        val capCalls = loaderCode.count { ins ->
+        val loaderCapCalls = loaderCode.count { ins ->
             val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-            ins.opcode == Opcode.INVOKE_INTERFACE && ref != null && ref.name == cap.name && ref.parameterTypes.isEmpty() && ref.returnType == "I"
+            ins.opcode == Opcode.INVOKE_VIRTUAL && ref != null &&
+                ref.definingClass == setCap.definingClass && ref.name == setCap.name &&
+                ref.parameterTypes.isEmpty() && ref.returnType == "I"
         }
-        if (capCalls == 0) throw PatchException("$what: ${loader.sig()} never asks an interface for ${cap.name}()I, so ${cap.sig()} is not the toolbar cap")
+        if (loaderCapCalls == 0) {
+            throw PatchException("$what: ${loader.sig()} never calls ${setCap.sig()}, so ${setCap.sig()} is not the toolbar cap")
+        }
+        val capCalls = cap.code().count { ins ->
+            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+            ins.opcode == Opcode.INVOKE_INTERFACE && ref != null && ref.name == cap.name &&
+                ref.parameterTypes.isEmpty() && ref.returnType == "I"
+        }
+        if (capCalls == 0) throw PatchException("$what: ${cap.sig()} never delegates ${cap.name}()I")
 
-        // 2. The cap's answer is 7 or 8 in the normal modes and 4 in the small ones (stock: several constants, checked
-        //    here). Every int return goes through Choices.toolbarItems, which turns a 7 or 8 into the chosen count and
-        //    leaves any other answer, the 4 included, alone; with no count chosen it hands back the keyboard's own.
-        val code = cap.code()
-        val constants = code.count { ins ->
-            (ins.opcode == Opcode.CONST_4 || ins.opcode == Opcode.CONST_16 || ins.opcode == Opcode.CONST) &&
-                (ins as NarrowLiteralInstruction).narrowLiteral.let { it == 7 || it == 8 }
-        }
-        if (constants < 5) throw PatchException("$what: only $constants cap constants found in ${cap.sig()}, expected at least 5")
-        if (code.none { it is NarrowLiteralInstruction && it.narrowLiteral == 4 }) {
-            throw PatchException("$what: the small-mode constant 4 is gone from ${cap.sig()}")
-        }
-        val returns = code.withIndex().filter { (_, ins) -> ins.opcode == Opcode.RETURN }
-        if (returns.isEmpty()) throw PatchException("$what: ${cap.sig()} has no int return")
+        // 2. Both delegates' int returns go through Choices.toolbarItems, which turns a 7 or 8 into the
+        //    chosen count and leaves any other answer alone; with no count chosen it hands back the
+        //    keyboard's own.
         val helper = ImmutableMethodReference(CHOICES, "toolbarItems", listOf("I"), "I")
-        for ((index, ins) in returns.reversed()) cap.filterThroughHevalHelper(index, ins.register(), helper)
-        log.info("$what: ${cap.sig()} answers the chosen count (default $count, $constants constants, ${returns.size} returns)")
+        for (method in listOf(cap, setCap)) {
+            val returns = method.code().withIndex().filter { (_, ins) -> ins.opcode == Opcode.RETURN }
+            if (returns.isEmpty()) throw PatchException("$what: ${method.sig()} has no int return")
+            for ((index, ins) in returns.reversed()) method.filterThroughHevalHelper(index, ins.register(), helper)
+        }
+        log.info("$what: ${cap.sig()} and ${setCap.sig()} answer the chosen count (default $count)")
 
         // 3. One switch per count; the Manager option decides which one starts on. The toolbar is built from the cap
         //    when the keyboard starts, so a change needs a restart.

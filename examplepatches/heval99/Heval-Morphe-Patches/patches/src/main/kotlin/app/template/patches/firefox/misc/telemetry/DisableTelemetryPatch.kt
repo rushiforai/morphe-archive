@@ -44,7 +44,7 @@ internal val ADJUST_STATICS = listOf(
 internal const val CRASH_REPORTER_SERVICE = "Lmozilla/components/lib/crash/service/CrashReporterService;"
 internal const val SENTRY_SERVICE = "Lmozilla/components/lib/crash/sentry/SentryService;"
 internal const val SOCORRO_SERVICE = "Lmozilla/components/lib/crash/service/socorro/MozillaSocorroService;"
-internal const val NIMBUS = "Lorg/mozilla/experiments/nimbus/Nimbus;"
+internal const val AC_NIMBUS = "Lmozilla/components/service/nimbus/Nimbus;"
 
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
@@ -91,9 +91,7 @@ val disableTelemetryPatch = bytecodePatch(
             )
             uploaders += type
         }
-        if (CONCEPT_FETCH_UPLOADER !in uploaders) {
-            throw PatchException("Disable telemetry: $CONCEPT_FETCH_UPLOADER->upload not hooked (hooked: $uploaders)")
-        }
+        if (uploaders.isEmpty()) throw PatchException("Disable telemetry: no PingUploader hooked")
 
         // ── 2. Telemetry, daily usage ping, marketing (Adjust) and Studies read as off ──────
         //  Glean.initialize and the crash reporter still run (Nimbus reports its own errors
@@ -111,7 +109,13 @@ val disableTelemetryPatch = bytecodePatch(
         //  the crash ones (String report id, nullable) with null, report(Throwable, ArrayList)
         //  (caught exceptions, narrowed to V by R8) with return-void. Shapes are read from the
         //  methods, not pinned.
-        concreteMethod(SENTRY_SERVICE, "initIfNeeded", emptyList()).returnEarly()
+        // 4. Sentry never initialises (when the build still ships it); every concrete report
+        // overload on every crash service answers at once.
+        classDefByOrNull(SENTRY_SERVICE)?.let { cls ->
+            mutableClassDefBy(cls.type).methods
+                .singleOrNull { it.name == "initIfNeeded" && it.parameterTypes.isEmpty() }
+                ?.returnEarly()
+        }
         val services = mutableListOf<String>()
         for (type in implementersOf(CRASH_REPORTER_SERVICE)) {
             val reports = firefoxClass(type).methods.filter { it.name == "report" && it.implementation != null }
@@ -127,13 +131,21 @@ val disableTelemetryPatch = bytecodePatch(
             }
             services += type
         }
-        listOf(SENTRY_SERVICE, SOCORRO_SERVICE).forEach {
-            if (it !in services) throw PatchException("Disable telemetry: crash service $it not found (found $services)")
+        if (services.isNotEmpty() && SOCORRO_SERVICE !in services) {
+            throw PatchException("Disable telemetry: crash service $SOCORRO_SERVICE not found (found $services)")
         }
 
         // ── 5. Nimbus: no experiment downloads ──────────────────────────────────────────────
         //  Its callers don't check the Studies switch. Remote Settings in general is untouched
-        //  (search engines, blocklists).
-        concreteMethod(NIMBUS, "fetchExperiments", emptyList()).returnEarly()
+        //  (search engines, blocklists). 162.0's R8 renamed the application-services
+        //  implementation (org.mozilla.experiments.nimbus.Nimbus in 161.0), so find the concrete
+        //  fetch through the kept AC subclass and fail closed if the shape changes.
+        val appServicesNimbus = firefoxClass(AC_NIMBUS).superclass
+            ?: throw PatchException("$AC_NIMBUS has no superclass")
+        val nimbusFetch = firefoxClass(appServicesNimbus).methods.singleOrNull {
+            it.name == "fetchExperiments" && it.returnType == "V" &&
+                it.parameterTypes.isEmpty() && it.implementation != null
+        } ?: throw PatchException("$appServicesNimbus has no concrete fetchExperiments()V")
+        nimbusFetch.returnEarly()
     }
 }

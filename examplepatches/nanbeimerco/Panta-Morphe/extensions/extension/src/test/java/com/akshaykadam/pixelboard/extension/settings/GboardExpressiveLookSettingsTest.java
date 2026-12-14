@@ -13,12 +13,24 @@ import org.robolectric.RuntimeEnvironment;
 public final class GboardExpressiveLookSettingsTest {
 
     @Test
-    public void defaultExpressiveLookIsTrue() {
+    public void defaultExpressiveLookIsFalseAndMigratesLegacyDefaultOnce() {
         Context context = RuntimeEnvironment.getApplication();
         SharedPreferences preferences = GboardExpressiveLookSettings.preferences(context);
         preferences.edit().clear().commit();
         GboardExpressiveLookSettings.invalidateCache();
 
+        Assert.assertFalse(GboardExpressiveLookSettings.readEnabled(preferences));
+        Assert.assertFalse(GboardExpressiveLookSettings.isEnabled(context));
+
+        // Simulate an existing v1.3.0-v1.3.2 user who had the old default (true) stored without
+        // the migration marker: first read migrates once to false.
+        preferences.edit().clear().putBoolean(GboardExpressiveLookSettings.PREF_KEY_ENABLED, true).commit();
+        GboardExpressiveLookSettings.invalidateCache();
+        Assert.assertFalse(GboardExpressiveLookSettings.readEnabled(preferences));
+        Assert.assertFalse(GboardExpressiveLookSettings.isEnabled(context));
+
+        // After migration, an explicit user opt-in to true is preserved.
+        Assert.assertTrue(GboardExpressiveLookSettings.writeEnabled(preferences, true));
         Assert.assertTrue(GboardExpressiveLookSettings.readEnabled(preferences));
         Assert.assertTrue(GboardExpressiveLookSettings.isEnabled(context));
     }
@@ -83,5 +95,24 @@ public final class GboardExpressiveLookSettingsTest {
         Long unexpected = Long.valueOf(1L);
         Assert.assertSame(unexpected, GboardExpressiveLookSettings.computeOverrideValue(
                 "top_rounded_keyboard", unexpected, true));
+    }
+
+    @Test
+    public void keyBounceToggleWorksIndependentlyOfExpressiveLook() {
+        Context context = RuntimeEnvironment.getApplication();
+        SharedPreferences preferences = GboardExpressiveLookSettings.preferences(context);
+        preferences.edit().clear().commit();
+        GboardExpressiveLookSettings.invalidateCache();
+
+        Assert.assertTrue(GboardExpressiveLookSettings.writeEnabled(preferences, false));
+        Assert.assertFalse(GboardExpressiveLookSettings.isEnabled(context));
+        Assert.assertTrue(GboardExpressiveLookSettings.isKeyBounceEnabled(context));
+
+        Assert.assertTrue(GboardExpressiveLookSettings.writeKeyBounceEnabled(preferences, false));
+        Assert.assertFalse(GboardExpressiveLookSettings.isKeyBounceEnabled(context));
+
+        Assert.assertTrue(GboardExpressiveLookSettings.writeKeyBounceEnabled(preferences, true));
+        Assert.assertTrue(GboardExpressiveLookSettings.isKeyBounceEnabled(context));
+        Assert.assertFalse(GboardExpressiveLookSettings.isEnabled(context));
     }
 }

@@ -1,3 +1,22 @@
+## [2.0.0-dev.3](https://github.com/Nezumi-2711/morphe-patches/compare/v2.0.0-dev.2...v2.0.0-dev.3) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** stop gallery picker hooking its own provider regex ([9fcb234](https://github.com/Nezumi-2711/morphe-patches/commit/9fcb2344183cba1339096d04d2a11935144352b9)), closes [#96](https://github.com/Nezumi-2711/morphe-patches/issues/96)
+
+## [2.0.0-dev.2](https://github.com/Nezumi-2711/morphe-patches/compare/v2.0.0-dev.1...v2.0.0-dev.2) (2026-12-13)
+
+### ✨ New Features
+
+* **Zalo:** back up and restore Nezumi settings ([2906d29](https://github.com/Nezumi-2711/morphe-patches/commit/2906d29fb23718e33e33a87136ea952e3f69d35a)), closes [#95](https://github.com/Nezumi-2711/morphe-patches/issues/95)
+* **Zalo:** delete all media per Media Store tab ([ae4ffff](https://github.com/Nezumi-2711/morphe-patches/commit/ae4ffffd7cbdd2c5528a4ff0cbb3b2165f19051d)), closes [#91](https://github.com/Nezumi-2711/morphe-patches/issues/91)
+* **Zalo:** list Nezumi settings in Zalo's settings search ([5e436fc](https://github.com/Nezumi-2711/morphe-patches/commit/5e436fc113ea3d57726641c027d6fdc6775a9c28)), closes [#95](https://github.com/Nezumi-2711/morphe-patches/issues/95)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** drop the mini chat input bar when the keyboard hides ([028acfa](https://github.com/Nezumi-2711/morphe-patches/commit/028acfaa77a06fe72764d8a51ffe46d3285c415c)), closes [#94](https://github.com/Nezumi-2711/morphe-patches/issues/94)
+* **Zalo:** improve in-app camera capture quality ([000ae01](https://github.com/Nezumi-2711/morphe-patches/commit/000ae01e807731f362c07a7d490dd9dd97c99cfc)), closes [#93](https://github.com/Nezumi-2711/morphe-patches/issues/93)
+
 ## [2.0.0-dev.1](https://github.com/Nezumi-2711/morphe-patches/compare/v1.12.0-dev.1...v2.0.0-dev.1) (2026-12-13)
 
 ### ⚠ BREAKING CHANGES

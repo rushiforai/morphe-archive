@@ -414,7 +414,11 @@ public final class PatchLabMenu {
         groups.add(new SettingGroup(PatchLabPrefs.tr("Transmisión y video"), "quality")
                 .toggle("spoof_streams", "layers", "Spoof de transmisión",
                         "Usa clientes alternativos para evitar cortes y errores de stream",
-                        "spoof_streams", true)
+                        "spoof_streams", true, new CompoundButton.OnCheckedChangeListener() {
+                            @Override public void onCheckedChanged(CompoundButton b, boolean c) {
+                                clearSpoofStreamsCache();
+                            }
+                        })
                 .action("spoof_streams", "layers", "Cliente preferido",
                         PatchLabPrefs.spoofClientLabel(PatchLabPrefs.getSpoofClient()),
                         new Runnable() { @Override public void run() { showSpoofClientDialog(ctx, refresh); } })
@@ -899,6 +903,14 @@ public final class PatchLabMenu {
                 }).show();
     }
 
+    private static void clearSpoofStreamsCache() {
+        try {
+            Class<?> cls = Class.forName("app.patchlab.video.SpoofVideoStreamsHelper");
+            cls.getMethod("clearCache").invoke(null);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void showSpoofClientDialog(final Context ctx, final Runnable refresh) {
         final String[] labels = new String[]{
                 PatchLabPrefs.tr("Automático"), "VisionOS", "Android Creator", "Android VR", "iOS"};
@@ -909,6 +921,7 @@ public final class PatchLabMenu {
                 .setSingleChoiceItems(labels, cur, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int which) {
                         PatchLabPrefs.setInt("spoof_client", which);
+                        clearSpoofStreamsCache();
                         d.dismiss();
                         refresh.run();
                     }

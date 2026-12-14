@@ -30,7 +30,7 @@ public final class SiteThreadMetadata {
     }
     private static synchronized void initialize(Context context){
         if(database!=null)return;database=new Database(context.getApplicationContext());
-        IO.execute(()->{try(Cursor rows=database.getReadableDatabase().rawQuery("SELECT board,thread,created FROM creation ORDER BY visited DESC LIMIT 2000",null)){while(rows.moveToNext())CACHE.put(rows.getString(0)+":"+rows.getString(1),rows.getLong(2));refresh();}catch(RuntimeException unavailable){/* Cache absence does not affect the native reader. */}});
+        IO.execute(()->{try(Cursor rows=database.getReadableDatabase().rawQuery("SELECT board,thread,created FROM creation ORDER BY visited DESC LIMIT 2000",null)){while(rows.moveToNext())CACHE.putIfAbsent(rows.getString(0)+":"+rows.getString(1),rows.getLong(2));refresh();}catch(RuntimeException unavailable){/* Cache absence does not affect the native reader. */}});
     }
     private static Field field(Object object,String name)throws Exception{String key=object.getClass().getName()+":"+name;Field found=FIELDS.get(key);if(found!=null)return found;found=object.getClass().getDeclaredField(name);found.setAccessible(true);FIELDS.put(key,found);return found;}
     public static void begin(Object adapter){
@@ -67,7 +67,25 @@ public final class SiteThreadMetadata {
         if(context==null)return;initialize(context);Set<String> ids=new HashSet<>();
         for(SiteBoardProtocol.Topic topic:topics)ids.add(topic.id);
         LISTINGS.put(board,ids);
+        if (gateway.tanukiBoard(board)) {
+            rememberTanukiListing(board, ids);
+            return;
+        }
         for(SiteBoardProtocol.Topic topic:topics)if(cachedCreation(board,topic.id)==0)acquire(gateway,board,topic.id);
+    }
+
+    private static void rememberTanukiListing(String board, Set<String> ids) {
+        Map<String, Long> changed = new LinkedHashMap<>();
+        long now = System.currentTimeMillis() / 1000;
+        for (String thread : ids) {
+            long created = TanukiProtocol.creationTime(thread, now);
+            if (created == 0) continue;
+            Long previous = CACHE.put(board + ":" + thread, created);
+            if (previous == null || previous != created) changed.put(thread, created);
+        }
+        if (changed.isEmpty()) return;
+        persist(board, changed);
+        refresh();
     }
     static String sortBoard(List<?> rows){
         String bound=currentBoard();if(bound!=null)return bound;
@@ -117,7 +135,33 @@ public final class SiteThreadMetadata {
     public static void end(){CURRENT.remove();}
     static void remember(String board,String thread,long created){
         if(created<=0||!board.matches(SiteBoardGateway.KEY_PATTERN))return;Context context=Haiagaru.applicationContextForExtension();if(context==null)return;initialize(context);String key=board+":"+thread;Long previous=CACHE.put(key,created);if(previous!=null&&previous==created)return;
-        IO.execute(()->{try{ContentValues values=new ContentValues();values.put("board",board);values.put("thread",thread);values.put("created",created);values.put("visited",System.currentTimeMillis());SQLiteDatabase db=database.getWritableDatabase();db.insertWithOnConflict("creation",null,values,SQLiteDatabase.CONFLICT_REPLACE);if(WRITES.incrementAndGet()%200==0)db.execSQL("DELETE FROM creation WHERE rowid NOT IN (SELECT rowid FROM creation ORDER BY visited DESC LIMIT 20000)");}catch(RuntimeException unavailable){/* RAM cache is still usable. */}});refresh();
+        persist(board, Collections.singletonMap(thread, created));
+        refresh();
+    }
+    private static void persist(String board, Map<String, Long> dates) {
+        IO.execute(() -> {
+            try {
+                SQLiteDatabase db = database.getWritableDatabase();
+                db.beginTransaction();
+                try {
+                    long visited = System.currentTimeMillis();
+                    ContentValues values = new ContentValues();
+                    values.put("board", board);
+                    values.put("visited", visited);
+                    for (Map.Entry<String, Long> date : dates.entrySet()) {
+                        values.put("thread", date.getKey());
+                        values.put("created", date.getValue());
+                        db.insertWithOnConflict("creation", null, values, SQLiteDatabase.CONFLICT_REPLACE);
+                    }
+                    int writes = WRITES.addAndGet(dates.size());
+                    if (writes / 200 != (writes - dates.size()) / 200)
+                        db.execSQL("DELETE FROM creation WHERE rowid NOT IN (SELECT rowid FROM creation ORDER BY visited DESC LIMIT 20000)");
+                    db.setTransactionSuccessful();
+                } finally {
+                    db.endTransaction();
+                }
+            } catch (RuntimeException unavailable) { /* RAM cache is still usable. */ }
+        });
     }
     private static void acquire(SiteBoardGateway gateway,String board,String thread){
         String key=board+":"+thread;Long retry=FAILED.get(key);if(retry!=null&&retry>SystemClock.elapsedRealtime()||PENDING.size()>=200||!PENDING.add(key))return;

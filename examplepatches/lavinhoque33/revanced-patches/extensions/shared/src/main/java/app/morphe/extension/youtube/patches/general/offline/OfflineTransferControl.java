@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-25.
  */
 
@@ -16,7 +17,7 @@ import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.TimeUnit;
 
-import okhttp3.Call;
+import rvx.http.okhttp3.Call;
 
 /** The running task's gate. Workers keep ownership of their partial ranges while parked here. */
 final class OfflineTransferControl {

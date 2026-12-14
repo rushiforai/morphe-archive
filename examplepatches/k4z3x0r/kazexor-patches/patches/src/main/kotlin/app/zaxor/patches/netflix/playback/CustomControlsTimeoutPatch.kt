@@ -34,35 +34,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-@Suppress("unused")
-val customControlsTimeoutPatch = patch(
-    name = "Custom Player Controls Timeout",
-    description = "Customizes how long player HUD controls remain visible before auto-hiding.",
-    default = true,
-) {
-    category(CATEGORY_PLAYBACK)
-    compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    val defaultTimeoutMs by intOption(
-        key = "defaultControlsTimeoutMs",
-        default = 3000,
-        values = mapOf(
-            "1.5 seconds (Fast)" to 1500,
-            "3 seconds (Default)" to 3000,
-            "5 seconds" to 5000,
-            "10 seconds" to 10000,
-            "Never auto-hide" to 0,
-        ),
-        title = "Default controls auto-hide timeout",
-        description = "Initial player controls auto-hide duration when enabled in Settings.",
-        required = true,
-    ) { it in setOf(0, 1500, 3000, 5000, 10000) }
-
-    execute {
-        markNetflixFeatureApplied(NetflixFeatureId.CUSTOM_CONTROLS_TIMEOUT)
-        applyNetflixDefault("nf_controls_timeout_ms", (defaultTimeoutMs ?: 3000).toString())
+internal fun applyCustomControlsTimeout(defaultTimeoutMs: Int = 3000) {
+    markNetflixFeatureApplied(NetflixFeatureId.CUSTOM_CONTROLS_TIMEOUT)
+    applyNetflixDefault("nf_controls_timeout_ms", defaultTimeoutMs.toString())
 
         var hooked = 0
         classDefForEach { cls ->
@@ -110,5 +84,4 @@ val customControlsTimeoutPatch = patch(
         if (hooked == 0) {
             throw PatchException("Netflix PlayerFragment controls auto-hide timeout check not found")
         }
-    }
 }

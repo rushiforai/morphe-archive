@@ -165,7 +165,7 @@ Import custom ZIP themes and beautiful themes from the official Rboard repositor
 <details>
   <summary><code>Frosted Glass</code></summary>
 
-Adds live background blur and custom-theme transparency to the keyboard. Available on Android 12+ devices that support cross-window blur, with custom themes such as Animal Black. Key transparency also covers suggestion chips, toolbar menu items and clipboard cards.
+Adds live background blur and custom-theme transparency to the keyboard. Available on Android 12+ devices that support cross-window blur, with custom themes such as Animal Black. Key transparency also covers suggestion chips, toolbar menu items and clipboard cards. The emoji, GIF and sticker pages get the effect too.
 
 </details>
 
@@ -217,7 +217,8 @@ toolbar or the second toolbar row, and text a script replaced can be undone.
 Keep a persistent second row of Gboard toolbar buttons visible even while typing. Choose
 which toolbar buttons appear, reorder them, place the row above or below the primary
 toolbar, set how many icons fit in one row, and show or hide it instantly with a toggle
-button on the primary toolbar.
+button on the primary toolbar. With Auto-close after tap, or the pin button on the row,
+the row hides after you tap one of its buttons.
 
 </details>
 

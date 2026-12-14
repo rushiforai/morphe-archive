@@ -87,7 +87,7 @@ public final class PhotosSettingsDialog extends Dialog {
                 "https://github.com/K4Z3X0R/kazexor-patches",
                 new String[]{
                         "Aurora v5.0 Spatial Glass UI (14 Themes, API 31+ Backdrop Blur, Kinetic Spring Sheets, Dual ON/OFF Explanations, 222+ Languages, 17 RTL & Adaptive 120Hz)",
-                        "36 modular non-root Studio & Feature patches for Google Photos 8.4.0 / 8.3.0: Auto Pixel XL 4K Profile Engine (Media3/ExoPlayer isolation), Auto-Scrub EXIF/GPS on Share, Storage Hygiene & System Trash, Timeline Filter v2 (Blocklist + Allowlist + Live MediaStore), MX Viewer Gestures + Video Speed/Loop/Autoplay Guard, Live EXIF HUD, Bottom Nav Customizer, Smart Video Backup Cap, 6 Real Adaptive Vector Icons & App Lock",
+                        "35 consolidated non-root Studio & Feature patches (56 live controls) for Google Photos 8.3.0: Auto Pixel XL 4K Profile Engine (Media3/ExoPlayer isolation), 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Profiles, Filename-to-EXIF Restorer, Immich/WebDAV NAS Bridge, Screenshot Auto-Expiry, Restore Creations Archive, Proactive AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Bridge, Pro AI Video Boost & Relighting, Local Face Clustering, RAW Retention & Locked Folder Guard, Storage Hygiene, Timeline Filter v2, MX Viewer Gestures, Live EXIF HUD, 6 Vector Icons & App Lock",
                         "Built on MorpheApp patcher framework \u2022 Clean-room KazeXor Patches (GPL-3.0)"
                 }
         );
@@ -166,6 +166,8 @@ public final class PhotosSettingsDialog extends Dialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hhLp.bottomMargin = dp(10);
         body.addView(heroHolder, hhLp);
+
+        body.addView(buildCloudMediaCounterCard());
 
         if (PhotosLogger.isSafeModeActive()) {
             body.addView(buildSafeModeBanner());
@@ -330,6 +332,73 @@ public final class PhotosSettingsDialog extends Dialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
+    private View buildCloudMediaCounterCard() {
+        final boolean vi = isViUi();
+        final LinearLayout card = makeCard(aurora.accent, 0);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setOnClickListener(v -> PhotosBackupHealthMonitor.openHealthDashboard(host));
+
+        final TextView title = new TextView(host);
+        title.setText(vi ? "\u2601\uFE0F Tổng Ảnh & Video Đã Sao Lưu" : "\u2601\uFE0F Total Backed-Up Photos & Videos");
+        title.setTextColor(aurora.textPrimary);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        card.addView(title);
+
+        final TextView mainStat = new TextView(host);
+        mainStat.setTextColor(aurora.accent);
+        mainStat.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        mainStat.setTypeface(Typeface.DEFAULT_BOLD);
+        mainStat.setPaddingRelative(0, dp(4), 0, dp(2));
+        PhotosBackupHealthMonitor.CloudBackupCount cached = PhotosBackupHealthMonitor.getCachedCloudBackupCount();
+        if (cached != null && (cached.dbFound || cached.totalBackedUp() > 0)) {
+            mainStat.setText(cached.formatCompactCloudSummary(vi));
+        } else {
+            mainStat.setText(vi ? "Đang đếm từ CSDL Google Photos..." : "Counting from Google Photos DB...");
+        }
+        card.addView(mainStat);
+
+        final TextView subStat = new TextView(host);
+        subStat.setTextColor(aurora.textSecondary);
+        subStat.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        subStat.setText(vi
+                ? "Chạm để mở chi tiết Sức khỏe Sao lưu 4K & đối chiếu máy/Cloud"
+                : "Tap for 4K Backup Health & local vs cloud delta");
+        card.addView(subStat);
+
+        final Context appCtx = host.getApplicationContext() != null ? host.getApplicationContext() : host;
+        Thread t = new Thread(() -> {
+            try {
+                final PhotosBackupHealthMonitor.CloudBackupCount cloud =
+                        PhotosBackupHealthMonitor.queryCloudBackedUpCounts(appCtx);
+                final PhotosBackupHealthMonitor.LocalCloudDeltaReport delta =
+                        PhotosBackupHealthMonitor.computeLocalCloudDelta(appCtx, cloud);
+                host.runOnUiThread(() -> {
+                    if (host.isFinishing() || host.isDestroyed() || !isShowing()) return;
+                    if (cloud.dbFound || cloud.totalBackedUp() > 0) {
+                        mainStat.setText(vi
+                                ? ("Tổng: " + cloud.totalBackedUp() + " mục (" + cloud.backedUpPhotos + " ảnh · " + cloud.backedUpVideos + " video)")
+                                : ("Total: " + cloud.totalBackedUp() + " items (" + cloud.backedUpPhotos + " photos · " + cloud.backedUpVideos + " videos)"));
+                    } else {
+                        mainStat.setText(vi
+                                ? "Chưa đồng bộ CSDL Photos (mở lưới ảnh để cập nhật)"
+                                : "Photos DB syncing (open main grid to refresh)");
+                    }
+                    subStat.setText(vi
+                            ? ("Trên máy: " + delta.localTotal + " mục · Chưa sao lưu: ~" + delta.estimatedUnbacked + " · Chạm xem chi tiết")
+                            : ("On device: " + delta.localTotal + " items · Pending: ~" + delta.estimatedUnbacked + " · Tap for details"));
+                });
+            } catch (Throwable ignored) {
+            }
+        }, "PhotosX0R-HubCloudCount");
+        t.setDaemon(true);
+        t.start();
+
+        return card;
+    }
+
     private View buildSafeModeBanner() {
         LinearLayout card = makeCard(aurora.danger, aurora.danger);
         TextView msg = new TextView(host);
@@ -404,6 +473,47 @@ public final class PhotosSettingsDialog extends Dialog {
         bindSingleStopSwitch(topRow, sw);
         topRow.addView(sw);
         card.addView(topRow);
+
+        // Issue #171: Optional toggle to hide the in-app Photos X0R entry inside stock Settings
+        View sep = new View(host);
+        sep.setBackgroundColor(aurora.dark ? 0x22FFFFFF : 0x1A000000);
+        LinearLayout.LayoutParams sepLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        sepLp.topMargin = dp(10);
+        sepLp.bottomMargin = dp(10);
+        card.addView(sep, sepLp);
+
+        LinearLayout hideRow = new LinearLayout(host);
+        hideRow.setOrientation(LinearLayout.HORIZONTAL);
+        hideRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout hideTexts = new LinearLayout(host);
+        hideTexts.setOrientation(LinearLayout.VERTICAL);
+
+        TextView hideTitle = new TextView(host);
+        hideTitle.setText(PhotosI18n.t("Hide in-app Aurora Settings entry", "Ẩn mục Photos X0R trong Cài đặt gốc"));
+        hideTitle.setTextColor(aurora.textPrimary);
+        hideTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        hideTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        hideTexts.addView(hideTitle);
+
+        TextView hideDesc = new TextView(host);
+        hideDesc.setText(PhotosI18n.t(
+                "Hides the Photos X0R row inside Google Photos Settings. Reopen anytime via app-icon long-press -> Photos X0R Settings.",
+                "Ẩn thẻ Photos X0R trong Cài đặt Google Photos. Mở lại bất kỳ lúc nào bằng cách nhấn giữ icon app -> Photos X0R Settings."));
+        hideDesc.setTextColor(aurora.textSecondary);
+        hideDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f);
+        hideDesc.setPaddingRelative(0, dp(2), dp(8), 0);
+        hideTexts.addView(hideDesc);
+
+        hideRow.addView(hideTexts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final AuroraComponents.AuroraSwitch hideSw = new AuroraComponents.AuroraSwitch(
+                host, aurora, PhotosSettings.isHideInAppSettingsEntry());
+        hideSw.setOnCheckedChangeListener((btn, checked) -> {
+            PhotosSettings.setHideInAppSettingsEntry(checked);
+            PhotosRuntime.refreshActiveWindow();
+        });
+        bindSingleStopSwitch(hideRow, hideSw);
+        hideRow.addView(hideSw);
+        card.addView(hideRow);
         return card;
     }
 
@@ -441,6 +551,27 @@ public final class PhotosSettingsDialog extends Dialog {
                         || PhotosSettings.isApplied(PhotosPatchFeature.HIDE_AI_TOOLS);
             case "phenotype_lab":
                 return PhotosSettings.isApplied(PhotosPatchFeature.PHENOTYPE_FLAG_LAB);
+            case "x0r_creations_archive":
+                return PhotosSettings.isApplied(PhotosPatchFeature.RESTORE_MADE_FOR_YOU_CREATIONS);
+            case "x0r_ai_guardian":
+                return PhotosSettings.isApplied(PhotosPatchFeature.PROACTIVE_AI_MODEL_PREFETCH)
+                        || PhotosSettings.isApplied(PhotosPatchFeature.GMSCORE_SUPPORT);
+            case "x0r_dock_typo":
+                return PhotosSettings.isApplied(PhotosPatchFeature.FLOATING_DOCK_STORY_TYPOGRAPHY)
+                        || PhotosSettings.isApplied(PhotosPatchFeature.CUSTOMIZE_BOTTOM_NAV);
+            case "x0r_usb_bridge":
+                return PhotosSettings.isApplied(PhotosPatchFeature.EXTERNAL_USB_OTG_BRIDGE)
+                        || PhotosSettings.isApplied(PhotosPatchFeature.INDEPENDENT_MEDIA_SCANNER);
+            case "x0r_grace_window":
+                return PhotosSettings.isApplied(PhotosPatchFeature.SMART_BACKUP_GRACE_WINDOW);
+            case "x0r_share_profiles":
+                return PhotosSettings.isApplied(PhotosPatchFeature.QUICK_SHARE_PROFILES);
+            case "x0r_exif_restorer":
+                return PhotosSettings.isApplied(PhotosPatchFeature.FILENAME_EXIF_DATE_GPS_RESTORER);
+            case "x0r_nas_bridge":
+                return PhotosSettings.isApplied(PhotosPatchFeature.IMMICH_WEBDAV_NAS_BRIDGE);
+            case "x0r_screenshot_expiry":
+                return PhotosSettings.isApplied(PhotosPatchFeature.SMART_SCREENSHOT_AUTO_EXPIRY);
             case "timeline":
                 return PhotosSettings.isApplied(PhotosPatchFeature.TIMELINE_FOLDER_FILTER);
             case "viewer":
@@ -534,7 +665,7 @@ public final class PhotosSettingsDialog extends Dialog {
                         PhotosI18n.formatProfileBadgeLocalized(
                                 PhotosDeviceProfileEngine.formatShortBadge(false),
                                 PhotosDeviceProfileEngine.formatShortBadge(true)), "blue", "PIXEL_CLOUD", "1"},
-                {"hidden_labs", PhotosI18n.t("8.4.0 Hidden Labs", "Cờ Ẩn 8.4.0 Labs"),
+                {"hidden_labs", PhotosI18n.t("Hidden Labs", "Cờ Ẩn Labs"),
                         PhotosI18n.t("45 flags \u2022 Live Hits", "45 cờ ẩn \u2022 Đếm thực"), "violet", "PIXEL_CLOUD", "1"},
                 {"phenotype_lab", PhotosI18n.t("Phenotype Flag Explorer", "Quét Cờ Động Phenotype"),
                         PhotosI18n.t("Live Scan \u2022 Override", "Quét động \u2022 Ghi đè"), "indigo", "PIXEL_CLOUD", "1"},
@@ -550,6 +681,18 @@ public final class PhotosSettingsDialog extends Dialog {
                         PhotosI18n.t(".cube \u2022 Histogram \u2022 QR", ".cube \u2022 Histogram \u2022 QR"), "cyan", "MEDIA", "0"},
                 {"x0r_usb_bridge", PhotosI18n.t("Aurora USB & SD Bridge", "Cầu Nối USB OTG & SD"),
                         PhotosI18n.t("2-Phase SAF Scanner", "Quét ổ ngoài không root"), "blue", "TOOLS", "1"},
+                {"x0r_creations_archive", PhotosI18n.t("Creations & MFY Archive", "Kho Creations & Dành Cho Bạn"),
+                        PhotosI18n.t("Restore \u2022 Offline Export", "Khôi phục \u2022 Xuất ngoại tuyến"), "cyan", "MEDIA", "1"},
+                {"x0r_grace_window", PhotosI18n.t("Backup Grace Window", "Ân Hạn Sao Lưu"),
+                        PhotosSettings.getBackupGraceMinutes() + PhotosI18n.t("m hold", "p giữ ảnh"), "blue", "PIXEL_CLOUD", "1"},
+                {"x0r_share_profiles", PhotosI18n.t("Quick Share Profiles", "Hồ Sơ Chia Sẻ Nhanh"),
+                        PhotosSettings.getQuickShareProfile(), "violet", "PRIVACY", "1"},
+                {"x0r_exif_restorer", PhotosI18n.t("Filename \u2192 EXIF Restorer", "Khôi Phục Ngày EXIF"),
+                        PhotosI18n.t("Zalo \u2022 FB \u2022 Pixel Date", "Sửa ngày ảnh Zalo / FB"), "emerald", "MEDIA", "0"},
+                {"x0r_nas_bridge", PhotosI18n.t("Immich & NAS Bridge", "Cầu Nối Immich / NAS"),
+                        PhotosSettings.getNasMode().toUpperCase(java.util.Locale.US) + " \u2022 LAN", "indigo", "PIXEL_CLOUD", "0"},
+                {"x0r_screenshot_expiry", PhotosI18n.t("Screenshot Auto-Expiry", "Dọn Chụp Màn Hình Cũ"),
+                        ">" + PhotosSettings.getScreenshotExpiryDays() + PhotosI18n.t("d \u2022 Safe Trash", " ngày \u2022 Thùng rác"), "amber", "TOOLS", "0"},
                 {"x0r_export_offload", PhotosI18n.t("Aurora Queue & Safe Offload", "Hàng Đợi Xuất & Dọn Máy"),
                         PhotosI18n.t("Resumable \u2022 Cloud Verified", "Tạm dừng \u2022 Đối chiếu Cloud"), "emerald", "PIXEL_CLOUD", "0"},
                 {"x0r_ai_guardian", PhotosI18n.t("Aurora AI Model Guardian", "Giám Sát Model AI / MDD"),
@@ -1101,6 +1244,18 @@ public final class PhotosSettingsDialog extends Dialog {
             PhotosProPhotographyEngine.openStudioMenu(host);
         } else if ("x0r_usb_bridge".equals(id)) {
             PhotosExternalVolumeBridge.openVolumeBridgeDialog(host);
+        } else if ("x0r_creations_archive".equals(id)) {
+            PhotosCreationsArchiveEngine.openCreationsArchiveDialog(host);
+        } else if ("x0r_grace_window".equals(id)) {
+            PhotosWave26SignatureEngine.openGraceWindowDialog(host);
+        } else if ("x0r_share_profiles".equals(id)) {
+            PhotosWave26SignatureEngine.openShareProfilesDialog(host);
+        } else if ("x0r_exif_restorer".equals(id)) {
+            PhotosWave26SignatureEngine.openFilenameExifRestorerDialog(host);
+        } else if ("x0r_nas_bridge".equals(id)) {
+            PhotosWave26SignatureEngine.openNasBridgeDialog(host);
+        } else if ("x0r_screenshot_expiry".equals(id)) {
+            PhotosWave26SignatureEngine.openScreenshotExpiryDialog(host);
         } else if ("x0r_export_offload".equals(id)) {
             PhotosCheckpointExportQueue.openExportAndOffloadDialog(host);
         } else if ("x0r_ai_guardian".equals(id)) {
@@ -2079,7 +2234,7 @@ public final class PhotosSettingsDialog extends Dialog {
             rows[i] = (on ? "[ON] " : "[OFF] ") + titles[i] + "  (hits: " + hits + ")";
         }
         PhotosAuroraModal.showChoices(host,
-                PhotosI18n.t("8.4.0 Hidden Labs (64 Flags)", "Cờ Ẩn 8.4.0 Labs (64 Cờ)"),
+                PhotosI18n.t("Hidden Labs (64 Flags)", "Cờ Ẩn Labs (64 Cờ)"),
                 PhotosI18n.t("Tap any group to toggle live (restart Photos to refresh cached flags)",
                         "Chạm từng nhóm để bật/tắt trực tiếp (khởi động lại Photos để áp dụng)"),
                 rows, -1, which -> {

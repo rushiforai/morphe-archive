@@ -3,12 +3,14 @@
  * https://github.com/MorpheApp/morphe-patches/pull/5545
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
 
 package app.morphe.extension.youtube.patches.ghostplay;
+
+import static app.morphe.extension.shared.utils.StringRef.str;
 
 import android.app.Activity;
 import android.content.ComponentName;
@@ -16,22 +18,20 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.WeakHashMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
+import app.morphe.extension.shared.runtime.GhostProtocol;
+import app.morphe.extension.shared.runtime.RuntimeClient;
+import app.morphe.extension.shared.runtime.RuntimeProtocol;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
@@ -91,40 +91,16 @@ public final class GhostExternalLinks {
     /**
      * Exported activity alias of the app that opens the links of other apps.
      */
-    static final String URL_ACTIVITY = "com.google.android.youtube.UrlActivity";
-
-    private static final int MAX_LINK_LENGTH = 2048;
-    private static final int MAX_SHARED_TEXT_LENGTH = 4096;
-    private static final int MAX_SHARED_LINKS = 8;
+    static final String URL_ACTIVITY = GhostProtocol.URL_ACTIVITY;
 
     /**
      * Time that a link waits for its prompt to start, before the same link can ask again.
      */
     private static final long PROMPT_START_WINDOW_MILLISECONDS = 10_000;
 
-    private static final List<String> YOUTUBE_HOSTS = Arrays.asList(
-            "youtube.com",
-            "www.youtube.com",
-            "m.youtube.com"
-    );
-
-    private static final String SHORT_HOST = "youtu.be";
-    private static final String SHORTS_PATH_PREFIX = "/shorts/";
-
-    /**
-     * Paths that are followed by the video id.
-     */
-    private static final List<String> VIDEO_PATH_PREFIXES = Arrays.asList(
-            SHORTS_PATH_PREFIX,
-            "/live/",
-            "/embed/",
-            "/v/"
-    );
-
-    private static final Pattern URL_PATTERN = Pattern.compile("https?://\\S+", Pattern.CASE_INSENSITIVE);
-    private static final String TRAILING_PUNCTUATION = ".,;:!?)]}>'\"";
-
     private static final Object PROMPT_LOCK = new Object();
+    private static final ComponentName RUNTIME_SHARE =
+            new ComponentName(RuntimeProtocol.PACKAGE, GhostProtocol.SHARE_ACTIVITY);
 
     @Nullable
     private static String promptLink;
@@ -142,6 +118,15 @@ public final class GhostExternalLinks {
     private GhostExternalLinks() {
     }
 
+    public static boolean isPatchIncluded() {
+        return false; // Set only when both URL activity hooks are installed.
+    }
+
+    /** Called on the main thread after the companion has negotiated Ghost support. */
+    public static void runtimeReady(Context context) {
+        GhostShareTarget.runtimeReady(context);
+    }
+
     /**
      * Injection point. The URL activity is about to resolve its link,
      * before it requests anything for the link and before it opens the app.
@@ -149,20 +134,53 @@ public final class GhostExternalLinks {
      * @return If the link opens now. Otherwise the activity closes without opening the app.
      */
     public static boolean onResolveLink(Activity activity) {
+        if (shouldBlockStart(activity)) return false;
         try {
-            if (!GhostPlayPatch.isEnabled()) {
-                return true;
-            }
-            Mode mode = Settings.GHOST_PLAY_EXTERNAL_LINKS.get();
-            if (mode == Mode.NORMAL) {
-                return true;
-            }
             Intent intent = activity.getIntent();
+            if (isRuntimeHandoff(intent)) {
+                handleRuntimeShare(activity, intent);
+                return blockStart(activity);
+            }
+            if (!GhostPlayPatch.isEnabled()) return true;
+
+            Mode mode = Settings.GHOST_PLAY_EXTERNAL_LINKS.get();
+            if (mode == Mode.NORMAL) return true;
+
             return resolve(activity, intent, activity.getReferrer(), mode, GhostPlayPatch.isSessionGhostActive());
         } catch (Exception ex) {
             Logger.printException(() -> "onResolveLink failure", ex);
-            return true;
+            return blockStart(activity);
         }
+    }
+
+    private static boolean isRuntimeHandoff(@Nullable Intent intent) {
+        return intent != null && Intent.ACTION_VIEW.equals(intent.getAction())
+                && intent.getDataString() != null && intent.getDataString().startsWith(GhostProtocol.HANDOFF_DATA);
+    }
+
+    private static void handleRuntimeShare(Activity activity, Intent intent) {
+        // Unlike a referrer extra, getCallingActivity is the caller of startActivityForResult recorded by Android.
+        if (!RuntimeClient.isMounted(activity) || !RUNTIME_SHARE.equals(activity.getCallingActivity())
+                || !RuntimeProtocol.trusted(activity, RuntimeProtocol.PACKAGE)
+                || !GhostShareTarget.optedIn() || !GhostPlayPatch.isEnabled()) return;
+
+        String id = intent.getDataString().substring(GhostProtocol.HANDOFF_DATA.length());
+        if (id.length() != 36) return;
+        Uri uri = new Uri.Builder().scheme("content").authority(GhostProtocol.AUTHORITY).build();
+        Bundle share = activity.getContentResolver().call(uri, GhostProtocol.TAKE, id, null);
+        if (share == null) return;
+        String link = share.getString(GhostProtocol.EXTRA_LINK);
+        String safe = GhostProtocol.sanitizeSharedLink(link);
+        if (safe != null && safe.equals(link)) {
+            Mode mode = Setting.preferences.getEnum(Settings.GHOST_PLAY_EXTERNAL_LINKS.key, Mode.NORMAL);
+            if (openSharedLink(activity, safe, share.getBoolean(GhostProtocol.EXTRA_SELF_SHARE), mode)) {
+                activity.setResult(Activity.RESULT_OK);
+            }
+        }
+    }
+
+    static boolean isShareOptedIn() {
+        return GhostPlayPatch.isEnabled() && Settings.GHOST_PLAY_EXTERNAL_LINKS_SHARE.get();
     }
 
     /**
@@ -173,6 +191,11 @@ public final class GhostExternalLinks {
      */
     public static boolean shouldBlockStart(Activity activity) {
         return BLOCKED_ACTIVITIES.contains(activity);
+    }
+
+    private static boolean blockStart(Activity activity) {
+        BLOCKED_ACTIVITIES.add(activity);
+        return false;
     }
 
     /**
@@ -197,8 +220,11 @@ public final class GhostExternalLinks {
                 GhostPlayPatch.prepareExternalGhostLaunch(link.videoId);
                 return true;
             case ASK:
-                // The URL activity closes without opening the app, also if the same link asks already.
-                return !askHowToOpen(activity, link);
+                // The URL activity never opens the link itself, including when the prompt cannot be shown.
+                if (!askHowToOpen(activity, link)) {
+                    Utils.showToastShort(str("morphe_ghost_play_external_links_unavailable"));
+                }
+                return blockStart(activity);
             default:
                 return true;
         }
@@ -246,16 +272,12 @@ public final class GhostExternalLinks {
                 && ownPackage.equals(referrer.getHost());
     }
 
-    /**
-     * @return If the prompt now asks, or already asks, for this link.
-     */
-    private static boolean askHowToOpen(Activity activity, Link link) {
-        boolean asking = startPrompt(activity, link.url);
-        if (asking) {
-            // After the start, as this activity itself starts the prompt.
-            BLOCKED_ACTIVITIES.add(activity);
+    private static boolean askHowToOpen(Activity from, Link link) {
+        if (RuntimeClient.isMounted(from)) {
+            String safe = GhostProtocol.sanitizeVideoLink(link.url);
+            return safe != null && MountedGhostLinkPrompt.start(from, new Link(safe, link.videoId, link.shorts));
         }
-        return asking;
+        return startPrompt(from, link.url);
     }
 
     /**
@@ -373,27 +395,25 @@ public final class GhostExternalLinks {
      * @param sharedByApp If the link comes from this app, which opens it as it does without this feature.
      */
     static void openSharedLink(Activity from, String url, boolean sharedByApp) {
+        openSharedLink(from, url, sharedByApp, Settings.GHOST_PLAY_EXTERNAL_LINKS.get());
+    }
+
+    private static boolean openSharedLink(Activity from, String url, boolean sharedByApp, Mode mode) {
+        if (!GhostPlayPatch.isEnabled()) return false;
         Link link = parseLink(url);
-        Mode mode = Settings.GHOST_PLAY_EXTERNAL_LINKS.get();
-        boolean ghostEnabled = GhostPlayPatch.isEnabled();
-        if (link == null || sharedByApp || !ghostEnabled) {
-            openInApp(from, url);
-            return;
-        }
+        if (link == null || sharedByApp) return openInApp(from, url);
 
         boolean sessionGhost = GhostPlayPatch.isSessionGhostActive();
         switch (decide(mode, isAlreadyGhost(link, sessionGhost))) {
             case GHOST:
                 GhostPlayPatch.prepareExternalGhostLaunch(link.videoId);
-                if (!openInApp(from, url)) {
-                    GhostPlayPatch.cancelGhostLaunch(link.videoId);
-                }
-                break;
+                if (openInApp(from, url)) return true;
+                GhostPlayPatch.cancelGhostLaunch(link.videoId);
+                return false;
             case ASK:
-                startPrompt(from, url);
-                break;
+                return askHowToOpen(from, link);
             default:
-                openInApp(from, url);
+                return openInApp(from, url);
         }
     }
 
@@ -402,46 +422,7 @@ public final class GhostExternalLinks {
      */
     @Nullable
     static String findSharedLink(@Nullable CharSequence text) {
-        if (text == null) {
-            return null;
-        }
-        if (text.length() > MAX_SHARED_TEXT_LENGTH) {
-            text = text.subSequence(0, MAX_SHARED_TEXT_LENGTH);
-        }
-
-        Matcher matcher = URL_PATTERN.matcher(text);
-        for (int found = 0; found < MAX_SHARED_LINKS && matcher.find(); found++) {
-            String url = matcher.group();
-            int end = url.length();
-            while (end > 0 && TRAILING_PUNCTUATION.indexOf(url.charAt(end - 1)) >= 0) {
-                end--;
-            }
-            url = url.substring(0, end);
-            if (isYouTubeLink(url)) {
-                return url;
-            }
-        }
-        return null;
-    }
-
-    private static boolean isYouTubeLink(String url) {
-        if (url.length() > MAX_LINK_LENGTH) {
-            return false;
-        }
-        try {
-            URI uri = new URI(withoutQueryAndFragment(url));
-            String scheme = uri.getScheme();
-            String host = uri.getHost();
-            if (host == null || scheme == null) {
-                return false;
-            }
-            scheme = scheme.toLowerCase(Locale.ROOT);
-            host = host.toLowerCase(Locale.ROOT);
-            return (scheme.equals("http") || scheme.equals("https"))
-                    && (host.equals(SHORT_HOST) || YOUTUBE_HOSTS.contains(host));
-        } catch (URISyntaxException ex) {
-            return false;
-        }
+        return GhostProtocol.findSharedLink(text, false);
     }
 
     /**
@@ -450,6 +431,10 @@ public final class GhostExternalLinks {
      */
     public static void setShareTargetEnabled(@Nullable Context context, boolean enabled) {
         if (context == null) {
+            return;
+        }
+        if (RuntimeClient.isMounted(context)) {
+            GhostShareTarget.requestSync();
             return;
         }
         try {
@@ -475,8 +460,7 @@ public final class GhostExternalLinks {
      */
     static void syncShareTarget() {
         if (Utils.isContextSet()) {
-            setShareTargetEnabled(Utils.getContext(),
-                    GhostPlayPatch.isEnabled() && Settings.GHOST_PLAY_EXTERNAL_LINKS_SHARE.get());
+            setShareTargetEnabled(Utils.getContext(), isShareOptedIn());
         }
     }
 
@@ -494,99 +478,7 @@ public final class GhostExternalLinks {
      */
     @Nullable
     static Link parseLink(@Nullable String url) {
-        if (url == null || url.isEmpty() || url.length() > MAX_LINK_LENGTH) {
-            return null;
-        }
-        try {
-            // The query and fragment are read apart, as the parser rejects some characters of them.
-            URI uri = new URI(withoutQueryAndFragment(url));
-            String scheme = uri.getScheme();
-            if (scheme == null) {
-                return null;
-            }
-            scheme = scheme.toLowerCase(Locale.ROOT);
-            if (scheme.equals("vnd.youtube")) {
-                // vnd.youtube:VIDEO_ID or vnd.youtube://VIDEO_ID
-                return toLink(url, firstSegment(uri.getRawSchemeSpecificPart()), false);
-            }
-
-            String host = uri.getHost();
-            if (!scheme.equals("http") && !scheme.equals("https") || host == null) {
-                return null;
-            }
-            host = host.toLowerCase(Locale.ROOT);
-            String path = uri.getRawPath() == null ? "" : uri.getRawPath();
-            if (host.equals(SHORT_HOST)) {
-                return toLink(url, firstSegment(path), false);
-            }
-            if (!YOUTUBE_HOSTS.contains(host)) {
-                return null;
-            }
-            if (path.equals("/watch") || path.equals("/watch/")) {
-                return toLink(url, queryParameter(url, "v"), false);
-            }
-            for (String prefix : VIDEO_PATH_PREFIXES) {
-                if (path.startsWith(prefix)) {
-                    String videoId = firstSegment(path.substring(prefix.length()));
-                    return toLink(url, videoId, prefix.equals(SHORTS_PATH_PREFIX));
-                }
-            }
-            return null;
-        } catch (URISyntaxException ex) {
-            Logger.printDebug(() -> "Could not parse link", ex);
-            return null;
-        }
-    }
-
-    @Nullable
-    private static Link toLink(String url, @Nullable String videoId, boolean shorts) {
-        return GhostPlayPatch.validVideoId(videoId) ? new Link(url, videoId, shorts) : null;
-    }
-
-    private static String withoutQueryAndFragment(String url) {
-        int end = url.length();
-        for (int i = 0; i < url.length(); i++) {
-            char c = url.charAt(i);
-            if (c == '?' || c == '#') {
-                end = i;
-                break;
-            }
-        }
-        return url.substring(0, end);
-    }
-
-    /**
-     * @return The text up to the first '/', '?' or '#', after any leading slashes.
-     */
-    private static String firstSegment(String value) {
-        int start = 0;
-        while (start < value.length() && value.charAt(start) == '/') {
-            start++;
-        }
-        int end = start;
-        while (end < value.length() && "/?#".indexOf(value.charAt(end)) < 0) {
-            end++;
-        }
-        return value.substring(start, end);
-    }
-
-    /**
-     * @return The first value of a query parameter with this exact name, or null.
-     */
-    @Nullable
-    private static String queryParameter(String url, String name) {
-        int fragment = url.indexOf('#');
-        String beforeFragment = fragment < 0 ? url : url.substring(0, fragment);
-        int query = beforeFragment.indexOf('?');
-        if (query < 0) {
-            return null;
-        }
-        for (String pair : beforeFragment.substring(query + 1).split("&")) {
-            int equals = pair.indexOf('=');
-            if (equals > 0 && pair.substring(0, equals).equals(name)) {
-                return pair.substring(equals + 1);
-            }
-        }
-        return null;
+        GhostProtocol.Video video = GhostProtocol.parseVideo(url);
+        return video == null ? null : new Link(url, video.id(), video.shorts());
     }
 }

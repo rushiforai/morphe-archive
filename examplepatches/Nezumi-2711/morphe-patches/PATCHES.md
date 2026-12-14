@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.0.0-dev.1** (`dev`) · **46 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.0.0-dev.3** (`dev`) · **48 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -27,6 +27,7 @@
 | **Custom gallery picker** | Always shows the gallery button in the chat picker and lets it open any installed gallery or file app instead of Google Photos; the picked files join the picker's selection to review and send. Asks which app on first use; long-press the button to change it. A default app can be set in the patch options.<br><sub>Options: Default gallery app</sub> |
 | **Custom sounds** | Choose custom notification and incoming-call sounds in Nezumi's Settings. |
 | **Customize navigation tabs** | Hide and reorder the tabs of Zalo's main navigation bar in Nezumi Settings. The first tab opens when Zalo starts. |
+| **Delete all media** | Adds a Delete all item to the Media Store menu in chat info, per tab (photos &amp; videos, links, files, voice messages), that deletes every item of the tab from the chat for you, in batches, after a confirmation. |
 | **Export chat history** | Adds an Export chat row to chat info that saves the messages and photos stored on this device as a ZIP file with a chat-style HTML page. |
 | **Fix video call volume** | Fixes very low incoming voice volume on video calls by re-applying the speaker route after the call connects. Only enable this if your video calls are too quiet on speaker. |
 | **Hide Business Box in Messages** | Hide the Business Box row in Messages when enabled in Nezumi Settings. |
@@ -38,6 +39,7 @@
 | **Hide feed ads** | Remove sponsored and advertising items from Zalo's user feed when enabled in Nezumi Settings. |
 | **Hide read receipts** | Keep outgoing read receipts private while retaining delivery ACKs when enabled in Nezumi Settings. Adds a Mark as read button to the chat toolbar for sending a read receipt on demand; the button can be hidden in Nezumi Settings. |
 | **Hide text typing** | Hide outgoing text typing in direct and group chats when enabled in Nezumi Settings. |
+| **Improve camera capture quality** | Fixes overexposed or blurry photos taken with Zalo's in-app camera: takes a real full-resolution photo instead of a snapshot of the preview, and makes CameraX prioritise quality over shutter speed. Both can be switched off in Nezumi Settings. |
 | **Keep recalled messages** | Keep received messages and locally available photos after another user recalls them, when enabled in Nezumi Settings. |
 | **Liquid glass navigation bar** | Turn the main-screen tab bar into a floating glass pill that content scrolls behind. Can be switched off in Nezumi Settings. |
 | **Lock chats** | Lock individual chats behind your fingerprint or screen lock. Locked chats open only after you authenticate, and stay open until you leave the app or turn the screen off (optionally a few minutes longer). Adds a Lock chat row to chat info and a Locked chats list to Nezumi's Settings. |

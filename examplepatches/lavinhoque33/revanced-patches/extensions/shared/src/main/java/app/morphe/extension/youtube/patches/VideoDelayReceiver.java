@@ -62,13 +62,21 @@ public class VideoDelayReceiver extends BroadcastReceiver {
         }
     }
 
+    /** Applies an already authenticated runtime request through the same range validation as a broadcast. */
+    public static void saveRuntimeDelay(int delayMs) {
+        Settings.VIDEO_DELAY.save(clampDelayMs(delayMs));
+    }
+
     /**
      * Parses the extra of a broadcast, which may be negative, into the range of the setting.
      *
      * @throws NumberFormatException if the extra is not a whole number.
      */
     static int parseDelayMs(Object extra) {
-        final long parsedMs = Long.parseLong(extra.toString().trim());
+        return clampDelayMs(Long.parseLong(extra.toString().trim()));
+    }
+
+    private static int clampDelayMs(long parsedMs) {
         final SliderConfig range = Settings.VIDEO_DELAY.sliderConfig;
 
         return (int) Math.max(range.min(), Math.min(range.max(), parsedMs));

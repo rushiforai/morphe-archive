@@ -3,26 +3,22 @@ package app.template.patches.taskito.layout
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_TASKITO
-import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.addInstructionChecked
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
- * Taskito adds a "Premium" tab to the end of its bottom bar while the account has no entitlement
- * and no Play order and the remote "premium_tab" experiment is on. Enable Premium does not touch
- * that check (it forces the premium getter, not the "no entitlement and orders" one), so the tab
- * stays. The bar builder tests both conditions and only then appends the tab, so the patch makes
- * the last test (the experiment) answer false right before its branch. That is the same bar every
- * user outside the experiment gets: the bar selects tabs by route key and ignores unknown keys,
- * and the premium page stays reachable from Settings.
+ * Taskito adds a "Premium" tab from the tab factory: the bottom-bar builder asks the feature
+ * guard `u7.e$a.g(...)` whether the premium-tab feature is on, passes that boolean to
+ * `c0$a.f(Z, String)` and iterates the returned tab list. 26.12.2 moved the "premium" tab route
+ * out of the builder into that factory, so the old route-string guard no longer exists.
  *
- * Verified 2026-11-02 against 1.3.3 (versionCode 1331): smoke test, CLI without -f, a decompiled
- * check of the bar builder and an emulator run with the experiment forced on (stock shows the
- * Premium tab, the patched build does not). See COMPATIBILITY_TASKITO.
+ * The patch forces the feature-guard result false at the builder call site; the factory then
+ * omits the Premium tab, as it does for every user outside the feature. The rest of the builder
+ * (Timeline, the user's tabs, More, the "base_activity" listener) is unchanged.
  */
 @Suppress("unused")
 val hidePremiumTabPatch = bytecodePatch(
@@ -34,30 +30,20 @@ val hidePremiumTabPatch = bytecodePatch(
     execute {
         BottomNavigationBuilderFingerprint.method.apply {
             val instructions = implementation!!.instructions.toList()
-            val premiumTabs = instructions.indices.filter { index ->
-                instructions[index].opcode == Opcode.CONST_STRING &&
-                    ((instructions[index] as ReferenceInstruction).reference as StringReference).string == "premium"
+            val guard = instructions.indexOfFirst { instruction ->
+                val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                instruction.opcode == Opcode.INVOKE_STATIC && call?.returnType == "Z" &&
+                    call.parameterTypes.isNotEmpty()
             }
-            val premiumTab = premiumTabs.singleOrNull()
-                ?: throw PatchException("Expected one \"premium\" tab in $definingClass.$name, found ${premiumTabs.size}")
-
-            // The branch right before the tab is the experiment check: a Boolean call, its
-            // move-result, and an if-eqz that jumps past the tab when the result is false.
-            val branch = (premiumTab - 1 downTo 0).firstOrNull { instructions[it].opcode == Opcode.IF_EQZ }
-                ?: throw PatchException("No if-eqz guards the \"premium\" tab in $definingClass.$name")
-            val register = (instructions[branch] as OneRegisterInstruction).registerA
-            val moveResult = instructions.getOrNull(branch - 1)
-            if (moveResult?.opcode != Opcode.MOVE_RESULT || (moveResult as OneRegisterInstruction).registerA != register) {
-                throw PatchException("The \"premium\" tab guard in $definingClass.$name does not test a call result")
+            if (guard < 0) throw PatchException("No Boolean feature guard in $definingClass.$name")
+            val moveResult = instructions.getOrNull(guard + 1)
+            if (moveResult?.opcode != Opcode.MOVE_RESULT) {
+                throw PatchException("The feature guard in $definingClass.$name is not followed by move-result")
             }
-            val target = (instructions[branch] as BuilderOffsetInstruction).target.location.index
-            if (target <= premiumTab) {
-                throw PatchException("The \"premium\" tab guard in $definingClass.$name does not jump past the tab")
-            }
-
-            requireNoBranchTargetAt(branch, "Hide Premium tab")
+            val register = (moveResult as OneRegisterInstruction).registerA
+            requireNoBranchTargetAt(guard + 2, "Hide Premium tab")
             val const = if (register < 16) "const/4" else "const/16"
-            addInstructionsChecked(branch, "$const v$register, 0x0")
+            addInstructionChecked(guard + 2, "$const v$register, 0x0")
         }
     }
 }

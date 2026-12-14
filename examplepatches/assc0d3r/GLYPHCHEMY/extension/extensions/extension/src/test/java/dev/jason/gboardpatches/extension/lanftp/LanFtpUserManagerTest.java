@@ -57,7 +57,7 @@ public final class LanFtpUserManagerTest {
     }
 
     @Test
-    public void anonymousProfileUsesConfiguredWriteAuthority() throws Exception {
+    public void anonymousProfileIsAlwaysReadOnly() throws Exception {
         LanFtpUserManager readOnly = new LanFtpUserManager(
                 "ftpuser", PASSWORD, true, true, 900, 4);
         LanFtpUserManager writable = new LanFtpUserManager(
@@ -67,7 +67,7 @@ public final class LanFtpUserManagerTest {
         User writableUser = writable.getUserByName("anonymous");
 
         Assert.assertNull(readOnlyUser.authorize(new WriteRequest("/upload.bin")));
-        Assert.assertNotNull(writableUser.authorize(new WriteRequest("/upload.bin")));
+        Assert.assertNull(writableUser.authorize(new WriteRequest("/upload.bin")));
     }
 
     @Test

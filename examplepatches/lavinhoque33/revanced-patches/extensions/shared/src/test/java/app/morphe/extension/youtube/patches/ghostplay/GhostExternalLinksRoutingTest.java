@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33.
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.ghostplay;
@@ -14,6 +15,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -34,6 +36,8 @@ import org.robolectric.annotation.Config;
 import java.lang.reflect.Field;
 import java.util.Set;
 
+import app.morphe.extension.shared.runtime.GhostProtocol;
+import app.morphe.extension.shared.runtime.RuntimeProtocol;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.ghostplay.GhostExternalLinks.Action;
 import app.morphe.extension.youtube.patches.ghostplay.GhostExternalLinks.Mode;
@@ -141,6 +145,41 @@ public class GhostExternalLinksRoutingTest {
         assertFalse(GhostExternalLinks.shouldBlockStart(newActivity()));
         // Asking opens nothing in Ghost mode until the user chooses.
         assertFalse(GhostPlayPatch.isGhostLaunchPending(ID));
+    }
+
+    @Test
+    public void unavailableAskPromptDoesNotOpenTheVideoNormally() {
+        Activity activity = Robolectric.buildActivity(MissingPromptActivity.class).create().get();
+
+        assertFalse(resolve(activity, view(LINK), otherApp, Mode.ASK, false));
+        assertTrue(GhostExternalLinks.shouldBlockStart(activity));
+        assertNull(startedPrompt(activity));
+        assertFalse(GhostPlayPatch.isGhostLaunchPending(ID));
+    }
+
+    @Test
+    public void unacceptedRuntimeHandoffNeverOpensItsUrl() {
+        Activity activity = Robolectric.buildActivity(MountedUrlActivity.class).create().get();
+        activity.setIntent(view(GhostProtocol.HANDOFF_DATA + "9bc96136-f005-4cec-857c-4764c199368c"));
+
+        assertFalse(GhostExternalLinks.onResolveLink(activity));
+        assertTrue(GhostExternalLinks.shouldBlockStart(activity));
+        assertNull(startedPrompt(activity));
+        assertFalse(GhostPlayPatch.isGhostLaunchPending(ID));
+    }
+
+    public static class MountedUrlActivity extends Activity {
+        @Override
+        public String getPackageName() {
+            return RuntimeProtocol.YOUTUBE;
+        }
+    }
+
+    public static class MissingPromptActivity extends Activity {
+        @Override
+        public void startActivity(Intent intent) {
+            throw new ActivityNotFoundException();
+        }
     }
 
     @Test

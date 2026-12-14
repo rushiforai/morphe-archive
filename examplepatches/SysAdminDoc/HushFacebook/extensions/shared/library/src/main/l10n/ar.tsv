@@ -143,7 +143,7 @@ A story you scrolled past in the Stories tray leaves it the next time you open F
 # context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
 Gray out watched stories	جعل القصص التي شاهدتها رمادية
 # context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
-Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	تظهر القصص التي شاهدتها باهتة ورمادية في صف القصص في الرئيسية، فتبرز القصص الجديدة. يعمل مع عرض القصص المجهول أيضًا. يُطبَّق في المرة التالية التي تحمّل فيها الرئيسية قصصها.
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.	تظهر القصص التي شاهدتها باهتة ورمادية في صف القصص في الرئيسية، فتبرز القصص الجديدة. يعمل مع عرض القصص المجهول أيضًا، وعندها تصبح الحلقة حول صورة الملف الشخصي أو في البحث رمادية أيضًا بعد أن تشاهد كل قصص ذلك الشخص أو تلك الصفحة. يتغيّر صف القصص في المرة التالية التي تحمّل فيها الرئيسية قصصها.
 A tablet or an unfolded phone gets the layout Facebook uses on a phone, so the tab bar choices above work on the big screen too. Facebook's wider big screen layout goes away. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	جهاز لوحي أو هاتف مطوي يحصل على تخطيط فيسبوك المستخدم على الهاتف، حتى تعمل خيارات شريط التبويبات أعلاه على الشاشة الكبيرة أيضًا. يزول تخطيط فيسبوك الأوسع للشاشة الكبيرة. متوقف افتراضيًا، لأنه لم يُجرَّب على شاشة كبيرة بعد. أعد تشغيل فيسبوك لترى التغيير.
 A tap in the middle of a story shows a play and pause button, like Reels. Taps on the sides still change stories.	نقرة في وسط قصة تُظهر زر تشغيل وإيقاف مؤقت، كما في ريلز. النقر على الجانبين ما زال يغيّر القصص.
 A tap on a playing reel shows its controls while it keeps playing, and a second tap hides them. The button in the middle still pauses.	نقرة على ريل قيد التشغيل تُظهر أدواته مع استمراره في التشغيل، ونقرة ثانية تُخفيها. الزر في الوسط ما زال يوقفه مؤقتًا.
@@ -720,7 +720,11 @@ Hide For you in search	إخفاء لك في البحث
 Hide friend requests in the feed	إخفاء طلبات الصداقة في الخلاصة
 Hide friends' locations	إخفاء مواقع الأصدقاء
 Hide friends' reactions on photos and videos	إخفاء تفاعلات الأصدقاء على الصور والفيديوهات
-Hide from the 3-dot menus of posts and reels	إخفاء من قوائم النقاط الثلاث في المنشورات والريلز
+Hide from the 3-dot menus of posts, reels and stories	إخفاء من قوائم النقاط الثلاث في المنشورات والريلز والقصص
+Stories: %1$s	القصص: %1$s
+Mute	كتم
+Save photo or video	حفظ الصورة أو الفيديو
+Create a story	إنشاء قصة
 Hide from the Menu	إخفاء من القائمة
 Hide from the share sheet	إخفاء من ورقة المشاركة
 Hide GIF and sticker buttons	إخفاء أزرار GIF والملصقات
@@ -1694,6 +1698,7 @@ Shows the Feeds tab straight on its posts, without the title row or the filters.
 Shows the friends, followers and following numbers you type below on your own profile, on this phone only. Other profiles and Facebook's real numbers aren't touched. Applies the next time you open your profile.	يُظهر أرقام الأصدقاء والمتابعين والمتابعة التي تكتبها أدناه على ملفك الشخصي الخاص، على هذا الهاتف فقط. الملفات الشخصية الأخرى وأرقام فيسبوك الحقيقية لا تُمس. يُطبّق في المرة التالية التي تفتح فيها ملفك الشخصي.
 Shows the post's date under the poster's name instead of Facebook's rotating details, which can go blank on some phones.	يُظهر تاريخ المنشور أسفل اسم الناشر بدلاً من تفاصيل فيسبوك المتناوبة، التي قد تصبح فارغة على بعض الهواتف.
 Shows when a reel or a video you open full screen was posted, under the name of who posted it. A change shows from the next reel.	يُظهر متى نُشر الريل أو الفيديو الذي تفتحه بملء الشاشة، أسفل اسم من نشره. يظهر التغيير من الريل التالي.
+Shows when a reel or a video you open full screen was posted, at the end of its caption. A change shows from the next reel.	يُظهر متى نُشر الريل أو الفيديو الذي تفتحه بملء الشاشة، في نهاية وصفه. يظهر التغيير من الريل التالي.
 Shows your phone's own emoji instead of Facebook's, or the ones in a font file you choose below. Reactions and stickers don't change. Restart Facebook to see the change.	يُظهر رموز هاتفك التعبيرية الخاصة بدلًا من رموز فيسبوك، أو تلك الموجودة في ملف خط تختاره أدناه. التفاعلات والملصقات لا تتغير. أعد تشغيل فيسبوك لترى التغيير.
 Silent parts play in this video	الأجزاء الصامتة تُعرض في هذا الفيديو
 Skip "Are you still watching?"	تخطّي هل ما زلت تشاهد؟
@@ -2378,7 +2383,7 @@ A tap on a post's text no longer opens its comments. The Comment button still do
 Settings language	لغة الإعدادات
 Same as Facebook	مثل فيسبوك
 Show feed reels uncropped	عرض الريلز في الخلاصة دون قص
-Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. Reels drawn after a change pick it up.	تظهر الريلز في خلاصتك بالصورة كاملة وبشكلها الأصلي، بدلاً من قصها لتناسب إطار فيسبوك. الريلز المرسومة بعد التغيير تلتقطه.
+Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up. A reel or video shared into a story shows whole too, when its shape is far from the story's.	تظهر الريلز في خلاصتك بالصورة كاملة وبشكلها الأصلي، بدلاً من قصها لتناسب إطار فيسبوك. الريل الذي تفتحه من الخلاصة يظهر في المنتصف بين شريط الحالة ومربع التعليق. الريلز المرسومة بعد التغيير تلتقطه. ويظهر الريل أو الفيديو الذي تتم مشاركته في قصة كاملًا أيضًا، عندما يختلف شكله كثيرًا عن شكل القصة.
 Remix this reel	إنشاء Remix لهذا الريل
 Hold the profile tab for Activity log	اضغط مطولًا على تبويب الملف الشخصي لفتح سجل النشاطات
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	اضغط مطولًا على تبويب الملف الشخصي لفتح سجل نشاطاتك بدلًا من تبديل الحساب. في الحسابات التي يظهر فيها تبويب القائمة مكانه، يقوم ذلك التبويب بالمهمة. لا يزال بإمكانك تبديل الحسابات من القائمة.
@@ -2652,8 +2657,8 @@ Takes the "Show your support" label off reels and Watch videos, under the captio
 Setting name copied	تم نسخ اسم الإعداد
 # context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
 View-only comments	تعليقات للقراءة فقط
-# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
-Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	التعليقات للقراءة فقط. تختفي أزرار الإعجاب والرد والإبهام لأسفل من الصف أسفل كل تعليق، ويختفي مربع التعليق، ولم يعد الضغط مطولا على تعليق يعرض التفاعلات أو الرد. يبقى النسخ والمشاركة.
+# context: summary of that switch; Like, Reply and Copy are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.	التعليقات للقراءة فقط. تختفي أزرار الإعجاب والرد والإبهام لأسفل من الصف أسفل كل تعليق، ويختفي مربع التعليق، ولم يعد الضغط مطولا على تعليق يعرض التفاعلات أو الرد. يبقى النسخ.
 # context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
 App icon in recent apps	أيقونة التطبيق في التطبيقات الحديثة
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
@@ -2759,3 +2764,127 @@ Download, Save photo, Search photo and Open in another app	تنزيل وحفظ �
 Your 3-dot menus will keep Facebook's order.	ستحتفظ قوائم النقاط الثلاث بترتيب فيسبوك.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	ستضع قوائم النقاط الثلاث العناصر التي اخترتها في الأعلى.
+Hide photo posts in Reels	إخفاء منشورات الصور في ريلز
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	يستبعد تبويب ريلز منشورات الصور الثابتة التي يدسّها فيسبوك بين مقاطع الفيديو، بدءًا من الدفعة التالية التي يحمّلها فيسبوك. متوقف افتراضيًا.
+Upload photos in HD	رفع الصور بدقة HD
+Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	تُرفع الصور التي تنشرها في موجزك عبر رفع HD الخاص بفيسبوك، حتى 6144 بكسل على الضلع الأطول بدلًا من 2048. يسري على الصورة التالية التي تنشرها.
+Appear offline	الظهور بلا اتصال
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	لا يراك أصدقاؤك نشطًا أثناء استخدامك فيسبوك، وتظل ترى من هو نشط. يسري في المرة التالية التي ينتقل فيها فيسبوك إلى الخلفية أو يعود منها.
+Show them	عرضها
+Turn them all off	إيقافها كلها
+None of them are on.	لا شيء منها مفعّل.
+Switches Meta can see are off.	المفاتيح التي يمكن لـ Meta رؤيتها متوقفة.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	الأشخاص والصفحات والمواقع في المجموعات
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	يخفي أيضًا المنشورات في موجز المجموعة وفي تبويب المجموعات من الأشخاص أو الصفحات أو المواقع الموجودة في قائمتك، بما في ذلك المشاركات. المجموعة الموجودة في القائمة تختفي من تبويب المجموعات لكنها تظل تعرض منشوراتها عند فتحها.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	إخفاء مشاركات المجموعات من صفحات لا تتابعها
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	في موجز المجموعة وتبويب المجموعات، يخفي المنشور الذي يشارك منشور صفحة لا تتابعها. مشاركات الصفحات التي تتابعها تبقى، وكذلك المشاركة التي لا يمكن معرفة صفحتها. متوقف افتراضيًا، لأنه لم يُجرَّب على خلاصة حقيقية بعد.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	كلماتك في الصور
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	يتحقق أيضًا من كلماتك في الكتابة داخل الصور، كما تذكرها أوصاف فيسبوك للصور، فيُحتسب نص إعلان الصورة أيضًا. يقرأ فقط ما أرسله فيسبوك بالفعل، ولا يغادر شيء الهاتف. متوقف افتراضيًا، لأنه لم يُجرَّب على خلاصة حقيقية بعد.
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	تحديد النص الذي لا ينسخه فيسبوك
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	الضغط المطوّل على نص لا يفعل به فيسبوك شيئًا، مثل نبذة الملف الشخصي، يفتحه في مربع يمكنك فيه تحديد جزء منه ونسخه، كما يفعل تحديد جزء من نص منشور. الضغط المطوّل الذي يستخدمه فيسبوك لشيء ما يبقى لفيسبوك. متوقف افتراضيًا، لأنه لم يُجرَّب على هاتف حقيقي بعد.
+Hide the Reels title in the feed	إخفاء عنوان ريلز في الخلاصة
+Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.	يزيل كلمة ريلز وأيقونتها من أعلى صف الريلز في الخلاصة. قائمة النقاط الثلاث تبقى. إخفاء عنوان ريلز يغطي علامة تبويب ريلز. يظهر التغيير على الصفوف المرسومة بعده.
+# context: switch title under Search; puts the groups with the most members first in search results (#683)
+Biggest groups first	المجموعات الأكبر أولاً
+# context: summary of the Biggest groups first switch under Search (#683)
+Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	تضع نتائج البحث المجموعات التي لديها أكبر عدد من الأعضاء أولاً، وترتّب النتائج المحمّلة حتى الآن دفعة بدفعة كما يرسلها فيسبوك. تبقى المجموعة التي لا يظهر عدد أعضائها في مكانها.
+# context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
+Search tab	تبويب البحث
+# context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
+Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	يضع تبويب البحث الخاص بفيسبوك في شريط التبويبات قبل آخر تبويب، ويزيل زر البحث من الشريط العلوي. بعض الحسابات تحصل على هذا التبويب من فيسبوك أصلًا. أعد تشغيل فيسبوك لترى التغيير.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	فتح عرض المزيد في القائمة
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	تعرض قائمة فيسبوك كل البلاطات كأنك ضغطت على عرض المزيد، ويختفي صف عرض المزيد.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	بلاطات القائمة قبل عرض المزيد
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	عدد البلاطات التي تعرضها قائمة فيسبوك قبل عرض المزيد، من %1$s إلى %2$s. اتركه فارغًا ليختار فيسبوك العدد. خيار فتح عرض المزيد في القائمة يعرضها كلها.
+# context: summary of that row while it's blank
+As many as Facebook picks.	العدد الذي يختاره فيسبوك.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	البلاطات قبل عرض المزيد: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	ترتيب بلاطات القائمة
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	كما يرتبها فيسبوك. اضغط لاختيار البلاطات التي تأتي أولًا بالترتيب الذي تريده.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	أولًا، بهذا الترتيب: %1$s. باقي البلاطات تحتفظ بترتيب فيسبوك.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	اضغط على بلاطة لوضعها أولًا. اضغط عليها مرة أخرى لنقلها للأعلى.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	ستحتفظ بلاطات القائمة بترتيب فيسبوك.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	ستضع القائمة البلاطات التي اخترتها أولًا.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	الحجب في قائمة المنشور
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	تحصل قائمة المنشور على حجب واسم الشخص الذي نشره. نقرة واحدة تفتح شاشة الحجب الخاصة بفيسبوك لهذا الشخص.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	حجب %1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	اسحب لأسفل لقفل الريل على 2x
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	عند تشغيل «اضغط مطوّلًا على ريل للحصول على 2x»، اسحب لأسفل أثناء الضغط على الريل ثم ارفع إصبعك لإبقائه على 2x. اضغط على الريل للعودة. الانتقال إلى ريل آخر يعيد السرعة أيضًا.
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	حذف منشوراتك دفعة واحدة
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	يحتفظ بقائمة بمنشوراتك التي يعرضها ملفك الشخصي أثناء التمرير، لتختار بعضها وتحذفها. لا يُحذف شيء حتى تضغط «حذف» أسفل القائمة.
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	عمليات الحذف في اليوم
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
+The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	أكبر عدد من المنشورات يُحذف في يوم واحد، من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
+# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
+Up to %1$s posts a day, one every 3 seconds.	حتى %1$s منشور في اليوم، منشور كل 3 ثوانٍ.
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	منشوراتك للحذف
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	اختر منشوراتك حسب النوع والتاريخ، واقرأ القائمة، ثم احذفها.
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	المنشورات
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	المنشورات المُشارَكة
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	منشور
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	منشور مُشارَك
+# context: label before the start date button over the Your posts to delete list (#635)
+From	من
+# context: label before the end date button over the Your posts to delete list (#635)
+To	إلى
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	أي تاريخ
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	تحديد الكل
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	حذف %1$d
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	إيقاف
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	تم العثور على %1$d. مرّر ملفك الشخصي للعثور على المزيد.
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	لا يمكن لهذا الإصدار حذف المنشورات من هنا.
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	تم تحديد %1$d
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	تم حذف %1$d من %2$d، وفشل %3$d
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	المنشورات المحذوفة: %1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	تم الإيقاف. المنشورات المحذوفة: %1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	تم بلوغ الحد اليومي. المحذوفة: %1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	لا شيء بعد. عند تشغيل «حذف منشوراتك دفعة واحدة»، مرّر ملفك الشخصي، وكل منشور لك يظهر فيه ينضم إلى هذه القائمة.
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	منشور بلا نص
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	منشور مُشارَك بلا نص

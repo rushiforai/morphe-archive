@@ -3220,13 +3220,14 @@ public final class GboardPatchesSettingsActivity extends Activity
                     if (GboardExpressiveLookSettings.writeEnabled(patchesPrefs, value)) {
                         GboardRoundedKeysSettings.applyToGboardPreferences(context, value);
                         renderCurrentScreenSafely();
+                        requestGboardRestart();
                     }
                 }));
 
         uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
                 GboardSettingsText.get(context, R.string.gboard_patches_key_bounce_title),
                 GboardSettingsText.get(context, R.string.gboard_patches_key_bounce_summary),
-                expressiveLookEnabled,
+                true,
                 keyBounceEnabled,
                 value -> {
                     if (GboardExpressiveLookSettings.writeKeyBounceEnabled(patchesPrefs, value)) {

@@ -233,10 +233,15 @@ public class FeedScreenCoverageTest {
         put("country_date_text_size", YES, YES, NONE);
         put("country_date_opacity", YES, YES, NONE);
         put("country_date_shadow", YES, YES, NONE);
+        put("country_date_fold_country", YES, YES, NONE);
         put("show_author_handle", YES, YES, NONE);
         put("show_engagement_rate", YES, YES, NONE);
         put("hide_feed_caption", YES, YES, NONE);
         put("hide_feed_music", YES, YES, NONE);
+        // The music line's slot is in every cell the overlay walk reaches, in both windows (#682).
+        put("wide_feed_music", YES, YES, NONE);
+        // The raise joins the time's room, which the main feed alone asks for (#680).
+        put("feed_text_raise_dp", YES, Reach.NO, NONE, "Videos you open from a profile or search keep their spot.");
 
         // Around the video. The LIVE button and the side menu button are the home toolbar's,
         // which an opened video doesn't have.
@@ -284,6 +289,8 @@ public class FeedScreenCoverageTest {
         put("hide_homepage_coin", YES, YES, NONE);
         // SecApiImpl's puzzle entry points serve every window, and LiveHostUser has its own copy.
         put("hide_browsing_captcha_popups", YES, YES, YES);
+        // The same layer and Pop Suite hooks as the checklist under it (#647).
+        put("hide_every_popup", YES, YES, YES);
         put("popup_label_checklist", YES, YES, YES);
         put("hide_live_bubble", YES, YES, NONE);
         put("hide_wind_down_screens", YES, YES, NONE);
@@ -334,6 +341,9 @@ public class FeedScreenCoverageTest {
         // The tab pages under that same bar (#436), Community's grid, profiles and the inbox: none
         // of the three windows, whose feed it leaves where it is.
         put("pages_under_bottom_bar", NONE, NONE, NONE);
+        // Where a short picture sits against that bar and a clear status bar (#582). An opened
+        // video has no tab bar, and its picture still fills under a see-through status bar.
+        put("only_full_videos_under_bars", YES, Reach.NO, NONE, "on the main feed");
         // Only the look of that same bar (#124).
         put("floating_bottom_bar", YES, NONE, NONE);
         // And of that pill (#218).
@@ -416,6 +426,15 @@ public class FeedScreenCoverageTest {
         put("daily_follow_limit", YES, YES, YES);
         // The wait holds the heart, a double tap and Follow, which a LIVE room doesn't have.
         put("like_follow_wait", YES, YES, NONE);
+        // #686: counted where TikTok sends it, like the daily limits. A LIVE room's chat isn't a
+        // comment request, so the comment rows don't reach it.
+        put("hourly_like_limit", YES, YES, YES);
+        put("hourly_follow_limit", YES, YES, YES);
+        put("count_comments", YES, YES, NONE);
+        put("daily_comment_limit", YES, YES, NONE);
+        put("hourly_comment_limit", YES, YES, NONE);
+        put("count_reset", YES, YES, YES);
+        put("action_export_count_history", YES, YES, YES);
     }
 
     private final Map<Field, Boolean> statuses = new LinkedHashMap<>();

@@ -57,10 +57,12 @@ internal val RENDER_STRINGS = mapOf(
 
 /** Parts whose render is the one loading a resource id or a flag of its own, by marker. */
 internal val RENDER_LITERALS = mapOf(
-    // 457 moved it from 456's 0x8112950000677b.
-    "ClipsFollowButtonComponent_render" to 0x81126f00006726L,
-    "ClipsMetaAiPillComponent_render" to 0x7f0801deL,
-    "PollCTAComponent_render" to 0x7f1102f5L,
+    // 458 moved it from 457's 0x81126f00006726.
+    "ClipsFollowButtonComponent_render" to 0x8112340000672dL,
+    // 458's drawable/background_clips_viewer_pill and plurals/voters_count (aapt2; 0x7f0801de and
+    // 0x7f1102f5 on 457).
+    "ClipsMetaAiPillComponent_render" to 0x7f0802aeL,
+    "PollCTAComponent_render" to 0x7f11031aL,
 )
 
 private const val SUBSCRIPTION = "SubscriptionCtaButtonComponent_render"
@@ -73,13 +75,20 @@ private const val BUBBLES_CHECK = "ClipsInfoOverlayUseCase_shouldShowFloatingBub
 /** The author-info component, which alone builds the Subscribe button. */
 internal const val AUTHOR_INFO = "clips_author_info_component"
 
-/** The affiliate pill's icon, which the product tag's render loads too; only the affiliate's reads the affiliate info. */
-internal const val AFFILIATE_ICON = 0x7f08131fL
+/**
+ * The affiliate pill's icon, which the product tag's render loads too; only the affiliate's reads the affiliate info.
+ * 458's drawable/instagram_shopping_bag_filled_24 (aapt2; 0x7f08131f on 457).
+ */
+internal const val AFFILIATE_ICON = 0x7f08141bL
 internal const val AFFILIATE_INFO = "Lcom/instagram/api/schemas/ProductAffiliateInformationDict;"
 
-/** The Ray-Ban Meta glasses icon of the shop pills, and the semi-transparent pills' background. */
-internal const val GLASSES_ICON = 0x7f080e0cL
-internal const val SEMI_BACKGROUND = 0x7f080559L
+/**
+ * The Ray-Ban Meta glasses icon of the shop pills, and the semi-transparent pills' background. On 458 (aapt2)
+ * they're drawable/instagram_chevron_right_outline_44, named only in the density split's table, and
+ * drawable/clips_viewer_wearables_attribution_pill_semi_transparent_background (0x7f080e0c and 0x7f080559 on 457).
+ */
+internal const val GLASSES_ICON = 0x7f080f02L
+internal const val SEMI_BACKGROUND = 0x7f080630L
 
 /** The dwell CTA's text, which two renders load: the shopping CTA's keeps four fields, the other many more. */
 internal const val DWELL_CTA = "trans_key_dwell_cta"
@@ -88,8 +97,8 @@ private const val SHOPPING_CTA_FIELDS = 4
 /** The reel's info overlay, whose render asks the floating bubbles check. */
 internal const val INFO_OVERLAY = "clips_info_overlay_component"
 
-/** The clips UFI's render loads this id, right before it builds the share count. */
-internal const val UFI_ID = 0x7f0b3b57L
+/** The clips UFI's render loads this id, right before it builds the share count (458's id/share_count; 0x7f0b3b57 on 457). */
+internal const val UFI_ID = 0x7f0b3b9fL
 internal const val LIKE_BUTTON = "like_button"
 internal const val COMMENT_BUTTON_NAME = "comment_button"
 internal const val SAVE_BUTTON = "save_button"
@@ -253,15 +262,25 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
     /**
      * The direct reply bar's show or hide, when Redex purged its marker: the controller's own override
      * of the Spotlight reply bar's [spotlight] method when it has one (456.1's armeabi-v7a build), or
-     * else the Spotlight's, which Redex merged with the direct one's into the class both extend.
+     * else the Spotlight's, which Redex merged with the direct one's into the class both extend. On
+     * 458 the merge went the other way: the class both extend holds the direct one's, cast to the
+     * direct controller, and the Spotlight controller overrides it with its own, marker and all. So
+     * the direct one's is the first body of that name and shape from the controller up, as long as
+     * the Spotlight's is that method or overrides it.
      */
     private fun directReplyBarOverride(spotlight: List<Method>): List<Method> {
         val controller = holding(DIRECT_REPLY_BAR_CREATED).definingClass
+        fun chain(type: String) = generateSequence(context.classDefByOrNull(type)) { it.superclass?.let(context::classDefByOrNull) }
         return spotlight.map { merged ->
-            context.classDefByOrNull(controller)?.methods?.firstOrNull {
-                it.name == merged.name && it.returnType == merged.returnType && it.implementation != null &&
-                    it.parameterTypes.map(Any::toString) == merged.parameterTypes.map(Any::toString)
-            } ?: merged
+            val own = chain(controller).firstNotNullOfOrNull { owner ->
+                owner.methods.firstOrNull {
+                    it.name == merged.name && it.returnType == merged.returnType && it.implementation != null &&
+                        !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        it.parameterTypes.map(Any::toString) == merged.parameterTypes.map(Any::toString)
+                }
+            }
+            own?.takeIf { found -> chain(merged.definingClass).any { it.type == found.definingClass } || found.definingClass == controller }
+                ?: merged
         }
     }
 

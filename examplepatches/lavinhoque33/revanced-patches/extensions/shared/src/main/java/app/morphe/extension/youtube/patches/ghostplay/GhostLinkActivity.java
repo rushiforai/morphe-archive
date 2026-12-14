@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/5545
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -32,6 +32,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+
+import java.util.function.Consumer;
 
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.SheetBottomDialog;
@@ -62,8 +64,6 @@ public class GhostLinkActivity extends Activity {
     @Nullable
     private SheetBottomDialog.SlideDialog dialog;
 
-    private boolean chosen;
-
     static Intent createIntent(Context context, String link) {
         return new Intent(context, GhostLinkActivity.class).putExtra(EXTRA_LINK, link);
     }
@@ -78,7 +78,9 @@ public class GhostLinkActivity extends Activity {
                 return;
             }
             GhostExternalLinks.onPromptCreated(this, link.url);
-            showSheet(link);
+            dialog = showSheet(this, link, opened -> {
+                if (!isFinishing()) finish();
+            });
         } catch (Exception ex) {
             Logger.printException(() -> "onCreate failure", ex);
             finish();
@@ -96,9 +98,10 @@ public class GhostLinkActivity extends Activity {
         super.onDestroy();
     }
 
-    private void showSheet(GhostExternalLinks.Link link) {
-        // The window of this activity has the old platform theme, as it must be translucent.
-        Context context = new ContextThemeWrapper(this, BaseThemeUtils.isDarkModeEnabled()
+    static SheetBottomDialog.SlideDialog showSheet(Activity owner, GhostExternalLinks.Link link,
+                                                   Consumer<Boolean> onDismiss) {
+        // Use the same sheet theme whether the window is translucent or belongs to the stock launcher.
+        Context context = new ContextThemeWrapper(owner, BaseThemeUtils.isDarkModeEnabled()
                 ? android.R.style.Theme_Material_NoActionBar
                 : android.R.style.Theme_Material_Light_NoActionBar);
         final int foreground = ThemeUtils.getAppForegroundColor();
@@ -159,12 +162,13 @@ public class GhostLinkActivity extends Activity {
 
         // Choices.
         CheckBox remember = new CheckBox(context);
+        Choice choice = new Choice(owner, link);
         LinearLayout ghostCard = createChoiceCard(context, true, foreground,
-                v -> choose(link, true, remember.isChecked()));
+                v -> choice.choose(true, remember.isChecked()));
         ((LinearLayout.LayoutParams) ghostCard.getLayoutParams()).topMargin = Dim.dp16;
         content.addView(ghostCard);
         content.addView(createChoiceCard(context, false, foreground,
-                v -> choose(link, false, remember.isChecked())));
+                v -> choice.choose(false, remember.isChecked())));
 
         remember.setText(str("morphe_ghost_play_external_links_remember"));
         remember.setTextColor(foreground);
@@ -176,14 +180,14 @@ public class GhostLinkActivity extends Activity {
         remember.setLayoutParams(rememberParams);
         content.addView(remember);
 
-        dialog = SheetBottomDialog.createSlideDialog(context, root, ANIMATION_DURATION_MILLISECONDS);
+        var sheet = SheetBottomDialog.createSlideDialog(context, root, ANIMATION_DURATION_MILLISECONDS);
+        choice.sheet = sheet;
         // Closing the sheet without a choice opens nothing.
-        dialog.setOnDismissListener(d -> {
-            if (!isFinishing()) finish();
-        });
-        dialog.show();
+        sheet.setOnDismissListener(d -> onDismiss.accept(choice.opened));
+        sheet.show();
 
-        loadPreview(link, thumbnail, placeholder, texts, title, channel);
+        loadPreview(owner, link, thumbnail, placeholder, texts, title, channel);
+        return sheet;
     }
 
     /**
@@ -268,20 +272,20 @@ public class GhostLinkActivity extends Activity {
         return card;
     }
 
-    private void loadPreview(GhostExternalLinks.Link link, ImageView thumbnail, View placeholder,
-                             View texts, TextView title, TextView channel) {
+    private static void loadPreview(Activity owner, GhostExternalLinks.Link link, ImageView thumbnail,
+                                    View placeholder, View texts, TextView title, TextView channel) {
         Utils.runOnBackgroundThread(() -> {
             Bitmap bitmap = GhostLinkPreview.loadThumbnail(link.videoId);
             if (bitmap != null) {
                 Utils.runOnMainThread(() -> {
-                    if (!isDestroyed()) thumbnail.setImageBitmap(bitmap);
+                    if (!owner.isDestroyed()) thumbnail.setImageBitmap(bitmap);
                 });
             }
         });
         Utils.runOnBackgroundThread(() -> {
             GhostLinkPreview.Details details = GhostLinkPreview.loadDetails(link.videoId);
             Utils.runOnMainThread(() -> {
-                if (isDestroyed()) return;
+                if (owner.isDestroyed()) return;
 
                 if (details == null || details.title.isEmpty()) {
                     title.setText(link.url);
@@ -296,28 +300,39 @@ public class GhostLinkActivity extends Activity {
         });
     }
 
-    private void choose(GhostExternalLinks.Link link, boolean ghost, boolean remember) {
-        if (chosen) {
-            return;
+    private static final class Choice {
+        private final Activity owner;
+        private final GhostExternalLinks.Link link;
+        private SheetBottomDialog.SlideDialog sheet;
+        private boolean chosen;
+        private boolean opened;
+
+        private Choice(Activity owner, GhostExternalLinks.Link link) {
+            this.owner = owner;
+            this.link = link;
         }
-        chosen = true;
-        try {
-            if (remember) {
-                Settings.GHOST_PLAY_EXTERNAL_LINKS.save(ghost
-                        ? GhostExternalLinks.Mode.GHOST
-                        : GhostExternalLinks.Mode.NORMAL);
-                Utils.showToastLong(str("morphe_ghost_play_external_links_remembered_toast"));
+
+        private void choose(boolean ghost, boolean remember) {
+            if (chosen) return;
+            chosen = true;
+            try {
+                if (!GhostPlayPatch.isEnabled()) return;
+                if (remember) {
+                    Settings.GHOST_PLAY_EXTERNAL_LINKS.save(ghost
+                            ? GhostExternalLinks.Mode.GHOST
+                            : GhostExternalLinks.Mode.NORMAL);
+                    Utils.showToastLong(str("morphe_ghost_play_external_links_remembered_toast"));
+                }
+                if (ghost) GhostPlayPatch.prepareExternalGhostLaunch(link.videoId);
+
+                // The app opens the link as one of its own, so it does not ask again.
+                opened = GhostExternalLinks.openInApp(owner, link.url);
+                if (!opened && ghost) GhostPlayPatch.cancelGhostLaunch(link.videoId);
+            } catch (Exception ex) {
+                Logger.printException(() -> "choose failure", ex);
+            } finally {
+                sheet.dismiss();
             }
-            if (ghost) {
-                GhostPlayPatch.prepareExternalGhostLaunch(link.videoId);
-            }
-            // The app opens the link as one of its own, so it does not ask again.
-            if (!GhostExternalLinks.openInApp(this, link.url) && ghost) {
-                GhostPlayPatch.cancelGhostLaunch(link.videoId);
-            }
-        } catch (Exception ex) {
-            Logger.printException(() -> "choose failure", ex);
         }
-        finish();
     }
 }

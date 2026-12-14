@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/frednickler/Morphe_Patches/compare/v1.3.1...v1.4.0) (2026-12-14)
+
+### ✨ New Features
+
+* **stabmag:** add Stab Premium (com.maz.combo3891 5.2) Unlock Premium & Remove Ads patch ([b7ae70c](https://github.com/frednickler/Morphe_Patches/commit/b7ae70cf23e8ff6648eaef0255e9761ead2f5c2c))
+
 ## [1.3.1](https://github.com/frednickler/Morphe_Patches/compare/v1.3.0...v1.3.1) (2026-12-02)
 
 ### 🐛 Bug Fixes

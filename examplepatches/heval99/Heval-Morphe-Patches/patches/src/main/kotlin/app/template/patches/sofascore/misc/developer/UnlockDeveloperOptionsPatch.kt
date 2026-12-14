@@ -17,15 +17,15 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 // The dialog class keeps its name (it is referenced from the About screen by name); the handler
 // that opens it is R8-renamed, so the class is the anchor and the handler is found by shape.
 private const val DIALOG = "Lcom/sofascore/results/settings/developer/DeveloperOptionsFullScreenDialog;"
-private const val SET = "Ljava/util/Set;"
 
 /**
  * Sofascore's About screen hides a developer menu behind a password: the typed value is MD5'd and
- * looked up in a two-entry `Set<String>` of hard-coded hashes; only a match opens
- * [DIALOG]. The handler is one branch of a large obfuscated click switch.
+ * compared with the hard-coded hashes; only a match opens [DIALOG]. The handler is one branch of a
+ * large obfuscated click switch. 26.11.30 replaced the two-entry `Set.contains` lookup with a loop
+ * over the hashes through kotlin.text.StringsKt.equals(..., ignoreCase = true).
  *
- * The patch finds the handler by shape (the method that instantiates the developer dialog and calls
- * `Set.contains` right before it) and pins the `contains` result to true, so the menu opens whatever
+ * The patch finds the handler by shape (the method that instantiates the developer dialog after a
+ * String,String,Z equality call) and pins the comparison result to true, so the menu opens whatever
  * is typed. The hashes and the dialog are untouched.
  *
  * Opt-in and off by default: the switches inside write the app's own `DEV_MODE_*` preferences and
@@ -47,18 +47,17 @@ val unlockDeveloperOptionsPatch = bytecodePatch(
             classDef.methods.forEach { method ->
                 val insns = method.implementation?.instructions?.toList() ?: return@forEach
                 if (insns.none { it.isNewInstanceOfDialog() }) return@forEach
-                if (insns.none { it.isSetContains() }) return@forEach
-                // Since 26.11.03 a Compose lambda also opens the dialog behind an unrelated
-                // Set.contains; the password gate hashes the typed value (String.getBytes) right
-                // before its contains call.
+                // 26.11.30: the two-entry Set.contains lookup is gone. The typed value is still
+                // MD5'd (String.getBytes), but the hash list is compared through
+                // kotlin.text.StringsKt.equals (kotlin.text.b.p); only a true result opens the dialog.
                 val dialog = insns.indexOfFirst { it.isNewInstanceOfDialog() }
-                val contains = (0 until dialog).lastOrNull { insns[it].isSetContains() } ?: return@forEach
-                if ((maxOf(0, contains - 8) until contains).none { insns[it].isStringGetBytes() }) return@forEach
+                val compare = (0 until dialog).lastOrNull { insns[it].isHashEquals() } ?: return@forEach
+                if ((0 until compare).none { insns[it].isStringGetBytes() }) return@forEach
                 candidates += classDef to method
             }
         }
         val (classDef, method) = candidates.singleOrNull() ?: throw PatchException(
-            "expected one method that opens $DIALOG and calls Set.contains, found ${candidates.size}: " +
+            "expected one method that opens $DIALOG after a password-hash comparison, found ${candidates.size}: " +
                 candidates.joinToString { (cls, m) -> "${cls.type}->${m.name}" },
         )
 
@@ -68,18 +67,18 @@ val unlockDeveloperOptionsPatch = bytecodePatch(
         }
         val insns = mutable.instructions.toList()
         val dialog = insns.indexOfFirst { it.isNewInstanceOfDialog() }
-        val contains = (0 until dialog).lastOrNull { insns[it].isSetContains() }
-            ?: throw PatchException("${classDef.type}->${method.name}: no Set.contains before the dialog")
-        val move = insns.getOrNull(contains + 1)
+        val compare = (0 until dialog).lastOrNull { insns[it].isHashEquals() }
+            ?: throw PatchException("${classDef.type}->${method.name}: no password-hash comparison before the dialog")
+        val move = insns.getOrNull(compare + 1)
         if (move?.opcode != Opcode.MOVE_RESULT) {
-            throw PatchException("${classDef.type}->${method.name}: Set.contains is not followed by move-result")
+            throw PatchException("${classDef.type}->${method.name}: the hash comparison is not followed by move-result")
         }
         val result = (move as OneRegisterInstruction).registerA
-        val branch = (contains + 2..minOf(contains + 4, insns.lastIndex)).firstOrNull { index ->
+        val branch = (compare + 2..minOf(compare + 4, insns.lastIndex)).firstOrNull { index ->
             (insns[index].opcode == Opcode.IF_EQZ || insns[index].opcode == Opcode.IF_NEZ) &&
                 (insns[index] as OneRegisterInstruction).registerA == result
         } ?: throw PatchException(
-            "${classDef.type}->${method.name}: no branch on the Set.contains result (v$result)",
+            "${classDef.type}->${method.name}: no branch on the hash comparison result (v$result)",
         )
         if (insns[branch].opcode != Opcode.IF_EQZ) {
             throw PatchException(
@@ -106,9 +105,13 @@ private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.isStri
     return call.definingClass == "Ljava/lang/String;" && call.name == "getBytes" && call.parameterTypes.isEmpty()
 }
 
-/** `invoke-interface Set.contains(Object)Z`. */
-private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.isSetContains(): Boolean {
-    if (opcode != Opcode.INVOKE_INTERFACE && opcode != Opcode.INVOKE_INTERFACE_RANGE) return false
+/**
+ * `invoke-static kotlin.text.StringsKt.equals(a, b, ignoreCase)Z` (26.11.30: kotlin.text.b.p):
+ * the password gate compares the typed MD5 with each hash instead of a Set.contains lookup.
+ */
+private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.isHashEquals(): Boolean {
+    if (opcode != Opcode.INVOKE_STATIC && opcode != Opcode.INVOKE_STATIC_RANGE) return false
     val call = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
-    return call.definingClass == SET && call.name == "contains" && call.returnType == "Z"
+    return call.returnType == "Z" &&
+        call.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Ljava/lang/String;", "Z")
 }

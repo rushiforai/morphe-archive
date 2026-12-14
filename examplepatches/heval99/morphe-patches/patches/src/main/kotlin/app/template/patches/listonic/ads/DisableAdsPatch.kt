@@ -36,8 +36,9 @@ val disableAdsPatch = bytecodePatch(
 
         // 2. The eager ad provider warm-up (AppLovin, Google Mobile Ads, Amazon APS) has no lock
         // check. Every real ad load still initialises its provider on demand, so skipping the
-        // warm-up only keeps the ad SDKs and their traffic from starting.
-        InitializeEagerFingerprint.method.returnEarly()
+        // warm-up only keeps the ad SDKs and their traffic from starting. 9.26.0 may no longer
+        // keep AdProviderRegistry/initializeEager; then there is no warm-up left to skip.
+        InitializeEagerFingerprint.matchOrNull()?.method?.returnEarly()
 
         // 3. AppConfiguration.isAdsEnabled false: the bottom banner composable reads it and then
         // does not reserve its slot.

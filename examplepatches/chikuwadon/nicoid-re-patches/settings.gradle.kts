@@ -41,6 +41,10 @@ buildscript {
             classpath("org.apache.httpcomponents:httpclient:4.5.14")
             classpath("org.bitbucket.b_c:jose4j:0.9.7")
             classpath("org.jdom:jdom2:2.0.6.1")
+            classpath("org.junit:junit-bom:6.1.3")
+            classpath("org.junit.platform:junit-platform-commons:6.1.3")
+            classpath("org.junit.platform:junit-platform-engine:6.1.3")
+            classpath("org.junit.platform:junit-platform-launcher:6.1.3")
         }
     }
 }
@@ -60,7 +64,11 @@ val securityBuildDeps = mapOf(
     "org.apache.commons:commons-lang3" to "3.22.0",
     "org.apache.httpcomponents:httpclient" to "4.5.14",
     "org.bitbucket.b_c:jose4j" to "0.9.7",
-    "org.jdom:jdom2" to "2.0.6.1"
+    "org.jdom:jdom2" to "2.0.6.1",
+    "org.junit:junit-bom" to "6.1.3",
+    "org.junit.platform:junit-platform-commons" to "6.1.3",
+    "org.junit.platform:junit-platform-engine" to "6.1.3",
+    "org.junit.platform:junit-platform-launcher" to "6.1.3"
 )
 gradle.beforeProject {
     val targets = securityBuildDeps

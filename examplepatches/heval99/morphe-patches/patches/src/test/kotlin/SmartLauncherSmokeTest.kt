@@ -47,7 +47,7 @@ class SmartLauncherSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "6.6 build 029",
+            version = "6.6 build 030",
             patchNames = setOf(
                 "Disable telemetry",
                 "Hide promotions",
@@ -56,7 +56,7 @@ class SmartLauncherSmokeTest {
                 "Fix Galaxy Buds3 Pro widget",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
-            versionCode = 660290,
+            versionCode = 660300,
         )
         // 0. Spoof signature: the extension carries the Play certificate (SHA-1 is the second constant
         //    the app compares against) and no direct getPackageInfo(String, ..) call is left.

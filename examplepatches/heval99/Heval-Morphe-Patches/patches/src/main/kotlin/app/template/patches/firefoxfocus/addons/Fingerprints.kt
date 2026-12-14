@@ -11,11 +11,13 @@ internal const val GECKO_RESULT = "Lorg/mozilla/geckoview/GeckoResult;"
 internal const val FOCUS_APPLICATION = "Lorg/mozilla/focus/FocusApplication;"
 internal const val BROWSER_MENU = "Lorg/mozilla/focus/menu/browser/BrowserMenu;"
 internal const val MENU_MIDDLEWARE = "Lorg/mozilla/focus/menu/MenuMiddleware;"
-internal const val BROWSER_STATE = "Lmozilla/components/browser/state/state/BrowserState;"
+internal const val MENU_ITEM_TAPPED = "Lorg/mozilla/focus/menu/MenuItemTapped;"
+internal const val SYMBOLS_CLASS_DESCRIPTOR = "Lapp/template/extension/firefoxfocus/FocusSymbols;"
 
-// Focus is built with -dontobfuscate and GeckoView's consumer rules keep org.mozilla.geckoview.**
-// with their names, so these class and method names are stable anchors (verified in 158.0; the
-// menu anchors in 159.0.1).
+// Focus's own classes (org.mozilla.focus.*) and GeckoView (org.mozilla.geckoview.**, kept by its
+// consumer rules) keep their names, so they are stable anchors. Since 162.0 R8 renames most
+// Android Components classes (mozilla.components.*): nothing here names one of them; the patch
+// resolves them from Focus code and Kotlin data-class toString() labels (FocusSymbols.kt).
 
 // WebExtensionController.setPromptDelegate(PromptDelegate): Android Components' GeckoEngine
 // registers its prompt delegate here from FocusApplication.onCreate (WebExtensionSupport.initialize).
@@ -35,11 +37,28 @@ object FocusApplicationOnCreateFingerprint : Fingerprint(
 
 // BrowserMenu.menuGroupsFor(BrowserState, Drawable): builds the groups of Focus's Compose browser
 // menu (159 replaced Android Components' WebExtensionBrowserMenuBuilder with it), for the first
-// state and on every BrowserState change. R8 narrows its List return type, so it is not pinned.
+// state and on every BrowserState change. 162.0 renames BrowserState (Ljg0;), so only the count
+// and the Drawable are pinned; R8 narrows the List return type (ArrayList since 159). The
+// synthetic access$menuGroupsFor bridge has another name and three parameters.
 object BrowserMenuGroupsFingerprint : Fingerprint(
     definingClass = BROWSER_MENU,
     name = "menuGroupsFor",
-    parameters = listOf(BROWSER_STATE, "Landroid/graphics/drawable/Drawable;"),
+    custom = { method, _ ->
+        method.parameterTypes.size == 2 &&
+            method.parameterTypes[0].toString().startsWith("L") &&
+            method.parameterTypes[1].toString() == "Landroid/graphics/drawable/Drawable;" &&
+            (method.returnType == "Ljava/util/ArrayList;" || method.returnType == "Ljava/util/List;") &&
+            method.implementation != null
+    },
+)
+
+// WebExtensionState.toString(): Android Components' data class, renamed by R8 in 162.0 (Lwx8;),
+// keeps its Kotlin toString labels. The labels name its fields (FocusSymbols.kt).
+object WebExtensionStateToStringFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    strings = listOf("WebExtensionState(id="),
 )
 
 // MenuMiddleware.invoke(Store, Function1, MenuAction): the browser menu's middleware, which sees

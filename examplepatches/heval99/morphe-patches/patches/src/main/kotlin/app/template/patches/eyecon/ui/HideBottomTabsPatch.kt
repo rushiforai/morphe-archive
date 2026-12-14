@@ -8,7 +8,7 @@ import org.w3c.dom.Element
 private const val MAIN_LAYOUT = "res/layout/activity_main_new.xml"
 
 /** The bottom bar buttons of the main screen, in layout order. */
-private val BOTTOM_TABS = listOf("EIB_home", "EIB_sms", "EB_keypad", "EIB_id", "EIB_spam", "EIB_premium")
+private val BOTTOM_TABS = listOf("EIB_home", "EIB_sms", "EB_keypad", "EIB_id", "EIB_spam", "EIB_rewards", "EIB_premium")
 
 /**
  * Sets android:visibility="gone" on one bottom bar button of the main screen. The button stays in the

@@ -17,6 +17,7 @@ import java.util.Map;
 
 import app.template.extension.zalo.navigation.LabelGlassBar;
 import app.template.extension.zalo.ui.ReorderList;
+import app.template.extension.zalo.settings.SearchIndex;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /**
@@ -30,8 +31,9 @@ public final class LabelsPage {
 
     /** The settings row; its note lists the visible tabs. */
     public static View settingsRow(Context context, boolean darkMode, boolean vietnamese) {
-        String title = vietnamese ? "Sắp xếp tab" : "Arrange tabs";
-        View row = ZaloUi.row(context, title, ZaloUi.icon(context, "tag_horizontal", darkMode), true, darkMode, null);
+        SearchIndex.Entry entry = SearchIndex.of("labels_arrange");
+        String title = entry.title(vietnamese);
+        View row = SearchIndex.row(context, entry, ZaloUi.icon(context, "tag_horizontal", darkMode), true, darkMode, null);
         TextView label = ZaloUi.rowTitle(row);
         Runnable update = () -> ZaloUi.setRowNote(label, title, summary(context, vietnamese), darkMode);
         update.run();
@@ -41,7 +43,7 @@ public final class LabelsPage {
 
     /** "Manage labels": Zalo's own screen. */
     public static View manageRow(Context context, boolean darkMode, boolean vietnamese) {
-        View row = ZaloUi.row(context, vietnamese ? "Quản lý thẻ" : "Manage labels",
+        View row = SearchIndex.row(context, SearchIndex.of("labels_manage"),
             ZaloUi.icon(context, "tag_horizontal", darkMode), true, darkMode, null);
         row.setOnClickListener(view -> LabelTags.openManage(view.getContext()));
         return row;

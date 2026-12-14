@@ -1,0 +1,13 @@
+{
+  "schema": "kazexor-source-registry-v1",
+  "verified_utc": "2026-12-13T14:55:00Z",
+  "sources": [
+    { "repo": "MorpheApp/morphe-patches", "url": "https://github.com/MorpheApp/morphe-patches", "license": "GPL-3.0", "stars": 5586, "pushed_at": "2026-12-13T14:26:57Z", "role": "Official Morphe upstream framework reference" },
+    { "repo": "MorpheApp/morphe-patcher", "url": "https://github.com/MorpheApp/morphe-patcher", "license": "GPL-3.0", "stars": 286, "pushed_at": "2026-12-13T14:35:17Z", "role": "Official Morphe Patcher engine" },
+    { "repo": "MorpheApp/morphe-desktop", "url": "https://github.com/MorpheApp/morphe-desktop", "license": "GPL-3.0", "stars": 915, "pushed_at": "2026-12-13T14:37:10Z", "role": "Official Morphe CLI/Desktop runner" },
+    { "repo": "rushiforai/morphe-archive", "url": "https://github.com/rushiforai/morphe-archive", "license": "NONE", "stars": 53, "pushed_at": "2026-12-13T12:26:41Z", "role": "Community Morphe bundle archive index" },
+    { "repo": "all3xfx/directory-awesome-morphe", "url": "https://github.com/all3xfx/directory-awesome-morphe", "license": "MIT", "stars": 2, "pushed_at": "2026-08-30T01:06:50Z", "role": "Awesome Morphe directory" },
+    { "repo": "nvbangg/awesome-morphe", "url": "https://github.com/nvbangg/awesome-morphe", "license": "MIT", "stars": 563, "pushed_at": "2026-12-13T14:21:23Z", "role": "Community Awesome Morphe catalog" },
+    { "repo": "Jman-Github/Patch-Bundle-Registry", "url": "https://github.com/Jman-Github/Patch-Bundle-Registry", "license": "Unlicense", "stars": 750, "pushed_at": "2026-12-13T13:16:48Z", "role": "Cross-ecosystem Patch Bundle Registry" }
+  ]
+}

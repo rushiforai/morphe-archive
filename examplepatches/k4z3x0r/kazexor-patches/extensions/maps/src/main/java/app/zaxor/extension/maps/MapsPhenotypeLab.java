@@ -98,6 +98,22 @@ public final class MapsPhenotypeLab {
         return AuroraFlagLabStore.resolveBoolean(null, APP_ID, key, original, "phenotype");
     }
 
+    /** Bytecode hook bridge for Google Maps Phenotype / GServices int getters. */
+    public static int onNamedIntFlag(String key, int original) {
+        if (!isLabActive() || key == null) {
+            return original;
+        }
+        return (int) AuroraFlagLabStore.resolveLong(null, APP_ID, key, original, "phenotype");
+    }
+
+    /** Bytecode hook bridge for Google Maps Phenotype / GServices long getters. */
+    public static long onNamedLongFlag(String key, long original) {
+        if (!isLabActive() || key == null) {
+            return original;
+        }
+        return AuroraFlagLabStore.resolveLong(null, APP_ID, key, original, "phenotype");
+    }
+
     /** Bytecode hook bridge for Google Maps Phenotype / GServices string getters. */
     public static String onNamedStringFlag(String key, String original) {
         if (!isLabActive() || key == null) {

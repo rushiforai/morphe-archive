@@ -51,6 +51,14 @@ public final class RamblerFlagRuntime {
     // Personal dictionary (UserFeatureCache MUSE_STATS)
     public static final String SHOW_DICTIONARY_SETTINGS_FLAG = "show_rambler_dict_settings";
     public static final String SHOW_CLEAR_ALL_FLAG = "show_clear_all_corrected_words_settings";
+    // The correction list's own settings and import/export entries, and the "remember corrected
+    // words" toggle: Gboard ships them off, a re-signed build never receives them from Phenotype.
+    public static final String SHOW_CORRECTION_LIST_SETTING_FLAG =
+            "enable_rambler_voice_correction_list_setting";
+    public static final String SHOW_CORRECTION_LIST_IMPORT_EXPORT_FLAG =
+            "enable_rambler_voice_correction_list_import_export";
+    public static final String SHOW_PERSONAL_DICT_BIASING_TOGGLE_FLAG =
+            "show_personal_dict_biasing_settings_toggle";
     public static final String SEND_WORDS_FLAG = "enable_user_contact_biasing";
     public static final String FEATURE_CACHE_FLAG = "enable_user_feature_cache";
 
@@ -446,6 +454,9 @@ public final class RamblerFlagRuntime {
 
             case SHOW_DICTIONARY_SETTINGS_FLAG:
             case SHOW_CLEAR_ALL_FLAG:
+            case SHOW_CORRECTION_LIST_SETTING_FLAG:
+            case SHOW_CORRECTION_LIST_IMPORT_EXPORT_FLAG:
+            case SHOW_PERSONAL_DICT_BIASING_TOGGLE_FLAG:
             case FEATURE_CACHE_FLAG:
                 return RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
                         ? enableBoolean(rawValue)

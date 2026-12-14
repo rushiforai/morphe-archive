@@ -1,0 +1,20 @@
+diff --git a/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerButton.java b/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerButton.java
+--- a/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerButton.java
++++ b/extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerButton.java
+@@ -16,6 +16,7 @@
+ import app.morphe.extension.shared.ResourceUtils;
+ import app.morphe.extension.shared.settings.BooleanSetting;
+ import app.morphe.extension.youtube.settings.Settings;
++import app.morphe.extension.youtube.settings.YandexVoTSettings;
+
+ /**
+  * Buttons that can be moved between the top and the bottom of the player.
+@@ -54,6 +55,7 @@
+     VIDEO_BOOKMARK(false, Settings.VIDEO_BOOKMARKS_BUTTON, "morphe_video_bookmark"),
+     VIDEO_DELAY(false, Settings.VIDEO_DELAY_OVERLAY_BUTTON, null),
+     VIDEO_QUALITY(false, Settings.VIDEO_QUALITY_DIALOG_BUTTON, null),
+-    VOICE_OVER_TRANSLATION(false, Settings.VOT_ENABLED, "morphe_yt_vot");
++    VOICE_OVER_TRANSLATION(false, Settings.VOT_ENABLED, "morphe_yt_vot"),
++    YANDEX_VOICE_OVER_TRANSLATION(false, YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED, "dualvot_yt_yandex_vot");
+
+     final boolean topByDefault;

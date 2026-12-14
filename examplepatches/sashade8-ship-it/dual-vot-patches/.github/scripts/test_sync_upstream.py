@@ -1152,11 +1152,15 @@ class SyncUpstreamTests(unittest.TestCase):
                 run.assert_not_called()
 
     def test_dev1498_vot_sheet_keeps_upstream_titles_and_dual_fine_sliders(self):
-        ours = (sync_upstream.ROOT / sync_upstream.VOT_BOTTOM_SHEET_PATH).read_text(encoding="utf-8")
-        start = "    private static LinearLayout makeSliderRow("
         end = "    private static int secondaryColor("
-        slider = ours[ours.index(start):ours.index(end)]
-        # Valid for both the old stable and already published dev.8 source.
+        slider = (
+            "    private static LinearLayout makeSliderRow(IntegerSetting setting) {\n"
+            "        int dragStep = setting == Settings.VOT_MAX_SPEECH_RATE ? 1 : 5;\n"
+            "        makeValueStepButton(() -> applyValue.accept(setting.get() - 1));\n"
+            "        return makeValueStepButton(() -> applyValue.accept(setting.get() + 1));\n"
+            "    }\n\n"
+        )
+        ours = slider + end + "int fg) { return fg; }\n"
         theirs = (
             "import android.content.Context;\n"
             "import android.widget.ScrollView;\n"
@@ -1390,6 +1394,123 @@ class SyncUpstreamTests(unittest.TestCase):
                 base, ours.replace("old", "changed"), theirs
             )
 
+    def test_dev26013_player_layout_requires_every_reviewed_blob(self):
+        conflicts = sync_upstream.DEV26013_PLAYER_CONFLICTS
+        indexed = [
+            (path, stage, blob)
+            for path, blobs in conflicts.items()
+            for stage, blob in enumerate(blobs, start=1)
+        ] + [
+            (path, 0, blob)
+            for path, blob in sync_upstream.DEV26013_PLAYER_CLEAN_BLOBS.items()
+        ]
+
+        def index_output(entries):
+            return "\n".join(f"100644 {blob} {stage}\t{path}" for path, stage, blob in entries)
+
+        with (mock.patch.object(sync_upstream, "unresolved_paths", return_value=list(conflicts)),
+              mock.patch.object(sync_upstream, "output_of") as output,
+              mock.patch.object(sync_upstream, "restore_path_from") as restore,
+              mock.patch.object(sync_upstream, "run") as git):
+            for position, (path, stage, blob) in enumerate(indexed):
+                with self.subTest(path=path, stage=stage):
+                    changed = indexed.copy()
+                    changed[position] = (path, stage, "0" * len(blob))
+                    output.return_value = index_output(changed)
+                    sync_upstream.resolve_dev26013_player_layout()
+                    restore.assert_not_called()
+                    git.assert_not_called()
+
+            output.return_value = index_output(indexed)
+            sync_upstream.resolve_dev26013_player_layout()
+            self.assertEqual(
+                restore.call_args_list, [mock.call("MERGE_HEAD", path) for path in conflicts]
+            )
+            git.assert_called_once_with(
+                "git", "apply", "--index", ".github/scripts/migrations/dev26013-player-buttons.patch"
+            )
+
+    def test_stable260_player_layout_reuses_dev_migration_with_stable_icons(self):
+        conflicts = sync_upstream.STABLE260_PLAYER_CONFLICTS
+        indexed = [
+            (path, stage, blob)
+            for path, blobs in conflicts.items()
+            for stage, blob in enumerate(blobs, start=1)
+        ] + [
+            (path, 0, blob)
+            for path, blob in sync_upstream.STABLE260_PLAYER_CLEAN_BLOBS.items()
+        ]
+
+        def index_output(entries):
+            return "\n".join(f"100644 {blob} {stage}\t{path}" for path, stage, blob in entries)
+
+        with (mock.patch.object(sync_upstream, "unresolved_paths", return_value=list(conflicts)),
+              mock.patch.object(sync_upstream, "output_of") as output,
+              mock.patch.object(sync_upstream, "restore_path_from") as restore,
+              mock.patch.object(sync_upstream, "use_yandex_shared_slide_duration") as slide,
+              mock.patch.object(sync_upstream, "run") as git):
+            for position, (path, stage, blob) in enumerate(indexed):
+                with self.subTest(path=path, stage=stage):
+                    changed = indexed.copy()
+                    changed[position] = (path, stage, "0" * len(blob))
+                    output.return_value = index_output(changed)
+                    sync_upstream.resolve_dev26013_player_layout()
+                    restore.assert_not_called()
+                    slide.assert_not_called()
+                    git.assert_not_called()
+
+            output.return_value = index_output(indexed)
+            sync_upstream.resolve_dev26013_player_layout()
+            self.assertEqual(restore.call_args_list,
+                             [mock.call("MERGE_HEAD", path) for path in conflicts])
+            slide.assert_called_once_with(sync_upstream._YANDEX_SHEET_PATH)
+            self.assertEqual(git.call_args_list, [
+                mock.call("git", "apply", "--index", f"--exclude={sync_upstream._PLAYER_BUTTON_PATH}",
+                          ".github/scripts/migrations/dev26013-player-buttons.patch"),
+                mock.call("git", "apply", "--index", ".github/scripts/migrations/stable260-player-button.patch"),
+            ])
+
+    def test_stable260_shared_player_button_requires_exact_inputs(self):
+        expected = sync_upstream.STABLE260_SHARED_PLAYER_BUTTON_BLOBS
+        path = sync_upstream._PLAYER_BUTTON_PATH
+        with (mock.patch.object(sync_upstream, "unresolved_paths", return_value=[path]),
+              mock.patch.object(sync_upstream, "output_of") as output,
+              mock.patch.object(sync_upstream, "restore_path_from") as restore):
+            for stage in range(len(expected)):
+                with self.subTest(stage=stage):
+                    changed = list(expected)
+                    changed[stage] = "unknown"
+                    output.side_effect = changed
+                    sync_upstream.resolve_stable260_shared_player_button()
+                    restore.assert_not_called()
+            output.side_effect = expected
+            sync_upstream.resolve_stable260_shared_player_button()
+            restore.assert_called_once_with("MERGE_HEAD", path)
+
+    def test_dev_preview_uses_stable_tree_for_shared_upstream_tag(self):
+        for stable_version, branch in (("2.6.0", "main"), ("2.5.0", "dev")):
+            with (self.subTest(branch=branch),
+                  mock.patch.object(sync_upstream, "configure_git_identity"),
+                  mock.patch.object(sync_upstream, "ensure_upstream_remote"),
+                  mock.patch.object(sync_upstream, "output_of", return_value="controller"),
+                  mock.patch.object(sync_upstream, "checkout_channel") as checkout,
+                  mock.patch.object(sync_upstream, "run") as git):
+                def version(ref):
+                    checkout.assert_called_once_with("dev")
+                    return {"upstream/dev": "2.6.0", "upstream/main": stable_version}[ref]
+
+                git.return_value.returncode = 1  # Stop before building.
+                with (mock.patch.object(sync_upstream, "bundle_version_from_git", side_effect=version),
+                      self.assertRaisesRegex(sync_upstream.SyncError, "Upstream release tag")):
+                    sync_upstream.preview("dev", Path("."), "owner/repo")
+
+                calls = []
+                if branch == "main":
+                    calls.append(mock.call("git", "checkout", "-B", "main", "origin/main"))
+                calls.append(mock.call("git", "show-ref", "--verify", "--quiet",
+                                       "refs/tags/v2.6.0", check=False))
+                self.assertEqual(git.call_args_list, calls)
+
     def test_player_overlay_conflicts_fail_closed(self):
         player_overlay_path = (
             "extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/"
@@ -1407,6 +1528,33 @@ class SyncUpstreamTests(unittest.TestCase):
 
         self.assertIn("public static <T extends ImageView> T addButton", source)
         self.assertIn("static float getButtonWidthPercentage", source)
+        if "PlayerButtonsLayout.CURRENT.isTop(id)" in source:
+            self.assertIn("return isEnabled == null || isEnabled.getAsBoolean();", source)
+            self.assertIn("PlayerTopButtons.addFromBottom", source)
+            self.assertIn("layout.indexOf(button) < layout.indexOf(other)", source)
+            self.assertIn("available / (extraButtons * width)", source)
+            self.assertIn("controller.sourceRef.get() == source && controller.isEnabled()", source)
+            button = root / next(
+                path for path in sync_upstream.DEV26013_PLAYER_CLEAN_BLOBS
+                if path.endswith("/YandexVoiceOverTranslationButton.java")
+            )
+            yandex = button.read_text(encoding="utf-8")
+            self.assertIn("PlayerButton.YANDEX_VOICE_OVER_TRANSLATION", yandex)
+            self.assertIn("new YandexCountdownButton(", yandex)
+            self.assertIn("VoiceOverTranslationCoordinator.toggleYandex()", yandex)
+            sheet = (root / sync_upstream.VOT_BOTTOM_SHEET_PATH).read_text(encoding="utf-8")
+            self.assertIn("SheetBottomDialog.createMainLayout(context,", sheet)
+            self.assertIn("setting.get() - 1", sheet)
+            self.assertIn("setting.get() + 1", sheet)
+            self.assertIn("Settings.VOT_MAX_SPEECH_RATE ? 1 : 5", sheet)
+            yandex_sheet = root / next(
+                path for path in sync_upstream.DEV26013_PLAYER_CLEAN_BLOBS
+                if path.endswith("/YandexVotBottomSheet.java")
+            )
+            sheet = yandex_sheet.read_text(encoding="utf-8")
+            self.assertIn("SheetBottomDialog.createMainLayout(context);", sheet)
+            self.assertIn("SheetBottomDialog.addScrollableContent(mainLayout, contentLayout);", sheet)
+            return
         self.assertIn(
             "return isEnabled == null || isEnabled.isButtonCurrentlyEnabled();",
             source,
@@ -1739,6 +1887,7 @@ class SyncUpstreamTests(unittest.TestCase):
             mock.patch.object(sync_upstream, "restore_path_from", side_effect=lambda ref, path: calls.append((ref, path))),
             mock.patch.object(sync_upstream, "unresolved_paths", return_value=[]),
             mock.patch.object(sync_upstream, "resolve_dual_yandex_string_conflicts"),
+            mock.patch.object(sync_upstream, "resolve_stable260_shared_player_button") as player_button,
             mock.patch.object(sync_upstream, "resolve_addon_compatibility_conflicts"),
         ):
             self.assertTrue(
@@ -1750,6 +1899,7 @@ class SyncUpstreamTests(unittest.TestCase):
                 )
             )
 
+        player_button.assert_called_once_with()
         self.assertIn(("HEAD", "README.md"), calls)
         for path in sync_upstream.CONTROLLER_PATHS:
             self.assertIn(("MERGE_HEAD", path), calls)

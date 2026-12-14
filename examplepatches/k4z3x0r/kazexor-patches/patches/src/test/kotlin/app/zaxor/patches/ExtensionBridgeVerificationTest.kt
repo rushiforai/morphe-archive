@@ -73,20 +73,32 @@ class ExtensionBridgeVerificationTest {
         error("Could not locate repository root from ${System.getProperty("user.dir")}")
     }
 
+    private val expectedMpeModules = setOf(
+        "fblite.mpe",
+        "instagram.mpe",
+        "locket.mpe",
+        "maps.mpe",
+        "messenger.mpe",
+        "netflix.mpe",
+        "photos.mpe",
+        "spotify.mpe",
+        "zalo.mpe",
+    )
+
     private fun findBuiltMpeFiles(root: File): List<File> {
         val fromResources = File(root, "patches/build/resources/main/extensions")
             .takeIf { it.isDirectory }
             ?.listFiles { f -> f.isFile && f.extension == "mpe" }
             ?.sortedBy { it.name }
             .orEmpty()
-        if (fromResources.size >= 4) return fromResources
+        if (fromResources.map { it.name }.toSet().containsAll(expectedMpeModules)) return fromResources
 
         val fromExtensions = File(root, "extensions")
             .walkTopDown()
             .filter { it.isFile && it.extension == "mpe" && it.parentFile.name == "morphe" }
             .sortedBy { it.name }
             .toList()
-        if (fromExtensions.size >= 4) return fromExtensions
+        if (fromExtensions.map { it.name }.toSet().containsAll(expectedMpeModules)) return fromExtensions
 
         return File(root, "patches/build")
             .takeIf { it.isDirectory }
@@ -232,9 +244,11 @@ class ExtensionBridgeVerificationTest {
     fun `every Kotlin patch extension DEX bridge call and field matches compiled mpe bytecode`() {
         val root = locateRepoRoot()
         val mpeFiles = findBuiltMpeFiles(root)
+        val foundNames = mpeFiles.map { it.name }.toSet()
+        val missingModules = (expectedMpeModules - foundNames).sorted()
         assertTrue(
-            mpeFiles.size >= 4,
-            "Expected >= 4 compiled extension .mpe files across all 4 apps (4 modules) before running :patches:test, found ${mpeFiles.size}: ${mpeFiles.map { it.name }}",
+            missingModules.isEmpty(),
+            "Expected all ${expectedMpeModules.size} compiled extension .mpe modules before running :patches:test, missing: $missingModules (found: ${foundNames.sorted()})",
         )
         val modules = loadMpeModules(mpeFiles)
         val totalClasses = modules.values.sumOf { it.classes.size }

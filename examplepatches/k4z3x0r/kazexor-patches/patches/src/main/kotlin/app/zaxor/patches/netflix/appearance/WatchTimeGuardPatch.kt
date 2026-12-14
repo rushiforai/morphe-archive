@@ -13,7 +13,7 @@ package app.zaxor.patches.netflix.appearance
 
 import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.patch
-import app.zaxor.patches.netflix.playback.playerABLoopPatch
+import app.zaxor.patches.netflix.playback.playerToolboxAndDownloadsPatch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_APPEARANCE
 import app.zaxor.patches.netflix.shared.NetflixConstants.COMPATIBILITY_NETFLIX
@@ -45,12 +45,13 @@ val watchTimeGuardPatch = patch(
 ) {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch, playerABLoopPatch)
+    dependsOn(netflixSettingsMenuPatch, playerToolboxAndDownloadsPatch)
     extendWith(EXTENSION_FILE)
     watchGuardMinutesOption()
 
     execute {
         markNetflixFeatureApplied(NetflixFeatureId.WATCH_TIME_GUARD)
+        markNetflixFeatureApplied(NetflixFeatureId.TRAKT_SCROBBLER)
         applyNetflixDefault("nf_watch_guard_minutes", (watchGuardMinutesOption.value ?: 60).toString())
     }
 }

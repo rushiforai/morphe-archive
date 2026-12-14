@@ -24,3 +24,22 @@ val COMPATIBILITY_CARLY = Compatibility(
         ),
     ),
 )
+
+/**
+ * AirConsole (com.airconsole.controller).
+ *
+ * The app is a thin Cordova shell that loads the whole platform as a remote page, so the patches
+ * hook the WebView traffic instead of app logic. It also ships as an XAPK.
+ */
+val COMPATIBILITY_AIRCONSOLE = Compatibility(
+    name = "AirConsole — Multiplayer games",
+    packageName = "com.airconsole.controller",
+    apkFileType = ApkFileType.XAPK_REQUIRED,
+    appIconColor = 0x00C853,
+    targets = listOf(
+        AppTarget(
+            version = "2.8.27",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 605087),
+        ),
+    ),
+)

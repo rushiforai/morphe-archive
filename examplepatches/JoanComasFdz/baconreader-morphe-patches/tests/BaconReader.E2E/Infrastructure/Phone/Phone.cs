@@ -31,10 +31,14 @@ public sealed class Phone
         MorpheManager = new MorpheManager.MorpheManagerApp(driver);
         FilePicker = new FilePicker(driver);
         Toast = new Toast(driver);
+        ShareSheet = new ShareSheet(driver);
         InstallUnknownApps = new InstallUnknownApps(driver);
         PackageInstaller = new PackageInstaller(driver);
         NotificationPermission = new NotificationPermission(driver);
     }
+
+    /// <summary>Android's share sheet, which an app's "Share" opens.</summary>
+    public ShareSheet ShareSheet { get; }
 
     /// <summary>Chrome, the phone's browser.</summary>
     public Chrome.ChromeApp Chrome { get; }

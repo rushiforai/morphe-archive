@@ -46,7 +46,7 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
         val body = method.instructions.toList()
         val insertions = body.indices.filter { index ->
             body[index].opcode == Opcode.NEW_INSTANCE &&
-                (body[index] as? ReferenceInstruction)?.reference?.toString() == "Lx9;"
+                (body[index] as? ReferenceInstruction)?.reference?.toString() == "Lha;"
         }
         if (insertions.isEmpty()) {
             throw PatchException("Could not locate the markAsRead command sites.")
@@ -61,7 +61,7 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
                     invoke-static {}, $SETTINGS->isGhostChatActive()Z
                     move-result v$scratch
                     if-eqz v$scratch, :send
-                    sget-object v$scratch, Lkd6;->a:Lkd6;
+                    sget-object v$scratch, Lnw6;->a:Lnw6;
                     return-object v$scratch
                     :send
                     nop

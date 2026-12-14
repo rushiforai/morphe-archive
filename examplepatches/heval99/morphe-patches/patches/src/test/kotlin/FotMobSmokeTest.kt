@@ -6,6 +6,11 @@ import app.template.patches.fotmob.misc.cookies.HTML_WRAPPER_ACTIVITY
 import app.template.patches.fotmob.misc.animations.FASTER_ANIMATIONS
 import app.template.patches.fotmob.misc.font.USE_SYSTEM_FONT
 import app.template.patches.fotmob.misc.theme.AMOLED_BLACK
+import app.template.patches.fotmob.misc.theme.FOTMOB_RATING_ATTRIBUTES
+import app.template.patches.fotmob.misc.theme.FOTMOB_RATING_COLOURS
+import app.template.patches.fotmob.misc.theme.FOTMOB_RATING_COMPOSE
+import app.template.patches.fotmob.misc.theme.RATING_COLORS_TO_STRING
+import app.template.patches.shared.misc.theme.ColourBlindScale
 import app.template.patches.fotmob.misc.promotions.DISABLE_PLUS_PROMO_POPUP
 import app.template.patches.fotmob.misc.rating.DISABLE_RATING_PROMPTS
 import app.template.patches.fotmob.misc.articles.EXTERNAL_ARTICLES
@@ -79,6 +84,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -162,7 +168,7 @@ class FotMobSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "243.18582.20261126",
+            version = "245.18750.20261204",
             patchNames = setOf(
                 "Disable ads", "Disable telemetry", "Enable FotMob+", "GmsCore support", "Spoof signature",
                 "Hide betting content", "Disable rating prompts", "Disable FotMob+ promo popup",
@@ -175,6 +181,7 @@ class FotMobSmokeTest {
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
+        assertMountHost(classes, "com.facebook.CustomTabMainActivity")
         val stock = originalClasses(apk)
 
         // The manager is R8-renamed every release, so find it the same way the patch does:
@@ -287,6 +294,7 @@ class FotMobSmokeTest {
         // AMOLED black (2026-11-09): the night theme's cards, surfaces, bottom bar and sheets are AMOLED values.
         assertAmoledBlack(classes)
         assertAccentColours(apk, stock, loadAllPatches(newestPatchBundle(root)))
+        assertColourBlindPalette(apk, stock, loadAllPatches(newestPatchBundle(root)))
 
         // Hide cookie banners (2026-11-28, #197): the article WebView goes to CookieBannerHider.install.
         assertHideCookieBanners(classes, stock)
@@ -653,7 +661,8 @@ class FotMobSmokeTest {
         val sites = classes.flatMap { it.methods }.flatMap { m ->
             val insns = m.instructions()
             insns.indices.filter { insns[it].referencesString("Refreshing match facts!") }.mapNotNull { log ->
-                (log - 3 until log).firstOrNull { it >= 0 && insns[it].opcode == Opcode.IF_LT }?.let { Triple(m, insns, it) }
+                // 245 hoists the log string to the method start; the ticker compare follows it.
+                (log + 1 until insns.size).firstOrNull { insns[it].opcode == Opcode.IF_LT }?.let { Triple(m, insns, it) }
             }
         }
         assertEquals(1, sites.size, "match refresh tickers: ${sites.map { "${it.first.definingClass}.${it.first.name}" }}")
@@ -1191,6 +1200,71 @@ class FotMobSmokeTest {
     }
 
     /**
+     * Colour-blind palette (2026-12-13), in its own run. Resources: values/colors.xml gains the five heval_rating_*
+     * colours, and in Base.Theme.FotMob.DayNight (day and night) the four rating attributes and textColorRating point
+     * at them; nothing else in the theme changes. Compose: the FotMobRatingColors constructor (the (JJJJJ)V <init>
+     * of the class whose toString names it) is the stock super call, then `const-wide p1, p3, p5, p7, p9` with the
+     * packed new colours, then the stock five iput-wide of the same registers into the same fields.
+     */
+    private fun assertColourBlindPalette(apk: File, stock: List<ClassDef>, allPatches: Set<app.morphe.patcher.patch.Patch>) {
+        val dir = File(workDir, "colour-blind").also { it.mkdirs() }
+        val classes = applyPatches(
+            apk = apk, workDir = dir, pkg = PKG, version = "245.18750.20261204",
+            patchNames = setOf("Colour-blind palette"), allPatches = allPatches,
+        )
+        fun doc(values: String, name: String) = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(
+            dir.walkTopDown().singleOrNull { it.name == name && it.parentFile.name == values } ?: error("no decoded $values/$name under $dir"),
+        )
+        fun theme(values: String): Map<String, String> {
+            val styles = doc(values, "styles.xml").getElementsByTagName("style")
+            val style = (0 until styles.length).map { styles.item(it) as Element }.single { it.getAttribute("name") == "Base.Theme.FotMob.DayNight" }
+            val items = style.getElementsByTagName("item")
+            return (0 until items.length).map { items.item(it) as Element }.associate { it.getAttribute("name") to it.textContent.trim() }
+        }
+        val colourNodes = doc("values", "colors.xml").getElementsByTagName("color")
+        val colours = (0 until colourNodes.length).map { colourNodes.item(it) as Element }.associate { it.getAttribute("name") to it.textContent.trim().lowercase() }
+        FOTMOB_RATING_COLOURS.forEach { (name, value) -> assertEquals(value, colours[name], "values/colors.xml $name") }
+        assertEquals(setOf(ColourBlindScale.WORST, ColourBlindScale.MIDDLE_LOW, ColourBlindScale.MIDDLE_HIGH, ColourBlindScale.BEST, "#ffffffff"),
+            FOTMOB_RATING_COLOURS.values.toSet(), "the rating colours come from the shared scale, text white")
+        for (values in listOf("values", "values-night")) {
+            val items = theme(values)
+            FOTMOB_RATING_ATTRIBUTES.forEach { (attribute, change) -> assertEquals("@color/${change.third}", items[attribute], "$values $attribute") }
+            if (values == "values") assertEquals("@color/fot_mob_green", items["awaitingResultColor"], "other theme items keep their stock references")
+        }
+
+        fun List<ClassDef>.ratingInit(): Method {
+            val holder = single { c -> c.methods.any { m -> m.name == "toString" && m.implementation?.instructions?.any { i ->
+                i.opcode == Opcode.CONST_STRING && ((i as ReferenceInstruction).reference as StringReference).string == RATING_COLORS_TO_STRING } == true } }
+            return holder.methods.single { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == List(5) { "J" } }
+        }
+        val init = classes.ratingInit()
+        val stockInit = stock.ratingInit()
+        val code = init.implementation!!.instructions.toList()
+        val stockCode = stockInit.implementation!!.instructions.toList()
+        val registers = init.implementation!!.registerCount
+        assertEquals(stockInit.implementation!!.registerCount, registers, "FotMobRatingColors.<init> register count")
+        assertEquals(stockCode.size + 5, code.size, "five instructions are added")
+        assertEquals(Opcode.INVOKE_DIRECT, code[0].opcode, "the super call stays first")
+        FOTMOB_RATING_COMPOSE.forEachIndexed { i, colour ->
+            val literal = code[1 + i]
+            val param = registers - 10 + 2 * i
+            assertTrue(literal.opcode == Opcode.CONST_WIDE && (literal as OneRegisterInstruction).registerA == param &&
+                (literal as WideLiteralInstruction).wideLiteral == ColourBlindScale.composeColor(colour),
+                "FotMobRatingColors.<init> argument $i is not set to $colour: $literal")
+        }
+        stockCode.drop(1).forEachIndexed { i, insn ->
+            val patched = code[6 + i]
+            assertEquals(insn.opcode, patched.opcode, "stock instruction ${i + 1} after the new colours")
+            if (insn is TwoRegisterInstruction) {
+                assertEquals(insn.registerA, (patched as TwoRegisterInstruction).registerA, "iput-wide ${i + 1} keeps its stock register")
+                assertEquals((insn as ReferenceInstruction).reference.toString(), (patched as ReferenceInstruction).reference.toString(), "iput-wide ${i + 1} keeps its field")
+            }
+        }
+        assertEquals((1..5).map { registers - 12 + 2 * it }, stockCode.filterIsInstance<TwoRegisterInstruction>().map { it.registerA },
+            "the stock constructor stores p1, p3, p5, p7, p9")
+    }
+
+    /**
      * Accent colours (243): Chelsea and a custom colour, each in its own run. The resource step adds the heval_accent
      * colours and repoints only the brand attributes (the win, live and rating greens keep their stock reference); the
      * bytecode step replaces the two pool loads (#00985f, #61df6e) in the Compose theme holder's static initializer
@@ -1200,7 +1274,7 @@ class FotMobSmokeTest {
         fun run(name: String, options: Map<String, Any?>): Pair<List<ClassDef>, File> {
             val dir = File(workDir, name).also { it.mkdirs() }
             val classes = applyPatches(
-                apk = apk, workDir = dir, pkg = PKG, version = "243.18582.20261126",
+                apk = apk, workDir = dir, pkg = PKG, version = "245.18750.20261204",
                 patchNames = setOf("Accent colours"), allPatches = allPatches,
                 options = mapOf("Accent colours" to options),
             )

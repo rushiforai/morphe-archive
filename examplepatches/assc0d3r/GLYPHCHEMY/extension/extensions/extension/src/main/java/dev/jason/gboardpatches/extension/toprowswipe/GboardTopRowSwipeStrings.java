@@ -106,6 +106,7 @@ public final class GboardTopRowSwipeStrings {
     final String importFailedTitle;
     final String importFailedSummary;
     final String importInvalidSummary;
+    final String importConfirmMessageFormat;
     final String resetTitle;
     final String resetSummary;
     final String resetPickGroupTitle;
@@ -123,6 +124,12 @@ public final class GboardTopRowSwipeStrings {
     final String editorUseJavaScriptLabel;
     final String editorAutoUseAllInputLabel;
     final String editorAutoUseAllInputSummary;
+    final String toolbarBadge;
+    final String editorShowInToolbarLabel;
+    final String editorShowInToolbarSummary;
+    final String editorToolbarIconLabel;
+    final String editorToolbarLabelLabel;
+    final String editorToolbarLabelHint;
     final String editorScriptLabel;
     final String editorScriptHint;
     final String editorTimeoutLabel;
@@ -457,6 +464,8 @@ public final class GboardTopRowSwipeStrings {
                 R.string.gboard_patches_top_row_import_failed_summary);
         importInvalidSummary = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_import_invalid_summary);
+        importConfirmMessageFormat = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_import_confirm_message);
         resetTitle = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_reset_title);
         resetSummary = GboardSettingsText.get(context,
@@ -491,6 +500,20 @@ public final class GboardTopRowSwipeStrings {
                 R.string.gboard_patches_top_row_editor_auto_use_all_input);
         editorAutoUseAllInputSummary = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_editor_auto_use_all_input_summary);
+        toolbarBadge = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_toolbar_badge);
+        editorShowInToolbarLabel = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_editor_show_in_toolbar_label);
+        editorShowInToolbarSummary = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_editor_show_in_toolbar_summary);
+        editorToolbarIconLabel = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_editor_toolbar_icon_label);
+        editorToolbarLabelLabel = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_editor_toolbar_label_label);
+        editorToolbarLabelHint = GboardSettingsText.format(
+                context,
+                R.string.gboard_patches_top_row_editor_toolbar_label_hint,
+                "\\n");
         editorScriptLabel = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_editor_script_label);
         editorScriptHint = GboardSettingsText.get(context,
@@ -785,6 +808,12 @@ public final class GboardTopRowSwipeStrings {
         return String.format(slotTitleFormat, index + 1);
     }
 
+    String importConfirmMessage(int currentActions, int importedActions,
+            String globalJavaScript) {
+        return String.format(importConfirmMessageFormat, currentActions, importedActions,
+                globalJavaScript == null || globalJavaScript.isBlank() ? "-" : globalJavaScript);
+    }
+
     String resetConfirmTitle(String groupName) {
         return String.format(resetConfirmTitleFormat, groupName);
     }
@@ -891,13 +920,19 @@ public final class GboardTopRowSwipeStrings {
         if (slot == null) {
             return "";
         }
+        String base;
         if (slot.isJavaScript) {
-            return String.format(slotSummaryJavaScriptFormat,
+            base = String.format(slotSummaryJavaScriptFormat,
                     slot.displayText,
                     slot.timeoutMs,
                     scriptPreview(slot.scriptText));
+        } else {
+            base = String.format(slotSummaryPlainFormat, slot.displayText, slot.commitText);
         }
-        return String.format(slotSummaryPlainFormat, slot.displayText, slot.commitText);
+        if (slot.showInToolbar && toolbarBadge != null && !toolbarBadge.isBlank()) {
+            return base + " \u2022 " + toolbarBadge;
+        }
+        return base;
     }
 
     String globalJavaScriptSummary(String globalJavaScript) {

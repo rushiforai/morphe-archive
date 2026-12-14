@@ -106,9 +106,17 @@ public final class MessengerGlassTabBar {
 
     private MessengerGlassTabBar() { }
 
+    private static boolean isMainInboxActivity(Activity activity) {
+        if (activity == null) return false;
+        String name = activity.getClass().getName();
+        return name.endsWith(".MainActivity")
+                || name.endsWith("OrcaMainActivity")
+                || name.endsWith("InboxActivity");
+    }
+
     public static void attachToMainActivity(final Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (!activity.getClass().getName().endsWith(".MainActivity")) return;
+        if (!isMainInboxActivity(activity)) return;
         if (!MessengerSettings.isApplied(MessengerPatchFeature.LIQUID_GLASS_TAB_BAR)) return;
         TRACKED_ACTIVITIES.put(activity, new WeakReference<>(activity));
 
@@ -140,7 +148,7 @@ public final class MessengerGlassTabBar {
             }
         }
         Activity cur = MessengerRuntime.getCurrentActivity();
-        if (cur != null && cur.getClass().getName().endsWith(".MainActivity") && !list.contains(cur)) {
+        if (isMainInboxActivity(cur) && !list.contains(cur)) {
             list.add(cur);
         }
         for (int i = 0; i < list.size(); i++) {
@@ -155,7 +163,7 @@ public final class MessengerGlassTabBar {
 
     public static void applyOrRestore(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (!activity.getClass().getName().endsWith(".MainActivity")) return;
+        if (!isMainInboxActivity(activity)) return;
         if (!MessengerSettings.isApplied(MessengerPatchFeature.LIQUID_GLASS_TAB_BAR)) return;
         try {
             View root = activity.findViewById(android.R.id.content);

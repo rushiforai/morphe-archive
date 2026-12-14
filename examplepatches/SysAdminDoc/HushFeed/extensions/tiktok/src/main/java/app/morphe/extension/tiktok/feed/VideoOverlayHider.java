@@ -511,6 +511,8 @@ public final class VideoOverlayHider {
     private static boolean blurBarNow;
     /** Whether the Following tab's Stories pill is drawn as glass this pass (#409). */
     private static boolean storiesGlassNow;
+    /** Whether the music line takes the free width this pass (#682). */
+    private static boolean wideMusicNow;
 
     /**
      * Whether the current pass is in Clear display with the fade between 0 and 100 (#84). The
@@ -811,6 +813,11 @@ public final class VideoOverlayHider {
             // The time over the bar asks the caption for room on the main feed (#173); an opened
             // video's caption already moves with its own bar (see alignBarRows), so none there.
             int roomAbove = detailPager ? 0 : SeekbarTime.roomAbove();
+            // Raise the caption and buttons (#680) lifts them by as much more on the main feed.
+            int raise = detailPager ? 0 : raisePx(activity);
+            // Let the music line use the free width (#682).
+            boolean wideMusic = MusicLineWidth.wanted();
+            wideMusicNow = wideMusic;
             // The Following tab's LIVE row (#262) is the main feed's; an opened video has none.
             boolean skylight = Settings.HIDE_FOLLOWING_LIVE_ROW.get() && !detailPager && !HushfeedPause.isPaused();
             // Its Stories pill can be glass (#409); a pill that has the glass keeps the pass going
@@ -823,12 +830,12 @@ public final class VideoOverlayHider {
                     || seeThroughBar || lensBarNow || fillUnderBar || SeeThroughBottomBar.holdsBackground()
                     || openedBar != null || VideoUnderGestureBar.holdsAny() || PageUnderBar.holds()
                     || anyRail || animatedCounts || !HIDDEN_HERE.isEmpty() || !FADED_HERE.isEmpty() || !WIDGETS_LIFTED.isEmpty()
-                    || !MUSIC_WRAPPERS_SQUEEZED.isEmpty()
+                    || !MUSIC_WRAPPERS_SQUEEZED.isEmpty() || wideMusic || MusicLineWidth.holdsAny()
                     || !SEEK_BARS_LIFTED.isEmpty()
                     || !LIVE_CAPTIONS_LIFTED.isEmpty()
                     || fadeLevel != 100 || anchorLevel != 100 || !FADED_TO.isEmpty() || !BAR_ROWS_MOVED.isEmpty()
                     || !CAPTIONS_LIFTED.isEmpty() || !DISCS_LIFTED.isEmpty() || !RAILS_LIFTED.isEmpty()
-                    || touchScale != 1f || scaledLastPass || roomAbove > 0) {
+                    || touchScale != 1f || scaledLastPass || roomAbove > 0 || raise > 0) {
                 ViewGroup root = activity.findViewById(android.R.id.content);
                 int[] ids = TRAVERSAL.ids;
                 boolean[] hidden = TRAVERSAL.hidden;
@@ -937,8 +944,8 @@ public final class VideoOverlayHider {
                     int rise = tabs != null && tabs.isShown() ? SeeThroughBottomBar.riseOver(tabs) : 0;
                     pillRiseNow = rise;
                     boolean pagesUnder = seeThroughBar && Settings.PAGES_UNDER_BOTTOM_BAR.get();
-                    boolean feedInFront = seeThroughBar && (rise > 0 || pagesUnder)
-                            && FeedVisibility.isOnFeed(activity) && feedCellOnScreen(root, cellId);
+                    boolean feedInFront = seeThroughBar && FeedVisibility.isOnFeed(activity)
+                            && feedCellOnScreen(root, cellId);
                     // With Pages under the bar, a page that stops at the bar's top, Home's
                     // Community grid or another tab's, runs on under it instead, its last row
                     // still clear of the tabs (#436). The feed's own pager is never one.
@@ -947,9 +954,20 @@ public final class VideoOverlayHider {
                     // Over a page that still stops at the bar's top, the strip the pill stands in
                     // is painted, so the pill stays inside the bottom area (#436). Over the feed's
                     // video, or a page that runs on under the bar, it stays clear: the user's own
-                    // profile runs under it by TikTok's layout, switch or not (#582).
-                    SeeThroughBottomBar.paintRiseStrip(tabs, rise > 0 && !feedInFront && !pageUnder
-                            && !PageUnderBar.runsUnder(bottomTabs, cellId));
+                    // profile runs under it by TikTok's layout (#582).
+                    boolean stopAtBar = seeThroughBar && !pagesUnder;
+                    // A video playing on under the bar off the feed, a LIVE on Home's LIVE tab,
+                    // keeps the bar clear over it like the feed's own: neither the fill nor the
+                    // pill's painted strip goes over the bottom of its picture (#656).
+                    boolean videoUnder = !feedInFront && !pageUnder && (rise > 0 || stopAtBar)
+                            && PageUnderBar.videoRunsUnder(bottomTabs);
+                    boolean runsUnder = !feedInFront && !pageUnder && !videoUnder && (rise > 0 || stopAtBar)
+                            && PageUnderBar.runsUnder(bottomTabs, cellId);
+                    SeeThroughBottomBar.paintRiseStrip(tabs,
+                            rise > 0 && !feedInFront && !pageUnder && !runsUnder && !videoUnder);
+                    // With Pages under the bar off, that page stops at the bar like the others: the
+                    // bar is filled the color around it, under the pill or as the clear bar (#582).
+                    SeeThroughBottomBar.fillUnder(bottomTabs, stopAtBar && runsUnder);
                     GlassBarMotion.followFeed(tabs, feedPagerUnder(tabs, activity, root, cellId));
                     // The feed goes on under the gesture bar too, while it's the page in front: the
                     // tab host's other pages keep the room TikTok gives them (#408), but for one
@@ -959,13 +977,22 @@ public final class VideoOverlayHider {
                     VideoUnderGestureBar.OPENED.apply(activity, openedBar, openedBar != null);
                     // Before the guard, so it measures the caption where this pass leaves it.
                     liftWidgetLayers(strips, liftForStrip, layerId, cellId, infoIds, cardHintId, rise, roomLayers,
-                            roomAbove);
+                            roomAbove, raise);
                     liftLiveCaptions(activity, root, seeThroughBar, cellId);
                     guardBottomSpacer(hidden, found, TRAVERSAL.selected, seeThroughBar, cellId);
                     gateClearControls(hidden, found, TRAVERSAL.selected, carry);
                     // Looked up while the picture is grown or still carries a scale to put back.
                     int coverId = wanted[PLAYER_VIEW_TARGET] || SeeThroughStatusBar.anyFilled()
                             ? identifier(activity, activity.getPackageName(), COVER_STILL_ID) : 0;
+                    // Only videos that fill the screen go under the bars (#582): a picture shorter
+                    // than its cell keeps to the rows between a clear status bar and the tabs, or
+                    // the pill over them. Fill the video to the screen wins, as it asks for the fill.
+                    SeeThroughStatusBar.keepClearOfBars(root,
+                            seeThroughBar && Settings.ONLY_FULL_VIDEOS_UNDER_BARS.get() && !VideoFit.fillsScreen(),
+                            seeThroughStatusBar ? SeeThroughStatusBar.statusBarHeight(root) : Float.NEGATIVE_INFINITY,
+                            bottomTabs != null && bottomTabs.isShown()
+                                    ? SeeThroughBottomBar.topInWindow(bottomTabs) - rise : Float.POSITIVE_INFINITY,
+                            cellId);
                     applySelectedTargets(ids, hidden, found, TRAVERSAL.selected,
                             touchScale != 1f, detailPager, coverId);
                     // After every target, so the like count is already gone when its row is weighed.
@@ -977,7 +1004,7 @@ public final class VideoOverlayHider {
                     // height low over the tabs until a later layout (#232).
                     if (settleStripColumns(strips) && liftForStrip) {
                         liftWidgetLayers(strips, true, layerId, cellId, infoIds, cardHintId, rise, roomLayers,
-                                roomAbove);
+                                roomAbove, raise);
                     }
                     if (detailPager && detailCommentBar) noteColumnChildren(strips);
                     alignBarRows(found, TRAVERSAL.selected, hidden, cellId);
@@ -1815,9 +1842,13 @@ public final class VideoOverlayHider {
      * <p>A video run on under the gesture bar (see {@link VideoUnderGestureBar}) grows every cell in
      * its frame by as much more at the bottom, and each of their layers goes up by that on top of
      * the rest (#408).
+     *
+     * <p>Raise the caption and buttons takes every layer up by [raise] px more, on top of whichever
+     * of those lifts it has (#680), so the user's spacing holds over the strip and the time alike.
      */
     private static void liftWidgetLayers(List<View> strips, boolean liftForStrip, int layerId, int cellId,
-                                         int[] infoIds, int cardHintId, int rise, List<View> roomLayers, int room) {
+                                         int[] infoIds, int cardHintId, int rise, List<View> roomLayers, int room,
+                                         int raise) {
         Map<View, Float> lifts = new HashMap<>();
         if (liftForStrip && layerId != 0 && cellId != 0) {
             for (View strip : strips) {
@@ -1833,10 +1864,10 @@ public final class VideoOverlayHider {
                 }
             }
         }
-        if (room > 0) {
+        if (room > 0 || raise > 0) {
             for (View layer : roomLayers) {
                 Float gained = lifts.get(layer);
-                lifts.put(layer, Math.max(gained == null ? 0f : gained, room));
+                lifts.put(layer, Math.max(gained == null ? 0f : gained, room) + raise);
             }
         }
         if (VideoUnderGestureBar.holdsAny()) {
@@ -1864,6 +1895,12 @@ public final class VideoOverlayHider {
     static float withRise(float gained, float full, int rise) {
         if (rise <= 0 || full <= 0f) return gained;
         return Math.round(gained + rise * Math.min(1f, gained / full));
+    }
+
+    /** Raise the caption and buttons in px on {@code activity}'s screen, 0 while it's off (#680). */
+    static int raisePx(Activity activity) {
+        int dp = Math.min(Settings.FEED_TEXT_RAISE.get(), Settings.FEED_TEXT_RAISE.maximum());
+        return dp <= 0 ? 0 : Math.round(dp * activity.getResources().getDisplayMetrics().density);
     }
 
     /** The main feed's bottom tabs under {@code root}, null where this build has none. */
@@ -2243,6 +2280,79 @@ public final class VideoOverlayHider {
             if (group.getChildAt(i).getVisibility() != View.GONE) return false;
         }
         return true;
+    }
+
+    /** How far up from the caption its frame may be: 47.9.3 and 48.1.3 put it five groups up. */
+    private static final int CAPTION_FRAME_DEPTH = 6;
+
+    /**
+     * The caption sits deep in a frame of its own in the cell's info column, and the frame keeps
+     * its size with the caption gone: the height TikTok gave it for the caption's text, and the
+     * margin that keeps the caption off the progress bar. With the caption hidden that was all
+     * left standing as a gap between the creator's row and the progress bar (#652). A post with
+     * no caption has TikTok hide that frame itself, so while this class hides the caption and
+     * nothing else in its frame shows, the frame goes too, and comes back with the caption. The
+     * frame is the highest group above the caption holding nothing else that shows; it never
+     * reaches the cell or a group with anything else in sight. A frame taken earlier that now
+     * holds something else, a translate button TikTok added, comes back.
+     */
+    static void hideCaptionFrame(View caption, boolean hidden) {
+        View frame = hidden && HIDDEN_HERE.containsKey(caption) ? captionFrame(caption) : null;
+        if (!CAPTION_FRAMES.isEmpty()) {
+            for (android.view.ViewParent parent = caption.getParent(); parent instanceof View; parent = parent.getParent()) {
+                if (parent != frame && CAPTION_FRAMES.remove(parent) != null) setHidden((View) parent, false);
+            }
+        }
+        if (frame == null) return;
+        setHidden(frame, true);
+        if (HIDDEN_HERE.containsKey(frame)) CAPTION_FRAMES.put(frame, Boolean.TRUE);
+    }
+
+    private static View captionFrame(View caption) {
+        int cellId = RESOURCE_IDS.resolve(caption.getResources(), caption.getContext().getPackageName(),
+                CELL_ROOT_ID, false);
+        View frame = null;
+        View child = caption;
+        android.view.ViewParent parent = caption.getParent();
+        for (int depth = 0; depth < CAPTION_FRAME_DEPTH && parent instanceof ViewGroup; depth++) {
+            ViewGroup group = (ViewGroup) parent;
+            if (cellId != 0 && group.getId() == cellId) break;
+            if (!onlyShows(group, child)) break;
+            frame = group;
+            child = group;
+            parent = group.getParent();
+        }
+        return frame != null && frame.getParent() instanceof ViewGroup ? frame : null;
+    }
+
+    /** Caption frames hideCaptionFrame took away, so only those come back with the caption. */
+    private static final Map<View, Boolean> CAPTION_FRAMES = new WeakHashMap<>();
+
+    /** Whether nothing in {@code group} besides {@code kept} shows. */
+    private static boolean onlyShows(ViewGroup group, View kept) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child != kept && !showsNothing(child)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * A view that isn't showing, a plain spacer with nothing to draw, or a group of only those.
+     * TikTok's caption layout ends in such a spacer, there to keep room for "less" under an
+     * opened caption.
+     */
+    private static boolean showsNothing(View view) {
+        if (view.getVisibility() != View.VISIBLE) return true;
+        if (view.getBackground() != null) return false;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (!showsNothing(group.getChildAt(i))) return false;
+            }
+            return true;
+        }
+        return view.getClass() == View.class || view instanceof android.widget.Space;
     }
 
     /**
@@ -2738,6 +2848,10 @@ public final class VideoOverlayHider {
                     } else if (target == MUSIC_TARGET) {
                         setHidden(view, wanted);
                         squeezeMusicWrapper(view, wanted);
+                        MusicLineWidth.apply(view, wideMusicNow);
+                    } else if (target == CAPTION_TARGET) {
+                        setHidden(view, wanted);
+                        hideCaptionFrame(view, wanted);
                     } else setHidden(view, wanted);
                 }
             // A survey is content TikTok inserts only on selected posts. Its absence from an

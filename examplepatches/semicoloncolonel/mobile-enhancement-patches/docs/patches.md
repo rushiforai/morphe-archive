@@ -422,7 +422,7 @@ These patches are off by default.
 
 **Show sensitive media** (Truth Social) shows the media in posts marked sensitive without blurring it first. Content warnings written by the author still show.
 
-**Unlock premium features** (The New York Times, NYT Games, The Weather Channel), **Unlock Premium** (Beta Maniac), **Force local entitlement** (Zedge), and **Unlock local features** (Watch Duty) make the app treat you as a subscriber, so the screens it locks on the phone open. Content that the server sends only to subscribers, such as a full article or a puzzle, can still be withheld. They are off by default, and on Watch Duty its options choose which features to unlock.
+**Unlock premium features** (The New York Times, NYT Games, The Weather Channel), **Unlock Premium** (Beta Maniac), and **Unlock local features** (Watch Duty) make the app treat you as a subscriber, so the screens it locks on the phone open. Content that the server sends only to subscribers, such as a full article or a puzzle, can still be withheld. They are off by default, and on Watch Duty its options choose which features to unlock.
 
 ## Patches for any app
 

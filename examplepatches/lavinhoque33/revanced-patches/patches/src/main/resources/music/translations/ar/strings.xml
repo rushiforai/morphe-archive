@@ -809,7 +809,8 @@
     <string name="revanced_replace_flyout_menu_report_only_player_title">الإبقاء على "الإبلاغ" في التعليقات</string>
     <string name="revanced_replace_flyout_menu_report_summary">استبدال قائمة "الإبلاغ" بقائمة "سرعة التشغيل"</string>
     <string name="revanced_replace_flyout_menu_report_title">استبدال قائمة "الإبلاغ"</string>
-    <string name="revanced_replace_navigation_button_about_summary">هذه الميزة تجريبية. توجد قيود هيكلية في الترقية (Patch)، حيث أن أنشطة مثل "البحث" و"الإعدادات" في YouTube Music ليست عامة. المشكلات المعروفة: • عند إغلاق نشاط مستبدل مثل "البحث" أو "الإعدادات"، تفتح صفحة البداية. انقر لفتح إعدادات "تغيير صفحة البداية"</string>
+    <string name="revanced_replace_navigation_button_about_summary">"استبدال أزرار التنقل ميزة تجريبية.
+عند إغلاق البحث أو الإعدادات بعد فتحهما من زر بديل، تعود إلى صفحة البداية."</string>
     <string name="revanced_replace_navigation_button_about_title">حول زر الاستبدال</string>
     <string name="revanced_replace_navigation_samples_button_summary">استبدال زر "عينات" (Samples) بزر "البحث"</string>
     <string name="revanced_replace_navigation_samples_button_title">استبدال زر "عينات" (Samples)</string>

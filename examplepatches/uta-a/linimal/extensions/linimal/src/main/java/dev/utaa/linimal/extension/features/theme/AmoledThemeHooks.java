@@ -27,7 +27,7 @@ import dev.utaa.linimal.extension.config.LinimalConfigHealth;
  * ダークモードの背景を黒にする AMOLED テーマ。
  *
  * <p>LINE の DEX は書き換えず、起動時に夜間設定の背景色と下部タブの背景画像だけを黒にした
- * resource table を {@link ResourcesLoader} として Application と各 Activity の {@link Resources} へ
+ * resource table を {@link ResourcesLoader} として撮影経路以外の Activity の {@link Resources} にだけ
  * 重ねます。昼間の設定には値を持たないため、端末がライトモードのときは何も変わりません。</p>
  *
  * <p>設定 OFF・未初期化・適用不可・例外のときは loader を追加せず、LINE の元の色を使います。
@@ -62,7 +62,7 @@ public final class AmoledThemeHooks {
             if (loader == null) {
                 return;
             }
-            application.getResources().addLoaders(loader);
+            // Application に登録すると、除外した Activity も Context の生成時に loader を引き継ぎます。
             application.registerActivityLifecycleCallbacks(new Callbacks(loader));
         } catch (Throwable ignored) {
             // loader を作れない場合は LINE の元の色のまま動かします。
@@ -182,7 +182,14 @@ public final class AmoledThemeHooks {
         }
     }
 
-    /** Activity の Resources は Application とは別のため、onCreate の前に同じ loader を重ねます。 */
+    /** LINE 26.19.2 の撮影経路にある 2 クラスはどちらも final。撮影前後のピッカーも除外します。 */
+    static boolean shouldApplyToActivity(String className) {
+        return className != null && !className.isEmpty()
+                && !"com.linecorp.line.camera.LineMixCamera".equals(className)
+                && !"com.linecorp.line.media.picker.MediaPickerActivity".equals(className);
+    }
+
+    /** onCreate の前に、その Activity の Resources だけに loader を重ねます。 */
     private static final class Callbacks implements Application.ActivityLifecycleCallbacks {
         private final ResourcesLoader loader;
 
@@ -193,7 +200,15 @@ public final class AmoledThemeHooks {
         @Override
         public void onActivityPreCreated(Activity activity, Bundle savedInstanceState) {
             try {
-                activity.getResources().addLoaders(loader);
+                if (!shouldApplyToActivity(activity.getClass().getName())) {
+                    return;
+                }
+                Resources resources = activity.getResources();
+                // 標準の Activity は別インスタンス。getResources() を独自に委譲する画面にも備えます。
+                if (resources == activity.getApplication().getResources()) {
+                    return;
+                }
+                resources.addLoaders(loader);
             } catch (Throwable ignored) {
                 // この Activity は LINE の元の色のまま表示します。
             }

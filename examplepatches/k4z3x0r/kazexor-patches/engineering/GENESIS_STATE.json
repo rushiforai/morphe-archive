@@ -1,0 +1,33 @@
+{
+  "schema": "kazexor-genesis-state-v1",
+  "timestamp_utc": "2026-12-13T14:30:00Z",
+  "branch": "dev",
+  "bundle_version": "1.137.0-dev.5",
+  "total_patches": 524,
+  "device": {
+    "serial": "49d8c506",
+    "manufacturer": "Xiaomi",
+    "model": "22081212G",
+    "android_release": "15",
+    "api_level": 35,
+    "abi": "arm64-v8a",
+    "display": "1220x2712 @ 480dpi",
+    "root": "KernelSU uid=0(root)"
+  },
+  "gates": {
+    "provenance_attribution_gate": "PASS (sources=1237, patches=524, errors=0, warnings=0)",
+    "bytecode_safety_gate": "PASS (HIGH=0)",
+    "portfolio_quality_gate": "PASS (prod_files=1245, so_16kb=1/1, blockers=0)",
+    "gradle_patches_test_and_api26": "PASS"
+  },
+  "applications": {
+    "zalo": { "target": "26.12.01", "patches": 61, "device_clone": "com.zing.zalo.clone", "cold_start": "PASS", "interactive_ui": "MANUAL_TEST_REQUIRED" },
+    "locket": { "target": "2.2.3", "patches": 65, "device_clone": "NOT_INSTALLED (stock only)", "morphe_validate": "PASS (0 ERROR after minSdk=29 fix)", "runtime": "REAL_DEVICE_TEST_REQUIRED" },
+    "messenger": { "target": "590.0.0.61.199", "patches": 151, "device_clone": "com.facebook.orca.x0r", "hub_ui_dump": "PASS (84/149)", "toggle_persistence": "PASS (Master Pause 84/149 -> 0/149 across force-stop -> restored)", "interactive_ui": "MANUAL_TEST_REQUIRED" },
+    "netflix": { "target": "9.95.0 build 3 74836", "patches": 72, "device_clone": "NOT_INSTALLED (stock only)", "morphe_validate": "PASS", "runtime": "REAL_DEVICE_TEST_REQUIRED" },
+    "maps": { "target": "26.49.00.1032234246", "patches": 49, "device_clone": "com.google.android.apps.maps.x0r", "hub_ui_dump": "PASS (13/58)", "interactive_ui": "MANUAL_TEST_REQUIRED" },
+    "spotify": { "target": "9.2.8.2987", "patches": 47, "device_clone": "com.spotify.music.x0r", "hub_ui_dump": "PASS (11/43, SpotifySettingsActivity deep-link fixed & re-verified)", "interactive_ui": "MANUAL_TEST_REQUIRED" },
+    "photos": { "target": "8.4.0.1038368332", "patches": 37, "device_clone": "com.google.android.apps.photos.x0r", "hub_ui_dump": "PASS (24/41)", "interactive_ui": "MANUAL_TEST_REQUIRED" },
+    "instagram": { "target": "458.0.0.58.163", "patches": 42, "device_clone": "com.instagram.android.x0r", "hub_ui_dump": "PASS (8/41)", "toggle_persistence": "PASS (Floating Pill toggled & persisted across am force-stop)", "interactive_ui": "MANUAL_TEST_REQUIRED" }
+  }
+}

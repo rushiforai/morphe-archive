@@ -72,11 +72,11 @@ public final class GboardRoundedKeysSettings {
             if (enabled) {
                 gboardPrefs.edit()
                         .putBoolean(GBOARD_PREF_KEY_ENABLE_ROUNDED_KEYS, true)
-                        .apply();
+                        .commit();
             } else {
                 gboardPrefs.edit()
                         .remove(GBOARD_PREF_KEY_ENABLE_ROUNDED_KEYS)
-                        .apply();
+                        .commit();
             }
             Log.w(TAG, "[rounded-keys] gboard-pref=" + enabled);
         } catch (Throwable throwable) {

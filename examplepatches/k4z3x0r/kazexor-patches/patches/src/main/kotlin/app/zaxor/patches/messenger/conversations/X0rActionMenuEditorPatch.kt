@@ -39,7 +39,7 @@ private const val MORE_DRAWER_ANCHOR_MENU = "MORE_ACTION_DRAWER_MENU_DIALOG_TAG"
 
 @Suppress("unused")
 val x0rActionMenuEditorPatch = bytecodePatch(
-    name = "X0R Message action menu editor",
+    name = "Message action menu editor",
     description = "Filters unused long-press message actions by label right out of Messenger's action builder list to keep your menu clean and thumb-friendly. [Toggle in Settings: Live]",
     default = true,
 ) {

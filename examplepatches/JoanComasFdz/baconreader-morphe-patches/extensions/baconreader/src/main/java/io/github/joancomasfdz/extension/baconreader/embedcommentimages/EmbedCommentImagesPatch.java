@@ -153,10 +153,12 @@ public final class EmbedCommentImagesPatch {
     /**
      * Injected right after the app sets the text of an image, GIF or video post, under its media
      * (PostMediaHandler). Images are inserted right after the TextView, which must be inside a vertical
-     * LinearLayout, and start at full width.
+     * LinearLayout, and start at full width. The text scrolls with them in a part of the height, so the media keeps
+     * the rest.
      */
     public static void embed(TextView textView) {
         pendingMarkdown = null;
+        PostMediaText.makeScrollable(textView);
         markPostText(textView);
         embedText(textView, Collections.<String>emptyList());
     }
@@ -793,10 +795,8 @@ public final class EmbedCommentImagesPatch {
         slot.setLayoutParams(slotLayoutParams(textView, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // The image starts empty (0x0) and grows when Glide sets it.
-        final ImageView imageView = new ImageView(context);
+        final TextImageView imageView = new TextImageView(context);
         imageView.setId(viewId(image.fullUrl));
-        imageView.setAdjustViewBounds(true);
-        imageView.setScaleType(ImageView.ScaleType.FIT_START);
         slot.addView(imageView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -932,9 +932,10 @@ public final class EmbedCommentImagesPatch {
 
     /**
      * Collapsed: fits a 200x200dp box. Expanded: full width, keeping the aspect ratio, at most
-     * 80% of the screen height. The placeholder gets the same size the image will have.
+     * 80% of the screen height, a taller image cut at its bottom. The placeholder gets the same size the image will
+     * have.
      */
-    private static void applySize(FrameLayout slot, ImageView imageView, FrameLayout placeholder, ImageRef image,
+    private static void applySize(FrameLayout slot, TextImageView imageView, FrameLayout placeholder, ImageRef image,
                                   boolean expanded, boolean knownSize, int collapsedSize, int expandedMaxHeight,
                                   int lineBoxHeight) {
         int width = expanded ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -942,6 +943,7 @@ public final class EmbedCommentImagesPatch {
         imageView.getLayoutParams().width = width;
         imageView.setMaxWidth(expanded ? Integer.MAX_VALUE : collapsedSize);
         imageView.setMaxHeight(expanded ? expandedMaxHeight : collapsedSize);
+        imageView.setFillsWidth(expanded);
 
         ViewGroup.LayoutParams placeholderParams = placeholder.getLayoutParams();
         if (expanded) {
@@ -992,6 +994,14 @@ public final class EmbedCommentImagesPatch {
      *
      * @param thumbnailUrl An image shown until the image is loaded, or null.
      */
+    /**
+     * The widest an image of a text is loaded: the screen's width, which it fills when expanded. A tall image keeps its
+     * whole height, so it can be drawn at that width and cut at its bottom.
+     */
+    private static int maxWidth(View slot) {
+        return slot.getResources().getDisplayMetrics().widthPixels;
+    }
+
     private static void loadWithProgress(final FrameLayout slot, final ImageView imageView,
                                          final DownloadProgress progress, final String url,
                                          final String thumbnailUrl, final GlideUtils.LoadCallback callback) {
@@ -1020,7 +1030,7 @@ public final class EmbedCommentImagesPatch {
                             file.delete();
                             loadUrl();
                         }
-                    });
+                    }, maxWidth(slot));
                 } catch (Exception ex) {
                     ErrorDialog.printException(() -> "load failed", ex);
                 }
@@ -1035,7 +1045,7 @@ public final class EmbedCommentImagesPatch {
             private void loadUrl() {
                 if (REMOVED_SLOTS.containsKey(slot)) return;
                 try {
-                    GlideUtils.load(imageView, url, thumbnailUrl, callback);
+                    GlideUtils.load(imageView, url, thumbnailUrl, callback, maxWidth(slot));
                 } catch (Exception ex) {
                     ErrorDialog.printException(() -> "load failed", ex);
                 }

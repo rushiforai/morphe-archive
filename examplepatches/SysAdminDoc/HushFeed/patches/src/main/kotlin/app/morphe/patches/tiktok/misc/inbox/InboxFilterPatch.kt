@@ -66,7 +66,7 @@ internal fun MutableMethod.installInboxLayoutFilter() {
 val inboxFilterPatch = bytecodePatch(
     name = "Hide inbox items",
     description = "Lets you hide Inbox rows you don't use, like message requests, TikTok Shop, " +
-        "the stories row and the On this day memory and Thoughts in it, the Create a story page at the end of the stories, plus call buttons and sticker suggestions in chats. Each has its own " +
+        "the stories row and the On this day memory and Thoughts in it, the Create a story page at the end of the stories, plus call buttons, sticker suggestions, TikTok's tips and the shortcuts above the message box in chats. Each has its own " +
         "switch, and kinds of notification you pick, like LIVE or system notices, can stay out of the Inbox. The stories trays at the top of the Inbox and the Following feed can show only stories or only LIVEs, with smaller or larger circles, and the ring around an unseen story can take another color. Also offers search in loaded Activity notifications and TikTok's Main, Requests, " +
         "Unread and Starred tabs on any account, a way to rebuild message search, room to pin " +
         "more than 5 chats, the time under each chat message and a way to keep your place in a " +
@@ -139,6 +139,15 @@ val inboxFilterPatch = bytecodePatch(
         } catch (problem: Exception) {
             if (packageMetadata.versionName in declaredVersions()) throw problem
             println("[$PATCH_NAME] Left out suggested stories in the story viewer on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+        // The viewer's own page list, which builds its pages past both of those on 48.2.1 (#449),
+        // held by InboxTrayCellsAnchorsTest as well.
+        val storyViewerPages = try {
+            StoryViewerPagesFingerprint.method
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out suggested stories in the story viewer's own list on ${packageMetadata.versionName}: ${problem.message}")
             null
         }
         val widgetGuide = try {
@@ -262,6 +271,9 @@ val inboxFilterPatch = bytecodePatch(
         ChatTitleBarRightBindFingerprint.method.hideCallButtonsAtBind()
         ChatStickerBannerEnabledFingerprint.method.hideInboxWidget("shouldShowChatStickerBanner")
         gestures.skipChatGestures(gestureRegister)
+        // TikTok's own notes among a chat's messages, and the shortcuts above its message box (#681).
+        ChatTipInsertFingerprint.method.hideChatTips()
+        ChatActionBarViewCreatedFingerprint.method.hideChatActionBar()
 
         // The group chat prompt at the top of the Inbox. Returning before the update leaves the
         // banner at the INIT state it is built with, which shows nothing.
@@ -302,13 +314,15 @@ val inboxFilterPatch = bytecodePatch(
         }
         // Stories from accounts the viewer doesn't follow, in the same tray (#462), in the
         // Following feed's tray and in the full-screen viewer either tray opens (#449).
-        if (storyBind != null || storyViewer != null) {
+        if (storyBind != null || storyViewer != null || storyViewerPages != null) {
             storyBind?.reportInboxStoryBind(PATCH_NAME)
             storyViewer?.let { (pages, list, followingBind) ->
                 pages.forEach { it.dropSuggestedStoryPages(PATCH_NAME) }
                 list.filterStoryViewerList(PATCH_NAME)
                 followingBind.reportInboxStoryBind(PATCH_NAME)
             }
+            // The extension filters only a viewer whose model holds a tray's items.
+            storyViewerPages?.filterStoryViewerList(PATCH_NAME, "onStoryViewerRead", "storyViewerPages")
             SettingsStatusLoadFingerprint.method.addInstruction(
                 0,
                 "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableInboxSuggestedStories()V",

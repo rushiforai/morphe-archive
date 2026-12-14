@@ -55,13 +55,17 @@ Standalone [Morphe](https://morphe.software) patches for **Gboard Rambler** & **
 
 ## Quick Setup
 
-1. Add both sources in **Morphe Manager**:
-   - **GboardWu:** `https://raw.githubusercontent.com/jasonwu1994/Gboard-patches/main/patches-bundle.json`
-   - **This pack:** `https://raw.githubusercontent.com/abotmaker/gboard-rambler-enhancements/main/patches-bundle.json`
+1. Add both sources in **Morphe Manager** using the one-tap deep links:
+   - **GboardWu:** [Add GboardWu to Morphe](https://morphe.software/add-source?github=jasonwu1994/Gboard-patches&name=GboardWu&app=com.google.android.inputmethod.latin&appName=Gboard)
+   - **This pack:** [Add Gboard Rambler Enhancements to Morphe](https://morphe.software/add-source?github=abotmaker/gboard-rambler-enhancements&name=Gboard%20Rambler%20Enhancements&app=com.google.android.inputmethod.latin&appName=Gboard)
 2. In **GboardWu**, enable **`Advanced Voice Typing`** *(required for Rambler)* and **`Writing Tools`** *(if you want AI Rewrite V2)*, plus any other GboardWu patches you want.
 3. In **Gboard Rambler Enhancements**, select any of the 8 patches above *(don't also enable duplicate Rambler patches from another fork)*.
 
 **Compatibility:** Verified on Gboard **`18.8.3.1022711984-release-arm64-v8a`** (standalone & with GboardWu `v5.0.0+`) and **`18.5.4.993608717-release-arm64-v8a`** (standalone & with GboardWu `v4.5.0+-4.7.x`). Newer builds are best-effort via dynamic fingerprinting. **Android 13+** required for Hex waveforms.
+
+## FAQ & Troubleshooting
+
+Running into issues with Writing Tools V2, BYOK API keys, Rambler speed or languages, on-device AICore/Gemini Nano, or work apps like Microsoft Teams? Check the **[FAQ & Troubleshooting Guide](TROUBLESHOOTING.md)**.
 
 ## Feedback & Issues
 

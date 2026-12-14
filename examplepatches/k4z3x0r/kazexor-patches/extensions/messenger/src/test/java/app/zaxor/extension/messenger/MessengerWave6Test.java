@@ -673,8 +673,48 @@ public class MessengerWave6Test {
 
         // 4. Redacted zero-PII diagnostics report
         String diag = MessengerWave13Helpers.buildRedactedDiagnosticsReport();
-        assertTrue(diag.contains("151"));
+        assertTrue(diag.contains("237"));
         assertTrue(diag.contains("Zero PII"));
+
+        // 4d. Wave 16 (Wave N) name mask, VietQR detector & ghost quick-switch verification
+        MessengerSettings.markApplied(MessengerPatchFeature.X0R_SHOULDER_SURF_NAME_MASK.id);
+        MessengerSettings.setFeatureEnabled(MessengerPatchFeature.X0R_SHOULDER_SURF_NAME_MASK, true);
+        assertFalse("Nguyen Van A".equals(MessengerWave16Helpers.maskContactNameIfEnabled("Nguyen Van A")));
+        assertTrue(MessengerWave16Helpers.isVietQrPayload("00020101021238570010A00000072701270006970436"));
+        assertFalse(MessengerWave16Helpers.isVietQrPayload("hello world"));
+
+        // 4c. Wave 15 (Wave L & M) productivity, anti-scam, decoy PIN & bitrate engine verification
+        assertEquals("19034567890123", MessengerWave15Helpers.extractBankOrParcelCode("Chuyen vao VCB: 19034567890123 nha"));
+        assertEquals("SPXVN0123456789", MessengerWave15Helpers.extractBankOrParcelCode("Ma don SPXVN0123456789 da giao"));
+        MessengerSettings.markApplied(MessengerPatchFeature.X0R_ANTI_SCAM_DETECTOR.id);
+        assertTrue(MessengerWave15Helpers.isLikelyScamMessage("Tuyen CTV viec nhe luong cao ngay 500k"));
+        assertFalse(MessengerWave15Helpers.isLikelyScamMessage("Toi nay di uong tra da khong"));
+        MessengerSettings.markApplied(MessengerPatchFeature.X0R_DECOY_PIN_PANIC_MODE.id);
+        MessengerSettings.setFeatureEnabled(MessengerPatchFeature.X0R_DECOY_PIN_PANIC_MODE, true);
+        MessengerSettings.putString("msg_x0r_decoy_pin", "9999");
+        assertTrue(MessengerWave15Helpers.tryActivateDecoyPin("9999"));
+        assertTrue(MessengerWave15Helpers.isDecoyModeActive());
+        MessengerWave15Helpers.clearDecoyMode();
+        assertFalse(MessengerWave15Helpers.isDecoyModeActive());
+        assertTrue(MessengerWave15Helpers.computeTargetVideoBitrateKbps(60_000L, 24) >= 2000);
+        assertEquals("Minh_Tu", MessengerWave15Helpers.sanitizeSenderFolderName("Minh/Tu"));
+        assertEquals("1. A\n2. B", MessengerWave15Helpers.formatAsQuotedBullets("A\nB"));
+        assertEquals(2, MessengerWave15Helpers.splitLongMessage("a".repeat(500), 300).size());
+
+        // 4b. Wave 14 (Wave I/J/K) telemetry firewall & settings verification
+        MessengerSettings.markApplied(MessengerPatchFeature.X0R_BLOCK_ATTENTION_LOGGING.id);
+        MessengerSettings.markApplied(MessengerPatchFeature.X0R_BLOCK_INBOX_AD_LOGGING.id);
+        MessengerSettings.markApplied(MessengerPatchFeature.X0R_BLOCK_LIVE_CONN_LOGGING.id);
+        assertTrue(MessengerWave14Helpers.shouldDropAnalyticsEvent("vpv_dwell_time_event"));
+        assertTrue(MessengerWave14Helpers.shouldDropAnalyticsEvent("inbox_ad_click"));
+        assertTrue(MessengerWave14Helpers.shouldDropAnalyticsEvent("mqtt_conn_state"));
+        assertFalse(MessengerWave14Helpers.shouldDropAnalyticsEvent("normal_message_sent"));
+        MessengerSettings.setHideIncomingTypingEnabled(true);
+        assertTrue(MessengerSettings.isHideIncomingTypingEnabled());
+        MessengerSettings.setHideIncomingTypingEnabled(false);
+        assertFalse(MessengerSettings.isHideIncomingTypingEnabled());
+        MessengerSettings.setWave14CustomPickerPkg("com.google.android.apps.photos");
+        assertEquals("com.google.android.apps.photos", MessengerSettings.getWave14CustomPickerPkg());
 
         // 5. Meta One App Icons metadata & benefit bypass guard
         assertEquals(8, MessengerWave13Helpers.META_ONE_ICON_OPTIONS.length);

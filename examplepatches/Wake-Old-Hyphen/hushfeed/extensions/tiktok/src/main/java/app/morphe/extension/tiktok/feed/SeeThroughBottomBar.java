@@ -30,6 +30,7 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.widget.TextView;
@@ -60,8 +61,25 @@ public final class SeeThroughBottomBar {
 
     /** The clear stand-in, told apart from anything TikTok sets by its class. */
     private static final class ClearBackground extends ColorDrawable {
+        /** The color {@link #fillUnder} filled it, 0 for none, and the alpha the bar's fade gave it. */
+        private int filled, fade = 255;
+
         ClearBackground() {
             super(Color.TRANSPARENT);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            fade = alpha;
+            super.setAlpha(alpha);
+        }
+
+        /** Fills it {@code color}, or with 0 makes it clear again, keeping the fade (#582). */
+        void fill(int color) {
+            if (filled == color) return;
+            filled = color;
+            setColor(color);
+            super.setAlpha(fade);
         }
     }
 
@@ -127,7 +145,7 @@ public final class SeeThroughBottomBar {
 
     /**
      * The room {@code bounds} leaves a bar's tabs with {@code left} and {@code right} side padding,
-     * put in {@code out}. TikTok's tablet bar (48.1.3) has two styles. On the video tabs it
+     * put in {@code out}. TikTok's tablet bar (48.2.1) has two styles. On the video tabs it
      * narrows the bar itself into a centered floating box; on Inbox, Profile and its other pages
      * it keeps the bar the window's width and pads its sides, so the tabs sit in a centered group
      * 464 to 608dp wide. A pill over the whole padded bar spread the tabs into the padding, where
@@ -175,6 +193,26 @@ public final class SeeThroughBottomBar {
     static void paintRiseStrip(View bar, boolean paint) {
         if (bar == null || !(bar.getBackground() instanceof FloatingBackground)) return;
         ((FloatingBackground) bar.getBackground()).setStrip(paint ? stripColor(bar) : 0);
+    }
+
+    /**
+     * TikTok lays the user's own profile out to run on under the bar, so with the bar see-through
+     * its grid showed under the tabs and around the pill as though Pages under the bar were on,
+     * with that switch off (#582). With {@code fill} the bar is filled the color around it
+     * ({@link #stripColor}), under the pill or as the clear bar, so the page stops at the bar the
+     * way other pages do. Without it, the bar is clear again.
+     */
+    static void fillUnder(View bar, boolean fill) {
+        if (bar == null) return;
+        Drawable background = bar.getBackground();
+        int color = fill ? stripColor(bar) : 0;
+        if (background instanceof FloatingBackground) {
+            ((FloatingBackground) background).setFill(color);
+        } else if (background instanceof ClearBackground) {
+            ((ClearBackground) background).fill(color);
+        } else if (background instanceof ColorLensBackground && ((ColorLensBackground) background).clear) {
+            ((ColorLensBackground) background).fill(color);
+        }
     }
 
     /**
@@ -493,6 +531,11 @@ public final class SeeThroughBottomBar {
          * clear over the video ({@link #paintRiseStrip}, #436).
          */
         private int strip;
+        /**
+         * The color the whole bar is filled under the pill, the strip it stands in included, or 0
+         * for none ({@link #fillUnder}, #582).
+         */
+        private int fill;
         private final Paint stripPaint = new Paint();
         private final FrameWatch watch = new FrameWatch(this::beforeFrame);
 
@@ -559,7 +602,10 @@ public final class SeeThroughBottomBar {
                 followTabs(bar);
             }
             Rect bounds = getBounds();
-            if (strip != 0 && pillRect.top < bounds.top) {
+            if (fill != 0) {
+                stripPaint.setColor(fill);
+                canvas.drawRect(bounds.left, Math.min(pillRect.top, bounds.top), bounds.right, bounds.bottom, stripPaint);
+            } else if (strip != 0 && pillRect.top < bounds.top) {
                 stripPaint.setColor(strip);
                 canvas.drawRect(bounds.left, pillRect.top, bounds.right, bounds.top, stripPaint);
             }
@@ -598,6 +644,16 @@ public final class SeeThroughBottomBar {
 
         int strip() {
             return strip;
+        }
+
+        void setFill(int color) {
+            if (fill == color) return;
+            fill = color;
+            invalidateSelf();
+        }
+
+        int fill() {
+            return fill;
         }
 
         /**
@@ -1130,6 +1186,13 @@ public final class SeeThroughBottomBar {
                 toLeft = left;
                 toRight = right;
                 bubbleFrom = 1f;
+                if (tickedTab == null && last != null && now - last.at < LENS_MEMORY_MS && last.ticked != null) {
+                    // The tab the bar's last lens ticked on, so a new lens that lands on another
+                    // tab at once ticks too. With Android's animations off there is no slide to
+                    // pass the old tab on, and a tap that handed the bar a new lens (Home to
+                    // Profile) gave no tick at all (S22, 2026-12-12).
+                    tickedTab = last.ticked.get();
+                }
                 float moved = last == null ? 0f : last.barX - barX;
                 if (last != null && now - last.at < LENS_MEMORY_MS
                         && (last.left + moved != left || last.right + moved != right)) {
@@ -1339,6 +1402,10 @@ public final class SeeThroughBottomBar {
                 GlassBarHaptics.tick(bar, Settings.GLASS_HAPTIC_STYLE.get());
             }
             tickedTab = over;
+            // Kept with the bar's spot, so the lens that replaces this one knows where it was.
+            if (written != null && (written.ticked == null || written.ticked.get() != over)) {
+                written.ticked = over == null ? null : new WeakReference<>(over);
+            }
         }
 
         /**
@@ -1427,6 +1494,8 @@ public final class SeeThroughBottomBar {
             float left, right;
             int barX;
             long at;
+            /** The tab the lens's middle was last over, held weakly: it holds the bar. */
+            WeakReference<View> ticked;
         }
     }
 
@@ -1603,6 +1672,17 @@ public final class SeeThroughBottomBar {
         public void setAlpha(int alpha) {
             fade = alpha;
             super.setAlpha(alpha);
+        }
+
+        /** The color {@link #fillUnder} filled the clear one, 0 for none. */
+        private int filled;
+
+        /** Fills the clear one {@code color}, or with 0 makes it clear again, keeping the fade (#582). */
+        void fill(int color) {
+            if (filled == color) return;
+            filled = color;
+            setColor(color);
+            super.setAlpha(fade);
         }
 
         /** Never transparent: the lens still draws over a clear color. */
@@ -1939,23 +2019,82 @@ public final class SeeThroughBottomBar {
         if (bar instanceof ViewGroup) putTabsBack((ViewGroup) bar);
     }
 
-    /** Bar parents this class stopped clipping, so a pill could stand above its bar. */
-    private static final Map<ViewGroup, Boolean> UNCLIPPED = new WeakHashMap<>();
+    /** The groups this class stopped clipping so a bar's pill could stand above it, by bar. */
+    private static final Map<View, Opened> OPENED = new WeakHashMap<>();
+    /** How many groups up from a bar the pill may open: its parent and two around that. */
+    static final int RISE_DEPTH = 3;
+
+    /** What one bar's pill opened, each group to get its clipping back once the pill goes. */
+    private static final class Opened {
+        final List<WeakReference<ViewGroup>> children = new ArrayList<>();
+        final List<WeakReference<ViewGroup>> padding = new ArrayList<>();
+
+        static boolean holds(List<WeakReference<ViewGroup>> groups, ViewGroup group) {
+            for (WeakReference<ViewGroup> held : groups) {
+                if (held.get() == group) return true;
+            }
+            return false;
+        }
+    }
 
     /**
-     * Lets the pill draw above {@code bar} ({@link #PILL_RISE_DP}) by having the bar's parent stop
-     * clipping its children, or with {@code rise} false clips them again where this class stopped
-     * it. TikTok's bar parent spans the whole feed (S22, 47.5.3), so nothing past it shows.
+     * Lets the pill draw above {@code bar} ({@link #PILL_RISE_DP}), or with {@code rise} false
+     * clips again wherever this class stopped it. A group cuts each child off at the child's own
+     * bounds while it clips its children, and its own children at its top padding while it clips
+     * to that, so every group the raised pill reaches out of has to let it through: the bar's
+     * parent always, then, once the bar is placed, a parent no taller than the bar (whose own
+     * parent cut the pill at the bar's top, #646) and a padded parent the pill reaches into the
+     * top padding of. It stops at the first group with room for the pill: TikTok's bar parent
+     * spans the whole feed on the S22 (47.5.3 to 48.1.3), so there that's the only one.
      */
     static void letPillRise(View bar, boolean rise) {
-        if (!(bar.getParent() instanceof ViewGroup)) return;
-        ViewGroup parent = (ViewGroup) bar.getParent();
-        if (rise) {
-            if (!parent.getClipChildren()) return;
-            parent.setClipChildren(false);
-            UNCLIPPED.put(parent, true);
-        } else if (UNCLIPPED.remove(parent) != null && !parent.getClipChildren()) {
-            parent.setClipChildren(true);
+        if (!rise) {
+            Opened opened = OPENED.remove(bar);
+            if (opened == null) return;
+            for (WeakReference<ViewGroup> held : opened.children) {
+                ViewGroup group = held.get();
+                if (group != null && !group.getClipChildren()) group.setClipChildren(true);
+            }
+            for (WeakReference<ViewGroup> held : opened.padding) {
+                ViewGroup group = held.get();
+                if (group != null && !group.getClipToPadding()) group.setClipToPadding(true);
+            }
+            return;
+        }
+        // The pill's top in the view it's drawn in: above the bar by the rise.
+        float top = -Math.round(PILL_RISE_DP * bar.getResources().getDisplayMetrics().density);
+        boolean placed = bar.getHeight() > 0;
+        View child = bar;
+        ViewParent parent = bar.getParent();
+        for (int depth = 0; depth < RISE_DEPTH && top < 0 && parent instanceof ViewGroup; depth++) {
+            ViewGroup group = (ViewGroup) parent;
+            if (group.getClipChildren()) open(bar, group, false);
+            // An unplaced bar says nothing about where the pill lands; only its parent opens, as before.
+            if (!placed) return;
+            top += child.getTop() + child.getTranslationY() - group.getScrollY();
+            if (top < group.getPaddingTop() && group.getPaddingTop() > 0 && group.getClipToPadding()) {
+                open(bar, group, true);
+            }
+            child = group;
+            parent = group.getParent();
+        }
+    }
+
+    /** Stops {@code group} clipping its children, or with {@code padding} clipping to its padding, for {@code bar}'s pill. */
+    private static void open(View bar, ViewGroup group, boolean padding) {
+        Opened opened = OPENED.get(bar);
+        if (opened == null) {
+            opened = new Opened();
+            OPENED.put(bar, opened);
+        }
+        List<WeakReference<ViewGroup>> groups = padding ? opened.padding : opened.children;
+        if (padding) group.setClipToPadding(false);
+        else group.setClipChildren(false);
+        if (!Opened.holds(groups, group)) groups.add(new WeakReference<>(group));
+        if (padding || group != bar.getParent()) {
+            String what = padding ? "its top padding" : "its children";
+            Logger.printDebug(() -> "Floating bottom bar: " + group.getClass().getSimpleName()
+                    + " stopped clipping " + what + " so the pill's top shows");
         }
     }
 

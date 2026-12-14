@@ -15,7 +15,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.1](https://github.com/dieroboter/morphe-patches/releases/tag/v1.6.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
+> **[v1.6.2](https://github.com/dieroboter/morphe-patches/releases/tag/v1.6.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
 <details>
 <summary>File Manager&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -158,13 +158,13 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 **Supported versions:**
 
-| 5.9 |
+| 6.0 |
 | :---: |
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | [Disable all ads and ad components](#disable-all-ads-and-ad-components) | Disables the game's entire ad stack: AdMob mediation initialization and the banner, interstitial, rewarded and app-open load entry points; Meta Audience Network initialization and loads; and Amazon APS (DTB) ad requests. No ads of any format are fetched or shown. |  |
-| [Disable analytics and tracking](#disable-analytics-and-tracking) | Disables AppsFlyer (session start and event logging), Facebook AppEvents (activation, events, purchases, user data) and DoodleBI, the game's own reporting layer and its only Firebase Analytics consumer. No usage or ad-revenue events leave the device through these channels. |  |
+| [Disable analytics and tracking](#disable-analytics-and-tracking) | Disables AppsFlyer (session start and event logging), Facebook AppEvents (activation, events, purchases, user data) and DoodleBI, the game's own reporting layer. No usage or ad-revenue events leave the device through these channels. |  |
 | [Remove ad and tracking components](#remove-ad-and-tracking-components) | Removes from the manifest: the ad networks' and Facebook's auto-init providers (AdMob, Audience Network x2, Facebook) and Firebase's init provider, so none of those SDKs initialize at app start; and the ad-tracking permissions (AD_ID, the Ad Services permissions and the install referrer permission). |  |
 
 </details>
@@ -175,7 +175,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 **Supported versions:**
 
-| 2.4.2 |
+| 2.4.3 |
 | :---: |
 
 | Patch | Description | Options |
@@ -187,7 +187,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | [Material You icon](#material-you-icon) | Replaces the legacy launcher icon with a Material You adaptive icon: white folder and WiFi glyph on the app's blue, with a monochrome layer for themed icons. |  |
 | [Remove Rate this app menu item](#remove-rate-this-app-menu-item) | Removes the 'Rate this app' item, which opens the app's store listing, from the main screen menu. |  |
 | [Remove banner ads](#remove-banner-ads) | Removes the AdMob banner ad from the main screen. The ads SDK is never initialized and the banner view is never created or loaded. |  |
-| [Strip ad tracking permissions and app ID](#strip-ad-tracking-permissions-and-app-id) | Removes the AdMob application ID, the MobileAds initialization provider and the ad identifier permissions (AD_ID and Ad Services) from the manifest. Requires 'Remove banner ads'. |  |
+| [Strip ad tracking permissions and app ID](#strip-ad-tracking-permissions-and-app-id) | Removes the AdMob application ID, the MobileAds initialization provider, the ad identifier permissions (AD_ID and Ad Services) and the Amazon Privacy Pass attestation permission and library from the manifest. Requires 'Remove banner ads'. |  |
 
 </details>
 

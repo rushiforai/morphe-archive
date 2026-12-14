@@ -74,6 +74,10 @@ val alwaysUseGiphyPatch = bytecodePatch(
         // languages; Tenor's API no longer answers apps outside Google. Its choice (language -> 0, 2, 3 or 4) now
         // answers GIPHY first, then Tenor, as for English -- searches keep the phone's language, nothing new is sent.
         val sites = methodsWithString(PROVIDER_CHOICE_LOG)
+        if (sites.isEmpty()) {
+            log.info("Always use GIPHY: no provider choice in this build; GIPHY is the only provider")
+            return@execute
+        }
         val (choices, copies) = sites.partition {
             it.returnType == "I" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
         }

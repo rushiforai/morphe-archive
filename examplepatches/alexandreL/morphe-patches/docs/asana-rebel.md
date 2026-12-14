@@ -78,16 +78,18 @@ Effet de bord : se déconnecter depuis les réglages ramène au home en invité,
 
 ```bash
 JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home \
-GITHUB_ACTOR=<user> GITHUB_TOKEN=$(gh auth token) \
 ./gradlew buildAndroid
 # → patches/build/libs/patches-<version>.mpp
 ```
+
+Plus de token GitHub depuis le passage au plugin `software.morphe.patches` (Gradle Plugin
+Portal) et au patcher `io.github.morpheapp:morphe-patcher` (Maven Central).
 
 Pièges rencontrés :
 
 | Erreur | Cause / fix |
 |---|---|
-| `401` sur `maven.pkg.github.com` | token GitHub sans `read:packages` → `gh auth refresh -h github.com -s read:packages` |
+| `401` sur `maven.pkg.github.com` | ancien plugin `app.morphe.patches` (GitHub Packages) → migrer le `settings.gradle.kts` |
 | `jlink` échoue sur `core-for-system-modules.jar` | JDK 27 trop récent pour l'AGP → build avec JDK 21 |
 | `App icon color must be 0xRRGGBB format` | `appIconColor` doit tenir sur 6 chiffres hex, pas d'alpha |
 

@@ -162,6 +162,11 @@ public final class LocketPatchesEntry {
             LocketLiveMusicReader.ensureBroadcastReceiverRegistered(activity);
         }
         LocketMicrophone.requestIfNeeded(activity);
+        LocketGridDrawable.scanAndAttachNativePreview(activity);
+        if (activity.getWindow() != null && activity.getWindow().getDecorView() != null) {
+            activity.getWindow().getDecorView().postDelayed(
+                    () -> LocketGridDrawable.scanAndAttachNativePreview(activity), 450L);
+        }
         LocketGridDrawable.refreshAll();
         syncFloatingHubPill(activity);
         registerLauncherShortcut(activity);

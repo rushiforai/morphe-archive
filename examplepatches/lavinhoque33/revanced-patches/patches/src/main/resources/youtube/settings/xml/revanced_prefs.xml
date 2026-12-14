@@ -1873,6 +1873,12 @@
 
     <PreferenceScreen android:title="@string/revanced_preference_screen_misc_title" android:key="revanced_preference_screen_misc">
 
+        <Preference
+            android:key="rvx_runtime_status"
+            android:title="@string/rvx_runtime_status_title"
+            android:summary="@string/rvx_runtime_status_summary"
+            android:persistent="false" />
+
         <!-- SETTINGS: POTOKEN_PROVIDER
         <app.morphe.extension.shared.settings.preference.PoTokenProviderPreference android:title="@string/morphe_potoken_provider_title" android:key="morphe_potoken_provider" android:summary="@string/morphe_potoken_provider_summary" />SETTINGS: POTOKEN_PROVIDER -->
 

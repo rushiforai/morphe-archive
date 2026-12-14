@@ -21,7 +21,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rNativeCameraStoryPatch = patch(
-    name = "X0R Native camera & longer Story bridge",
+    name = "Native camera & longer Story bridge",
     description = "Adds a quick native system camera launcher for sharper photos/videos and raises client-side Story video duration ceilings. [Toggle in Settings: Live]",
     default = true,
 ) {

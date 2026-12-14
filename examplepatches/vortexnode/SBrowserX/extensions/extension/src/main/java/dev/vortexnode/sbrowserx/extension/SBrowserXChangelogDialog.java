@@ -29,7 +29,7 @@ import java.lang.reflect.Method;
  * Shown once on first launch after updating SBrowserX.
  */
 public final class SBrowserXChangelogDialog {
-    public static final String CURRENT_VERSION = "1.6.0";
+    public static final String CURRENT_VERSION = "1.6.2";
     private static final String ACK_KEY_VERSION = CURRENT_VERSION + "-release";
     private static volatile boolean sShowing = false;
 
@@ -423,10 +423,12 @@ public final class SBrowserXChangelogDialog {
                         textBuf.setLength(0);
                         firstBlock = false;
                     }
-                    String mKey = part.substring(6, part.length() - 2).trim();
-                    final Bitmap bmp = SBrowserXChangelogMedia.decode(mKey);
-                    if (bmp != null) {
-                        boolean isWide = bmp.getWidth() > bmp.getHeight() * 2;
+                    final String mKey = part.substring(6, part.length() - 2).trim();
+                    final boolean isAnim = SBrowserXChangelogMedia.isAnimated(mKey);
+                    final android.graphics.drawable.Drawable animDr = isAnim ? SBrowserXChangelogMedia.decodeDrawable(mKey) : null;
+                    final Bitmap bmp = (animDr == null) ? SBrowserXChangelogMedia.decode(mKey) : null;
+                    if (animDr != null || bmp != null) {
+                        boolean isWide = (bmp != null) && (bmp.getWidth() > bmp.getHeight() * 2);
                         FrameLayout imgBox = new FrameLayout(act);
                         GradientDrawable ibBg = new GradientDrawable();
                         ibBg.setCornerRadius(dp(d, 14));
@@ -438,18 +440,22 @@ public final class SBrowserXChangelogDialog {
                         imgBox.setClickable(true);
 
                         ImageView iv = new ImageView(act);
-                        iv.setImageBitmap(bmp);
+                        if (animDr != null) {
+                            iv.setImageDrawable(animDr);
+                        } else {
+                            iv.setImageBitmap(bmp);
+                        }
                         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
                         iv.setAdjustViewBounds(true);
                         if (!isWide) {
                             iv.setMaxHeight(dp(d, 250));
                         }
-                        iv.setOnClickListener(v -> showZoomedPreview(act, bmp, d));
+                        iv.setOnClickListener(v -> showZoomedMedia(act, mKey, bmp, d));
                         imgBox.addView(iv, new FrameLayout.LayoutParams(
                                 isWide ? FrameLayout.LayoutParams.MATCH_PARENT : FrameLayout.LayoutParams.WRAP_CONTENT,
                                 FrameLayout.LayoutParams.WRAP_CONTENT,
                                 Gravity.CENTER));
-                        imgBox.setOnClickListener(v -> showZoomedPreview(act, bmp, d));
+                        imgBox.setOnClickListener(v -> showZoomedMedia(act, mKey, bmp, d));
 
                         LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(
                                 isWide ? LinearLayout.LayoutParams.MATCH_PARENT : LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -563,7 +569,13 @@ public final class SBrowserXChangelogDialog {
     }
 
     private static void showZoomedPreview(Activity act, Bitmap bmp, float d) {
-        if (act == null || bmp == null || act.isFinishing()) return;
+        showZoomedMedia(act, null, bmp, d);
+    }
+
+    private static void showZoomedMedia(Activity act, String mediaKey, Bitmap bmp, float d) {
+        android.graphics.drawable.Drawable animDr = (mediaKey != null && SBrowserXChangelogMedia.isAnimated(mediaKey))
+                ? SBrowserXChangelogMedia.decodeDrawable(mediaKey) : null;
+        if (act == null || (animDr == null && bmp == null) || act.isFinishing()) return;
         try {
             final Dialog zoomDlg = new Dialog(act, android.R.style.Theme_Translucent_NoTitleBar);
             zoomDlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -580,7 +592,11 @@ public final class SBrowserXChangelogDialog {
             frame.setClipToOutline(true);
 
             ImageView iv = new ImageView(act);
-            iv.setImageBitmap(bmp);
+            if (animDr != null) {
+                iv.setImageDrawable(animDr);
+            } else {
+                iv.setImageBitmap(bmp);
+            }
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
             iv.setAdjustViewBounds(true);
             iv.setMaxHeight(Math.round(act.getResources().getDisplayMetrics().heightPixels * 0.82f));

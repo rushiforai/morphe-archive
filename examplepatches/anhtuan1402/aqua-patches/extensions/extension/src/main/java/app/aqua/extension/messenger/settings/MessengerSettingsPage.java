@@ -427,9 +427,9 @@ public final class MessengerSettingsPage {
             if ((features & FEATURE_BIGGER_PREVIEW) != 0) {
                 MessengerUi.addToggleRow(
                     card, activity,
-                    vi ? "Khung xem trước lớn hơn" : "Bigger chat preview",
-                    vi ? "Mở rộng chiều ngang và chiều cao của khung xem trước để đọc được nhiều tin nhắn hơn."
-                        : "Expands width and height of the long-press chat preview window.",
+                    vi ? "Khung xem trước lớn hơn & cuộn chat" : "Bigger scrollable chat preview",
+                    vi ? "Mở rộng khung chat lên 65%, giữ nguyên kích thước khi menu dài và vuốt để cuộn tin nhắn ngay trong preview."
+                        : "Gives the chat 65% of preview height without shrinking for long menus, and lets you scroll inside the preview.",
                     prefs.getBoolean(MessengerPrefs.BIGGER_CHAT_PREVIEW, MessengerPrefs.DEFAULT_BIGGER_CHAT_PREVIEW),
                     true, dark,
                     enabled -> prefs.edit().putBoolean(MessengerPrefs.BIGGER_CHAT_PREVIEW, enabled).apply()
@@ -593,21 +593,45 @@ public final class MessengerSettingsPage {
             }
         }
 
-        // 5. Appearance (Liquid Glass nav bar)
+        // 5. Appearance (Native Floating Frosted Tab Bar & Scroll-Away)
         if ((features & FEATURE_LIQUID_GLASS) != 0) {
-            MessengerUi.addCategoryHeader(content, activity, vi ? "Giao diện" : "Appearance", dark);
+            MessengerUi.addCategoryHeader(content, activity, vi ? "Thanh điều hướng dưới" : "Bottom Tab Bar", dark);
             LinearLayout card = MessengerUi.createGroupCard(content, activity, dark);
 
             MessengerUi.addToggleRow(
                 card, activity,
-                vi ? "Thanh điều hướng Kính lỏng (Liquid Glass)" : "Liquid Glass navigation bar",
-                vi ? "Kính lỏng khúc xạ GPU thời gian thực (Android 13+), nhún lò xo & hiệu ứng giọt nước."
-                    : "Real-time GPU refraction glass bar (Android 13+), spring capsule & press droplet.",
+                vi ? "Thanh tab nổi dạng viên thuốc (Floating pill)" : "Floating pill tab bar",
+                vi ? "Dùng thanh điều hướng nổi nguyên bản của Messenger với hiệu ứng bo tròn gọn đẹp."
+                    : "Enable Messenger's native floating pill bottom tab bar.",
                 prefs.getBoolean(MessengerPrefs.LIQUID_GLASS_NAV_BAR, MessengerPrefs.DEFAULT_LIQUID_GLASS_NAV_BAR),
-                true, dark,
+                false, dark,
                 enabled -> {
                     prefs.edit().putBoolean(MessengerPrefs.LIQUID_GLASS_NAV_BAR, enabled).apply();
+                    toastRestart(activity, vi);
+                }
+            );
+            MessengerUi.addToggleRow(
+                card, activity,
+                vi ? "Kính mờ xuyên thấu (Frosted pill)" : "Frosted see-through tab bar",
+                vi ? "Làm mờ GPU thời gian thực danh sách chat phía sau thanh tab nổi (Android 12+)."
+                    : "Real-time GPU frosted blur behind the floating pill over chats (Android 12+).",
+                prefs.getBoolean(MessengerPrefs.SEE_THROUGH_TAB_BAR, MessengerPrefs.DEFAULT_SEE_THROUGH_TAB_BAR),
+                true, dark,
+                enabled -> {
+                    prefs.edit().putBoolean(MessengerPrefs.SEE_THROUGH_TAB_BAR, enabled).apply();
                     invokeStaticRefresh("app.aqua.extension.messenger.ui.MessengerLiquidGlassNavBar");
+                }
+            );
+            MessengerUi.addToggleRow(
+                card, activity,
+                vi ? "Tự ẩn thanh tab khi cuộn" : "Hide tab bar while scrolling",
+                vi ? "Tự động trượt ẩn thanh điều hướng dưới khi cuộn danh sách đoạn chat."
+                    : "Automatically slide the bottom tab bar away while scrolling Chats.",
+                prefs.getBoolean(MessengerPrefs.TAB_BAR_SCROLL_AWAY, MessengerPrefs.DEFAULT_TAB_BAR_SCROLL_AWAY),
+                false, dark,
+                enabled -> {
+                    prefs.edit().putBoolean(MessengerPrefs.TAB_BAR_SCROLL_AWAY, enabled).apply();
+                    toastRestart(activity, vi);
                 }
             );
         }

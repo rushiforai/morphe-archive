@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-18.
  * Modified by lavinhoque33, 2026-11-17.
@@ -102,7 +103,7 @@ final class OfflineCopyStore {
         return Storage.sources.get(sourceId);
     }
 
-    private static void loadSources() {
+    static void loadSources() {
         if (!Storage.sources.loaded()) Storage.sources.ensureLoaded();
     }
 

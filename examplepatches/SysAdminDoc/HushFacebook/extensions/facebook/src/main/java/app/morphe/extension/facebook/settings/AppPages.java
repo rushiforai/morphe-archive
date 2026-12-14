@@ -243,6 +243,12 @@ final class AppPages {
                     L10n.t("The Meta AI shortcut leaves the Menu's list with Feeds, Marketplace, Reels and Groups, "
                             + "and the next shortcut moves up into its place.")));
             menu.addPreference(menuTilesRow(page, context));
+            // The Menu asks for its count and order each time it builds its tiles, so no restart is needed.
+            menu.addPreference(toggle(context, Settings.OPEN_MENU_SEE_MORE,
+                    L10n.t("Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row "
+                            + "goes away.")));
+            menu.addPreference(HushfacebookPreferenceFragment.menuTilesShownRow(context));
+            menu.addPreference(MenuTileOrderRow.row(page, context));
         }
         if (build.contains(PatchFamily.GAME_ADS)) {
             menu.addPreference(toggle(context, Settings.BLOCK_GAME_ADS,
@@ -292,7 +298,8 @@ final class AppPages {
                 || build.contains(PatchFamily.SUGGESTED_POSTS) || build.contains(PatchFamily.SEARCH_HISTORY)
                 || build.contains(PatchFamily.SEARCH_DATE_RANGE) || build.contains(PatchFamily.SEARCH_POSTS_TAB)
                 || build.contains(PatchFamily.SEARCH_SAVED_BUTTON)
-                || build.contains(PatchFamily.SEARCH_INSIDE_PROFILES)) {
+                || build.contains(PatchFamily.SEARCH_INSIDE_PROFILES)
+                || build.contains(PatchFamily.GROUP_SEARCH_ORDER)) {
             PreferenceCategory search = category(screen, L10n.t("Search"));
             if (build.contains(PatchFamily.META_AI_SEARCH)) {
                 search.addPreference(toggle(context, Settings.HIDE_META_AI_IN_SEARCH,
@@ -340,6 +347,12 @@ final class AppPages {
                 search.addPreference(toggle(context, Settings.SEARCH_INSIDE_PROFILES,
                         L10n.t("The search button at the top of a profile or Page searches only that profile or "
                                 + "Page, so you can find its older posts without scrolling.")));
+            }
+            if (build.contains(PatchFamily.GROUP_SEARCH_ORDER)) {
+                search.addPreference(toggle(context, Settings.SORT_GROUP_SEARCH,
+                        L10n.t("Search results put the groups with the most members first, sorting the results loaded "
+                                + "so far one batch at a time as Facebook sends them. A group that shows no member count "
+                                + "keeps its place.")));
             }
         }
     }
@@ -779,6 +792,12 @@ final class AppPages {
             privacy.addPreference(toggle(context, Settings.HIDE_READ_RECEIPTS,
                     L10n.t("People you chat with in Facebook's own chats can't see that you've read their messages. The chat "
                             + "can stay unread on this phone.")));
+        }
+        if (build.contains(PatchFamily.APPEAR_OFFLINE)) {
+            // Facebook reports your status as it comes to the foreground or leaves it, so the switch lands then.
+            privacy.addPreference(toggle(context, Settings.APPEAR_OFFLINE,
+                    L10n.t("Your friends don't see you as active while you're using Facebook, and you still see "
+                            + "who's active. Takes hold the next time Facebook goes to the background or comes back.")));
         }
         AdsMap.add(page, privacy, context, build);
     }

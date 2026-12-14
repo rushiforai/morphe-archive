@@ -50,7 +50,7 @@ private const val UPDATE_EPHEMERAL_REMOTE_DS =
 
 @Suppress("unused")
 val x0rEphemeralCapturePatch = bytecodePatch(
-    name = "X0R Ephemeral capture & stealth screenshot",
+    name = "Ephemeral capture & stealth screenshot shield",
     description = "Unlocks screen capture, unlimited View-Once replay, and automatic X0R Vault archiving on View Once / ephemeral media while suppressing Android 14+ and legacy screenshot detection alerts. [Toggle in Settings: Live]",
     default = true,
 ) {

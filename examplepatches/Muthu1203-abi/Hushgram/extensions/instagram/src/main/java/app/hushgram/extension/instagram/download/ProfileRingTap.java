@@ -28,6 +28,17 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * The patch passes that one check through {@link #nothingLoaded}, which answers no while the switch
  * is on, so the tap opens the story and the viewer loads it, the way it does from the row at the
  * top of Home.
+ *
+ * <p>A live ring went to the picture too (#823, a third time): Instagram skips the look in its store
+ * when the ring's state is LIVE, and the store holds a live under its broadcast, so a look by the
+ * account finds nothing. With the switch on, {@link #liveRing} lets a live ring through to the look,
+ * and {@link #lookForLive} has the tap ask the store for the account's newest live when the look by
+ * account comes back empty. Both only read what Instagram already holds.
+ *
+ * <p>A picture that turns between the photo and the account's avatar went to the avatar or the
+ * picture whenever the avatar showed (#823, a fourth time): Instagram sends a tap on that side to
+ * the avatar before any of the above runs. With the switch on and a story or a live behind the ring,
+ * {@link #coinSide} hands the tap the photo's side, so it goes on to the story like any other.
  */
 public final class ProfileRingTap {
     static final String ROUTE = FamilyNames.PROFILE_PICTURE;
@@ -37,6 +48,18 @@ public final class ProfileRingTap {
 
     /** Counted when the switch opened a story Instagram had found with nothing loaded yet. Fixed text. */
     static final String COUNT_NOT_LOADED = "ring taps that opened a story not loaded yet";
+
+    /** Counted when the switch let a live ring through to the look for the story. Fixed text. */
+    static final String COUNT_LIVE_RING = "live rings that looked for the live";
+
+    /** Counted when the store had no story and the switch looked for the account's live instead. Fixed text. */
+    static final String COUNT_LOOKED_FOR_LIVE = "ring taps that looked for a live";
+
+    /** Counted when the switch sent a tap on the avatar side of a turning picture on to the story. Fixed text. */
+    static final String COUNT_AVATAR_SIDE = "taps on the avatar side that went to the story";
+
+    /** What Instagram names a ring's state with no story behind it, and the start of its badge kinds' names. */
+    static final String NO_STORY = "NO_REELS";
 
     private static volatile boolean logged;
 
@@ -84,5 +107,74 @@ public final class ProfileRingTap {
             HookStatus.threw(ROUTE, "ring tap", failure);
             return empty != 0;
         }
+    }
+
+    /**
+     * Injected right before the profile picture tap compares the ring's state with LIVE, where a match
+     * opens the picture without a look in the store, with the state and LIVE as Instagram holds them.
+     * Answers LIVE, so Instagram's test stands, unless the state is LIVE (the same object, as Instagram
+     * compares them) and the switch is on: then null, which no state matches, so the tap goes on to
+     * look for the account's live. Never throws.
+     */
+    public static Integer liveRing(Integer state, Integer live) {
+        try {
+            if (state == null || state != live) return live;
+            if (!Utils.settingsReady() || HushgramPause.isPaused() || !Settings.RING_TAP_OPENS_STORY.get()) return live;
+            HookStatus.counted(ROUTE, COUNT_LIVE_RING);
+            Logger.printDebug(() -> "Profile ring tap: a live ring looks for the live");
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(ROUTE, "ring tap", failure);
+            return live;
+        }
+    }
+
+    /**
+     * Injected where the profile picture tap found no story for the account in Instagram's store,
+     * which holds a live under its broadcast rather than the account. True while the switch is on, and
+     * the tap then asks the store for the account's newest live and opens it, or the picture as before
+     * when there's none. False before the settings are ready, while paused, or when anything goes
+     * wrong. Never throws.
+     */
+    public static boolean lookForLive() {
+        try {
+            if (!Utils.settingsReady() || HushgramPause.isPaused() || !Settings.RING_TAP_OPENS_STORY.get()) return false;
+            HookStatus.counted(ROUTE, COUNT_LOOKED_FOR_LIVE);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(ROUTE, "ring tap", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Injected in the tap on a profile picture that turns between the photo and the account's
+     * avatar, right before Instagram compares the side showing with the photo's side, with the side
+     * showing, the photo's side and the ring's state as Instagram holds them. Instagram sends only the
+     * photo's side on to the ring's tap; on the avatar's side it opens the avatar or the picture
+     * without a look for the story. Answers the photo's side while the switch is on and the ring has a
+     * story or a live behind it, so the tap goes on to the story, and the side showing otherwise:
+     * before the settings are ready, while paused, with no story on the ring, or when anything goes
+     * wrong. Never throws.
+     */
+    public static Object coinSide(Object side, Object photo, Object state) {
+        try {
+            if (side == photo || photo == null || !hasStory(state)) return side;
+            if (!Utils.settingsReady() || HushgramPause.isPaused() || !Settings.RING_TAP_OPENS_STORY.get()) return side;
+            HookStatus.counted(ROUTE, COUNT_AVATAR_SIDE);
+            Logger.printDebug(() -> "Profile ring tap: the avatar side of the picture opens the story");
+            return photo;
+        } catch (Throwable failure) {
+            HookStatus.threw(ROUTE, "ring tap", failure);
+            return side;
+        }
+    }
+
+    /**
+     * Whether a ring in this state, one of Instagram's named ring states, has a story or a live behind
+     * it: every state but NO_REELS and its badge kinds, which Instagram draws with no ring.
+     */
+    static boolean hasStory(Object state) {
+        return state instanceof Enum && !((Enum<?>) state).name().startsWith(NO_STORY);
     }
 }

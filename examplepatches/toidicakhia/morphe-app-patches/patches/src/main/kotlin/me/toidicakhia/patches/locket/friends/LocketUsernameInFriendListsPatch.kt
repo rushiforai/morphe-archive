@@ -11,7 +11,7 @@ import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 /**
- * The friend-row subtitle in 2.2.3 (`jf3.i`) shows the mutual-friends line
+ * The friend-row subtitle in 2.4.1 (`sn1.i`) shows the mutual-friends line
  * whenever the mutual count is at least 1 and only falls back to the username
  * when there are no mutual friends. Replacing the `<` branch with an
  * always-taken equality branch on the same registers sends every row to the

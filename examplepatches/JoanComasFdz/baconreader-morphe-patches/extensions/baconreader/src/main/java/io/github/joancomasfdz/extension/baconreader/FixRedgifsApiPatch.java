@@ -27,13 +27,14 @@ public class FixRedgifsApiPatch implements Interceptor {
     private static final FixRedgifsApiPatch INSTANCE = new FixRedgifsApiPatch();
 
     // BaconReader uses a static user agent for Redgifs API calls.
-    private static final String DEFAULT_USER_AGENT = "BaconReader";
+    private static final String USER_AGENT = "BaconReader";
 
     /**
-     * Injection point. Replaces the OkHttpClient.Builder.build() call in RedGifsManager.getOkhttpClient().
+     * Injection point. Replaces the call in RedGifsManager.getOkhttpClient() that adds BaconReader's own
+     * interceptor, which it drops: it sends the OAuth token Redgifs no longer gives.
      */
-    public static OkHttpClient install(OkHttpClient.Builder builder) {
-        return builder.addInterceptor(INSTANCE).build();
+    public static OkHttpClient.Builder replaceInterceptor(OkHttpClient.Builder builder, Interceptor original) {
+        return builder.addInterceptor(INSTANCE);
     }
 
     @NonNull
@@ -44,58 +45,47 @@ public class FixRedgifsApiPatch implements Interceptor {
             return chain.proceed(request);
         }
 
-        String userAgent = DEFAULT_USER_AGENT;
-        boolean forceTokenRefresh = false;
+        RedgifsTokenManager.RedgifsToken token = RedgifsTokenManager.getToken(chain, USER_AGENT, null);
 
-        if (request.header("Authorization") != null) {
-            Response response = chain.proceed(request.newBuilder().header("User-Agent", userAgent).build());
-            if (response.isSuccessful()) {
-                return response;
-            }
-            // It's possible that the user agent is being overwritten later down in the interceptor
-            // chain, so make sure we grab the new user agent from the request headers.
-            userAgent = response.request().header("User-Agent");
-            response.close();
-            // A token can stop working before it expires, after an IP change or a Redgifs error.
-            forceTokenRefresh = true;
+        // Emulate response for old OAuth endpoint.
+        if (request.url().encodedPath().equals("/v2/oauth/client")) {
+            return emulatedOAuthResponse(request, token);
         }
 
-        try {
-            RedgifsTokenManager.RedgifsToken token = RedgifsTokenManager.refreshToken(userAgent, forceTokenRefresh);
-
-            // Emulate response for old OAuth endpoint.
-            if (request.url().encodedPath().equals("/v2/oauth/client")) {
-                String responseBody = RedgifsTokenManager.getEmulatedOAuthResponseBody(token);
-                return new Response.Builder()
-                        .message("OK")
-                        .code(HttpURLConnection.HTTP_OK)
-                        .protocol(Protocol.HTTP_1_1)
-                        .request(request)
-                        .header("Content-Type", "application/json")
-                        .body(ResponseBody.create(
-                                responseBody, MediaType.get("application/json")))
-                        .build();
-            }
-
-            Response response = chain.proceed(withToken(request, token, userAgent));
-            if (response.code() != HttpURLConnection.HTTP_UNAUTHORIZED) {
-                return response;
-            }
-            // Redgifs ties a token to the address it was given to: after the phone's address
-            // changes, it refuses the cached one (401 WrongSender) until a new one is asked for.
-            // BaconReader's own requests carry no token, so the refresh above never runs for them.
-            response.close();
-            return chain.proceed(withToken(request, RedgifsTokenManager.refreshToken(userAgent, true), userAgent));
-        } catch (JSONException ex) {
-            Logger.printException(() -> "Could not parse Redgifs response", ex);
-            throw new IOException(ex);
+        Response response = chain.proceed(withToken(request, token));
+        int code = response.code();
+        if (code != HttpURLConnection.HTTP_UNAUTHORIZED && code != HttpURLConnection.HTTP_FORBIDDEN) {
+            return response;
         }
+        // Redgifs ties a token to the address and User-Agent it was given to: after the phone's address
+        // changes, it refuses the token (401) until a new one is asked for.
+        Logger.printInfo(() -> "Redgifs refused its token: HTTP " + code + ", asking for a new one");
+        response.close();
+        return chain.proceed(withToken(request, RedgifsTokenManager.getToken(chain, USER_AGENT, token)));
     }
 
-    private static Request withToken(Request request, RedgifsTokenManager.RedgifsToken token, String userAgent) {
+    private static Request withToken(Request request, RedgifsTokenManager.RedgifsToken token) {
         return request.newBuilder()
                 .header("Authorization", "Bearer " + token.getAccessToken())
-                .header("User-Agent", userAgent)
+                .header("User-Agent", USER_AGENT)
                 .build();
+    }
+
+    private static Response emulatedOAuthResponse(Request request, RedgifsTokenManager.RedgifsToken token)
+            throws IOException {
+        try {
+            return new Response.Builder()
+                    .message("OK")
+                    .code(HttpURLConnection.HTTP_OK)
+                    .protocol(Protocol.HTTP_1_1)
+                    .request(request)
+                    .header("Content-Type", "application/json")
+                    .body(ResponseBody.create(
+                            RedgifsTokenManager.getEmulatedOAuthResponseBody(token),
+                            MediaType.get("application/json")))
+                    .build();
+        } catch (JSONException ex) {
+            throw new IOException(ex);
+        }
     }
 }

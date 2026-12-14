@@ -1,11 +1,6 @@
 package app.template.extension.sofascore;
 
-import android.app.Activity;
-import android.content.ComponentName;
 import android.content.Context;
-import android.content.ContextWrapper;
-import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.drawable.Drawable;
@@ -18,7 +13,8 @@ import android.view.ViewParent;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
+
+import app.template.extension.hevalcontrols.ui.MountHost;
 
 /**
  * The "Patch settings" row on Sofascore's Settings screen (SettingsFragment). It goes right after
@@ -26,8 +22,9 @@ import android.widget.Toast;
  * inflates its own icon, label and info views; the new row is a second instance of the same class
  * built in code, so it keeps the stock padding, ripple and chevron, with the label and a gear icon
  * set through the child views' resource entry names. If that fails, a plain row styled after the
- * stock label is added instead. Any other error leaves the screen as it is. No row on a Root Mount
- * install: it keeps the stock manifest, so the screen is not registered there.
+ * stock label is added instead. Any other error leaves the screen as it is. On a Root Mount install
+ * (stock manifest) the screen opens hosted under a stock activity's name (see MountHost); without a
+ * host there is no row.
  */
 @SuppressWarnings("unused")
 public final class HevalControlsEntry {
@@ -38,11 +35,6 @@ public final class HevalControlsEntry {
 
     private static final String LABEL = "Patch settings";
 
-    private static final String ACTIVITY = "app.template.extension.hevalcontrols.ui.HevalControlsActivity";
-
-    /** Whether the manifest declares {@link #ACTIVITY}; null until the first check. */
-    private static volatile Boolean activityRegistered;
-
     /**
      * Patched in at the start of SettingsFragment's onViewCreated implementation, with the
      * fragment's root view: adds the "Patch settings" row after "Preferences" (or "Notifications").
@@ -50,8 +42,8 @@ public final class HevalControlsEntry {
     public static void addRow(View root) {
         try {
             if (root == null) return;
-            if (!isActivityRegistered(root.getContext())) {
-                Log.w(TAG, "Patch settings row not added: the screen is not in the manifest (Root Mount install?)");
+            if (!MountHost.canOpen(root.getContext())) {
+                Log.w(TAG, "Patch settings row not added: the screen cannot be opened on this install (Root Mount without a host?)");
                 return;
             }
             Resources resources = root.getResources();
@@ -133,21 +125,6 @@ public final class HevalControlsEntry {
         return row;
     }
 
-    /** Whether this install's manifest has the Patch settings screen (not the case on Root Mount). */
-    private static boolean isActivityRegistered(Context context) {
-        Boolean known = activityRegistered;
-        if (known != null) return known;
-        boolean registered;
-        try {
-            context.getPackageManager().getActivityInfo(new ComponentName(context.getPackageName(), ACTIVITY), 0);
-            registered = true;
-        } catch (PackageManager.NameNotFoundException missing) {
-            registered = false;
-        }
-        activityRegistered = registered;
-        return registered;
-    }
-
     private static LinearLayout.LayoutParams copyParams(ViewGroup.LayoutParams params) {
         if (params instanceof LinearLayout.LayoutParams) return new LinearLayout.LayoutParams((LinearLayout.LayoutParams) params);
         if (params instanceof ViewGroup.MarginLayoutParams) return new LinearLayout.LayoutParams((ViewGroup.MarginLayoutParams) params);
@@ -185,39 +162,11 @@ public final class HevalControlsEntry {
         return null;
     }
 
-    /** Starts the (non-exported) Patch settings screen on top of the current Sofascore activity. */
-    static void open(Context context) {
-        try {
-            Activity activity = activityOf(context);
-            Intent intent = new Intent().setClassName(context.getPackageName(), ACTIVITY);
-            if (activity != null) {
-                activity.startActivity(intent);
-            } else {
-                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            }
-        } catch (Throwable failure) {
-            Log.e(TAG, "Cannot open Patch settings: " + failure.getClass().getName());
-            try {
-                Toast.makeText(context, "Patch settings could not be opened", Toast.LENGTH_SHORT).show();
-            } catch (Throwable ignored) {
-                // The notice is optional.
-            }
-        }
-    }
-
-    /** The fragment's context is a Hilt ContextWrapper around the activity. */
-    private static Activity activityOf(Context context) {
-        while (context instanceof ContextWrapper) {
-            if (context instanceof Activity) return (Activity) context;
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return null;
-    }
-
+    /** Opens the screen on top of the current Sofascore activity (MountHost unwraps Hilt's ContextWrapper). */
     static final class OpenControls implements View.OnClickListener {
         @Override
         public void onClick(View view) {
-            if (view != null) open(view.getContext());
+            if (view != null) MountHost.open(view.getContext());
         }
     }
 

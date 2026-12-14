@@ -11,7 +11,8 @@ import java.lang.reflect.Proxy
 /** Keeps ChMate's window and its normal touch dispatch in charge of the settings page. */
 internal object NativeSettingsNavigation {
     fun gestures(host: Activity, surface: View, back: () -> Unit,
-        top: () -> Unit = { edge(surface, false) }, bottom: () -> Unit = { edge(surface, true) }): () -> Unit {
+        top: () -> Unit = { edge(surface, false) }, bottom: () -> Unit = { edge(surface, true) },
+        longPress: ((MotionEvent) -> Boolean)? = null): () -> Unit {
         val window = host.window
         val original = window.callback ?: return {}
         val gestures = HaiagaruSettingsGestures(host, surface, back, top, bottom)
@@ -30,6 +31,14 @@ internal object NativeSettingsNavigation {
                                 original.dispatchTouchEvent(cancel)
                             } finally { cancel.recycle() }
                         }
+                        return@newProxyInstance true
+                    }
+                    if (longPress?.invoke(event) == true) {
+                        val cancel = MotionEvent.obtain(event)
+                        try {
+                            cancel.action = MotionEvent.ACTION_CANCEL
+                            original.dispatchTouchEvent(cancel)
+                        } finally { cancel.recycle() }
                         return@newProxyInstance true
                     }
                 }

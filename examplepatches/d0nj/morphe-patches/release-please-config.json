@@ -1,0 +1,19 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "7b96bf4c8676cfdaaeaa831eb85ee6727c403b86",
+  "include-component-in-tag": false,
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "extra-files": [
+        { "type": "generic", "path": "gradle.properties" }
+      ],
+      "changelog-sections": [
+        { "type": "feat", "section": "✨ New Features" },
+        { "type": "fix", "section": "🐛 Bug Fixes" },
+        { "type": "bump", "section": "🚀 Updated App Support" },
+        { "type": "perf", "section": "🔧 Improvements" }
+      ]
+    }
+  }
+}

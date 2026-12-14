@@ -11,6 +11,7 @@
  * - VazerOG (https://github.com/VazerOG)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-29
  *
@@ -362,6 +363,7 @@ internal object ResourceUtils {
                 }
                 .forEach {
                     it.adoptChild("Preference") {
+                        setAttribute("android:selectable", "false")
                         setAttribute("android:title", "@string/$titleKey")
                         if (setSummary) {
                             setAttribute("android:summary", "@string/$summaryKey")

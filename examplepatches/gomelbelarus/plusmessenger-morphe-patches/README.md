@@ -71,11 +71,11 @@ Morphe Manager сам скачивает последний релиз (`patches
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v2.7.7](https://github.com/gomelbelarus/plusmessenger-morphe-patches/releases/tag/v2.7.7)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v2.7.8](https://github.com/gomelbelarus/plusmessenger-morphe-patches/releases/tag/v2.7.8)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**14 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Plus Messenger**](PATCHES.md#plus-messenger-orgtelegramplus) | 12 | `13.4.6.0` | [`org.telegram.plus`](https://play.google.com/store/apps/details?id=org.telegram.plus) |
+| 1 | [**Plus Messenger**](PATCHES.md#plus-messenger-orgtelegramplus) | 14 | `13.4.6.0` | [`org.telegram.plus`](https://play.google.com/store/apps/details?id=org.telegram.plus) |
 <!-- PATCHES_END -->
 
 ## 🛠 Building the `.mpp`

@@ -6,7 +6,7 @@ import java.util.regex.*;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.*;
 
-/** Creation dates are read from the original opening post, never inferred from numeric IDs. */
+/** Parses the opening post date for boards whose IDs do not provide a creation date. */
 final class SiteThreadDates {
     private static final Pattern DATE=Pattern.compile("(?<![0-9])(20[0-9]{2}|[0-9]{2})[年/\\-]([0-9]{1,2})[月/\\-]([0-9]{1,2})日?(?:[（(][^）)]{0,12}[）)])?[ T]*([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?");
     static long parse(String text){return parse(text,System.currentTimeMillis()/1000);}

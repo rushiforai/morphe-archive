@@ -70,7 +70,7 @@ class BleScannerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "4.8",
+            version = "4.9",
             patchNames = setOf("Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

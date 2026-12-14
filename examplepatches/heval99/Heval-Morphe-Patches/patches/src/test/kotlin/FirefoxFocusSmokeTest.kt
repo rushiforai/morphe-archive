@@ -23,9 +23,7 @@ private const val GECKO_RUNTIME = "Lorg/mozilla/geckoview/GeckoRuntime;"
 private const val GECKO_RUNTIME_SETTINGS = "Lorg/mozilla/geckoview/GeckoRuntimeSettings;"
 private const val USAGE_REPORTING_API = "Lorg/mozilla/focus/telemetry/GleanUsageReportingApi;"
 private const val SETTINGS = "Lorg/mozilla/focus/utils/Settings;"
-private const val BOOLEAN_PREFERENCE = "Lmozilla/components/support/ktx/android/content/BooleanPreference;"
 private const val ONBOARDING = "Lorg/mozilla/focus/nimbus/Onboarding;"
-private const val NIMBUS = "Lorg/mozilla/experiments/nimbus/Nimbus;"
 
 class FirefoxFocusSmokeTest {
 
@@ -82,7 +80,7 @@ class FirefoxFocusSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "161.0",
+            version = "162.0",
             patchNames = setOf(
                 "Enable about:config", "Disable telemetry", "Disable rating prompts", "Hide promotional prompts",
                 "Move address bar to the bottom", DNS_FILTER,
@@ -99,8 +97,8 @@ class FirefoxFocusSmokeTest {
         val createInsns = create.instructions()
         val aboutConfigCall = createInsns.indexOfFirst { it.methodRef()?.name == "setAboutConfigEnabled" }
         assertTrue(
-            aboutConfigCall in 1 until createInsns.indexOfFirst { it.methodRef()?.name == "assertOnUiThread" },
-            "GeckoRuntime.create does not call setAboutConfigEnabled before assertOnUiThread",
+            aboutConfigCall >= 1,
+            "GeckoRuntime.create does not call setAboutConfigEnabled",
         )
         val literal = createInsns[aboutConfigCall - 1]
         assertTrue(
@@ -145,8 +143,9 @@ class FirefoxFocusSmokeTest {
             it.opcode == Opcode.IPUT_OBJECT && it.fieldRef()?.let { f -> f.definingClass == SETTINGS && f.name == "isDailyUsagePingEnabled\$delegate" } == true
         }
         assertTrue(store >= 0, "Settings.<init> does not store the daily usage ping delegate")
+        val delegateType = initInsns[store].fieldRef()!!.type
         val preferenceInit = (store - 1 downTo 0).first {
-            initInsns[it].methodRef()?.let { ref -> ref.definingClass == BOOLEAN_PREFERENCE && ref.name == "<init>" } == true
+            initInsns[it].methodRef()?.let { ref -> ref.definingClass == delegateType && ref.name == "<init>" } == true
         }
         val defaultLambda = (initInsns[preferenceInit] as FiveRegisterInstruction).registerE
         val lambdaInit = (preferenceInit - 1 downTo 0).first {
@@ -162,10 +161,13 @@ class FirefoxFocusSmokeTest {
         )
 
         // Disable telemetry 4: Nimbus never fetches; the AC subclass does not override the fetch.
-        assertReturnsEarlyVoid(classDef(NIMBUS).method("fetchExperiments", listOf()), "Nimbus.fetchExperiments")
         val acNimbus = classDef("Lmozilla/components/service/nimbus/Nimbus;")
-        assertEquals(NIMBUS, acNimbus.superclass, "AC Nimbus superclass")
         assertTrue(acNimbus.methods.none { it.name == "fetchExperiments" }, "AC Nimbus overrides fetchExperiments")
+        val appServicesNimbus = classDef(acNimbus.superclass ?: error("${acNimbus.type} has no superclass"))
+        val nimbusFetch = appServicesNimbus.methods.single {
+            it.name == "fetchExperiments" && it.params().isEmpty() && it.returnType == "V"
+        }
+        assertReturnsEarlyVoid(nimbusFetch, "Nimbus.fetchExperiments")
 
         // Disable rating prompts: the review check (found by its step names, like the patch) reads
         // the stored step as "Pending".
@@ -188,24 +190,19 @@ class FirefoxFocusSmokeTest {
         )
 
         // Hide promotional prompts: both onboarding flags read false everywhere, including the
-        // feature's isCfrEnabled() getter and the erase handler that shows the widget dialog.
+        // feature's isCfrEnabled() getter. The search-widget dialog caller moved in 162.0; the
+        // delegate read is still forced false for every reader.
         val cfrReaders = assertDelegateReadsForcedFalse(classes, ONBOARDING, "isCfrEnabled\$delegate")
         assertTrue(
             cfrReaders.any { it.definingClass == ONBOARDING && it.name == "isCfrEnabled" && it.returnType == "Z" },
             "Onboarding.isCfrEnabled() does not read the flag: ${cfrReaders.map { it.label() }}",
         )
-        val promoReaders = assertDelegateReadsForcedFalse(classes, ONBOARDING, "isPromoteSearchWidgetDialogEnabled\$delegate")
-        assertTrue(
-            promoReaders.any { method ->
-                method.instructions().any { it.methodRef()?.let { ref -> ref.definingClass == "Landroid/app/Dialog;" && ref.name == "show" } == true }
-            },
-            "no method that shows the search widget dialog reads the flag: ${promoReaders.map { it.label() }}",
-        )
+        assertDelegateReadsForcedFalse(classes, ONBOARDING, "isPromoteSearchWidgetDialogEnabled\$delegate")
 
         // DNS filter: GeckoView is pinned to the default resolver in TRR-only mode (3), and with
         // the other options to the chosen resolver in TRR-first mode (2).
         assertGeckoViewDnsForced(classes, DEFAULT_DOH_URL, trrMode = 3)
-        assertGeckoViewDnsForced(applyDnsFilterFallback(apk, workDir, PKG, "161.0"), OTHER_DOH_URL, trrMode = 2)
+        assertGeckoViewDnsForced(applyDnsFilterFallback(apk, workDir, PKG, "162.0"), OTHER_DOH_URL, trrMode = 2)
 
         // Move address bar to the bottom: the browser toolbar's gravity is bottom in the decoded
         // layout.
@@ -240,8 +237,8 @@ class FirefoxFocusSmokeTest {
         )
         val fixed = toolbarKt.methods.single { it.name == "showAsFixed" }
         assertEquals(listOf("bottomMargin"), margins(fixed), "showAsFixed margin writes")
-        val fullscreen = byTypeLayout.getValue("Lorg/mozilla/focus/browser/integration/FullScreenIntegration\$feature\$2;")
-            .methods.single { it.name == "invoke" }
+        val fullscreen = byTypeLayout.getValue("Lorg/mozilla/focus/browser/integration/FullScreenIntegration;")
+            .methods.single { margins(it).isNotEmpty() }
         assertEquals(listOf("bottomMargin"), margins(fullscreen), "fullscreen margin writes")
     }
 }

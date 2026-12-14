@@ -23,7 +23,11 @@ internal object FirebaseCollectionToggleFingerprint : Fingerprint(
     parameters = emptyList(),
     filters = listOf(
         methodCall(definingClass = "Ljava/lang/Integer;", name = "intValue"),
-        methodCall(definingClass = FIREBASE_ANALYTICS_DESCRIPTOR, name = "a"),
+        methodCall(
+            definingClass = FIREBASE_ANALYTICS_DESCRIPTOR,
+            parameters = listOf("Z"),
+            returnType = "V",
+        ),
     ),
 )
 

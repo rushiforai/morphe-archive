@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3341
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-03: playlist songs come from the track shelf and its own continuations only.
  * Modified by lavinhoque33, 2026-12-02: For You while projecting, Settings tab, startup Home and tab detection.
  * Modified by lavinhoque33, 2026-11-27
@@ -71,6 +72,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import app.morphe.extension.music.patches.androidauto.AndroidAutoSearchResponseParser.ResultCategory;
 import app.morphe.extension.music.patches.androidauto.AndroidAutoSearchResponseParser.SearchResult;
@@ -175,6 +177,7 @@ public final class AndroidAutoPatch {
 
     private static final class PlaylistsFolderLoad {
         // Use the same YTM object throughout pagination, even if MusicBrowserService restarts.
+        @Nullable
         private final PhoneBrowseClient phoneBrowseClient;
         private final long loadNumber = browseLoadCounter.incrementAndGet();
         private final FolderDelivery folderDelivery;
@@ -185,10 +188,14 @@ public final class AndroidAutoPatch {
         @GuardedBy("this")
         private boolean deliveryPreparationStarted;
         private final AndroidAutoPlaylistCatalog.Load catalogLoad = AndroidAutoPlaylistFolder.begin();
+        private final AndroidAutoDeadline deadline;
+        @Nullable
+        private volatile ListenableFuture<?> pending;
 
-        private PlaylistsFolderLoad(PhoneBrowseClient browseClient, FolderDelivery folderDelivery) {
-            this.phoneBrowseClient = browseClient;
-            this.folderDelivery = folderDelivery;
+        private PlaylistsFolderLoad(BrowseRequest request, @Nullable PhoneBrowseClient browseClient) {
+            phoneBrowseClient = browseClient;
+            folderDelivery = getFolderDelivery(request);
+            deadline = AndroidAutoRequestWait.create(true, () -> deliverPlaylists(request, this, "timed out"));
         }
 
         private synchronized boolean isDeliveryPreparationStarted() {
@@ -298,10 +305,8 @@ public final class AndroidAutoPatch {
             = ResourceUtils.getString("library_playlists_shelf_title");
     private static final String PODCASTS_TITLE_RESOURCE_NAME = "offline_podcasts_shelf_title";
 
-    // Return collected playlists when this timeout expires.
-    private static final int PLAYLIST_TIMEOUT_MS = 30_000;
     private static final int LIBRARY_REFRESH_DELAY_MS = 5_000;
-    static final long DEADLINE_MS = 8_000;
+    private static final long ALBUM_LOOKUP_MS = 8_000;
     private static final long SAVED_ALBUM_LOOKUP_MS = 1_100;
 
     private static final int MAX_COMMAND_BYTES = 16 * 1024;
@@ -513,14 +518,13 @@ public final class AndroidAutoPatch {
 
     private static void startPlaylists(BrowseRequest request) {
         PhoneBrowseClient client = phoneBrowseClient;
-        PlaylistsFolderLoad load = new PlaylistsFolderLoad(client, getFolderDelivery(request));
+        PlaylistsFolderLoad load = new PlaylistsFolderLoad(request, client);
         if (!PlaybackConnectivity.reachable() || client == null) {
             deliverPlaylists(request, load, "offline");
             return;
         }
         try {
-            Utils.runOnMainThreadDelayed(() -> deliverPlaylists(request, load, "timed out"), PLAYLIST_TIMEOUT_MS);
-            requestLibraryPage(request, load, null);
+            if (load.deadline.start()) requestLibraryPage(request, load, null);
         } catch (RuntimeException ex) {
             Logger.printException(() -> "Could not request YTM Library", ex);
             deliverPlaylists(request, load, "failed");
@@ -629,12 +633,23 @@ public final class AndroidAutoPatch {
     private static void requestLibraryPage(BrowseRequest request,
                                            PlaylistsFolderLoad load,
                                            @Nullable Object paginationCommand) {
+        if (load.isDeliveryPreparationStarted()) return;
+        PhoneBrowseClient client = load.phoneBrowseClient;
+        if (client == null || client != phoneBrowseClient) {
+            deliverPlaylists(request, load, "service changed");
+            return;
+        }
+
         boolean firstPage = paginationCommand == null;
-        ListenableFuture<PhoneBrowseResponse> libraryResponseFuture = firstPage
-                ? load.phoneBrowseClient.patch_requestBrowse(
-                PHONE_LIBRARY_BROWSE_ID, BACKGROUND_EXECUTOR)
-                : load.phoneBrowseClient.patch_requestLibraryPagination(
-                paginationCommand, BACKGROUND_EXECUTOR);
+        var libraryResponseFuture = firstPage
+                ? client.patch_requestBrowse(PHONE_LIBRARY_BROWSE_ID, BACKGROUND_EXECUTOR)
+                : client.patch_requestLibraryPagination(paginationCommand, BACKGROUND_EXECUTOR);
+        load.pending = libraryResponseFuture;
+        if (load.isDeliveryPreparationStarted()) {
+            libraryResponseFuture.cancel(true);
+            return;
+        }
+
         libraryResponseFuture.addListener(() -> {
             if (load.isDeliveryPreparationStarted()) return;
 
@@ -648,6 +663,7 @@ public final class AndroidAutoPatch {
                 if (load.isDeliveryPreparationStarted()) return;
 
                 if (nextPaginationCommand != null) {
+                    load.deadline.answerArrived();
                     requestLibraryPage(request, load, nextPaginationCommand);
                     return;
                 }
@@ -777,16 +793,20 @@ public final class AndroidAutoPatch {
     private static void deliverPlaylists(BrowseRequest request, PlaylistsFolderLoad load, String logReason) {
         List<AndroidAutoPlaylistCatalog.Entry> collected = load.takePlaylistsForDelivery();
         if (collected == null) return;
+        load.deadline.cancel();
+        var future = load.pending;
+        if (future != null) future.cancel(true);
 
         BACKGROUND_EXECUTOR.execute(() -> {
-            boolean complete = "completed".equals(logReason) && AndroidAutoPlaylistFolder.owns(load.catalogLoad);
+            boolean complete = "completed".equals(logReason) && current(load.phoneBrowseClient)
+                    && AndroidAutoPlaylistFolder.owns(load.catalogLoad);
             if (complete) AndroidAutoPlaylistFolder.publish(load.catalogLoad, collected);
             List<AndroidAutoPlaylistCatalog.Entry> catalog = complete ? collected : AndroidAutoPlaylistFolder.snapshot();
             List<MediaBrowserCompat.MediaItem> items = playlistItems(catalog);
             mainHandler.post(() -> load.folderDelivery.deliver(load.loadNumber, () -> {
                 Logger.printDebug(() -> "YTM Library: " + logReason + "; returning: " + items.size() + " playlists");
-                request.patch_deliverBrowseItems(AndroidAutoPlaylistFolder.owns(load.catalogLoad)
-                        ? limitBrowseItems(items) : List.of());
+                request.patch_deliverBrowseItems(load.phoneBrowseClient == phoneBrowseClient
+                        && AndroidAutoPlaylistFolder.owns(load.catalogLoad) ? limitBrowseItems(items) : List.of());
             }));
         });
     }
@@ -814,7 +834,7 @@ public final class AndroidAutoPatch {
         }
 
         PlaylistChildrenLoad(BrowseRequest request, String mediaId) {
-            super(request);
+            super(request, true);
             sourceId = AndroidAutoPlaylistChildren.parseList(mediaId, scope);
             pages = new AndroidAutoTrackPages(sourceId == null ? "" : AndroidAutoPlaylistFolder.nativeId(sourceId));
         }
@@ -848,8 +868,12 @@ public final class AndroidAutoPatch {
             String browseId = sourceId.startsWith("MPREb_") ? sourceId : "VL" + sourceId;
             requestPage(browseId, continuation, response -> {
                 String next = pages.add(response.patch_responseBytes(), !continuation.isEmpty());
-                if (next.isEmpty()) finishTracks(pages.page(), true);
-                else loadTracks(next);
+                if (next.isEmpty()) {
+                    finishTracks(pages.page(), true);
+                } else {
+                    deadline.answerArrived();
+                    loadTracks(next);
+                }
             });
         }
 
@@ -860,7 +884,7 @@ public final class AndroidAutoPatch {
                     LocalPage saved = local;
                     if (saved == null) saved = loadLocalPage();
                     var page = AndroidAutoPlaylistChildren.choose(fetched, complete, saved.page());
-                    if (complete) AndroidAutoPlaylistFolder.publishTracks(owner, scope, sourceId, page);
+                    if (complete && canDeliver()) AndroidAutoPlaylistFolder.publishTracks(owner, scope, sourceId, page);
                     present(page, saved, true);
                 } catch (RuntimeException ex) {
                     Logger.printException(() -> "Could not prepare Android Auto playlist songs", ex);
@@ -894,7 +918,8 @@ public final class AndroidAutoPatch {
         @Override void timedOut() { finishTracks(null, false); }
 
         @Override boolean canDeliver() {
-            return scope.equals(AndroidAutoPlaylistFolder.account()) && AndroidAutoPlaylistFolder.owns(owner);
+            return client == phoneBrowseClient && scope.equals(AndroidAutoPlaylistFolder.account())
+                    && AndroidAutoPlaylistFolder.owns(owner);
         }
     }
 
@@ -1022,7 +1047,7 @@ public final class AndroidAutoPatch {
         try {
             future = client.patch_requestBrowse(sourceId, BACKGROUND_EXECUTOR);
             // Give the connected route a chance without imposing the full browse deadline on a saved queue.
-            long timeout = hasLocalQueue ? SAVED_ALBUM_LOOKUP_MS : DEADLINE_MS;
+            long timeout = hasLocalQueue ? SAVED_ALBUM_LOOKUP_MS : ALBUM_LOOKUP_MS;
             var response = future.get(timeout, TimeUnit.MILLISECONDS);
             return AndroidAutoBrowseResponseParser.playlistPage(response.patch_responseBytes()).playlistId();
         } catch (InterruptedException ex) {
@@ -1042,7 +1067,7 @@ public final class AndroidAutoPatch {
 
         Map<String, String> aliases = local.aliases();
         List<String> full = local.tracks().stream().map(OfflineStreamBrowse.Track::videoId)
-                .map(id -> aliases.getOrDefault(id, id)).toList();
+                .map(id -> aliases.getOrDefault(id, id)).collect(Collectors.toList());
         String songId = aliases.getOrDefault(videoId, videoId);
         return AndroidAutoPlaylistChildren.readyIndex(full, local.ready(), songId, index);
     }
@@ -1580,7 +1605,8 @@ public final class AndroidAutoPatch {
 
         private HomeLoad(BrowseRequest request, Mode mode, String shelfTitle,
                          List<MediaBrowserCompat.MediaItem> podcastFolders) {
-            super(request);
+            // YTM may still answer from its own cache.
+            super(request, false);
             this.mode = mode;
             browseId = mode == Mode.SPEED_DIAL ? SPEED_DIAL_BROWSE_ID : "FEmusic_home";
             this.shelfTitle = shelfTitle;
@@ -1606,27 +1632,40 @@ public final class AndroidAutoPatch {
         private void requestPage(String continuation) {
             requestPage(browseId, continuation, response -> {
                 HomePage page = homePage(response.patch_responseBytes());
-                synchronized (this) { collected.addAll(page.items()); }
+                synchronized (this) {
+                    if (finished.get()) return;
+                    collected.addAll(page.items());
+                }
                 if (page.continuation().isEmpty() || !continuations.add(page.continuation())) {
                     finishCollected();
                 } else {
+                    deadline.answerArrived();
                     requestPage(page.continuation());
                 }
             });
         }
 
         private void finishCollected() {
-            if (finished.get()) return;
-            try {
-                List<BrowseItem> snapshot;
-                synchronized (this) {
-                    snapshot = new ArrayList<>(collected);
-                }
+            if (!takeDelivery()) return;
 
-                finish(convert(snapshot));
+            List<BrowseItem> snapshot;
+            synchronized (this) {
+                snapshot = new ArrayList<>(collected);
+            }
+
+            if (mainHandler.getLooper().isCurrentThread()) {
+                BACKGROUND_EXECUTOR.execute(() -> deliverCollected(snapshot));
+            } else {
+                deliverCollected(snapshot);
+            }
+        }
+
+        private void deliverCollected(List<BrowseItem> snapshot) {
+            try {
+                deliverFinished(convert(snapshot));
             } catch (Exception ex) {
                 Logger.printException(() -> "Could not convert Android Auto Home items", ex);
-                finish(Collections.emptyList());
+                deliverFinished(Collections.emptyList());
             }
         }
 
@@ -1696,7 +1735,7 @@ public final class AndroidAutoPatch {
         final String mediaId;
 
         LibraryLoad(BrowseRequest request, String mediaId) {
-            super(request);
+            super(request, false);
             this.mediaId = mediaId;
         }
 
@@ -1829,16 +1868,16 @@ public final class AndroidAutoPatch {
         final AtomicBoolean finished = new AtomicBoolean();
         @Nullable
         volatile ListenableFuture<?> pending;
-        final Runnable timeout = this::timedOut;
+        final AndroidAutoDeadline deadline;
 
-        Load(BrowseRequest request) {
+        Load(BrowseRequest request, boolean needsNetwork) {
             this.request = request;
             client = phoneBrowseClient;
             folderDelivery = getFolderDelivery(request);
+            deadline = AndroidAutoRequestWait.create(needsNetwork, this::timedOut);
         }
 
         final void start() {
-            mainHandler.postDelayed(timeout, DEADLINE_MS);
             BACKGROUND_EXECUTOR.execute(() -> {
                 try { load(); }
                 catch (Exception ex) {
@@ -1857,6 +1896,9 @@ public final class AndroidAutoPatch {
                     timedOut();
                     return;
                 }
+                // Local playlist pages never enter this path and do not start a timer or watch the network.
+                if (continuation.isEmpty() && !deadline.start()) return;
+
                 var future = continuation.isEmpty()
                         ? client.patch_requestBrowse(browseId, BACKGROUND_EXECUTOR)
                         : client.patch_requestBrowseContinuation(continuation, BACKGROUND_EXECUTOR);
@@ -1888,7 +1930,7 @@ public final class AndroidAutoPatch {
 
         final boolean takeDelivery() {
             if (!finished.compareAndSet(false, true)) return false;
-            mainHandler.removeCallbacks(timeout);
+            deadline.cancel();
             var future = pending;
             if (future != null) future.cancel(true);
             return true;

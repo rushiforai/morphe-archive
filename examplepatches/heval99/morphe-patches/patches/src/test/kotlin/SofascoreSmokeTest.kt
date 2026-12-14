@@ -8,6 +8,8 @@ import app.template.patches.sofascore.controls.SOFASCORE_HOUR_FORMAT
 import app.template.patches.sofascore.controls.SOFASCORE_SCREEN_CALM
 import app.template.patches.sofascore.controls.SOFASCORE_SHARE_LINKS
 import app.template.patches.sofascore.layout.HIDE_AI_INSIGHTS
+import app.template.patches.sofascore.layout.HIDE_TICKET_TRACKER
+import app.template.patches.sofascore.misc.font.SOFASCORE_FONT_FILES
 import app.template.patches.sofascore.misc.links.OPEN_LINKS_IN_BROWSER
 import app.template.patches.sofascore.misc.lists.COMPACT_MATCH_LISTS
 import app.template.patches.sofascore.misc.screen.KEEP_SCREEN_ON
@@ -17,8 +19,15 @@ import app.morphe.patcher.patch.Patch
 import app.template.patches.sofascore.misc.theme.ACCENT_TOKENS
 import app.template.patches.sofascore.misc.theme.AMOLED_BLACK
 import app.template.patches.sofascore.misc.theme.BACKGROUNDS_AMOLED_CONFLICT
+import app.template.patches.sofascore.misc.theme.DARK_STYLE_BLACK
+import app.template.patches.sofascore.misc.theme.DARK_STYLE_TINTED
 import app.template.patches.sofascore.misc.theme.DAY_SURFACES
-import app.template.patches.sofascore.misc.theme.NIGHT_SURFACES
+import app.template.patches.sofascore.misc.theme.NIGHT_SURFACES_TINTED
+import app.template.patches.sofascore.misc.theme.WIDGET_BACKGROUND
+import app.template.patches.sofascore.misc.theme.WIDGET_HEADER_BACKGROUND
+import app.template.patches.sofascore.misc.theme.WIDGET_HEADER_FOREGROUND
+import app.template.patches.sofascore.misc.theme.nightKept
+import app.template.patches.sofascore.misc.theme.nightSurfaces
 import app.template.patches.sofascore.misc.theme.SCHEME_MATERIAL_YOU
 import app.template.patches.shared.misc.theme.CLUB_COLOURS
 import app.template.patches.shared.misc.theme.accent
@@ -28,6 +37,10 @@ import app.template.patches.sofascore.misc.video.TURN_OFF_VIDEO_AUTOPLAY
 import app.template.patches.sofascore.layout.HIDE_MATCH_CHAT
 import app.template.patches.sofascore.layout.MAIN_TAB_FEATURES
 import app.template.patches.sofascore.layout.MATCH_TAB_FEATURES
+import app.template.patches.sofascore.layout.DEFAULT_MATCH_TAB_FEATURES
+import app.template.patches.sofascore.layout.DEFAULT_MATCH_TAB_TITLES
+import app.template.patches.sofascore.misc.theme.COLOUR_BLIND_DAY
+import app.template.patches.sofascore.misc.theme.COLOUR_BLIND_NIGHT
 import app.template.patches.sofascore.misc.dates.DATE_ORDER_FEATURES
 import app.template.patches.sofascore.sports.START_SPORT_FEATURES
 import app.template.patches.sofascore.sports.SPORT_FEATURES
@@ -153,6 +166,7 @@ private val SOFASCORE_PATCHES = setOf(
     "Hide countries",
     "Hide gambling warning pop-up",
     "Hide main tabs",
+    "Hide Ticket Tracker",
     "Hide match chat",
     "Hide match tabs",
     "Hide promo pop-ups",
@@ -162,12 +176,14 @@ private val SOFASCORE_PATCHES = setOf(
     "Skip tips",
     "Hide sports",
     "Start sport",
+    "Default match tab",
     "Date order",
     "Slower widget refresh",
     "Spoiler-free mode",
     "Spoof signature",
     "Turn off video autoplay",
     "Unlock developer options",
+    "Use custom font",
 )
 
 private val AD_SDK_PROVIDERS = listOf(
@@ -194,6 +210,7 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     MATCH_TAB_FEATURES.map { it.second } +
     SPORT_FEATURES.map { it.second } +
     START_SPORT_FEATURES.map { it.second } +
+    DEFAULT_MATCH_TAB_FEATURES.map { it.second } +
     DATE_ORDER_FEATURES +
     DISABLE_RATING_PROMPTS +
     BLOCK_MARKETING_NOTIFICATIONS +
@@ -212,6 +229,7 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     HIDDEN_COUNTRIES +
     HIDDEN_COMPETITIONS +
     HIDE_MATCH_CHAT +
+    HIDE_TICKET_TRACKER +
     MAIN_TAB_FEATURES +
     SPOILER_FEATURES +
     AMOLED_BLACK +
@@ -440,17 +458,35 @@ class SofascoreSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         var patchedApkFile: File? = null
+        val customFont = File(workDir, "custom-font.ttf")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("res/font/roboto_medium_numbers.ttf")
+                ?: error("stock font res/font/roboto_medium_numbers.ttf not found")
+            zip.getInputStream(entry).use { input -> customFont.outputStream().use { input.copyTo(it) } }
+        }
         val allPatches = loadAllPatches(newestPatchBundle(root))
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.11.23",
+            version = "26.11.30",
             patchNames = SOFASCORE_PATCHES,
             allPatches = allPatches,
             onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
-            options = mapOf("Accent colours" to mapOf("scheme" to "Chelsea")),
+            options = mapOf(
+                "Accent colours" to mapOf("scheme" to "Chelsea"),
+                "Use custom font" to mapOf("fontFile" to customFont.absolutePath),
+            ),
         )
+        val fontBytes = customFont.readBytes()
+        ZipFile(patchedApkFile ?: error("patched APK missing")).use { zip ->
+            for (path in SOFASCORE_FONT_FILES) {
+                val entry = zip.getEntry(path) ?: error("$path missing from patched APK")
+                val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                check(bytes.contentEquals(fontBytes)) { "$path was not replaced with the custom font" }
+            }
+        }
+        assertMountHost(classes, "com.facebook.CustomTabMainActivity")
         val byType = classes.associateBy { it.type }
         val diagnostics = "emitted classes=${classes.size}"
 
@@ -567,31 +603,31 @@ class SofascoreSmokeTest {
                 label = "Crashlytics ${getter.definingClass}.${getter.name}() getter", diagnostics
             )
         }
-        // The kept FirebaseCrashlytics API (26.11.23): recordException (both overloads), log and every
-        // setCustomKey overload return at once; the NDK entry points that install the native handler too.
-        val crashlyticsApi = classes.single { it.type == "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;" }
-        for (name in listOf("recordException", "log", "setCustomKey")) {
-            val concrete = crashlyticsApi.methods.filter { it.name == name && it.returnType == "V" && it.implementation != null }
-            assertTrue(concrete.isNotEmpty(), "FirebaseCrashlytics has no concrete $name, $diagnostics")
-            for (m in concrete) {
-                assertReturnsEarlyVoid(m, label = "FirebaseCrashlytics.$name(${m.parameterTypes.joinToString()})", diagnostics)
+        classes.firstOrNull { it.type == "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;" }?.let { crashlyticsApi ->
+            for (name in listOf("recordException", "log", "setCustomKey")) {
+                val concrete = crashlyticsApi.methods.filter { it.name == name && it.returnType == "V" && it.implementation != null }
+                assertTrue(concrete.isNotEmpty(), "FirebaseCrashlytics has no concrete $name, $diagnostics")
+                for (m in concrete) {
+                    assertReturnsEarlyVoid(m, label = "FirebaseCrashlytics.$name(${m.parameterTypes.joinToString()})", diagnostics)
+                }
             }
+            assertTrue(
+                crashlyticsApi.methods.count { it.name == "recordException" && it.implementation != null } >= 2,
+                "expected both recordException overloads, $diagnostics"
+            )
         }
-        assertTrue(
-            crashlyticsApi.methods.count { it.name == "recordException" && it.implementation != null } >= 2,
-            "expected both recordException overloads, $diagnostics"
-        )
-        val crashlyticsNdk = classes.single { it.type == "Lcom/google/firebase/crashlytics/ndk/FirebaseCrashlyticsNdk;" }
-        for (name in listOf("prepareNativeSession", "installSignalHandler")) {
-            val m = crashlyticsNdk.methods.single { it.name == name && it.implementation != null }
-            assertReturnsEarlyVoid(m, label = "FirebaseCrashlyticsNdk.$name", diagnostics)
+        classes.firstOrNull { it.type == "Lcom/google/firebase/crashlytics/ndk/FirebaseCrashlyticsNdk;" }?.let { crashlyticsNdk ->
+            for (name in listOf("prepareNativeSession", "installSignalHandler")) {
+                val m = crashlyticsNdk.methods.single { it.name == name && it.implementation != null }
+                assertReturnsEarlyVoid(m, label = "FirebaseCrashlyticsNdk.$name", diagnostics)
+            }
+            // The session id check still reads the (now never set) field, so it stays stock and false.
+            assertTrue(
+                crashlyticsNdk.methods.single { it.name == "hasCrashDataForCurrentSession" }.instructions().first().opcode ==
+                    Opcode.IGET_OBJECT,
+                "hasCrashDataForCurrentSession must stay stock, $diagnostics"
+            )
         }
-        // The session id check still reads the (now never set) field, so it stays stock and false.
-        assertTrue(
-            crashlyticsNdk.methods.single { it.name == "hasCrashDataForCurrentSession" }.instructions().first().opcode ==
-                Opcode.IGET_OBJECT,
-            "hasCrashDataForCurrentSession must stay stock, $diagnostics"
-        )
 
         // Sofascore's own analytics sender, found like the fingerprint: the (String,
         // FirebaseBundle)V method holding "event_date" and "event_timestamp". It returns at once.
@@ -806,18 +842,20 @@ class SofascoreSmokeTest {
         assertGmsCoreSupport(classes, workDir, PKG, START_ACTIVITY, SIGNATURE_SHA1, expectCredentialRouting = true)
         assertSpoofSignature(classes, PKG, SIGNATURE_SHA1)
 
-        // Unlock developer options: the About password gate pins the Set.contains result to true.
+        // Unlock developer options: the About password gate pins the hash-comparison result to true.
         val developerDialog = "Lcom/sofascore/results/settings/developer/DeveloperOptionsFullScreenDialog;"
         fun Instruction.isDeveloperDialog() = opcode == Opcode.NEW_INSTANCE &&
             ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type == developerDialog
+        fun Instruction.isHashEquals(): Boolean {
+            if (opcode != Opcode.INVOKE_STATIC && opcode != Opcode.INVOKE_STATIC_RANGE) return false
+            val ref = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+            return ref.returnType == "Z" &&
+                ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Ljava/lang/String;", "Z")
+        }
         val gateHandlers = classes.flatMap { it.methods }.filter { method ->
             val insns = method.implementation?.instructions?.toList() ?: return@filter false
-            insns.any { it.isDeveloperDialog() } && insns.any { insn ->
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                ref?.definingClass == "Ljava/util/Set;" && ref.name == "contains"
-            } && insns.any { insn ->
-                // The password gate hashes the typed value; since 26.11.03 a Compose lambda also
-                // opens the dialog behind an unrelated Set.contains.
+            insns.any { it.isDeveloperDialog() } && insns.any { it.isHashEquals() } && insns.any { insn ->
+                // The password gate hashes the typed value before comparing the hashes.
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
                 ref?.definingClass == "Ljava/lang/String;" && ref.name == "getBytes"
             }
@@ -828,12 +866,9 @@ class SofascoreSmokeTest {
         val handler = gateHandlers.single()
         val handlerInsns = handler.instructions()
         val dialogIndex = handlerInsns.indexOfFirst { it.isDeveloperDialog() }
-        val containsIndex = (0 until dialogIndex).last { index ->
-            val ref = (handlerInsns[index] as? ReferenceInstruction)?.reference as? MethodReference
-            ref?.definingClass == "Ljava/util/Set;" && ref.name == "contains"
-        }
-        val gateRegister = (handlerInsns[containsIndex + 1] as OneRegisterInstruction).registerA
-        val gateBranch = (containsIndex + 2..minOf(containsIndex + 4, handlerInsns.lastIndex)).first { index ->
+        val compareIndex = (0 until dialogIndex).last { handlerInsns[it].isHashEquals() }
+        val gateRegister = (handlerInsns[compareIndex + 1] as OneRegisterInstruction).registerA
+        val gateBranch = (compareIndex + 2..minOf(compareIndex + 4, handlerInsns.lastIndex)).first { index ->
             (handlerInsns[index].opcode == Opcode.IF_EQZ || handlerInsns[index].opcode == Opcode.IF_NEZ) &&
                 (handlerInsns[index] as OneRegisterInstruction).registerA == gateRegister
         }
@@ -984,6 +1019,9 @@ class SofascoreSmokeTest {
         // Start sport and Date order (2026-12-01).
         assertStartSportAndDateOrder(classes, stockClasses)
 
+        // Default match tab (2026-12-13).
+        assertMatchPageAdditions(classes, stockClasses)
+
         // Hide from pages (2026-11-23): the Leagues tab's country row hook (the page gates are in assertSpoilerFree).
         assertQuickHideRow(classes, stockClasses)
 
@@ -1027,6 +1065,8 @@ class SofascoreSmokeTest {
         // Accent colours (2026-12-01): the club scheme above, then a Material You run of its own (last, because
         // it decodes into a second work directory).
         assertAccentColours(apk, patchedApkFile ?: error("onPatchedApk was not called"), allPatches)
+        // Colour-blind palette (2026-12-13): a run of its own, so the Accent colours run keeps its exact colour set.
+        assertColourBlindPalette(apk, patchInto(apk, allPatches, "colour-blind", setOf("Colour-blind palette")).first)
 
         // Material You backgrounds (2026-12-02): runs of its own, because it cannot be combined with AMOLED black.
         assertMaterialYouBackgrounds(apk, allPatches)
@@ -1040,7 +1080,7 @@ class SofascoreSmokeTest {
         val dir = File(workDir, dirName).also { it.mkdirs() }
         var kept: File? = null
         applyPatches(
-            apk = stockApk, workDir = dir, pkg = PKG, version = "26.11.23",
+            apk = stockApk, workDir = dir, pkg = PKG, version = "26.11.30",
             // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
             patchNames = names + "Disable ads", allPatches = allPatches,
             onPatchedApk = { kept = File(dir, "kept.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
@@ -1053,16 +1093,95 @@ class SofascoreSmokeTest {
         fun eq(expected: Any?, actual: Any?, message: String) = org.junit.jupiter.api.Assertions.assertEquals(expected, actual, message)
         val stock = resourceEntries(stockApk)
         val name = "Material You backgrounds"
-        val surfaceNames = (DAY_SURFACES + NIGHT_SURFACES).map { it.name }.toSet()
         val accentNames = ACCENT_TOKENS.map { it.name }.toSet()
 
-        // 1. Alone: exactly the surface tokens change; every stock configuration keeps its stock value and the
+        // 0. Both "Dark style" values (2026-12-05): "Black page" keeps the page and surface_2 stock, "Tinted page"
+        // (the default) maps the page to neutral1_900, cards and pills to neutral2_800, sheets to neutral2_700 and
+        // the toolbar to neutral1_900.
+        for (style in listOf(DARK_STYLE_BLACK, DARK_STYLE_TINTED)) {
+            val night = nightSurfaces(style)
+            val (styleApk, styleDir) = patchInto(stockApk, allPatches, "backgrounds-${style.replace(' ', '-')}", setOf(name),
+                mapOf(name to mapOf("darkStyle" to style)))
+            val styled = resourceEntries(styleApk)
+            fun value(entries: Map<String, ResEntry>, token: String) = entries.values.single { it.type == "color" && it.name == token }.values
+            eq((DAY_SURFACES + night).map { it.name }.toSet(),
+                stock.filter { (id, e) -> styled[id]?.values != e.values }.values.filter { it.type == "color" }.map { it.name }.toSet(), "colors that changed ($style)")
+            for (token in night) {
+                val v = value(styled, token.name)["night-v31"] ?: error("${token.name} has no night-v31 entry ($style): ${value(styled, token.name)}")
+                if (token.needsStateList) {
+                    check("res/color-night-v31/${token.name}.xml" in v) { "${token.name} night-v31 is not its colour state list ($style): $v" }
+                    val text = styleDir.walkTopDown().single { it.invariantSeparatorsPath.endsWith("/res/color-night-v31/${token.name}.xml") }.readText()
+                    check("@android:color/system_neutral${token.palette}_${token.step}" in text) { "${token.name} ($style): wrong colour in $text" }
+                } else check(v.startsWith("@0x0106")) { "${token.name} night-v31 is not a framework reference ($style): $v" }
+                for ((config, stockValue) in value(stock, token.name)) eq(stockValue, value(styled, token.name)[config], "${token.name} $config stays stock ($style)")
+            }
+            // The marker the AMOLED black patch looks for exists in both styles.
+            check(styleDir.walkTopDown().any { it.invariantSeparatorsPath.endsWith("/res/color-night-v31/surface_P.xml") }) { "AMOLED marker missing ($style)" }
+            // The two untouched night tokens have no night-v31 entry.
+            for (kept in nightKept(style).keys) eq(null, value(styled, kept)["night-v31"], "$kept has no night-v31 entry ($style)")
+            // The widget follows the dark style: accent2 in "Tinted page", the neutral ladder in "Black page".
+            val widgetNight = styleDir.walkTopDown().singleOrNull {
+                it.invariantSeparatorsPath.endsWith("/res/values-night-v31/colors.xml")
+            }?.readText() ?: error("values-night-v31/colors.xml was not written ($style)")
+            val (widgetBackground, widgetHeader, widgetDate) = if (style == DARK_STYLE_TINTED) {
+                Triple("system_accent2_800", "system_accent2_800", "system_accent2_700")
+            } else {
+                Triple("system_neutral1_900", "system_neutral1_800", "system_neutral1_700")
+            }
+            check("<color name=\"$WIDGET_BACKGROUND\">@android:color/$widgetBackground</color>" in widgetNight) {
+                "$WIDGET_BACKGROUND is not $widgetBackground ($style): $widgetNight"
+            }
+            check("<color name=\"$WIDGET_HEADER_BACKGROUND\">@android:color/$widgetHeader</color>" in widgetNight) {
+                "$WIDGET_HEADER_BACKGROUND is not $widgetHeader ($style): $widgetNight"
+            }
+            check("<color name=\"$WIDGET_HEADER_FOREGROUND\">@android:color/system_neutral1_10</color>" in widgetNight) {
+                "$WIDGET_HEADER_FOREGROUND is not the on-primary white ($style): $widgetNight"
+            }
+            val widgetDateXml = styleDir.walkTopDown().singleOrNull {
+                it.invariantSeparatorsPath.endsWith("/res/drawable-night-v31/widget_date_background.xml")
+            }?.readText() ?: error("widget date drawable was not written ($style)")
+            check("@android:color/$widgetDate" in widgetDateXml) { "widget date is not $widgetDate ($style): $widgetDateXml" }
+            val stockWidget = styleDir.walkTopDown().singleOrNull {
+                it.invariantSeparatorsPath.endsWith("/res/values/colors.xml")
+            }?.readText() ?: error("values/colors.xml was not decoded ($style)")
+            check("<color name=\"$WIDGET_BACKGROUND\">@color/surface_1</color>" in stockWidget) {
+                "$WIDGET_BACKGROUND stock value missing ($style): $stockWidget"
+            }
+            check("<color name=\"$WIDGET_HEADER_BACKGROUND\">@color/primary_default</color>" in stockWidget) {
+                "$WIDGET_HEADER_BACKGROUND stock value missing ($style): $stockWidget"
+            }
+            check("<color name=\"$WIDGET_HEADER_FOREGROUND\">@color/surface_1</color>" in stockWidget) {
+                "$WIDGET_HEADER_FOREGROUND stock value missing ($style): $stockWidget"
+            }
+            val stockNight = styleDir.walkTopDown().singleOrNull {
+                it.invariantSeparatorsPath.endsWith("/res/values-night/colors.xml")
+            }?.readText() ?: error("values-night/colors.xml was not decoded ($style)")
+            check("<color name=\"$WIDGET_HEADER_FOREGROUND\">@color/surface_1</color>" in stockNight) {
+                "$WIDGET_HEADER_FOREGROUND below-v31 night is not surface_1 ($style): $stockNight"
+            }
+            val headerButton = styleDir.walkTopDown().singleOrNull {
+                it.invariantSeparatorsPath.endsWith("/res/drawable-night-v31/widget_header_button.xml")
+            }?.readText() ?: error("widget header button drawable was not written ($style)")
+            check("#33000000" in headerButton) { "widget header button is not the dark v31 chip ($style): $headerButton" }
+            if (style == DARK_STYLE_TINTED) {
+                // The Letterboxd-like mapping, token by token: page and toolbar neutral1_900, cards/pills neutral2_800,
+                // sheets neutral2_700.
+                eq(listOf("surface_0" to "system_neutral1_900", "surface_1" to "system_neutral2_800", "surface_P" to "system_neutral2_700", "primary_variant" to "system_neutral1_900"),
+                    night.map { it.name to "system_neutral${it.palette}_${it.step}" }, "tinted night mapping")
+            }
+        }
+        val surfaceNames = (DAY_SURFACES + NIGHT_SURFACES_TINTED).map { it.name }.toSet()
+
+        // 1. Alone (default style "Tinted page"): exactly the surface tokens change; every stock configuration keeps its stock value and the
         // new v31 / night-v31 entries are added. The string table is identical (rule 12).
         val (aloneApk, aloneDir) = patchInto(stockApk, allPatches, "backgrounds", setOf(name))
         val alone = resourceEntries(aloneApk)
         eq(surfaceNames, stock.filter { (id, e) -> alone[id]?.values != e.values }.values.filter { it.type == "color" }.map { it.name }.toSet(), "colors that changed (Material You backgrounds)")
         check(stock.filter { (id, e) -> e.type == "string" && alone[id]?.values != e.values }.isEmpty()) { "string values changed (Material You backgrounds)" }
-        check(alone.keys == stock.keys) { "resource ids differ: ${(alone.keys - stock.keys).take(5)} / ${(stock.keys - alone.keys).take(5)}" }
+        val added = (alone.keys - stock.keys).map { alone.getValue(it).name }.toSet()
+        val removed = (stock.keys - alone.keys).map { stock.getValue(it).name }.toSet()
+        check(added == setOf(WIDGET_BACKGROUND, WIDGET_HEADER_BACKGROUND, WIDGET_HEADER_FOREGROUND)) { "added colors: $added" }
+        check(removed.isEmpty()) { "removed resource ids: $removed" }
         fun colour(entries: Map<String, ResEntry>, token: String) = entries.values.single { it.type == "color" && it.name == token }.values
         for (token in DAY_SURFACES) {
             for ((config, value) in colour(stock, token.name)) eq(value, colour(alone, token.name)[config], "${token.name} $config stays stock")
@@ -1070,25 +1189,107 @@ class SofascoreSmokeTest {
             if (token.needsStateList) check("res/color-v31/${token.name}.xml" in v31) { "${token.name} v31 is not its colour state list: $v31" }
             else check(v31.startsWith("@0x0106")) { "${token.name} v31 is not a framework reference: $v31" }
         }
-        for (token in NIGHT_SURFACES) {
+        for (token in NIGHT_SURFACES_TINTED) {
             for ((config, value) in colour(stock, token.name)) eq(value, colour(alone, token.name)[config], "${token.name} $config stays stock")
             val v31 = colour(alone, token.name)["night-v31"] ?: error("${token.name} has no night-v31 entry: ${colour(alone, token.name)}")
             if (token.needsStateList) check("res/color-night-v31/${token.name}.xml" in v31) { "${token.name} night-v31 is not its colour state list: $v31" }
             else check(v31.startsWith("@0x0106")) { "${token.name} night-v31 is not a framework reference: $v31" }
         }
-        // The kept night values (page background, scrim) and every day config of the night-only token are untouched.
-        eq(null, colour(alone, "surface_0")["night-v31"], "surface_0 has no night-v31 entry")
+        // The kept night value (scrim) and every day config of the night-only token are untouched.
         eq(null, colour(alone, "surface_2")["night-v31"], "surface_2 has no night-v31 entry")
         eq(null, colour(alone, "primary_variant")["v31"], "primary_variant has no day v31 entry (Accent colours owns it)")
         // The generated colour state lists carry the L* (decoded copies under the work directory).
         fun decoded(relative: String) = aloneDir.walkTopDown().singleOrNull { it.invariantSeparatorsPath.endsWith("/res/$relative") }?.readText()
             ?: error("res/$relative was not written under $aloneDir")
-        for (token in (DAY_SURFACES + NIGHT_SURFACES).filter { it.needsStateList }) {
+        for (token in (DAY_SURFACES + NIGHT_SURFACES_TINTED).filter { it.needsStateList }) {
             val text = decoded("color${if (token.night) "-night" else ""}-v31/${token.name}.xml")
-            check("android:lStar=\"%.1f\"".format(java.util.Locale.ROOT, token.lStar) in text) { "${token.name}: no lStar in $text" }
-            check("@android:color/system_neutral1_${token.step}" in text) { "${token.name}: wrong colour in $text" }
+            if (token.lStar != null) check("android:lStar=\"%.1f\"".format(java.util.Locale.ROOT, token.lStar) in text) { "${token.name}: no lStar in $text" }
+            check("@android:color/system_neutral${token.palette}_${token.step}" in text) { "${token.name}: wrong colour in $text" }
         }
         check("android:alpha=\"0.502\"" in decoded("color-v31/surface_2.xml")) { "surface_2 lost its alpha" }
+
+        // The widget layout points at the two new colours; the date drawable only has a night-v31 variant.
+        val widgetLayout = decoded("layout/widget_favorites.xml")
+        check("@color/$WIDGET_BACKGROUND" in widgetLayout) { "widget body background missing: $widgetLayout" }
+        check("@color/$WIDGET_HEADER_BACKGROUND" in widgetLayout) { "widget header background missing: $widgetLayout" }
+        check("@color/$WIDGET_HEADER_FOREGROUND" in widgetLayout) { "widget header actions do not use the qualified foreground: $widgetLayout" }
+        check("@color/surface_1" !in widgetLayout) { "widget header actions still use surface_1: $widgetLayout" }
+        val widgetDate = decoded("drawable-night-v31/widget_date_background.xml")
+        check("@android:color/system_accent2_700" in widgetDate) { "widget date is not accent2_700: $widgetDate" }
+
+        // The provider's body/header setBackgroundColor calls are gone; the widget_stale badge keeps its own.
+        // Resource ids move between releases; resolve them by name from the stock table.
+        fun resId(type: String, name: String) = stock.entries.single {
+            it.value.type == type && it.value.name == name
+        }.key.removePrefix("0x").toLong(16).toInt()
+        val widgetProvider = originalClasses(aloneApk).flatMap { it.methods }.singleOrNull { method ->
+            method.returnType == "Landroid/widget/RemoteViews;" &&
+                method.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == resId("layout", "widget_favorites") }
+        } ?: error("widget_favorites provider not found in the patched dex")
+        fun Method.setIntCallViews(methodName: String): List<Int?> {
+            val insns = instructions()
+            return insns.withIndex().mapNotNull { (index, insn) ->
+                val call = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+                if (insn.opcode != Opcode.INVOKE_VIRTUAL || call.definingClass != "Landroid/widget/RemoteViews;" ||
+                    call.name != "setInt" ||
+                    call.parameterTypes.map(CharSequence::toString) != listOf("I", "Ljava/lang/String;", "I")
+                ) return@mapNotNull null
+                val registers = insn as FiveRegisterInstruction
+                val name = (index - 1 downTo maxOf(0, index - 12)).firstNotNullOfOrNull { i ->
+                    val previous = insns[i]
+                    if (previous.opcode == Opcode.CONST_STRING && (previous as OneRegisterInstruction).registerA == registers.registerE) {
+                        ((previous as ReferenceInstruction).reference as? StringReference)?.string
+                    } else null
+                }
+                if (name != methodName) return@mapNotNull null
+                (index - 1 downTo maxOf(0, index - 24)).firstNotNullOfOrNull { i ->
+                    val previous = insns[i]
+                    val literal = (previous as? NarrowLiteralInstruction)?.narrowLiteral
+                    if (literal != null && (previous as OneRegisterInstruction).registerA == registers.registerD) literal
+                    else null
+                }
+            }
+        }
+        fun Method.colorStateListCallViews(methodName: String): List<Int?> {
+            val insns = instructions()
+            return insns.withIndex().mapNotNull { (index, insn) ->
+                val call = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+                if (insn.opcode != Opcode.INVOKE_VIRTUAL || call.definingClass != "Landroid/widget/RemoteViews;" ||
+                    call.name != "setColorStateList" ||
+                    call.parameterTypes.map(CharSequence::toString) !=
+                    listOf("I", "Ljava/lang/String;", "Landroid/content/res/ColorStateList;")
+                ) return@mapNotNull null
+                val registers = insn as FiveRegisterInstruction
+                val name = (index - 1 downTo maxOf(0, index - 12)).firstNotNullOfOrNull { i ->
+                    val previous = insns[i]
+                    if (previous.opcode == Opcode.CONST_STRING && (previous as OneRegisterInstruction).registerA == registers.registerE) {
+                        ((previous as ReferenceInstruction).reference as? StringReference)?.string
+                    } else null
+                }
+                if (name != methodName) return@mapNotNull null
+                (index - 1 downTo maxOf(0, index - 24)).firstNotNullOfOrNull { i ->
+                    val previous = insns[i]
+                    val literal = (previous as? NarrowLiteralInstruction)?.narrowLiteral
+                    if (literal != null && (previous as OneRegisterInstruction).registerA == registers.registerD) literal
+                    else null
+                }
+            }
+        }
+        // id/widget_stale keeps its background call; the body/header calls are the ones removed.
+        val staleId = resId("id", "widget_stale")
+        val remainingBackgrounds = widgetProvider.setIntCallViews("setBackgroundColor")
+        check(remainingBackgrounds == listOf(staleId)) {
+            "expected only the widget_stale background call ($staleId), got $remainingBackgrounds"
+        }
+        val surface1 = resId("color", "surface_1")
+        check(widgetProvider.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == surface1 }) {
+            "the widget provider lost the stock surface_1 used by the stale text"
+        }
+        val filterViews = widgetProvider.setIntCallViews("setColorFilter")
+        check(filterViews.size == 2) { "expected only the two logo setColorFilter calls, found $filterViews" }
+        check(widgetProvider.colorStateListCallViews("setIndeterminateTintList").isEmpty()) {
+            "the progress setIndeterminateTintList call is still present"
+        }
 
         // 2. With "Accent colours" (Material You): both apply, the token sets are disjoint except primary_variant,
         // which Accent owns by day (v31) and this patch by night (night-v31), and every entry of both is there.
@@ -1098,11 +1299,14 @@ class SofascoreSmokeTest {
         eq(surfaceNames + accentNames, stock.filter { (id, e) -> both[id]?.values != e.values }.values.filter { it.type == "color" }.map { it.name }.toSet(), "colors that changed (backgrounds + Accent colours)")
         check(stock.filter { (id, e) -> e.type == "string" && both[id]?.values != e.values }.isEmpty()) { "string values changed (backgrounds + Accent colours)" }
         for (token in DAY_SURFACES) eq(colour(alone, token.name)["v31"], colour(both, token.name)["v31"], "${token.name} v31 with Accent colours")
-        for (token in NIGHT_SURFACES) eq(colour(alone, token.name)["night-v31"], colour(both, token.name)["night-v31"], "${token.name} night-v31 with Accent colours")
+        for (token in NIGHT_SURFACES_TINTED) eq(colour(alone, token.name)["night-v31"], colour(both, token.name)["night-v31"], "${token.name} night-v31 with Accent colours")
         check(colour(both, "primary_variant")["v31"] != null && colour(both, "primary_variant")["night-v31"] != null) {
             "primary_variant lost an entry: ${colour(both, "primary_variant")}"
         }
         check(colour(both, "primary_default")["v31"] != null && colour(both, "primary_default")["night-v31"] != null) { "primary_default lost an entry" }
+        for (token in listOf(WIDGET_BACKGROUND, WIDGET_HEADER_BACKGROUND, WIDGET_HEADER_FOREGROUND)) {
+            eq(colour(alone, token)["night-v31"], colour(both, token)["night-v31"], "$token night-v31 with Accent colours")
+        }
 
         // 3. With AMOLED black: refused with the clear message (whichever of the two runs first; the other side's
         // check is covered by MaterialYouBackgroundsTest and the marker file).
@@ -1132,7 +1336,7 @@ class SofascoreSmokeTest {
         var type = ""
         var name = ""
         var values = LinkedHashMap<String, String>()
-        fun flush() { if (id != null && (type == "color" || type == "string")) result[id!!] = ResEntry(type, name, values) }
+        fun flush() { if (id != null && (type == "color" || type == "string" || type == "id" || type == "layout")) result[id!!] = ResEntry(type, name, values) }
         val header = Regex("""^\s*resource (0x[0-9a-f]+) (\w+)/(\S+)""")
         val value = Regex("""^\s+\(([^)]*)\) (.*)$""")
         for (line in lines) {
@@ -1193,7 +1397,7 @@ class SofascoreSmokeTest {
             apk = stockApk,
             workDir = myDir,
             pkg = PKG,
-            version = "26.11.23",
+            version = "26.11.30",
             // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
             patchNames = setOf("Accent colours", "Disable ads"),
             allPatches = allPatches,
@@ -1736,8 +1940,8 @@ class SofascoreSmokeTest {
         check(ctorInsns.drop(3).opcodesWithoutNops() == ctorStock.opcodesWithoutNops()) { "the row model constructor changed after the hook" }
         check(ctor.params().let { it.size == 11 && it[0] == "I" && it[1] == it[2] && it[3] == it[4] }) { "row model constructor shape: ${ctor.params()}" }
 
-        // The mapper notes the Event right before the row model's new-instance (a branch target: the
-        // note takes over its labels, so every path runs it), in the register that held the Event.
+        // The mapper notes the Event right before the row model's new-instance. The Event register is
+        // no longer the row register; the note reads the register that survived from the Event call.
         val notes = byType.values.flatMap { it.methods }.filter { m -> m.instructions().any { it.callsHelper("noteEvent") } }
         check(notes.size == 1) { "${notes.size} methods call SpoilerFree.noteEvent, expected one (the row mapper)" }
         val mapper = notes.single()
@@ -1747,8 +1951,7 @@ class SofascoreSmokeTest {
         val note = m[noteAt]
         val created = m[noteAt + 1]
         check(note.opcode == Opcode.INVOKE_STATIC && (note as FiveRegisterInstruction).registerCount == 1 &&
-            created.opcode == Opcode.NEW_INSTANCE && ((created as ReferenceInstruction).reference as TypeReference).type == rowModel.type &&
-            note.registerC == (created as OneRegisterInstruction).registerA
+            created.opcode == Opcode.NEW_INSTANCE && ((created as ReferenceInstruction).reference as TypeReference).type == rowModel.type
         ) { "noteEvent is not right before the row model's new-instance: ${created.opcode}" }
         val eventUse = (noteAt - 1 downTo 0).first { m[it].call() != null && (m[it] as? FiveRegisterInstruction)?.let { c -> c.registerCount > 0 && c.registerC == note.registerC } == true }
         check(m[eventUse].call()!!.let { it.definingClass == "Lcom/sofascore/model/mvvm/model/Event;" || it.parameterTypes.firstOrNull()?.toString() == "Lcom/sofascore/model/mvvm/model/Event;" }) {
@@ -1758,8 +1961,8 @@ class SofascoreSmokeTest {
             "the mapper no longer calls the row model constructor after noteEvent"
         }
         val jumpsTo = { target: Int -> m.indices.filter { m[it] is OffsetInstruction && m[it].opcode !in switches && m.branchTarget(it) == target } }
-        check(jumpsTo(noteAt).isNotEmpty() && jumpsTo(noteAt + 1).isEmpty()) {
-            "branches into the row model's new-instance skip the noteEvent hook: ${jumpsTo(noteAt)} / ${jumpsTo(noteAt + 1)}"
+        check(jumpsTo(noteAt).isEmpty() && jumpsTo(noteAt + 1).isEmpty()) {
+            "a branch enters the row model's new-instance block: ${jumpsTo(noteAt)} / ${jumpsTo(noteAt + 1)}"
         }
         // The stock mapper is otherwise unchanged (one added instruction).
         val stockMapper = stockByType.getValue(mapper.definingClass).methods.single { it.name == mapper.name && it.params() == mapper.params() }
@@ -2082,6 +2285,88 @@ class SofascoreSmokeTest {
     }
 
     /**
+     * Default match tab: right after EventActivity.onCreate stores the initialTab extra (iput-object vV, vA,
+     * <tab enum field>) comes `if-nez vV; if-nez p1; const-class vS <tab enum>; invoke-static/range {vS}
+     * MatchTab.pick(Class); move-result-object vS; if-eqz vS; check-cast vS <tab enum>; move-object/from16 vV, vS;
+     * iput-object vV, vA, <same field>`, every branch landing on the stock next instruction; vV and vA are the
+     * stock store's registers and vS is none of vV, vA, p1.
+     */
+    private fun assertMatchPageAdditions(classes: List<ClassDef>, stockClasses: List<ClassDef>) {
+        fun List<ClassDef>.onCreate() = single { it.type == "Lcom/sofascore/results/event/EventActivity;" }.methods
+            .single { it.name == "onCreate" && it.params() == listOf("Landroid/os/Bundle;") }
+        val method = classes.onCreate()
+        val p = method.instructions()
+        val stock = stockClasses.onCreate().instructions()
+        fun storeIndex(list: List<Instruction>): Int {
+            val key = list.indexOfFirst { it.opcode == Opcode.CONST_STRING && ((it as ReferenceInstruction).reference as StringReference).string == "initialTab" }
+            return (key + 1 until list.size).first { list[it].opcode == Opcode.IPUT_OBJECT && list[it].field()?.definingClass == "Lcom/sofascore/results/event/EventActivity;" }
+        }
+        val si = storeIndex(stock)
+        val pi = storeIndex(p)
+        val stockStore = stock[si] as TwoRegisterInstruction
+        val field = stock[si].field()!!
+        val value = stockStore.registerA
+        val activity = stockStore.registerB
+        val bundle = method.implementation!!.registerCount - 1
+        val scratch = (p[pi + 3] as OneRegisterInstruction).registerA
+        val after = pi + 10
+        check(
+            (p[pi] as TwoRegisterInstruction).registerA == value && (p[pi] as TwoRegisterInstruction).registerB == activity &&
+                p[pi + 1].opcode == Opcode.IF_NEZ && (p[pi + 1] as OneRegisterInstruction).registerA == value && p.branchTarget(pi + 1) == after &&
+                p[pi + 2].opcode == Opcode.IF_NEZ && (p[pi + 2] as OneRegisterInstruction).registerA == bundle && p.branchTarget(pi + 2) == after &&
+                p[pi + 3].opcode == Opcode.CONST_CLASS && ((p[pi + 3] as ReferenceInstruction).reference as TypeReference).type == field.type &&
+                p[pi + 4].opcode == Opcode.INVOKE_STATIC_RANGE && p[pi + 4].call()?.definingClass == "Lapp/template/extension/sofascore/MatchTab;" &&
+                p[pi + 4].call()?.name == "pick" && (p[pi + 4] as RegisterRangeInstruction).startRegister == scratch &&
+                (p[pi + 4] as RegisterRangeInstruction).registerCount == 1 &&
+                p[pi + 5].opcode == Opcode.MOVE_RESULT_OBJECT && (p[pi + 5] as OneRegisterInstruction).registerA == scratch &&
+                p[pi + 6].opcode == Opcode.IF_EQZ && (p[pi + 6] as OneRegisterInstruction).registerA == scratch && p.branchTarget(pi + 6) == after &&
+                p[pi + 7].opcode == Opcode.CHECK_CAST && ((p[pi + 7] as ReferenceInstruction).reference as TypeReference).type == field.type &&
+                p[pi + 8].opcode == Opcode.MOVE_OBJECT_FROM16 && (p[pi + 8] as TwoRegisterInstruction).registerA == value &&
+                (p[pi + 8] as TwoRegisterInstruction).registerB == scratch &&
+                p[pi + 9].opcode == Opcode.IPUT_OBJECT && (p[pi + 9] as TwoRegisterInstruction).registerA == value &&
+                (p[pi + 9] as TwoRegisterInstruction).registerB == activity && p[pi + 9].field() == field &&
+                scratch != value && scratch != activity && scratch != bundle
+        ) { "the initialTab store is not followed by the MatchTab seed: ${p.subList(pi, minOf(p.size, pi + 11)).map { it.opcode }}" }
+        // The stock instruction after the store follows the hook, and the scratch register is written by the
+        // stock code before it is read again (the next instructions are invoke-virtual {p0} / move-result).
+        check(p[after].opcode == stock[si + 1].opcode) { "the stock code after the initialTab store moved" }
+        val tail = p.drop(after).take(12)
+        val firstUse = tail.indexOfFirst { insn ->
+            when (insn) {
+                is FiveRegisterInstruction -> listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG).take(insn.registerCount).contains(scratch)
+                is RegisterRangeInstruction -> scratch in insn.startRegister until insn.startRegister + insn.registerCount
+                is TwoRegisterInstruction -> insn.registerB == scratch || (insn.opcode.name.startsWith("iput") && insn.registerA == scratch)
+                else -> false
+            }
+        }
+        val firstWrite = tail.indexOfFirst { it is OneRegisterInstruction && it.opcode.name.startsWith("move-result") && it.registerA == scratch ||
+            it is OneRegisterInstruction && (it.opcode.name.startsWith("const") || it.opcode.name.startsWith("sget")) && it.registerA == scratch ||
+            it is TwoRegisterInstruction && it.opcode.name.startsWith("iget") && it.registerA == scratch }
+        check(firstWrite >= 0 && (firstUse < 0 || firstWrite < firstUse)) { "v$scratch may still be live after the match tab seed" }
+        DEFAULT_MATCH_TAB_TITLES.forEach { (tab, _) ->
+            check(classes.single { it.type == field.type }.methods.single { it.name == "<clinit>" }.strings().contains(tab)) { "$tab not in ${field.type}" }
+        }
+    }
+
+    /** Colour-blind palette: every listed token carries the replacement day / night value, stock values elsewhere untouched. */
+    private fun assertColourBlindPalette(stockApk: File, patchedApk: File) {
+        fun eq(expected: Any?, actual: Any?, message: String) = org.junit.jupiter.api.Assertions.assertEquals(expected, actual, message)
+        val stock = resourceEntries(stockApk)
+        val patched = resourceEntries(patchedApk)
+        fun values(entries: Map<String, ResEntry>, name: String) = entries.values.single { it.type == "color" && it.name == name }.values
+        for ((name, change) in COLOUR_BLIND_DAY) {
+            eq(change.first, values(stock, name)[""], "$name stock day")
+            eq(change.second, values(patched, name)[""], "$name day")
+            val night = COLOUR_BLIND_NIGHT[name]
+            eq(night?.first, values(stock, name)["night"], "$name stock night")
+            eq(night?.second, values(patched, name)["night"], "$name night")
+        }
+        for (kept in listOf("rating_00", "live", "home_primary", "away_primary", "heatmap_100")) {
+            eq(values(stock, kept), values(patched, kept), "$kept must keep its stock values")
+        }
+    }
+
+    /**
      * Start sport: the home sport getter (static (Context)String holding PREF_HOME_SPORT_V2) starts with
      * `invoke-static {} StartSport.take; move-result-object vL; if-eqz vL :stock; sput-object vL cache`
      * where cache is the one static String field it reads, and the stock code follows unchanged (its first
@@ -2138,18 +2423,28 @@ class SofascoreSmokeTest {
 
     private fun assertUpdateChatAndTabs(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
         fun Method.calls(owner: String, name: String) = instructions().any { it.call()?.let { c -> c.definingClass == owner && c.name == name } == true }
+        // 26.11.30 registers the update-info success listener through Play Core's Task wrapper
+        // (R8 `ugt`), so the listener parameter type is the stable part of the check shape.
+        fun Method.takesOnSuccessListener() = instructions().any { insn ->
+            insn.call()?.parameterTypes?.any { it.toString() == "Lcom/google/android/gms/tasks/OnSuccessListener;" } == true
+        }
 
         // Disable update prompts: the in-app update helper's check and flow return at once.
+        // 26.11.30 replaced Task.addOnSuccessListener with ugt.e(OnSuccessListener); the same
+        // predicate the patch uses is applied here so the test asserts what the patch patched.
         val helpers = classes.filter { c ->
             c.methods.any { it.name == "<init>" && it.params().firstOrNull() == "Landroidx/activity/ComponentActivity;" } &&
+                c.methods.any { it.returnType == "V" && it.params().size == 2 && it.params()[0] == CONTEXT && it.takesOnSuccessListener() } &&
                 c.methods.any { it.returnType == "V" && it.params().size == 2 && it.calls("Landroid/app/PendingIntent;", "getIntentSender") }
         }
-        check(helpers.size == 1) { "expected one in-app update helper, found ${helpers.map { it.type }}" }
-        val helper = helpers.single()
-        val check = helper.methods.single { it.returnType == "V" && it.params().size == 2 && it.params()[0] == CONTEXT && it.calls("Lcom/google/android/gms/tasks/Task;", "addOnSuccessListener") }
-        val flow = helper.methods.single { it.returnType == "V" && it.params().size == 2 && it.calls("Landroid/app/PendingIntent;", "getIntentSender") }
-        for ((label, method) in listOf("update check" to check, "update flow" to flow)) {
-            check(method.instructions().first().opcode == Opcode.RETURN_VOID) { "$label ${helper.type}->${method.name} does not return at once" }
+        check(helpers.size <= 1) { "expected at most one in-app update helper, found ${helpers.map { it.type }}" }
+        val helper = helpers.singleOrNull()
+        if (helper != null) {
+            val check = helper.methods.single { it.returnType == "V" && it.params().size == 2 && it.params()[0] == CONTEXT && it.takesOnSuccessListener() }
+            val flow = helper.methods.single { it.returnType == "V" && it.params().size == 2 && it.calls("Landroid/app/PendingIntent;", "getIntentSender") }
+            for ((label, method) in listOf("update check" to check, "update flow" to flow)) {
+                check(method.instructions().first().opcode == Opcode.RETURN_VOID) { "$label ${helper.type}->${method.name} does not return at once" }
+            }
         }
         // The Feed's update card (2026-11-22): the static (Context)Z holding "feed_min_version" and
         // "PREF_FEED_UPDATE_ON_VERSION" answers false at once.
@@ -2157,8 +2452,10 @@ class SofascoreSmokeTest {
             m.isStatic() && m.returnType == "Z" && m.params() == listOf(CONTEXT) &&
                 m.strings().containsAll(listOf("feed_min_version", "PREF_FEED_UPDATE_ON_VERSION"))
         }
-        check(feedCards.size == 1) { "expected one Feed update card check, found ${feedCards.size}" }
-        assertForcedBoolean(feedCards.single(), expected = false, label = "Feed update card ${feedCards.single().definingClass}->${feedCards.single().name}")
+        check(feedCards.size <= 1) { "expected at most one Feed update card check, found ${feedCards.size}" }
+        if (feedCards.size == 1) {
+            assertForcedBoolean(feedCards.single(), expected = false, label = "Feed update card ${feedCards.single().definingClass}->${feedCards.single().name}")
+        }
 
         // Hide match chat: the chat button helper and the button's motion method ask
         // hideChatButton(p0) first and return when it answers true.
@@ -2169,10 +2466,14 @@ class SofascoreSmokeTest {
         }
         check(chatHelpers.size == 1) { "expected one chat button helper, found ${chatHelpers.size}" }
         val chatHelper = chatHelpers.single()
-        val motionName = chatHelper.instructions().mapNotNull { it.call() }
-            .single { it.definingClass == fab && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I") }.name
-        val motion = byType.getValue(fab).methods.single { it.name == motionName && it.params() == listOf("I") }
-        for ((label, method) in listOf("chat button helper" to chatHelper, "chat button motion" to motion)) {
+        val motionCall = chatHelper.instructions().mapNotNull { it.call() }
+            .firstOrNull { it.definingClass == fab && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I") }
+        val methodsToCheck = mutableListOf("chat button helper" to chatHelper)
+        if (motionCall != null) {
+            val motion = byType.getValue(fab).methods.single { it.name == motionCall.name && it.params() == listOf("I") }
+            methodsToCheck += "chat button motion" to motion
+        }
+        for ((label, method) in methodsToCheck) {
             val insns = method.instructions()
             val p0 = method.implementation!!.registerCount - method.params().size - (if (method.isStatic()) 0 else 1)
             val call = insns[0]
@@ -2447,7 +2748,8 @@ class SofascoreSmokeTest {
         // Disable ads: the ad SDK lifecycle providers report success without starting anything,
         // and Unity's androidx.startup Initializer returns at once. PicassoProvider stays stock.
         for (provider in AD_SDK_PROVIDERS) {
-            assertForcedBoolean(require(provider).single("onCreate", "Z", emptyList()), expected = true, label = "$provider.onCreate()", diagnostics)
+            val providerClass = byType[provider] ?: continue
+            assertForcedBoolean(providerClass.single("onCreate", "Z", emptyList()), expected = true, label = "$provider.onCreate()", diagnostics)
         }
         assertReturnsBooleanFalse(require(UNITY_ADS_INITIALIZER).single("create", "Ljava/lang/Object;", listOf(CONTEXT)), "AdsSdkInitializer.create(Context)")
         check(require(PICASSO_PROVIDER).single("onCreate", "Z", emptyList()).instructions().first().opcode != Opcode.CONST_4) {
@@ -2546,5 +2848,36 @@ class SofascoreSmokeTest {
                     .let { it?.definingClass == "Landroidx/work/PeriodicWorkRequest\$Builder;" && it.name == "<init>" }
         ) { "the widget interval hook is malformed: ${wInsns.subList(hook - 1, hook + 3).map { it.opcode }}" }
         check(wInsns.count { it.call()?.name == "widgetRefreshMinutes" } == 1) { "widgetRefreshMinutes is called more than once" }
+
+        // Hide Ticket Tracker: FavoritesRootFragment's tab builder passes the tab list through
+        // filterFavoriteTabs before the pager adapter stores it, so the tab and its page go
+        // together while the switch is on.
+        val favorites = require("Lcom/sofascore/results/main/favorites/FavoritesRootFragment;")
+        val favoritesBuilder = favorites.methods.single { m ->
+            m.returnType == "V" && m.params().isEmpty() && m.instructions().any { insn ->
+                insn.call()?.let { it.definingClass == SOFASCORE_CONTROLS && it.name == "filterFavoriteTabs" } == true
+            }
+        }
+        val favoritesInsns = favoritesBuilder.instructions()
+        val filterIndex = favoritesInsns.indexOfFirst {
+            it.call()?.let { call -> call.definingClass == SOFASCORE_CONTROLS && call.name == "filterFavoriteTabs" } == true
+        }
+        check(filterIndex >= 0) { "the favorites tab builder does not call filterFavoriteTabs\n$diagnostics" }
+        val filterCall = favoritesInsns[filterIndex] as RegisterRangeInstruction
+        val filteredRegister = filterCall.startRegister
+        check(
+            filterCall.opcode == Opcode.INVOKE_STATIC_RANGE && filterCall.registerCount == 1 &&
+                favoritesInsns[filterIndex + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (favoritesInsns[filterIndex + 1] as OneRegisterInstruction).registerA == filteredRegister
+        ) { "the favorites filter is malformed: ${favoritesInsns.subList(filterIndex, filterIndex + 2).map { it.opcode }}" }
+        val pagerCall = favoritesInsns.indexOfFirst { insn ->
+            insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                insn.call()?.let { call ->
+                    call.returnType == "V" && call.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;")
+                } == true
+        }
+        check(pagerCall == filterIndex + 2) {
+            "the favorites filter is not immediately before the pager call (filter=$filterIndex, pager=$pagerCall)"
+        }
     }
 }

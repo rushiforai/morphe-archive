@@ -58,14 +58,17 @@ class ReelAnchorsFixtureTest {
         var footerHelperClasses = 0
     }
 
-    private val wanted = setOf(CHIP_ANCHOR, WATCH_FEED_DUMP, VIDEO_ID)
+    /** Every chip the builder names, any of which leads to it: 590's asks a string table for [CHIP_ANCHOR]. */
+    private val chips = (HIDDEN_CHIPS + SOUNDTRACK_CHIP).toSet()
+
+    private val wanted = chips + setOf(WATCH_FEED_DUMP, VIDEO_ID)
 
     /**
      * How many hot comment runnables each version has, one by default: 586 added the MFC one a flag
      * picks over the plain query's, and 587's `$2` (arm64 LX/0CT7;) hands a lambda the plain or XAR
      * query beside the MFC `$1` (LX/0WKq;), with no query name of its own (#464).
      */
-    private val hotCommentRunnables = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2)
+    private val hotCommentRunnables = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2, "590.1.0.55.111" to 2)
 
     /** One pass over the bundle for everything but the Follow getter's readers. */
     private fun scan(bundle: File): Found {
@@ -75,10 +78,10 @@ class ReelAnchorsFixtureTest {
             for (classDef in dex.classes) {
                 if (classDef.type == IMMUTABLE_LIST) found.immutableList = ImmutableClassDef.of(classDef)
                 if (redexOriginalName(classDef)?.startsWith("FbShortsViewerFooter") == true) found.footerHelperClasses++
-                if (CHIP_ANCHOR in present) {
-                    val holding = classDef.methods.count { holdsString(it, CHIP_ANCHOR) }
-                    found.chipAnchorHolders += holding
-                    if (holding > 0) {
+                if (CHIP_ANCHOR in present) found.chipAnchorHolders += classDef.methods.count { holdsString(it, CHIP_ANCHOR) }
+                val chipsHere = chips.filter { it in present }
+                if (chipsHere.isNotEmpty()) {
+                    if (classDef.methods.any { method -> chipsHere.any { holdsString(method, it) } }) {
                         classDef.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == IMMUTABLE_LIST }
                             .mapTo(found.chipCandidates) { ImmutableMethod.of(it) }
                     }
@@ -194,6 +197,9 @@ class ReelAnchorsFixtureTest {
                         "589.0.0.103.55 arm64-v8a" to "LX/06su;:68:A0Y LX/06su;:69:A0X",
                         "589.0.0.103.55 armeabi-v7a" to "LX/06su;:68:A0Y LX/06su;:69:A0X",
                         "589.0.0.103.55 arm64-v8a-minapi28-storeless" to "LX/06ta;:58:invoke LX/06ta;:59:invoke",
+                        // 590 too (read 2026-12-13, armv7 the same as arm64).
+                        "590.1.0.55.111 arm64-v8a" to "LX/06ye;:146:A10 LX/06ye;:147:A10",
+                        "590.1.0.55.111 armeabi-v7a" to "LX/06ye;:146:A10 LX/06ye;:147:A10",
                     )["$version $abi"]
                     assertEquals(name, pinned, follow.flags.joinToString(" ") { "${it.lambda}:${it.key}:${it.reader.name}" })
                 } else {
@@ -454,7 +460,7 @@ class ReelAnchorsFixtureTest {
                 val wording = resolve(footers.flatMap { aiLabelWording(it, resolve) }.distinctBy { it.toString() }.single())!!
                 val genAiWords = ((wording.implementation!!.instructions.toList()[aiWordsReturn(wording)!! - 2]) as ReferenceInstruction)
                     .reference.toString()
-                val builders = footers.flatMap { it.implementation!!.instructions.toList() }
+                val worded = footers.flatMap { it.implementation!!.instructions.toList() }
                     .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
                     .distinctBy { it.toString() }
                     .filter { call ->
@@ -462,7 +468,15 @@ class ReelAnchorsFixtureTest {
                             method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == genAiWords } == true
                         } == true
                     }
-                assertEquals("$name: what the footer asks for that's worded like a GenAI label: $builders", 1, builders.size)
+                // 590's button gets its words through a lambda (arm64 `LX/0BLe`), so only its builder's
+                // reads of the reel's own creator label find it there.
+                assertEquals("$name: what the footer asks for that's worded like a GenAI label: $worded",
+                    if (version.startsWith("590.")) 0 else 1, worded.size)
+                val genAiCall = (wording.implementation!!.instructions.toList()[aiWordsReturn(wording)!! - 2] as ReferenceInstruction)
+                    .reference as MethodReference
+                val builders = footers.flatMap { footer -> aiLabelButtonBuilders(footer, genAiCall) { classes[it] } }.distinctBy { it.toString() }
+                assertEquals("$name: what the footer asks for the AI label button: $builders", 1, builders.size)
+                assertTrue("$name: the button's builder reads the reel's own creator label", readsOwnAiLabel(resolve(builders.single())!!))
                 val stock = resolve(builders.single())!!
                 val original = stock.implementation!!.instructions.toList()
                 val returns = original.indices.filter { original[it].opcode == Opcode.RETURN_OBJECT }
@@ -587,9 +601,14 @@ class ReelAnchorsFixtureTest {
                 val resolve = { call: MethodReference -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
                 val rows = renders.filter { isFeedChipRow(it, resolve) }
                 assertEquals("$name: $rows", 1, rows.size)
-                // The reel rows load the Remix chip and the sound's too.
+                // The reel rows load the Remix chip and the sound's too, up to 589. 590's reel row
+                // (read 2026-12-13) loads neither, so the feed row is the one render left loading both.
                 val lookalikes = renders.count { holdsString(it, CHIP_ANCHOR) && holdsString(it, SOUNDTRACK_CHIP) }
-                assertTrue("$name: only $lookalikes renders load the Remix chip and the sound's", lookalikes > rows.size)
+                if (version.startsWith("590.")) {
+                    assertEquals("$name: renders loading the Remix chip and the sound's", rows.size, lookalikes)
+                } else {
+                    assertTrue("$name: only $lookalikes renders load the Remix chip and the sound's", lookalikes > rows.size)
+                }
 
                 val row = MutableMethod(rows.single())
                 val cast = requireNotNull(feedChipListCast(row)) { "$name: no cast" }

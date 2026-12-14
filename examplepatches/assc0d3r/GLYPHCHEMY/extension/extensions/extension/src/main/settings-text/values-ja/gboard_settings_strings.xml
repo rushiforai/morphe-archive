@@ -83,9 +83,6 @@
     <string name="gboard_patches_group_keyboard_empty_title">利用可能なキーボード設定がありません</string>
     <string name="gboard_patches_group_keyboard_empty_summary">このビルドにはキーボード設定機能が含まれていません。</string>
     <string name="gboard_patches_quick_insert_title">クイック挿入</string>
-    <string name="gboard_patches_quick_insert_error_title">クイック挿入の設定を利用できません</string>
-    <string name="gboard_patches_quick_insert_error_summary">クイック挿入の設定画面の読み込みに失敗しました。Gboard の設定を開き直して、もう一度お試しください。</string>
-    <string name="gboard_patches_quick_insert_section_feature">機能</string>
     <string name="gboard_patches_close_proactive_suggestions_title">候補を閉じるボタン</string>
     <string name="gboard_patches_close_proactive_suggestions_error_title">候補を閉じるボタンを利用できません</string>
     <string name="gboard_patches_close_proactive_suggestions_error_summary">候補を閉じるボタンの設定画面の読み込みに失敗しました。Gboard の設定を開き直して、もう一度お試しください。</string>
@@ -146,7 +143,7 @@
     <string name="gboard_patches_top_row_export_title">設定をエクスポート</string>
     <string name="gboard_patches_top_row_export_summary">グローバル JavaScript、実行制限、および 10 個のスロット設定を JSON ファイルとして保存します。</string>
     <string name="gboard_patches_top_row_import_title">設定をインポート</string>
-    <string name="gboard_patches_top_row_import_summary">JSON ファイルを開き、グローバル JavaScript、実行制限、および 10 個のスロットを置き換えます。</string>
+    <string name="gboard_patches_top_row_import_summary">JSON ファイルを開き、グループ、すべてのアクション、パネル列数、グローバル JavaScript、実行制限を置き換えます。</string>
     <string name="gboard_patches_top_row_export_done">設定をエクスポートしました</string>
     <string name="gboard_patches_top_row_import_done">設定をインポートしました</string>
     <string name="gboard_patches_top_row_import_failed_title">インポートに失敗しました</string>
@@ -586,9 +583,6 @@
     <string name="gboard_patches_rounded_keyboard_reset_confirm_message">上部と下部の角丸半径を 32 dp に戻しますか？</string>
     <string name="gboard_patches_cursor_trackpad_preview_mode">トラックパッドモード</string>
     <string name="gboard_patches_cursor_trackpad_preview_setting">スペースキー長押しでトラックパッドの設定</string>
-    <string name="gboard_patches_access_points_preview_legacy">旧 Access Points メニュー</string>
-    <string name="gboard_patches_access_points_preview_redesigned">新 Access Points メニュー</string>
-    <string name="gboard_patches_emoji_size_preview_setting">絵文字サイズ設定</string>
     <string name="gboard_patches_accessibility_preview_keyboard">ユーザー補助キーボードレイアウト</string>
     <string name="gboard_patches_accessibility_preview_setting">ユーザー補助レイアウト表示設定</string>
     <string name="gboard_patches_split_keyboard_preview_layout">分割キーボードレイアウト</string>
@@ -783,14 +777,8 @@
     <string name="gboard_flag_store_replacement_apply_confirm_title">Gboard フラグストアを復元しますか？</string>
     <string name="gboard_flag_store_replacement_apply_confirm_message">元の値は上書きされます。</string>
     <string name="gboard_flag_store_diff_summary">現在の値：%1$d · 置換ファイルの値：%2$d · 変更：%3$d · 追加：%4$d · 削除：%5$d</string>
-    <string name="gboard_flag_store_diff_changed">変更された値</string>
-    <string name="gboard_flag_store_diff_added">追加された値</string>
-    <string name="gboard_flag_store_diff_removed">削除された値</string>
     <string name="gboard_flag_store_diff_no_changes">意味的な変更なし</string>
     <string name="gboard_flag_store_diff_identical">置換ファイルには現在のファイルと同じ型付きの値が含まれています。</string>
-    <string name="gboard_flag_store_diff_value_changed">%1$s → %2$s</string>
-    <string name="gboard_flag_store_diff_value_added">存在しない → %1$s</string>
-    <string name="gboard_flag_store_diff_value_removed">%1$s → 存在しない</string>
     <string name="gboard_flag_store_diff_decode_failed">このフラグストアを完全にデコードできないため、使用できません。</string>
     <string name="gboard_patches_calculator_title">簡易電卓</string>
     <string name="gboard_patches_calculator_summary">任意のテキスト欄に四則演算の式を入力すると、Gboard の候補バーに計算結果が表示され、ワンタップで式を結果に置き換えられます。</string>
@@ -945,7 +933,6 @@
     <string name="language_models_loaded">ネイティブ言語モデルの読み込みに成功</string>
     <string name="language_models_enrolled">ネイティブ入力方式の登録に成功</string>
     <string name="language_models_submitted">NWP エンジンへ送信済み（Ready 未確認）</string>
-    <string name="language_models_search">言語を検索</string>
     <string name="language_models_search_hint">言語名またはロケール（例：英語、ドイツ語、タイ語、en-US）</string>
     <string name="language_models_refine_search">一致する項目がありません。別の言語名またはロケールをお試しください。</string>
     <string name="language_models_unavailable">辞書バージョンの照会を利用できません。</string>
@@ -1206,7 +1193,6 @@
     <string name="gboard_patches_diff_search_hint">キー名または値を検索…</string>
     <string name="gboard_patches_diff_count">%1$d 件の項目を表示</string>
     <string name="gboard_patches_diff_current_label">現在</string>
-    <string name="gboard_patches_diff_backup_label">バックアップ</string>
     <string name="gboard_patches_diff_replacement_label">置換ファイル</string>
     <string name="gboard_patches_second_toolbar_title">2段目ツールバー</string>
     <string name="gboard_patches_second_toolbar_summary">入力中でも消えない常駐の2段目Gboardツールバーを表示します。</string>
@@ -1301,4 +1287,19 @@
     <string name="gboard_patches_whats_new_key_effects">Samsung Keys Cafe風の視覚エフェクト：キーと変換候補の背面に広がる8種類の背景エフェクト＋6種類のキー色エフェクト、独立カラーパレット、4色HSVピッカー、ライブプレビューを搭載。</string>
     <string name="gboard_patches_whats_new_custom_sounds">Keys Cafe風カスタムキー音：通常キー・Backspace・機能キー別の.zipパック読み込み、専用音量スライダー、標準キー音の自動ミュート、インポート済み音声の完全バックアップ対応。</string>
     <string name="gboard_patches_whats_new_suggestion_ui">変換候補アニメーション＆UI改善：ライブプレビュー付き6種類のKeys Cafe風アニメーション、ツールバーと連動したゴミ箱チップ、スライダー下の余白拡大、折りたたみ式バージョン履歴を追加。</string>
+    <string name="gboard_patches_top_row_panel_undo_cd">前回のスクリプトを元に戻す</string>
+    <string name="gboard_patches_top_row_toolbar_badge">ツールバー</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_label">ツールバーに直接表示</string>
+    <string name="gboard_patches_top_row_editor_show_in_toolbar_summary">このアクションをツールバーボタンとして登録し（セカンドツールバーでも利用可）、ワンタップで実行できます。ボタンの追加・削除後は Gboard を再起動してください。</string>
+    <string name="gboard_patches_top_row_editor_toolbar_icon_label">ツールバーアイコン</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_label">バッジの短いテキスト（任意）</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_hint">空欄の場合は自動生成されます。Enter または %1$s で改行できます（例: AI、訳、翻訳%1$s英語）。</string>
+    <string name="gboard_patches_second_toolbar_visible_count_title">1 行あたりのアイコン数</string>
+    <string name="gboard_patches_second_toolbar_visible_count_summary">1 行に表示するアイコン数を設定します。左端にスライドするとメインツールバーと同期します。</string>
+    <string name="gboard_patches_second_toolbar_visible_count_sync">同期</string>
+    <string name="gboard_patches_second_toolbar_visible_count_default">デフォルト (%1$d)</string>
+    <string name="gboard_edit_ap_autocorrect">自動修正のオン/オフ</string>
+    <string name="gboard_edit_ap_label_autocorrect">自動修正</string>
+    <string name="gboard_edit_ap_autocorrect_on">自動修正をオンにしました</string>
+    <string name="gboard_edit_ap_autocorrect_off">自動修正をオフにしました</string>
 </resources>

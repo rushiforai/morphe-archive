@@ -81,6 +81,24 @@ echo "=== Building Rambler Enhancements extension dex ==="
 echo "=== Building GinType extension dex ==="
 "${EXT_DIR}/gradlew" -p "${EXT_DIR}" :extensions:gintype:syncExtension --console=plain
 
+# A stale dex is invisible: Gradle can leave dexBuilder up to date after new sources land, so
+# syncExtension copies a dex that predates them and the bundle ships without the runtime classes
+# the Kotlin side injects calls to. Compare the built dex with the sources before it is copied.
+echo "=== Checking extension dex coverage ==="
+JAVA_BIN=""
+if [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/java" ]; then
+    JAVA_BIN="${JAVA_HOME}/bin/java"
+else
+    JAVA_BIN="$(command -v java || true)"
+fi
+if [ -z "${JAVA_BIN}" ]; then
+    echo "Error: Java is required for the extension dex coverage check." >&2
+    exit 1
+fi
+"${JAVA_BIN}" "${REPO_DIR}/tools/bindings/ExtensionDexCoverage.java" \
+    "${EXT_DIR}/extensions/extension/src/main/java" \
+    "${EXT_DIR}/extensions/extension/build/morphe/extensions/gboard-patches.rve"
+
 # module build output <-> committed dex
 MODULES=(
     "extensions/extension/build/morphe/extensions/gboard-patches.rve:src/main/extensions/gboard-patches.rve"

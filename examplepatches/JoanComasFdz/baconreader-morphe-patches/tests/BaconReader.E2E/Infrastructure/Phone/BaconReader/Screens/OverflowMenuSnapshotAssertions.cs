@@ -25,6 +25,18 @@ public static class OverflowMenuSnapshotAssertions
         return that;
     }
 
+    /// <summary>The menu shows <paramref name="entry"/> right after <paramref name="before"/>.</summary>
+    public static AssertingThat<OverflowMenuSnapshot> OffersAfter(this AssertingThat<OverflowMenuSnapshot> that, OverflowMenuEntry entry, OverflowMenuEntry before)
+    {
+        var menu = that.InstanceToAssert;
+        var at = menu.Items.IndexOf(Find(menu, entry));
+        var beforeAt = menu.Items.IndexOf(Find(menu, before));
+        Assert.True(
+            at == beforeAt + 1,
+            $"The menu shows {string.Join(", ", menu.Items.Select(shown => $"\"{shown.Entry.ToShownText()}\""))}, but \"{entry.ToShownText()}\" right after \"{before.ToShownText()}\" was expected.");
+        return that;
+    }
+
     private static OverflowMenuItem Find(OverflowMenuSnapshot menu, OverflowMenuEntry entry)
     {
         var item = menu.Items.FirstOrDefault(item => item.Entry == entry);

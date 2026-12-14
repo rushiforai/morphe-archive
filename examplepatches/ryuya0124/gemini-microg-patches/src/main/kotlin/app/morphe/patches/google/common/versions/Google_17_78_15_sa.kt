@@ -34,7 +34,7 @@ val google177815Sa = google177814.copy(
             "Lhbey;->o:Lhpnt;", "Lhbey;->i:Z"
         ),
         HookId.GEMINI_NATIVE_UI to TargetSpec(
-            expectedMatches = 28,
+            expectedMatches = 32,
             values = mapOf(
                 "45748996" to "Lyeu;->me()Z",
                 "45753285" to "Lyeu;->mq()Z",
@@ -45,8 +45,11 @@ val google177815Sa = google177814.copy(
                 "45773888" to "Lyeu;->ms()Z",
                 "45778998" to "Lyem;->ft()Z",
                 "45795017" to "Lyem;->eO()Z",
+                "45800160" to "Lydp;->iy()Z",
+                "45806255" to "Libhr;->i(Lybx;)Z",
                 "45806994" to "Lydr;->fP()Z",
                 "45807599" to "Lydr;->dN()Z",
+                "45808993" to "Lyik;->l()Lcesz;",
                 "45819415" to "Lyeu;->oe()Z",
                 "45824422" to "Libhy;->n()Z",
                 "45828457" to "Libhl;->aT()Z",
@@ -58,6 +61,7 @@ val google177815Sa = google177814.copy(
                 "45849928" to "Lydr;->dA()Z",
                 "45850339" to "Lyem;->eR()Z",
                 "45851158" to "Lyeu;->nr()Z",
+                "45851975" to "Lydr;->dL()Z",
                 "45857032" to "Lyeu;->lC()Z",
                 "45877583" to "Lxyp;->gT()Lblaf;",
                 "45877723" to "Lxyp;->gT()Lblaf;",
@@ -120,11 +124,9 @@ val google177815Sa = google177814.copy(
             ),
             description = "Merge Task conversations through the signed-in account’s native list request."
         ),
-        HookId.GEMINI_TASK_SWITCH to TargetSpec(
-            className = "Lbmrd;", methodName = "af", methodDescriptor = "()V",
-            fieldName = "j", fieldType = "Z", values = mapOf("controller" to "Lbmvw;"),
-            description = "Select the native Chat / Task switch renderer without changing account availability."
-        ),
+        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget("Lbgie;", "b", "c", "Lbgif;"),
+        HookId.GEMINI_PRIMARY_LOCALE to primaryLocaleTarget("Lavzk;", "d", "(Ljava/util/Locale;Lierm;)Ljava/lang/Object;", "e", "f"),
+        HookId.GEMINI_TASK_SWITCH to taskSwitchTarget("Libhy;->aX()Z", 4),
         HookId.CONVERSATION_UPDATE_WARNING to conversationUpdateTarget(
             "Lbazc;", "Licpc;", "Lhaob;", "Lhamp;", "Lhdgh;",
             listOf("Lautq;")

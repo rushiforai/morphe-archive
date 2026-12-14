@@ -43,6 +43,10 @@ val disableNagsPatch = truecallerControls.featurePatch(
     //   (Family Protection): the surveys.
     // - "featureInvalidProfileNotification": the invalid-profile reminder worker finishes
     //   without posting its notification.
+    // - "featureCtTabsMigrationTooltip" (issue #234): the recurring "Your profile and settings are now
+    //   here" call-log tabs tooltip. The coachmark's show-flow reads the toggle through the resolver and
+    //   combines it with the step state (show ? step : DONE), so off ends in the no-tooltip state. The
+    //   "seen" flag is only stored on the second step, which is why it came back every launch.
     // "featureReduceValueForNonDd" is left alone, and so are "featureUnreadRemindersEmail" and
     // "featurePremiumReward": reading those as off turns a nag on instead.
     overrideReadFeatureToggles(
@@ -57,6 +61,7 @@ val disableNagsPatch = truecallerControls.featurePatch(
             "featureBlockSurveyFlow",
             "featureFeedbackSurvey",
             "featureInvalidProfileNotification",
+            "featureCtTabsMigrationTooltip",
         ),
         false,
         FEATURE,

@@ -92,7 +92,7 @@ final class BadgeSheet implements Lookup.Listener {
 
         if (info.location != null) {
             String flag = Countries.flagFor(info.location);
-            content.addView(row(emoji(flag != null ? flag : Countries.UNKNOWN_FLAG), "Account based in", info.location, ui.text));
+            content.addView(row(emoji(flag != null ? flag : Countries.UNKNOWN_FLAG), "Based in", info.location, ui.text));
         }
         if (info.source != null) {
             content.addView(row(icon(Glyphs.forSource(info.source), ui.secondary), "Connected via", info.source, ui.text));
@@ -103,20 +103,18 @@ final class BadgeSheet implements Lookup.Listener {
             content.addView(row(icon(Glyphs.INFO, ui.secondary), "Affiliated with", name, ui.text));
         }
         if (info.hasLocationWarning()) {
-            content.addView(row(icon(Glyphs.VPN, ui.alert), null,
-                    "X reports that this account's location may not be accurate. This is not proof of VPN use.", ui.alert));
+            content.addView(row(icon(Glyphs.VPN, ui.alert), null, "Location may not be accurate", ui.alert));
         }
         if (info.isEmpty()) {
-            content.addView(row(icon(Glyphs.UNKNOWN_DEVICE, ui.secondary), null, "X has no location for this account.", ui.secondary));
+            content.addView(row(icon(Glyphs.UNKNOWN_DEVICE, ui.secondary), null, "No location data", ui.secondary));
         }
 
         long now = System.currentTimeMillis();
         CharSequence age = now - info.observedAt < DateUtils.MINUTE_IN_MILLIS
                 ? "just now"
                 : DateUtils.getRelativeTimeSpanString(info.observedAt, now, DateUtils.MINUTE_IN_MILLIS);
-        String origin = AccountInfo.ORIGIN_CLOUD.equals(info.origin) ? "X-Posed community cache" : "X";
-        TextView footer = ui.text("Source: " + origin + " · " + age + "\nThis is what X reports, not a live location.",
-                13, false, ui.secondary);
+        String origin = AccountInfo.ORIGIN_CLOUD.equals(info.origin) ? "Community cache" : "X";
+        TextView footer = ui.text(origin + " · " + age, 13, false, ui.secondary);
         footer.setPadding(0, ui.dp(16), 0, ui.dp(16));
         content.addView(footer);
 

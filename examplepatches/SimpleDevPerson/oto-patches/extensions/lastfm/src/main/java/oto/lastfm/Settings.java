@@ -1,6 +1,6 @@
 package oto.lastfm;
 
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.TypedArray;
@@ -23,13 +23,17 @@ import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import oto.settings.OtoDialogs;
+
+import static oto.settings.OtoDialogs.form;
+import static oto.settings.OtoDialogs.inputField;
+import static oto.settings.OtoDialogs.scroll;
 
 public final class Settings {
     private static final String CARD_TAG = "oto.lastfm.settings";
@@ -313,9 +317,8 @@ public final class Settings {
             field.setHint(numeric ? label : "Motivo da rimuovere");
             field.setSingleLine(true);
             field.setText(displayed[0]);
-            AlertDialog editor = new AlertDialog.Builder(context).setTitle(label).setView(input)
-                    .setNegativeButton("Annulla", null).setPositiveButton("Salva", null).show();
-            editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+            Dialog editor = OtoDialogs.show(context, label, null, input, "Annulla", null, "Salva");
+            editor.findViewById(android.R.id.button1).setOnClickListener(button -> {
                 String text = field.getText().toString();
                 if (numeric) {
                     try {
@@ -362,17 +365,15 @@ public final class Settings {
         EditText secret = credential(form, "Segreto condiviso", InputType.TYPE_TEXT_VARIATION_PASSWORD);
         key.setText(before.apiKey);
         secret.setText(before.secret);
-        AlertDialog dialog = new AlertDialog.Builder(context).setTitle("Configura API Last.fm").setView(scroll(form))
-                .setNegativeButton("Annulla", null).setNeutralButton("Crea chiave", null)
-                .setPositiveButton("Salva", null).show();
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> {
+        Dialog dialog = OtoDialogs.show(context, "Configura API Last.fm", null, scroll(form), "Annulla", "Crea chiave", "Salva");
+        dialog.findViewById(android.R.id.button3).setOnClickListener(view -> {
             try {
                 context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.last.fm/api/account/create")));
             } catch (RuntimeException ignored) {
                 message(context, "Impossibile aprire il browser.");
             }
         });
-        Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        Button save = dialog.findViewById(android.R.id.button1);
         save.setOnClickListener(view -> {
             String apiKey = key.getText().toString().trim();
             String sharedSecret = secret.getText().toString().trim();
@@ -414,16 +415,14 @@ public final class Settings {
         notice.setVisibility(View.GONE);
         notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
 
-        AlertDialog dialog = new AlertDialog.Builder(context).setTitle("Accedi a Last.fm").setView(scroll(form))
-                .setNegativeButton("Annulla", null).setNeutralButton("Browser", null)
-                .setPositiveButton("Accedi", null).show();
+        Dialog dialog = OtoDialogs.show(context, "Accedi a Last.fm", null, scroll(form), "Annulla", "Browser", "Accedi");
         AtomicBoolean dismissed = new AtomicBoolean();
         dialog.setOnDismissListener(ignored -> {
             dismissed.set(true);
             password.setText("");
         });
-        Button signIn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        Button browser = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        Button signIn = dialog.findViewById(android.R.id.button1);
+        Button browser = dialog.findViewById(android.R.id.button3);
         View.OnClickListener authorize = view -> {
             boolean direct = view == signIn;
             String username = login.getText().toString().trim();
@@ -489,12 +488,12 @@ public final class Settings {
 
     private static void finish(Context context, LastFm manager, LastFm.Account before,
                                String token, Runnable onLinked) {
-        AlertDialog dialog = new AlertDialog.Builder(context).setTitle("Completa il collegamento")
-                .setMessage("Autorizza l’app nel browser, poi torna in Oto Music e conferma.")
-                .setNegativeButton("Annulla", null).setPositiveButton("Conferma collegamento", null).show();
+        Dialog dialog = OtoDialogs.show(context, "Completa il collegamento",
+                "Autorizza l’app nel browser, poi torna in Oto Music e conferma.", null,
+                "Annulla", null, "Conferma collegamento");
         AtomicBoolean dismissed = new AtomicBoolean();
         dialog.setOnDismissListener(ignored -> dismissed.set(true));
-        Button confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        Button confirm = dialog.findViewById(android.R.id.button1);
         confirm.setOnClickListener(view -> {
             confirm.setEnabled(false);
             manager.network.execute(() -> {
@@ -512,7 +511,7 @@ public final class Settings {
     }
 
     private static void saveSession(Context context, LastFm manager, LastFm.Account before,
-                                    LastFmClient.Session session, AlertDialog dialog, AtomicBoolean dismissed, Runnable onLinked) {
+                                    LastFmClient.Session session, Dialog dialog, AtomicBoolean dismissed, Runnable onLinked) {
         manager.database.execute(() -> {
             if (dismissed.get()) return;
             try {
@@ -534,20 +533,6 @@ public final class Settings {
         });
     }
 
-    private static LinearLayout form(Context context) {
-        LinearLayout layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int padding = dp(context, 24);
-        layout.setPadding(padding, padding / 2, padding, padding / 2);
-        return layout;
-    }
-
-    private static ScrollView scroll(View content) {
-        ScrollView view = new ScrollView(content.getContext());
-        view.addView(content);
-        return view;
-    }
-
     private static TextView addText(LinearLayout form, String text, int appearance) {
         TextView view = new TextView(form.getContext());
         view.setTextAppearance(appearance);
@@ -563,22 +548,6 @@ public final class Settings {
         EditText value = inputField(form, InputType.TYPE_CLASS_TEXT | variation);
         fieldLabel.setLabelFor(value.getId());
         value.setHint(label);
-        return value;
-    }
-
-    private static EditText inputField(LinearLayout form, int inputType) {
-        Context context = form.getContext();
-        EditText value = new EditText(context);
-        value.setId(View.generateViewId());
-        value.setSingleLine(true);
-        value.setSaveEnabled(false);
-        value.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        value.setInputType(inputType);
-        value.setTextAppearance(BODY_TEXT);
-        int inset = dp(context, 12);
-        value.setPaddingRelative(inset, inset, inset, inset);
-        value.setBackground(surface(themeColor(context, TILE_SURFACE), dp(context, 14)));
-        form.addView(value);
         return value;
     }
 

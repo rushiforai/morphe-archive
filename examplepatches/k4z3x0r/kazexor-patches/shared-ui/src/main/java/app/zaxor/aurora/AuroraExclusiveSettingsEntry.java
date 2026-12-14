@@ -60,6 +60,7 @@ public final class AuroraExclusiveSettingsEntry {
     private static final String SUBTITLE_TAG = "kazexor_exclusive_entry_subtitle";
     private static final String DOT_TAG = "kazexor_exclusive_entry_dot";
     private static final String PADDED_LIST_TAG = "kazexor_exclusive_padded_list";
+    private static final int TAG_SCROLL_LISTENER = 0x58305203;
 
     private AuroraExclusiveSettingsEntry() {
     }
@@ -94,21 +95,20 @@ public final class AuroraExclusiveSettingsEntry {
     }
 
     /**
-     * Builds the exclusive compact 1-row Aurora X0R Studio Settings card.
+     * Builds a Zalo-style flat, native-looking 1-row Settings item (zero floating elevation bar).
      * Adapts automatically to Light / Dark / AMOLED host themes with WCAG 2.2 AA contrast.
      */
     public static View buildCard(Context context, EntrySpec spec) {
         boolean dark = isNightMode(context);
         DisplayMetrics dm = context.getResources().getDisplayMetrics();
 
-        // Outer wrapper providing native horizontal & vertical breathing room
-        FrameLayout wrapper = new FrameLayout(context);
+        // Outer wrapper — flat native Settings row container (zero floating margin/shadow)
+        LinearLayout wrapper = new LinearLayout(context);
         wrapper.setTag(ENTRY_TAG);
-        int hOuter = dp(dm, 14f);
-        int vOuter = dp(dm, 6f);
-        wrapper.setPadding(hOuter, vOuter, hOuter, vOuter);
+        wrapper.setOrientation(LinearLayout.VERTICAL);
+        wrapper.setBackgroundColor(dark ? Color.parseColor("#FF0E1117") : Color.parseColor("#FFFFFFFF"));
 
-        // Main compact luxury capsule row
+        // Native Settings list item row (Zalo-style flush row)
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
@@ -116,45 +116,32 @@ public final class AuroraExclusiveSettingsEntry {
         card.setFocusable(true);
         card.setContentDescription(spec.title + " — " + spec.subtitle);
         AuroraComponents.setButtonRole(card);
-        int padH = dp(dm, 13f);
-        int padV = dp(dm, 10f);
+        int padH = dp(dm, 16f);
+        int padV = dp(dm, 12f);
         card.setPadding(padH, padV, padH, padV);
-        card.setMinimumHeight(dp(dm, 56f));
+        card.setMinimumHeight(dp(dm, 58f));
+        card.setBackgroundColor(Color.TRANSPARENT);
 
-        GradientDrawable surface = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                dark
-                        ? new int[]{Color.parseColor("#F0151A24"), Color.parseColor("#F010141D")}
-                        : new int[]{Color.parseColor("#FAFBFD"), Color.parseColor("#F1F5FA")}
-        );
-        surface.setCornerRadius(dp(dm, 18f));
-        int strokeAlpha = dark ? 0x58 : 0x42;
-        int strokeColor = (strokeAlpha << 24) | (spec.accentPrimary & 0x00FFFFFF);
-        surface.setStroke(Math.max(1, dp(dm, 1f)), strokeColor);
-        card.setBackground(surface);
-        card.setElevation(dp(dm, dark ? 3f : 2f));
-
-        // 1. Left Exclusive Emblem Squircle (34dp x 34dp)
+        // 1. Left Native Settings Icon Squircle (32dp x 32dp, Zalo-style)
         TextView emblem = new TextView(context);
         emblem.setText("X0R");
         emblem.setTextColor(Color.WHITE);
-        emblem.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        emblem.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
         emblem.setTypeface(Typeface.DEFAULT_BOLD);
         emblem.setGravity(Gravity.CENTER);
-        emblem.setLetterSpacing(0.05f);
+        emblem.setLetterSpacing(0.04f);
         GradientDrawable emblemBg = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 new int[]{spec.accentPrimary, spec.accentSecondary}
         );
-        emblemBg.setCornerRadius(dp(dm, 11f));
-        emblemBg.setStroke(Math.max(1, dp(dm, 0.75f)), Color.parseColor("#55FFFFFF"));
+        emblemBg.setCornerRadius(dp(dm, 9f));
         emblem.setBackground(emblemBg);
-        int emblemSize = dp(dm, 34f);
+        int emblemSize = dp(dm, 32f);
         LinearLayout.LayoutParams emblemLp = new LinearLayout.LayoutParams(emblemSize, emblemSize);
-        emblemLp.setMarginEnd(dp(dm, 12f));
+        emblemLp.setMarginEnd(dp(dm, 14f));
         card.addView(emblem, emblemLp);
 
-        // 2. Center Dual-Line Copy (Title + STUDIO micro-pill / Live Subtitle)
+        // 2. Center Dual-Line Native Settings Copy (Title + micro-tag / Live Subtitle)
         LinearLayout textCol = new LinearLayout(context);
         textCol.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -167,22 +154,23 @@ public final class AuroraExclusiveSettingsEntry {
         TextView titleView = new TextView(context);
         titleView.setText(spec.title);
         titleView.setTextColor(dark ? Color.parseColor("#F5F7FA") : Color.parseColor("#0F172A"));
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
         AuroraTextSafety.configureTitle(titleView, 2);
-        titleRow.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleRow.addView(titleView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // Exclusive micro-badge ("STUDIO" / custom badge)
+        // Subtle inline badge ("X0R")
         TextView chip = new TextView(context);
         chip.setText(spec.badgeText.toUpperCase(Locale.ROOT));
         chip.setTextColor(dark ? blendWithWhite(spec.accentPrimary, 0.55f) : spec.accentPrimary);
         chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f);
         chip.setTypeface(Typeface.DEFAULT_BOLD);
-        chip.setLetterSpacing(0.08f);
-        chip.setPadding(dp(dm, 6f), dp(dm, 1.5f), dp(dm, 6f), dp(dm, 1.5f));
+        chip.setLetterSpacing(0.06f);
+        chip.setPadding(dp(dm, 5f), dp(dm, 1.5f), dp(dm, 5f), dp(dm, 1.5f));
         GradientDrawable chipBg = new GradientDrawable();
-        chipBg.setCornerRadius(dp(dm, 7f));
-        chipBg.setColor(((dark ? 0x2C : 0x1A) << 24) | (spec.accentPrimary & 0x00FFFFFF));
+        chipBg.setCornerRadius(dp(dm, 5f));
+        chipBg.setColor(((dark ? 0x26 : 0x16) << 24) | (spec.accentPrimary & 0x00FFFFFF));
         chip.setBackground(chipBg);
         LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -195,16 +183,16 @@ public final class AuroraExclusiveSettingsEntry {
         subtitleView.setTag(SUBTITLE_TAG);
         subtitleView.setText(spec.subtitle);
         subtitleView.setTextColor(dark ? Color.parseColor("#9AA4B2") : Color.parseColor("#475569"));
-        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         AuroraTextSafety.configureSubtitle(subtitleView, 2);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subLp.topMargin = dp(dm, 1.5f);
+        subLp.topMargin = dp(dm, 2f);
         textCol.addView(subtitleView, subLp);
 
         card.addView(textCol, colLp);
 
-        // 3. Right Live Status Dot + Crisp Chevron
+        // 3. Right Live Status Dot + Native Chevron
         View dot = new View(context);
         dot.setTag(DOT_TAG);
         int dotSize = dp(dm, 7f);
@@ -224,13 +212,14 @@ public final class AuroraExclusiveSettingsEntry {
         chevron.setIncludeFontPadding(false);
         card.addView(chevron);
 
-        // Subtle tactile press micro-interaction
+        // Native ripple-like press highlight (no floating scale bounce)
+        final int pressColor = dark ? Color.parseColor("#18FFFFFF") : Color.parseColor("#10000000");
         card.setOnTouchListener((v, ev) -> {
             int action = ev.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
-                v.animate().scaleX(0.982f).scaleY(0.982f).setDuration(85L).start();
+                v.setBackgroundColor(pressColor);
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                v.animate().scaleX(1f).scaleY(1f).setDuration(110L).start();
+                v.setBackgroundColor(Color.TRANSPARENT);
             }
             return false;
         });
@@ -241,8 +230,17 @@ public final class AuroraExclusiveSettingsEntry {
             }
         });
 
-        wrapper.addView(card, new FrameLayout.LayoutParams(
+        wrapper.addView(card, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Subtle 1px hairline bottom divider (Zalo native Settings row separator)
+        View divider = new View(context);
+        divider.setBackgroundColor(dark ? Color.parseColor("#1FFFFFFF") : Color.parseColor("#18000000"));
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(dm, 0.75f)));
+        divLp.setMarginStart(dp(dm, 62f));
+        wrapper.addView(divider, divLp);
+
         return wrapper;
     }
 
@@ -288,7 +286,20 @@ public final class AuroraExclusiveSettingsEntry {
             return true;
         }
 
-        // Strategy 2: Docked top Settings card cleanly below the Toolbar / status bar (for RecyclerView / Compose)
+        // Strategy 1B: Native ListView — embed directly as a real scrolling header row (Zalo-style)
+        View scrollableList = findFirstScrollableList(host);
+        if (scrollableList instanceof android.widget.ListView) {
+            try {
+                android.widget.ListView lv = (android.widget.ListView) scrollableList;
+                View row = buildCard(activity, spec);
+                lv.addHeaderView(row, null, true);
+                return true;
+            } catch (Throwable ignored) {
+                // Fall through to Strategy 2 if ListView adapter rejects late header insertion.
+            }
+        }
+
+        // Strategy 2: Native top Settings row coupled 1:1 to RecyclerView/Compose scroll (never floats over content)
         View card = buildCard(activity, spec);
         DisplayMetrics dm = activity.getResources().getDisplayMetrics();
         int topOffset = computeSafeTopOffset(activity, host, dm);
@@ -298,21 +309,46 @@ public final class AuroraExclusiveSettingsEntry {
         lp.topMargin = topOffset;
         host.addView(card, lp);
 
-        // Push down any direct scrollable list underneath so the first native Settings row is never occluded
-        View scrollable = findFirstScrollableList(host);
-        if (scrollable != null && !Boolean.TRUE.equals(scrollable.getTag(0x58305201))) {
-            int extraTop = dp(dm, 72f);
-            scrollable.setPadding(
-                    scrollable.getPaddingLeft(),
-                    scrollable.getPaddingTop() + extraTop,
-                    scrollable.getPaddingRight(),
-                    scrollable.getPaddingBottom()
-            );
+        // Push down any direct scrollable list underneath AND scroll the row away 1:1 with list scroll
+        Runnable applyListClearance = () -> {
+            View scrollable = findFirstScrollableList(host);
+            if (scrollable == null) return;
+            int cardH = card.getHeight() > 0 ? card.getHeight() : card.getMeasuredHeight();
+            int extraTop = cardH > 0 ? cardH : dp(dm, 60f);
+            Object savedOrig = scrollable.getTag(0x58305202);
+            int origTop = savedOrig instanceof Integer ? (Integer) savedOrig : scrollable.getPaddingTop();
+            if (!(savedOrig instanceof Integer)) {
+                scrollable.setTag(0x58305202, origTop);
+            }
+            int targetTop = origTop + extraTop;
+            if (scrollable.getPaddingTop() != targetTop) {
+                scrollable.setPadding(
+                        scrollable.getPaddingLeft(),
+                        targetTop,
+                        scrollable.getPaddingRight(),
+                        scrollable.getPaddingBottom()
+                );
+            }
             if (scrollable instanceof ViewGroup) {
                 ((ViewGroup) scrollable).setClipToPadding(false);
             }
             scrollable.setTag(0x58305201, Boolean.TRUE);
-        }
+
+            // Couple the native row 1:1 with the list's vertical scroll so it behaves like a real list item
+            if (!Boolean.TRUE.equals(scrollable.getTag(TAG_SCROLL_LISTENER))) {
+                scrollable.setTag(TAG_SCROLL_LISTENER, Boolean.TRUE);
+                scrollable.setOnScrollChangeListener((v, scrollX, scrollY, oldX, oldY) -> {
+                    int offset = readVerticalScrollOffset(v, scrollY);
+                    int h = card.getHeight() > 0 ? card.getHeight() : extraTop;
+                    float shift = Math.min(offset, h + dp(dm, 16f));
+                    card.setTranslationY(-shift);
+                    card.setVisibility(shift >= h ? View.INVISIBLE : View.VISIBLE);
+                });
+            }
+        };
+        applyListClearance.run();
+        card.post(applyListClearance);
+        host.postDelayed(applyListClearance, 220L);
         return true;
     }
 
@@ -325,9 +361,24 @@ public final class AuroraExclusiveSettingsEntry {
         if (w == null || !(w.getDecorView() instanceof ViewGroup)) {
             return;
         }
-        View existing = w.getDecorView().findViewWithTag(ENTRY_TAG);
+        ViewGroup decor = (ViewGroup) w.getDecorView();
+        View existing = decor.findViewWithTag(ENTRY_TAG);
         if (existing != null && existing.getParent() instanceof ViewGroup) {
             ((ViewGroup) existing.getParent()).removeView(existing);
+        }
+        View scrollable = findFirstScrollableList(decor);
+        if (scrollable != null && Boolean.TRUE.equals(scrollable.getTag(0x58305201))) {
+            Object savedOrig = scrollable.getTag(0x58305202);
+            if (savedOrig instanceof Integer) {
+                scrollable.setPadding(
+                        scrollable.getPaddingLeft(),
+                        (Integer) savedOrig,
+                        scrollable.getPaddingRight(),
+                        scrollable.getPaddingBottom()
+                );
+            }
+            scrollable.setTag(0x58305201, null);
+            scrollable.setTag(0x58305202, null);
         }
     }
 
@@ -387,9 +438,12 @@ public final class AuroraExclusiveSettingsEntry {
             if (sm == null) {
                 return;
             }
-            for (ShortcutInfo existing : sm.getDynamicShortcuts()) {
-                if (shortcutId.equals(existing.getId())) {
-                    return;
+            java.util.List<ShortcutInfo> current = sm.getDynamicShortcuts();
+            if (current != null) {
+                for (ShortcutInfo existing : current) {
+                    if (shortcutId.equals(existing.getId())) {
+                        return;
+                    }
                 }
             }
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(deepLinkUri));
@@ -398,14 +452,39 @@ public final class AuroraExclusiveSettingsEntry {
             ShortcutInfo.Builder builder = new ShortcutInfo.Builder(context, shortcutId)
                     .setShortLabel(shortLabel)
                     .setLongLabel(longLabel)
+                    .setRank(0)
                     .setIntent(intent);
             int appIcon = context.getApplicationInfo().icon;
             if (appIcon != 0) {
                 builder.setIcon(Icon.createWithResource(context, appIcon));
             }
-            sm.addDynamicShortcuts(Collections.singletonList(builder.build()));
+            ShortcutInfo info = builder.build();
+            int max = sm.getMaxShortcutCountPerActivity();
+            if (Build.VERSION.SDK_INT >= 30) {
+                // pushDynamicShortcut automatically evicts the lowest-ranked shortcut when at capacity
+                // (e.g. Instagram already registers 4/4 dynamic shortcuts).
+                Api30ShortcutPusher.push(sm, info);
+            } else if (max > 0 && current != null && current.size() >= max) {
+                java.util.ArrayList<ShortcutInfo> updated = new java.util.ArrayList<>(max);
+                updated.add(info);
+                for (int i = 0; i < current.size() && updated.size() < max; i++) {
+                    ShortcutInfo item = current.get(i);
+                    if (item != null && !shortcutId.equals(item.getId())) {
+                        updated.add(item);
+                    }
+                }
+                sm.setDynamicShortcuts(updated);
+            } else {
+                sm.addDynamicShortcuts(Collections.singletonList(info));
+            }
         } catch (Throwable ignored) {
             // Best-effort shortcut registration.
+        }
+    }
+
+    private static final class Api30ShortcutPusher {
+        static void push(ShortcutManager sm, ShortcutInfo info) {
+            sm.pushDynamicShortcut(info);
         }
     }
 
@@ -579,6 +658,15 @@ public final class AuroraExclusiveSettingsEntry {
             }
         }
         return false;
+    }
+
+    private static int readVerticalScrollOffset(View v, int fallbackScrollY) {
+        if (v == null) return Math.max(0, fallbackScrollY);
+        Object res = AuroraReflectCache.invoke(v, "computeVerticalScrollOffset");
+        if (res instanceof Integer) {
+            return Math.max(0, (Integer) res);
+        }
+        return Math.max(0, fallbackScrollY);
     }
 
     private static boolean isNightMode(Context ctx) {

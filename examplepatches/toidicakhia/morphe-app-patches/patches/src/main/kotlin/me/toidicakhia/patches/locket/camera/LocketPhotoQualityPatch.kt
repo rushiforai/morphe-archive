@@ -48,7 +48,7 @@ val locketPhotoQualityPatch = bytecodePatch(
             val insertions = mutableListOf<Pair<Int, Int>>()
             for (index in body.indices) {
                 val reference = (body[index] as? ReferenceInstruction)?.reference ?: continue
-                if (!reference.toString().contains("Lte7;->X")) {
+                if (!reference.toString().contains("Lsx7;->X")) {
                     continue
                 }
                 // Right after the option is loaded, the stock quality (95,

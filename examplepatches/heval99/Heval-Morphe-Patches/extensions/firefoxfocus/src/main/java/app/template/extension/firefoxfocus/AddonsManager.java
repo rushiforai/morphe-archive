@@ -48,6 +48,8 @@ final class AddonsManager {
             new Known("firefox@tampermonkey.net", "Tampermonkey", "tampermonkey", null),
             // No options_ui: every setting lives in the browser action popup, so open that.
             new Known("addon@darkreader.org", "Dark Reader", "darkreader", "ui/popup/index.html"),
+            // Cookie-Editor's main UI is its browser action popup; options_ui is the fallback.
+            new Known("{c3c10168-4186-445c-9c5b-63f12b8e2c87}", "Cookie-Editor", "cookie-editor", "interface/options/options.html"),
     };
 
     /** Ids of installs started here; their install prompt is allowed without a second dialog. */
@@ -285,21 +287,28 @@ final class AddonsManager {
         try {
             components = application.getClass().getMethod("getComponents").invoke(application);
             Object tabsUseCases = components.getClass().getMethod("getTabsUseCases").invoke(components);
-            Object addTab = tabsUseCases.getClass().getMethod("getAddTab").invoke(tabsUseCases);
+            // Since 162.0 R8 renames TabsUseCases.getAddTab and AddNewTabUseCase.invoke$default:
+            // both are found by shape. The use case is the getter whose type has the static
+            // invoke$default(useCase, url, selectTab, ..., private, ..., mask) String.
+            Object addTab = null;
             Method invoke = null;
-            for (Method method : addTab.getClass().getDeclaredMethods()) {
-                Class<?>[] types = method.getParameterTypes();
-                if (method.getName().equals("invoke$default") && Modifier.isStatic(method.getModifiers())
-                        && types.length == 13 && types[1] == String.class && types[2] == boolean.class
-                        && types[9] == boolean.class && types[12] == int.class
-                        && method.getReturnType() == String.class) {
-                    invoke = method;
+            for (Method getter : tabsUseCases.getClass().getMethods()) {
+                if (getter.getParameterCount() != 0 || Modifier.isStatic(getter.getModifiers())
+                        || getter.getDeclaringClass() == Object.class) continue;
+                Method candidate = addTabDefault(getter.getReturnType());
+                if (candidate == null) continue;
+                if (invoke != null) {
+                    Log.w(FocusAddons.TAG, "two AddNewTabUseCase getters: " + getter);
+                    return false;
                 }
+                invoke = candidate;
+                addTab = getter.invoke(tabsUseCases);
             }
-            if (invoke == null) {
+            if (invoke == null || addTab == null) {
                 Log.w(FocusAddons.TAG, "AddNewTabUseCase.invoke$default not found");
                 return false;
             }
+            invoke.setAccessible(true);
             tabId = invoke.invoke(null, addTab, url, true, null, null, null, null, null, null, true, null, null,
                     ADD_TAB_DEFAULTS_MASK);
             if (!(tabId instanceof String)) return false;
@@ -313,11 +322,39 @@ final class AddonsManager {
             Object appStore = components.getClass().getMethod("getAppStore").invoke(components);
             Object openTab = Class.forName("org.mozilla.focus.state.AppAction$OpenTab", true, loader)
                     .getConstructor(String.class).newInstance(tabId);
-            Class<?> action = Class.forName("mozilla.components.lib.state.Action", true, loader);
-            appStore.getClass().getMethod("dispatch", action).invoke(appStore, openTab);
+            // Store.dispatch(Action): lib.state.Action is renamed since 162.0, so the method is the
+            // one public void single-argument method that accepts the OpenTab action.
+            Method dispatch = null;
+            for (Method method : appStore.getClass().getMethods()) {
+                Class<?>[] types = method.getParameterTypes();
+                if (types.length != 1 || method.getReturnType() != void.class || Modifier.isStatic(method.getModifiers())
+                        || types[0] == Object.class || !types[0].isInstance(openTab)) continue;
+                if (dispatch != null) throw new IllegalStateException("two AppStore dispatch candidates: " + dispatch + ", " + method);
+                dispatch = method;
+            }
+            if (dispatch == null) throw new IllegalStateException("AppStore has no dispatch(Action)");
+            dispatch.invoke(appStore, openTab);
         } catch (Throwable t) {
             Log.w(FocusAddons.TAG, "AppAction.OpenTab " + tabId, t);
         }
         return true;
+    }
+
+    /**
+     * AddNewTabUseCase.invoke$default on [useCase]: static String (useCase, String url,
+     * boolean selectTab, ..., boolean private at 9, ..., int mask at 12), 13 parameters (159 to 162).
+     */
+    static Method addTabDefault(Class<?> useCase) {
+        Method found = null;
+        for (Method method : useCase.getDeclaredMethods()) {
+            Class<?>[] types = method.getParameterTypes();
+            if (Modifier.isStatic(method.getModifiers()) && types.length == 13 && types[0] == useCase
+                    && types[1] == String.class && types[2] == boolean.class && types[9] == boolean.class
+                    && types[12] == int.class && method.getReturnType() == String.class) {
+                if (found != null) return null;
+                found = method;
+            }
+        }
+        return found;
     }
 }

@@ -1,14 +1,13 @@
 # Muthu
 
 **App:** Instagram (`com.instagram.android`)  
-**Version:** 457.0.0.55.73  
+**Version:** 458.0.0.58.163  
 **Patches:** 218
 
 ## Muthu's changes from upstream HushGram
 
-This is a modified HushGram build, updated by Muthu on 9 December 2026. The upstream HushGram code and notices remain under GPL-3.0; this repository keeps the same license.
+This is a modified HushGram build, updated by Muthu on 14 December 2026. The upstream HushGram code and notices remain under GPL-3.0; this repository keeps the same license.
 
-- **Continue through liked Reels:** swiping from Your activity > Likes continues through the liked-Reels feed.
 - **Glass tab bar from HushGram:** the floating Liquid glass pill, glass chat top bars and the rest of HushGram's Liquid glass page, in place of the earlier southstar21 Liquid Glass bar.
 - **Clear Mode Share touch:** tapping the hidden Share-button area opens Share without the tap pausing the Reel.
 - **Double tap the top of a reel to share:** a double tap near the top of a reel opens its share sheet instead of liking it, in clear mode too, with a slider for how much of the reel counts. It replaces Hide the Share button, which is removed.
@@ -39,7 +38,6 @@ This is a modified HushGram build, updated by Muthu on 9 December 2026. The upst
 | Chat plus menu | Lets you take Saved, AI images and Draw off the plus menu in a chat's message bar, and move the gallery and microphone buttons into that menu. Starts with every switch off. Turn them on in HushGram settings > Messages. |
 | Clean up Reels | Hides extra buttons and prompts on reels, such as Follow, Edits, templates, Meta AI, Ray-Ban Meta glasses, friends' activity, the Add a comment bar, the reply bar on reels from chats, the Like, Comment, Save and More buttons, the count under any of the buttons beside a reel, the pause icon on a paused reel, the Create and Your algorithm buttons, the Friends tab and the Reels tab's top bar. Each one has its own switch, and Burn-in guard can dim a reel's buttons, and a story's, while you aren't touching the screen. Keep clear mode on carries Instagram's clear mode to the next reels, and can start every reel in it. Pinch for clear mode turns clear mode on and off with two fingers, and can hide the button that leaves it. Starts off. Turn it on in HushGram settings > Reels. |
 | Clear the media cache | Frees storage by deleting Instagram's saved copies of photos and videos once they pass a size you pick, 500 MB to start. Your sign-in, drafts and settings stay. A row shows how much they take up and clears them right away. Starts off. Turn it on in HushGram settings > Storage. |
-| Continue through liked Reels | Uses Instagram's liked-Reels source when opening a Reel from Your activity > Likes, so swiping continues through that liked feed. |
 | Control taps and volume on Reels | Lets you choose what a single tap on a reel does: Instagram's default, pause, mute, or keep playing. Can also keep a reel muted when you press volume up. Both start at Instagram's behavior. Choose them in HushGram settings > Playback. |
 | Control the reel above comments | With a reel's comments open, a tap on the reel above them pauses or plays it and a hold plays it at 2x, and the comments stay open. Starts off. Turn it on in HushGram settings > Reels. |
 | Copy comment | Adds Copy and Copy username to the menu you get on a comment, so you can copy its text or the commenter's username. Starts off. Turn it on in HushGram settings > Comments. |
@@ -206,6 +204,7 @@ This is a modified HushGram build, updated by Muthu on 9 December 2026. The upst
 | Swipe left to open the profile | Makes a left swipe on a reel open the profile of the person who posted it, like Instagram used to. Tap Friends at the top to reach your friends' reels. Starts off. Turn it on in HushGram settings > Reels. |
 | Swipe through a chat's photos and posts | Open a photo, video or shared post from a chat and swipe up through the chat's other photos, videos and shared posts, in chat order. Starts off. Turn it on in HushGram settings > Messages. |
 | Swipe through a chat's reels | Swiping up on a reel you opened from a chat goes through the other reels shared in that chat before any suggested reels, can stop after them and can leave out the ones you sent. Reels shared in chats can also stay closed when tapped. All start off. Turn them on in HushGram settings > Messages. |
+| Swipe through liked reels | A reel opened from Likes, in Your activity or the profile menu, swipes on through the reels you liked in the grid's order, skipping photos and carousels, and stops at the last one. Starts off. Turn it on in HushGram settings > Reels. |
 | Tab bar layout | Lets you keep the newer tab bar, where you swipe between every tab, or the classic one, instead of the one Instagram picks for your account. Starts on Instagram's choice. Pick one in HushGram settings > Tab bar. |
 | Tap a feed video to pause it | A tap on the video playing in a feed pauses it in place instead of opening it in Reels, and another tap plays it again. Ads keep Instagram's own tap. Starts off. Turn it on in HushGram settings > Feed. Another switch there stops any tap on a feed video from opening Reels, with or without the pause. |
 | Tap to play | Makes videos, reels and stories wait for your tap instead of starting by themselves, like Instagram does when it saves mobile data. A choice under the switch picks where: Reels, Explore, both, or everything but them. Starts off. Turn it on in HushGram settings > Playback. |

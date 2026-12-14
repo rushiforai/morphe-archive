@@ -3,15 +3,20 @@
  * https://github.com/MorpheApp/morphe-patches/pull/5293
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
+import java.util.concurrent.CopyOnWriteArrayList;
+
 import app.morphe.extension.music.patches.components.ActionButtonsFilter;
+import app.morphe.extension.music.patches.lyrics.ui.PlayerLiveLyricsView;
 import app.morphe.extension.music.settings.Settings;
+import app.morphe.extension.music.shared.VideoInformation;
 import app.morphe.extension.shared.innertube.MusicVideoActionBarElementOuterClass.ActionBarButtonCommand;
 import app.morphe.extension.shared.innertube.MusicVideoActionBarElementOuterClass.ActionBarButtonState;
 import app.morphe.extension.shared.innertube.MusicVideoActionBarElementOuterClass.ActionBarButtonViewModel;
@@ -51,7 +56,107 @@ public final class LyricsButtonPatch {
     private static final String LYRICS_PANEL_BACKGROUND_COLOR_ENTITY_KEY =
             "EjtZVE1fV0FUQ0hfUEFHRV9FTkdBR0VNRU5UX1BBTkVMX0JBQ0tHUk9VTkRfQ09MT1JfRU5USVRZX0tFWSD9AygB";
 
+    /** Implemented by the app's native command resolver during patching. */
+    public interface CommandResolver {
+        void patch_resolveLyricsCommand(byte[] command);
+    }
+
+    private static final CopyOnWriteArrayList<WeakReference<CommandResolver>> commandResolvers =
+            new CopyOnWriteArrayList<>();
+
+    /** Publish the command, title and track together: parsing can run off the UI thread. */
+    @Nullable
+    private static volatile PanelAction panelAction;
+
+    record PanelAction(String videoId, String title, ActionBarInnertubeCommand command) {
+        boolean canOpenFor(String currentVideoId, boolean buttonHidden) {
+            return !buttonHidden && !videoId.isEmpty() && videoId.equals(currentVideoId);
+        }
+    }
+
     private LyricsButtonPatch() {
+    }
+
+    /** Injection point: learns the native resolvers as the app uses them. */
+    public static synchronized void setCommandResolver(CommandResolver resolver) {
+        if (!Settings.LYRICS_ENABLED.get()) {
+            return;
+        }
+
+        for (WeakReference<CommandResolver> reference : commandResolvers) {
+            CommandResolver existing = reference.get();
+            if (existing == resolver) {
+                return;
+            }
+            if (existing == null) {
+                commandResolvers.remove(reference);
+            }
+        }
+        commandResolvers.add(new WeakReference<>(resolver));
+        if (panelAction != null) {
+            PlayerLiveLyricsView.refreshTapTargets();
+        }
+    }
+
+    @Nullable
+    private static PanelAction getCurrentPanelAction() {
+        PanelAction action = panelAction;
+        return action != null && action.canOpenFor(
+                VideoInformation.getVideoId(), Settings.HIDE_ACTION_BUTTON_LYRICS.get()) ? action : null;
+    }
+
+    @Nullable
+    static String getCurrentButtonTitle() {
+        PanelAction action = getCurrentPanelAction();
+        return action == null ? null : action.title();
+    }
+
+    static boolean canOpenLyricsPanel() {
+        if (getCurrentPanelAction() == null) {
+            return false;
+        }
+        for (WeakReference<CommandResolver> reference : commandResolvers) {
+            if (reference.get() != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Resolves the button's command on the UI thread even when its view is not mounted. */
+    static boolean openLyricsPanel() {
+        PanelAction action = getCurrentPanelAction();
+        if (action == null) {
+            return false;
+        }
+
+        byte[] bytes = null;
+        boolean dispatched = false;
+        for (WeakReference<CommandResolver> reference : commandResolvers) {
+            CommandResolver resolver = reference.get();
+            if (resolver == null) {
+                continue;
+            }
+            if (bytes == null) {
+                bytes = action.command().toByteArray();
+            }
+
+            // Only the resolver wired to the active lyrics panel handles this command.
+            try {
+                resolver.patch_resolveLyricsCommand(bytes);
+                dispatched = true;
+            } catch (Exception ex) {
+                Logger.printException(() -> "openLyricsPanel failure", ex);
+            }
+        }
+        return dispatched;
+    }
+
+    private static void capturePanelAction(String videoId, String title, ActionBarButtonCommand command) {
+        if (!videoId.isEmpty() && videoId.equals(VideoInformation.getVideoId())) {
+            panelAction = new PanelAction(videoId, title, command.getInnertubeCommand());
+            PlayerLiveLyricsView.refreshTapTargets();
+        }
     }
 
     /**
@@ -69,6 +174,7 @@ public final class LyricsButtonPatch {
                 return bytes;
             }
 
+            String videoId = VideoInformation.getVideoId();
             VideoActionBarElement element = VideoActionBarElement.parseFrom(bytes);
             var type = element.getType();
             var component = type.getComponentType();
@@ -79,15 +185,20 @@ public final class LyricsButtonPatch {
                 VideoActionBarButton button = actionBar.getButtons(i);
                 var holder = button.getButtonViewModel();
                 ActionBarButtonViewModel viewModel = holder.getButtonViewModel();
-                if (viewModel.getState() != ActionBarButtonState.BUTTON_STATE_DISABLED
-                        || !viewModel.getIconName().contains(ActionButtonsFilter.LYRICS_ICON)) {
+                if (!viewModel.getIconName().contains(ActionButtonsFilter.LYRICS_ICON)) {
                     continue;
+                }
+
+                ActionBarButtonCommand command = panelCommandFor(viewModel);
+                capturePanelAction(videoId, viewModel.getTitle(), command);
+                if (viewModel.getState() != ActionBarButtonState.BUTTON_STATE_DISABLED) {
+                    return bytes;
                 }
 
                 Logger.printDebug(() -> "Enabling Lyrics button");
                 ActionBarButtonViewModel enabledViewModel = viewModel.toBuilder()
                         .setState(ActionBarButtonState.BUTTON_STATE_ACTIVE)
-                        .setOnTap(showLyricsPanelCommand(viewModel.getTitle()))
+                        .setOnTap(command)
                         .clearOnDisabledTap()
                         .build();
                 VideoActionBarButton enabledButton = button.toBuilder().setButtonViewModel(
@@ -110,6 +221,15 @@ public final class LyricsButtonPatch {
         }
 
         return bytes;
+    }
+
+    static ActionBarButtonCommand panelCommandFor(ActionBarButtonViewModel button) {
+        if (button.getState() != ActionBarButtonState.BUTTON_STATE_DISABLED
+                && button.getOnTap().hasInnertubeCommand()) {
+            return button.getOnTap();
+        }
+
+        return showLyricsPanelCommand(button.getTitle());
     }
 
     /**

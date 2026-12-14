@@ -21,7 +21,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rClipboardImagePastePatch = patch(
-    name = "X0R Clipboard image paste bridge",
+    name = "Clipboard image paste bridge",
     description = "Adds a one-tap bridge to paste copied images directly from the Android clipboard into your Messenger chat. [Toggle in Settings: Live]",
     default = true,
 ) {

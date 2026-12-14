@@ -47,8 +47,8 @@ public class CommentControlOwnershipTest {
         ShadowToast.reset();
         Object cache = ReflectionHelpers.getStaticField(CommentTools.class, "RESOURCE_IDS");
         Map<String, Integer> ids = ReflectionHelpers.getField(cache, "ids");
-        ids.put(RuntimeEnvironment.getApplication().getPackageName() + ":48.1.3:k79", 0x7f000201);
-        ids.put(RuntimeEnvironment.getApplication().getPackageName() + ":48.1.3:mp1", 0x7f000202);
+        ids.put(RuntimeEnvironment.getApplication().getPackageName() + ":48.2.1:lij", 0x7f000201);
+        ids.put(RuntimeEnvironment.getApplication().getPackageName() + ":48.2.1:o14", 0x7f000202);
         ids.put(RuntimeEnvironment.getApplication().getPackageName() + ":jlk", 0x7f000101);
         ids.put(RuntimeEnvironment.getApplication().getPackageName() + ":m3b", 0x7f000102);
     }
@@ -116,6 +116,37 @@ public class CommentControlOwnershipTest {
         bind(cell);
         assertSame("TikTok's own icon did not come back with the control",
                 nativeIcon, cell.nativeRow.icon.getDrawable());
+    }
+
+    /**
+     * #667: where TikTok's comment_share_expose_revamp gate is on (and with Share any comment), the
+     * thumbs down's box shows a share arrow and the thumbs down sits at alpha 0 beside it. Only the
+     * thumbs down drew the block symbol, so what showed was a share arrow that blocked. The arrow
+     * draws the symbol too and gets its own icon back with the control.
+     */
+    @Test public void theShareArrowInTheThumbsDownsBoxDrawsTheBlockSymbolToo() {
+        Map<String, Integer> ids = ReflectionHelpers.getField(
+                ReflectionHelpers.getStaticField(CommentTools.class, "RESOURCE_IDS"), "ids");
+        ids.put(RuntimeEnvironment.getApplication().getPackageName() + ":48.2.1:nx1", 0x7f000203);
+        Cell cell = new Cell();
+        ImageView arrow = new ImageView(cell.itemView.getContext());
+        arrow.setId(0x7f000203);
+        ColorDrawable nativeArrow = new ColorDrawable(Color.BLUE);
+        arrow.setImageDrawable(nativeArrow);
+        cell.nativeRow.icon.setAlpha(0f);
+        cell.nativeRow.button.addView(arrow);
+        CommentTools.setDislikeTouchListener(cell.nativeRow.button, cell.nativeRow);
+
+        Settings.BLOCK_FROM_COMMENT.save(true);
+        bind(cell);
+        assertTrue("the share arrow on screen still looked like Share while a tap blocked",
+                arrow.getDrawable() instanceof BlockGlyphDrawable);
+        assertBlockTouch(cell.nativeRow.button);
+
+        Settings.BLOCK_FROM_COMMENT.save(false);
+        bind(cell);
+        assertSame("TikTok's own share arrow did not come back with the control", nativeArrow, arrow.getDrawable());
+        assertEquals(1f, arrow.getAlpha(), 0f);
     }
 
     /**

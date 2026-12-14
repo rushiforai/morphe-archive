@@ -13,6 +13,14 @@ import app.template.patches.flashscore.misc.news.HIDE_NEWS
 import app.template.patches.flashscore.misc.notifications.BLOCK_MARKETING_NOTIFICATIONS
 import app.template.patches.flashscore.misc.polls.HIDE_MATCH_POLLS
 import app.template.patches.flashscore.misc.theme.AMOLED_BLACK
+import app.template.patches.flashscore.matchtab.DETAIL_TABS
+import app.template.patches.flashscore.matchtab.FLASHSCORE_MATCH_TAB
+import app.template.patches.flashscore.matchtab.FLASHSCORE_MATCH_TAB_FEATURES
+import app.template.patches.flashscore.matchtab.summaryFallbackIndex
+import app.template.patches.flashscore.misc.theme.FLASHSCORE_COLOUR_BLIND
+import app.template.patches.flashscore.misc.theme.FLASHSCORE_RATING_CONFIG
+import app.template.patches.flashscore.misc.theme.FLASHSCORE_RATING_SCALE
+import app.template.patches.flashscore.misc.theme.RATING_SCALE_INIT_PARAMETERS
 import app.template.patches.flashscore.premium.subscriptionKeyField
 import app.template.patches.flashscore.shared.findEnumConstantField
 import app.template.patches.flashscore.spoiler.CONFIG_EVENT_ID
@@ -45,6 +53,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -108,6 +118,8 @@ private val FLASHSCORE_PATCHES = setOf(
     "Force edge-to-edge",
     "Block marketing notifications",
     "AMOLED black",
+    "Colour-blind palette",
+    "Default match tab",
     "Spoiler-free mode",
     "Hide competitions",
 )
@@ -330,6 +342,7 @@ class FlashscoreSmokeTest {
         )
         val byType = classes.associateBy { it.type }
         val diagnostics = "emitted classes=${classes.size}"
+        assertMountHost(classes, "com.facebook.CustomTabMainActivity")
 
         fun klass(type: String) = byType[type] ?: error("$type not found in emitted dexes\n$diagnostics")
 
@@ -1469,7 +1482,7 @@ class FlashscoreSmokeTest {
         val wantedRegistry = HevalRegistryCodec.encode(
             ANIMATION_FEATURES + listOf(
                 BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, AMOLED_BLACK,
-            ) + SPOILER_FEATURES + COMPETITION_FEATURES,
+            ) + SPOILER_FEATURES + COMPETITION_FEATURES + FLASHSCORE_MATCH_TAB_FEATURES.map { it.second },
         ).split('\n')
         val gotRegistry = encoded.split('\n')
         assertTrue(
@@ -1523,6 +1536,92 @@ class FlashscoreSmokeTest {
         // Borders, dividers and tints that follow the recolored colors keep their stock shade at night.
         assertEquals("#0f2d37", nightValues["participant_logo_border"], "participant_logo_border")
         assertEquals("#001e28", nightValues["fs_support_1"], "fs_support_1")
+
+        // Colour-blind palette (2026-12-13): every listed token of the decoded values/colors.xml carries its
+        // replacement (the patch itself checks the stock values first); the "no rating" grey, live red and
+        // status_win keep their stock values, and none of the tokens gained a night value.
+        val dayColors = workDir.walkTopDown().singleOrNull { it.name == "colors.xml" && it.parentFile.name == "values" }
+            ?: error("res/values/colors.xml was not decoded under $workDir")
+        val dayDoc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(dayColors)
+        val dayValues = dayDoc.getElementsByTagName("color").let { nodes ->
+            (0 until nodes.length).associate { index ->
+                val node = nodes.item(index) as Element
+                node.getAttribute("name") to node.textContent.trim().lowercase()
+            }
+        }
+        for ((name, values) in FLASHSCORE_COLOUR_BLIND) {
+            assertNotEquals(values.first, values.second, "Colour-blind palette: $name must change")
+            assertEquals(values.second, dayValues[name], "Colour-blind palette: $name")
+            assertFalse(name in nightValues, "Colour-blind palette: $name must not have a night value")
+        }
+        assertEquals("#ff555e61", dayValues["rating_nan"], "rating_nan stays grey")
+        assertEquals("#ffe80040", dayValues["background_live"], "live red is untouched")
+        assertEquals("#ff0e9c35", dayValues["status_win"], "status_win is untouched")
+        // The Compose screens' rating scale: its constructor passes the best colour (p1) and the threshold map (p3)
+        // through the extension before the stock body, which is otherwise unchanged.
+        fun Method.texts() = instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+        fun List<ClassDef>.scaleInit(): Method {
+            val scale = single { c -> c.methods.any { m -> m.name == "<clinit>" && "555E61" in m.texts() && FLASHSCORE_RATING_CONFIG.keys.all { it in m.texts() } } }
+            return scale.methods.single { it.name == "<init>" && it.parameterTypes.map(Any::toString) == RATING_SCALE_INIT_PARAMETERS }
+        }
+        val stockInit = originalClasses(apk).scaleInit()
+        val init = classes.scaleInit()
+        val stockInitInsns = stockInit.instructions()
+        val initInsns = init.instructions()
+        assertEquals(stockInitInsns.size + 4, initInsns.size, "rating scale constructor gains 4 instructions")
+        assertEquals(stockInit.implementation!!.registerCount, init.implementation!!.registerCount, "rating scale register count")
+        val firstParam = init.implementation!!.registerCount - 4 // p0 = this, p1..p3
+        listOf("colour" to firstParam + 1, "scale" to firstParam + 3).forEachIndexed { k, (helper, register) ->
+            val call = initInsns[2 * k]
+            assertEquals(Opcode.INVOKE_STATIC, call.opcode, "rating scale hook $k")
+            val ref = (call as ReferenceInstruction).reference as MethodReference
+            assertEquals(FLASHSCORE_RATING_SCALE, ref.definingClass, "rating scale hook $k class")
+            assertEquals(helper, ref.name, "rating scale hook $k method")
+            assertEquals(register, (call as FiveRegisterInstruction).registerC, "rating scale hook $k argument")
+            assertEquals(Opcode.MOVE_RESULT_OBJECT, initInsns[2 * k + 1].opcode, "rating scale hook $k result")
+            assertEquals(register, (initInsns[2 * k + 1] as OneRegisterInstruction).registerA, "rating scale hook $k result register")
+        }
+        stockInitInsns.forEachIndexed { k, insn -> assertEquals(insn.opcode, initInsns[k + 4].opcode, "rating scale stock instruction $k") }
+        // The extension's table is the patch's table (D8 may reorder the array stores, pairs stay adjacent).
+        val table = classes.single { it.type == FLASHSCORE_RATING_SCALE }.methods.single { it.name == "<clinit>" }.texts()
+        assertEquals(FLASHSCORE_RATING_CONFIG, table.chunked(2).associate { (stock, colour) -> stock to colour }, "RatingScale.TABLE matches the patch")
+
+        // Default match tab (2026-12-13): in the match navigator ((destination, OpenedFrom)V) the null-tab fallback
+        // `sget-object vT, DetailTabs.SUMMARY` is preceded by `const-class vT DetailTabs; invoke-static/range {vT}
+        // MatchTab.pick(Class); move-result-object vT; if-eqz vT -> the SUMMARY load; check-cast vT DetailTabs;
+        // goto -> the stock instruction after the SUMMARY load`, vT being the stock register of that load; the
+        // stock if-nez (a tab was passed) still jumps past the new code, to the same instruction as the goto.
+        fun Method.isNavigatorShape() = returnType == "V" && parameterTypes.size == 2 &&
+            parameterTypes[1].toString() == "Leu/livesport/multiplatform/navigation/OpenedFrom;"
+        val stockNavigator = originalClasses(apk).flatMap { it.methods }.single { it.isNavigatorShape() && summaryFallbackIndex(it) >= 0 }
+        val navigator = classes.single { it.type == stockNavigator.definingClass }.methods.single {
+            it.name == stockNavigator.name && it.parameterTypes == stockNavigator.parameterTypes
+        }
+        val nav = navigator.instructions()
+        val stockNav = stockNavigator.instructions()
+        val stockAt = summaryFallbackIndex(stockNavigator)
+        val tabRegister = (stockNav[stockAt] as OneRegisterInstruction).registerA
+        val at = nav.indexOfFirst { (it as? ReferenceInstruction)?.reference.let { r -> r is MethodReference && r.definingClass == FLASHSCORE_MATCH_TAB } } - 1
+        assertEquals(stockAt, at, "the new code sits where the stock SUMMARY load was")
+        assertEquals(stockNav.size + 6, nav.size, "Default match tab adds six instructions")
+        val pickRef = (nav[at + 1] as? ReferenceInstruction)?.reference as? MethodReference
+        assertTrue(
+            nav[at].opcode == Opcode.CONST_CLASS && (nav[at] as OneRegisterInstruction).registerA == tabRegister &&
+                ((nav[at] as ReferenceInstruction).reference as TypeReference).type == DETAIL_TABS &&
+                nav[at + 1].opcode == Opcode.INVOKE_STATIC_RANGE && (nav[at + 1] as RegisterRangeInstruction).startRegister == tabRegister &&
+                (nav[at + 1] as RegisterRangeInstruction).registerCount == 1 &&
+                pickRef?.definingClass == FLASHSCORE_MATCH_TAB && pickRef.name == "pick" &&
+                nav[at + 2].opcode == Opcode.MOVE_RESULT_OBJECT && (nav[at + 2] as OneRegisterInstruction).registerA == tabRegister &&
+                nav[at + 3].opcode == Opcode.IF_EQZ && (nav[at + 3] as OneRegisterInstruction).registerA == tabRegister &&
+                nav[at + 4].opcode == Opcode.CHECK_CAST && (nav[at + 4] as OneRegisterInstruction).registerA == tabRegister &&
+                nav[at + 5].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32),
+            "Default match tab: unexpected code before the SUMMARY load: ${nav.subList(at, at + 7).map { it.opcode }}",
+        )
+        assertTrue(nav.branchTarget(at + 3) === nav[at + 6], "if-eqz must land on the stock SUMMARY load")
+        assertTrue(nav.branchTarget(at + 5) === nav[at + 7], "goto must land on the stock instruction after the SUMMARY load")
+        assertTrue(nav.branchTarget(at - 1) === nav[at + 7], "the stock if-nez (tab passed) must still skip the new code")
+        assertEquals(stockNav[stockAt + 1].opcode, nav[at + 7].opcode, "the arguments call follows unchanged")
+        assertEquals(stockNav.branchTarget(stockAt - 1)?.opcode, nav[at + 7].opcode, "stock if-nez target")
 
         // Force edge-to-edge: every navigation-bar colour write is preceded by a zero constant in
         // the register the call passes, so the bar is transparent (the status bar is untouched).

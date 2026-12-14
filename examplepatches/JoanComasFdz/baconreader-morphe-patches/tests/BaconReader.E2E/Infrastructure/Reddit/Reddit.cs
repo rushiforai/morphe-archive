@@ -242,6 +242,14 @@ public sealed partial class Reddit(RedditWorld world)
     /// </summary>
     public void RefusesLoadMoreComments() => world.BlocksMoreChildren = true;
 
+    /// <summary>
+    /// "Reddit cuts comment threads &lt;levels&gt; levels deep, with "continue this thread"": a post's thread and a
+    /// comment's, counted from their top. Under the last level, Reddit's "continue this thread": a <c>more</c> with no
+    /// children, which BaconReader shows as "load more comments (0 replies)" less than 10 levels deep ("load more
+    /// comments" with Fix load more comments).
+    /// </summary>
+    public void CutsCommentThreadsLevelsDeep(int levels) => world.ThreadDepth = levels;
+
     /// <summary>The requests Reddit got for "load more comments" (<c>api/morechildren</c>), oldest first: the status each got.</summary>
     public RedditLoadMoreCommentsRequestsSnapshot ReadRequestsForLoadMoreComments() =>
         Checked<RedditLoadMoreCommentsRequestsSnapshot>(new([.. world.Requests.Where(request => request is { Method: "POST", Path: "/api/morechildren" }).Select(request => request.Status)]));
@@ -297,6 +305,9 @@ public sealed partial class Reddit(RedditWorld world)
     /// <summary>The web page the link post "<paramref name="title"/>" links to.</summary>
     public WebPage ThePageOf(string title) =>
         new(PostTitled(title).Url ?? throw new InvalidOperationException($"The post \"{title}\" links to no page."));
+
+    /// <summary>The web page the link "Next page" of the page the link post "<paramref name="title"/>" links to leads to.</summary>
+    public WebPage TheNextPageOf(string title) => new(PostBuilder.NextPageOf(ThePageOf(title).Address));
 
     /// <summary>The web page the comment "<paramref name="text"/>" links to: its text is the link.</summary>
     public WebPage ThePageTheCommentLinksTo(string text)
@@ -539,6 +550,19 @@ public sealed class RedditPost(RedditWorld world, Post post)
         for (var number = 1; number <= count; number++)
         {
             world.AddComment(post, $"Comment {number}");
+        }
+    }
+
+    /// <summary>
+    /// "… has &lt;count&gt; nested comments, "Level 1" to "Level &lt;count&gt;", each a reply to the one before": "Level
+    /// 1" a comment of the post, and each next one a reply to the one before.
+    /// </summary>
+    public void HasNestedComments(int count)
+    {
+        var comment = world.AddComment(post, "Level 1");
+        for (var level = 2; level <= count; level++)
+        {
+            comment = world.AddReply(comment, $"Level {level}");
         }
     }
 

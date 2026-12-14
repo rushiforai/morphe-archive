@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.feed.home.findHomeFeedReads
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.enableStatus
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -226,8 +227,8 @@ internal class HomeFeedTypes(
         target.addInstructionsWithLabels(
             0,
             """
-                check-cast p0, $MEDIA
-                invoke-virtual { p0 }, $MEDIA->${getter.name}()${getter.returnType}
+                check-cast p0, ${getter.definingClass}
+                invoke-virtual { p0 }, ${getter.definingClass}->${getter.name}()${getter.returnType}
                 move-result-object p0
                 if-nez p0, :boxed
                 const/4 p0, 0x0
@@ -249,14 +250,14 @@ internal class HomeFeedTypes(
         postAuthorStub.addInstructionsWithLabels(
             0,
             """
-                check-cast p0, $MEDIA
-                invoke-virtual { p0 }, $MEDIA->${owner.name}()${owner.returnType}
+                check-cast p0, ${owner.definingClass}
+                invoke-virtual { p0 }, ${owner.definingClass}->${owner.name}()${owner.returnType}
                 move-result-object p0
                 if-nez p0, :user
                 const/4 p0, 0x0
                 return-object p0
                 :user
-                invoke-virtual { p0 }, $USER->${username.name}()${username.returnType}
+                invoke-virtual { p0 }, ${username.definingClass}->${username.name}()${username.returnType}
                 move-result-object p0
                 return-object p0
             """,
@@ -294,8 +295,8 @@ internal class HomeProfessional(
         target.addInstructions(
             0,
             """
-                check-cast p0, $MEDIA
-                invoke-virtual { p0 }, $MEDIA->${getter.name}()${getter.returnType}
+                check-cast p0, ${getter.definingClass}
+                invoke-virtual { p0 }, ${getter.definingClass}->${getter.name}()${getter.returnType}
                 move-result-object p0
                 return-object p0
             """,
@@ -311,8 +312,8 @@ internal class HomeProfessional(
         target.addInstructionsWithLabels(
             0,
             """
-                check-cast p0, $USER
-                invoke-virtual { p0 }, $USER->${getter.name}()${getter.returnType}
+                check-cast p0, ${getter.definingClass}
+                invoke-virtual { p0 }, ${getter.definingClass}->${getter.name}()${getter.returnType}
                 move-result-object p0
                 if-nez p0, :boxed
                 const/4 p0, 0x0
@@ -365,8 +366,8 @@ internal class HomeFollowing(
         idStub.addInstructions(
             0,
             """
-                check-cast p0, $USER
-                invoke-virtual { p0 }, $USER->${id.name}()$STRING
+                check-cast p0, ${id.definingClass}
+                invoke-virtual { p0 }, ${id.definingClass}->${id.name}()$STRING
                 move-result-object p0
                 return-object p0
             """,
@@ -375,8 +376,8 @@ internal class HomeFollowing(
         stub.addInstructionsWithLabels(
             0,
             """
-                check-cast p0, $USER
-                invoke-virtual { p0 }, $USER->${friendship.name}()$RELATIONSHIP
+                check-cast p0, ${friendship.definingClass}
+                invoke-virtual { p0 }, ${friendship.definingClass}->${friendship.name}()$RELATIONSHIP
                 move-result-object p0
                 if-eqz p0, :unsaid
                 invoke-interface { p0 }, $RELATIONSHIP->$following()Ljava/lang/Boolean;
@@ -406,10 +407,12 @@ internal fun BytecodePatchContext.homeFollowingOrWarn(): HomeFollowing? = try {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == RELATIONSHIP &&
             it.holdsString(FRIENDSHIP_STATUS_KEY)
     }
-    val friendship = friendships.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one getter in $USER answering a $RELATIONSHIP and loading $FRIENDSHIP_STATUS_KEY, found ${friendships.size}",
-    )
-    if (!AccessFlags.PUBLIC.isSet(friendship.accessFlags)) throw PatchException("$PATCH: $USER->${friendship.name} isn't public")
+    // 458's User keeps the status in the object its tree is copied into, with no getter of its own.
+    val friendship = friendships.singleOrNull() ?: (if (friendships.isEmpty()) heldGetter(USER, FRIENDSHIP_STATUS_KEY, RELATIONSHIP) else null)
+        ?: throw PatchException(
+            "$PATCH: expected one getter in $USER answering a $RELATIONSHIP and loading $FRIENDSHIP_STATUS_KEY, found ${friendships.size}",
+        )
+    if (!AccessFlags.PUBLIC.isSet(friendship.accessFlags)) throw PatchException("$PATCH: ${friendship.definingClass}->${friendship.name} isn't public")
     val relationship = classDefByOrNull(RELATIONSHIP) ?: throw PatchException("$PATCH: $RELATIONSHIP isn't in this build")
     if (!AccessFlags.PUBLIC.isSet(relationship.accessFlags)) throw PatchException("$PATCH: $RELATIONSHIP isn't public")
     val following = throughInterface(PATCH, RELATIONSHIP, PANDO_RELATIONSHIP, FOLLOWING_FIELD, "Ljava/lang/Boolean;")
@@ -438,8 +441,8 @@ internal class HomeSuggestionMarks(
         sourceStub.addInstructions(
             0,
             """
-                check-cast p0, $MEDIA
-                invoke-virtual { p0 }, $MEDIA->${source.name}()$STRING
+                check-cast p0, ${source.definingClass}
+                invoke-virtual { p0 }, ${source.definingClass}->${source.name}()$STRING
                 move-result-object p0
                 return-object p0
             """,
@@ -449,8 +452,8 @@ internal class HomeSuggestionMarks(
         flagStub.addInstructionsWithLabels(
             0,
             """
-                check-cast p0, $MEDIA
-                invoke-virtual { p0 }, $MEDIA->${flag.name}()Ljava/lang/Boolean;
+                check-cast p0, ${flag.definingClass}
+                invoke-virtual { p0 }, ${flag.definingClass}->${flag.name}()Ljava/lang/Boolean;
                 move-result-object p0
                 if-nez p0, :boxed
                 const/4 p0, 0x0

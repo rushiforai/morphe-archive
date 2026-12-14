@@ -1,7 +1,8 @@
 name: Issue triage
 
 # AI issue triage using OpenRouter. See docs/issue-triage.md.
-# Dry run unless the repository variable ISSUE_TRIAGE_MODE is `live`.
+# Routine intake with free models; investigations stay with the maintainers.
+# Dry run unless the repository variable ISSUE_TRIAGE_MODE is `live`. Never closes issues.
 # To turn it off: Actions tab > Issue triage > "..." menu > Disable workflow.
 
 on:
@@ -21,13 +22,13 @@ permissions: {}
 jobs:
   triage:
     name: Triage issue
-    # Besides new issues, only changes by the author to an issue closed as not planned are of interest.
+    # Besides new issues, only changes by the author to an open issue waiting for information are of interest.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'issues' && github.event.action == 'opened') ||
       (!github.event.issue.pull_request &&
-      github.event.issue.state == 'closed' &&
-      github.event.issue.state_reason == 'not_planned' &&
+      github.event.issue.state == 'open' &&
+      contains(github.event.issue.labels.*.name, 'needs-info') &&
       github.event.sender.login == github.event.issue.user.login)
     # One run at a time for each issue, so the number of re-checks is counted correctly.
     concurrency:
@@ -41,10 +42,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: .github/scripts/issue-triage
+          # patches-list.json: the supported apps, for labels and duplicate candidates.
+          sparse-checkout: |
+            .github/scripts/issue-triage
+            patches-list.json
           sparse-checkout-cone-mode: false
 
       - name: Triage issue
+        # Reports from the App maintenance workflow (and other bots) are never triaged.
+        if: >-
+          github.event.sender.type != 'Bot' &&
+          github.event.issue.user.type != 'Bot' &&
+          !contains(github.event.issue.body, '<!-- heval-maintenance:') &&
+          !contains(github.event.comment.body, '<!-- heval-maintenance:')
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

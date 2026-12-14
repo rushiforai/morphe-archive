@@ -88,5 +88,13 @@ class FloatingPillAndSettingsEntryRuleTest {
         assertTrue(nfBlock.contains("\"nf_player_ab_loop\",\n            false,"), "Netflix PLAYER_AB_LOOP pill must default false")
         val nfRt = File(root, "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java").readText()
         assertTrue(nfRt.contains("AuroraExclusiveSettingsEntry.buildCard"), "Netflix must render AuroraExclusiveSettingsEntry in App Settings")
+
+        // 7. Facebook Lite: isFloatingPillEnabled defaults false + live toggle + uses AuroraExclusiveSettingsEntry
+        val fbSettings = File(root, "extensions/fblite/src/main/java/app/zaxor/extension/fblite/FbLiteSettings.java").readText()
+        assertTrue(fbSettings.contains("getBool(KEY_FLOATING_PILL, false)"), "Facebook Lite KEY_FLOATING_PILL must default false")
+        val fbDialog = File(root, "extensions/fblite/src/main/java/app/zaxor/extension/fblite/FbLiteSettingsDialog.java").readText()
+        assertTrue(fbDialog.contains("FbLiteSettings.isFloatingPillEnabled()"), "Facebook Lite Hub must expose live Floating Pill toggle")
+        val fbRt = File(root, "extensions/fblite/src/main/java/app/zaxor/extension/fblite/FbLiteRuntime.java").readText()
+        assertTrue(fbRt.contains("AuroraExclusiveSettingsEntry.attachToSettingsActivity"), "Facebook Lite must mount AuroraExclusiveSettingsEntry in Settings")
     }
 }

@@ -144,7 +144,8 @@ final class WordIndex {
 
     private static double score(Entry e, long now) {
         double ageDays = Math.max(0d, (now - e.last) / DAY_MS);
-        return e.count * (1d + 0.5d * Math.exp(-ageDays / 14d));
+        // Frequency decides (a word typed 40 times beats one typed 3 times), recency only nudges.
+        return e.count * (1d + 0.5d * Math.exp(-ageDays / 30d));
     }
 
     /** Best matches for a prefix key: used at least minCount times, never the exact word itself. */

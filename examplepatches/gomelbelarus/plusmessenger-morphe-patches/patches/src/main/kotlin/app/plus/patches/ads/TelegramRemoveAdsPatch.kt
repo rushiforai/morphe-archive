@@ -8,6 +8,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.plus.patches.shared.Constants.COMPATIBILITY_PLUS
 import app.plus.patches.shared.GetPromoDataFingerprint
+import app.plus.patches.shared.SponsoredMessageSendFingerprint
 import app.plus.patches.shared.SponsoredMessagesResponseFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -32,7 +33,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 @Suppress("unused")
 val telegramRemoveAdsPatch = bytecodePatch(
     name = "09 Remove ads",
-    description = "Отключает загрузку промо-данных: getPromoData (Luo8.W) переписывается в return-void, спонсорские сообщения не запрашиваются; ответ TL_messages_sponsoredMessages всегда игнорируется (проверка isEmpty → const 0x1).",
+    description = "Отключает загрузку и отправку спонсорских сообщений: getPromoData (to8.W) и отправка (to8.U3) переписываются в return-void, спонсорские сообщения не запрашиваются и не отправляются; ответ TL_messages_sponsoredMessages всегда игнорируется (проверка isEmpty → const 0x1).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PLUS)
@@ -41,6 +42,16 @@ val telegramRemoveAdsPatch = bytecodePatch(
         // getPromoData → return-void.
         GetPromoDataFingerprint.methodOrNull?.apply {
             addInstructions(0, "return-void")
+        }
+
+        // ─── Отправка спонсорского сообщения → return-void ────────────────
+        // Lto8.U3(...) строит запрос TL_messages_sendSponsoredMessage.
+        // Ручная правка мода удаляет тело метода — спонсорские сообщения
+        // не отправляются. Защищён try/catch: часть 1 всё равно применяется.
+        runCatching {
+            SponsoredMessageSendFingerprint.methodOrNull?.apply {
+                addInstructions(0, "return-void")
+            }
         }
 
         // ─── Обработка ответа sponsored messages ─────────────────────────

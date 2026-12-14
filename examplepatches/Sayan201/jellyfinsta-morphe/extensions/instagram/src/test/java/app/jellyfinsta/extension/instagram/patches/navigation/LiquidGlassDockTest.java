@@ -14,6 +14,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -319,5 +320,145 @@ public class LiquidGlassDockTest {
         assertTrue(LiquidGlassDock.LIQUID_GLASS_REFRACTION_AGSL.contains("uniform float uFrost;"));
         assertTrue(LiquidGlassDock.LIQUID_GLASS_REFRACTION_AGSL.contains("uniform float uRim;"));
         assertTrue(LiquidGlassDock.LIQUID_GLASS_REFRACTION_AGSL.contains("uniform float4 uInk;"));
+    }
+
+    @Test
+    public void mapXToIndexSupportsLtrRtlAndClamping() {
+        float[] ltr = new float[]{50f, 150f, 250f, 350f};
+        assertEquals(0f, LiquidGlassDock.mapXToIndex(0f, ltr), 0.001f);
+        assertEquals(0f, LiquidGlassDock.mapXToIndex(50f, ltr), 0.001f);
+        assertEquals(1.5f, LiquidGlassDock.mapXToIndex(200f, ltr), 0.001f);
+        assertEquals(3f, LiquidGlassDock.mapXToIndex(500f, ltr), 0.001f);
+
+        float[] rtl = new float[]{350f, 250f, 150f, 50f};
+        assertEquals(0f, LiquidGlassDock.mapXToIndex(400f, rtl), 0.001f);
+        assertEquals(1.5f, LiquidGlassDock.mapXToIndex(200f, rtl), 0.001f);
+        assertEquals(3f, LiquidGlassDock.mapXToIndex(10f, rtl), 0.001f);
+    }
+
+    @Test
+    public void horizontalDragGlidesDropletAcrossTabsAndCommitsOnRelease() {
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK.key, true);
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key, false);
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        FrameLayout root = new FrameLayout(activity);
+        LinearLayout tabBar = new LinearLayout(activity);
+        tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        tabBar.setLayoutParams(new FrameLayout.LayoutParams(400, 100));
+
+        int[] clicks = new int[4];
+        View[] children = new View[4];
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            FrameLayout child = new FrameLayout(activity);
+            child.setClickable(true);
+            child.setOnClickListener(v -> {
+                clicks[idx]++;
+                for (int j = 0; j < 4; j++) {
+                    children[j].setSelected(j == idx);
+                }
+            });
+            children[i] = child;
+            tabBar.addView(child, new LinearLayout.LayoutParams(100, 100));
+        }
+        children[0].setSelected(true);
+        root.addView(tabBar);
+        activity.setContentView(root);
+        root.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY)
+        );
+        root.layout(0, 0, 400, 100);
+
+        LiquidGlassDock.onFloatingTabBarStyled(activity, tabBar);
+        assertEquals(0f, LiquidGlassDock.getAnimatedIndexForTest(tabBar), 0.001f);
+
+        int[] screenLoc = new int[2];
+        tabBar.getLocationOnScreen(screenLoc);
+        float baseX = screenLoc[0];
+        float baseY = screenLoc[1] + 50f;
+
+        // Touch down on tab 0 should not consume, allowing normal clicks/taps
+        MotionEvent down = MotionEvent.obtain(100, 100, MotionEvent.ACTION_DOWN, baseX + 50f, baseY, 0);
+        assertFalse(LiquidGlassDock.onTabChildTouch(children[0], down));
+        down.recycle();
+        assertFalse(LiquidGlassDock.isDraggingForTest(tabBar));
+
+        // Drag across past touchSlop to tab 2 center (x = 250)
+        MotionEvent moveMid = MotionEvent.obtain(100, 116, MotionEvent.ACTION_MOVE, baseX + 150f, baseY, 0);
+        assertTrue(LiquidGlassDock.onTabChildTouch(children[0], moveMid));
+        moveMid.recycle();
+        assertTrue(LiquidGlassDock.isDraggingForTest(tabBar));
+
+        MotionEvent moveEnd = MotionEvent.obtain(100, 132, MotionEvent.ACTION_MOVE, baseX + 250f, baseY, 0);
+        assertTrue(LiquidGlassDock.onTabChildTouch(children[0], moveEnd));
+        moveEnd.recycle();
+
+        // Advance several frames: droplet pops and glides smoothly toward tab 2 while still dragging
+        long frameTime = 1_000_000_000L;
+        for (int f = 0; f < 10; f++) {
+            LiquidGlassDock.stepDockAnimForTest(tabBar, frameTime + f * 16_000_000L);
+        }
+        float midIndex = LiquidGlassDock.getAnimatedIndexForTest(tabBar);
+        assertTrue("Expected smooth glide toward index 2, got " + midIndex, midIndex > 1.2f && midIndex <= 2.3f);
+        assertTrue("Expected droplet to stay popped while gliding", LiquidGlassDock.getPopProgressForTest(tabBar) > 0.7f);
+        assertEquals(0, clicks[2]);
+
+        // Releasing commits tab 2 without firing click on original tab 0
+        MotionEvent up = MotionEvent.obtain(100, 300, MotionEvent.ACTION_UP, baseX + 250f, baseY, 0);
+        assertTrue(LiquidGlassDock.onTabChildTouch(children[0], up));
+        up.recycle();
+        assertFalse(LiquidGlassDock.isDraggingForTest(tabBar));
+        assertEquals(0, clicks[0]);
+        assertEquals(1, clicks[2]);
+        assertTrue(children[2].isSelected());
+    }
+
+    @Test
+    public void smallTapDoesNotStartDragOrSwallowClick() {
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK.key, true);
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        FrameLayout root = new FrameLayout(activity);
+        LinearLayout tabBar = new LinearLayout(activity);
+        tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        tabBar.setLayoutParams(new FrameLayout.LayoutParams(400, 100));
+
+        View[] children = new View[4];
+        for (int i = 0; i < 4; i++) {
+            FrameLayout child = new FrameLayout(activity);
+            child.setClickable(true);
+            children[i] = child;
+            tabBar.addView(child, new LinearLayout.LayoutParams(100, 100));
+        }
+        children[0].setSelected(true);
+        root.addView(tabBar);
+        activity.setContentView(root);
+        root.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY)
+        );
+        root.layout(0, 0, 400, 100);
+
+        LiquidGlassDock.onFloatingTabBarStyled(activity, tabBar);
+
+        int[] screenLoc = new int[2];
+        tabBar.getLocationOnScreen(screenLoc);
+        float x = screenLoc[0] + 150f;
+        float y = screenLoc[1] + 50f;
+
+        MotionEvent down = MotionEvent.obtain(200, 200, MotionEvent.ACTION_DOWN, x, y, 0);
+        assertFalse(LiquidGlassDock.onTabChildTouch(children[1], down));
+        down.recycle();
+
+        MotionEvent tinyMove = MotionEvent.obtain(200, 216, MotionEvent.ACTION_MOVE, x + 2f, y, 0);
+        assertFalse(LiquidGlassDock.onTabChildTouch(children[1], tinyMove));
+        tinyMove.recycle();
+        assertFalse(LiquidGlassDock.isDraggingForTest(tabBar));
+
+        MotionEvent up = MotionEvent.obtain(200, 232, MotionEvent.ACTION_UP, x + 2f, y, 0);
+        assertFalse(LiquidGlassDock.onTabChildTouch(children[1], up));
+        up.recycle();
     }
 }

@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2625
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics.requests;
@@ -13,6 +14,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -78,7 +80,7 @@ public final class LunaProvider extends ScoredSongProvider {
     @Nullable
     private static HttpURLConnection openConnection(String url, String userAgent) {
         try {
-            HttpURLConnection connection = (HttpURLConnection) new java.net.URL(url).openConnection();
+            HttpURLConnection connection = Requester.openDirectConnection(new URL(url));
             connection.setRequestMethod("GET");
             connection.setRequestProperty("User-Agent", userAgent);
             connection.setRequestProperty("Accept", "*/*");

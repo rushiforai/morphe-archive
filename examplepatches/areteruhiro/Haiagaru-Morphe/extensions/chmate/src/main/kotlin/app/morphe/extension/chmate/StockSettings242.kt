@@ -38,6 +38,28 @@ internal class StockSettings242(host: Activity, fragment: Any, screen: Any) {
             .invoke(state, position, 0)
     }
 
+    /** The stock list prefixes each option's preference key with "item:". */
+    fun optionAt(y: Float): String? {
+        val state = listState?.get() ?: return null
+        try {
+            val value = NativeFields.find(state.javaClass, "m").get(state)
+            val layout = loader.loadClass("o.ada").getMethod("c").invoke(value) ?: return null
+            val items = layout.javaClass.getMethod("g").invoke(layout) as? List<*> ?: return null
+            // Item offsets are relative to the lazy list viewport, below its app bar.
+            val contentY = y - (layout.javaClass.getMethod("a").invoke(layout) as Int)
+            for (item in items.filterNotNull()) {
+                val offset = item.javaClass.getMethod("c").invoke(item) as Int
+                val height = item.javaClass.getMethod("a").invoke(item) as Int
+                if (contentY < offset || contentY >= offset + height) continue
+                val key = item.javaClass.getMethod("b").invoke(item) as? String ?: return null
+                return key.takeIf { it.startsWith("item:" + prefix) }?.removePrefix("item:")
+            }
+        } catch (error: ReflectiveOperationException) {
+            android.util.Log.w("Haiagaru", "Could not locate the pressed settings row", error)
+        }
+        return null
+    }
+
     fun toggle(key: String, widget: CompoundButton, changed: () -> Unit): Toggle {
         toggles.entries.removeAll { it.value.get() == null }
         return Toggle(key, widget, changed).also { toggles[key] = WeakReference(it) }

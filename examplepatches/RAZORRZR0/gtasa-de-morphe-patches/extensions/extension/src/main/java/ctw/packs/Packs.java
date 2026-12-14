@@ -33,7 +33,7 @@ import java.util.zip.ZipInputStream;
 /**
  * Pack files for the "Load texture and radio packs" mod (libctwpacks.so), which reads them from
  * Android/data/com.rockstargames.gtactw/files/ when the game starts:
- * - "Download HD texture pack" patch: installHd() offers to download DXT.bin and CTWHD.bin from the ctw-packs
+ * - "CTW Packs: HD textures" patch: installHd() offers to download DXT.bin and CTWHD.bin from the ctw-packs
  *   release the first time the game screen opens without them. Interrupted downloads resume.
  * - The cheat menu's Packs tab: importRadio() imports radio stations from a zip or folder the player picks to
  *   files/radio/, converting the PSP's .AT3 to MP3 on the phone (libctwpacks.so); removeRadio() deletes them.
@@ -386,7 +386,7 @@ public final class Packs {
         try {
             err = nativeConvertAt3(at3.getPath(), mp3.getPath(), progress);
         } catch (UnsatisfiedLinkError e) {
-            err = "the converter is missing (patch with Load texture and radio packs)";
+            err = "the converter is missing (patch with CTW Packs)";
         } finally {
             ticker.interrupt();
         }

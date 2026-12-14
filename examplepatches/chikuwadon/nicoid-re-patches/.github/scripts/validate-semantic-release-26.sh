@@ -44,3 +44,16 @@ cp package.json package-lock.json "$out/"
 mkdir -p "$out/.github/stubs/semantic-release-npm-disabled"
 cp .github/stubs/semantic-release-npm-disabled/package.json "$out/.github/stubs/semantic-release-npm-disabled/"
 printf '%s\n' 'PASS: isolated semantic-release 26.0.2 candidate; no publishing invoked' > "$out/verification.txt"
+
+# Public repository manifests only; emit a compressed candidate for verified retrieval.
+python3 - "$out" <<'PY'
+import base64, gzip, hashlib, json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+paths = ["package.json", "package-lock.json", ".github/stubs/semantic-release-npm-disabled/package.json"]
+raw = json.dumps({p: (root / p).read_text() for p in paths}, separators=(",", ":")).encode()
+print("CANDIDATE_SHA256=" + hashlib.sha256(raw).hexdigest())
+encoded = base64.b64encode(gzip.compress(raw, mtime=0)).decode()
+for i in range(0, len(encoded), 3000):
+    print("CANDIDATE_CHUNK=" + encoded[i:i+3000])
+PY

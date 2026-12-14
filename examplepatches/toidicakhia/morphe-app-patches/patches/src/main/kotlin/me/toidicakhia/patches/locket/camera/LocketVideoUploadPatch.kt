@@ -21,7 +21,7 @@ private const val VIDEO_UPLOAD =
  * through the recorded-video pipeline.
  *
  * <p>The stock camera picker requests images only
- * (`PickVisualMediaRequest(ImageOnly)` built by `n5a.c()` at the camera
+ * (`PickVisualMediaRequest(ImageOnly)` built by `fy9.c()` at the camera
  * import launch site in `h7`); widening that one request to
  * images+videos is enough to offer videos. A picked video is intercepted
  * in the result dispatcher (`gl.d`, mode 6) before the stock handler
@@ -49,7 +49,7 @@ val locketVideoUploadPatch = bytecodePatch(
 
         // Widen only the camera import request to images+videos: the
         // returned request's media type is swapped from ImageOnly (vn) to
-        // ImageAndVideo (un) right before the launch call. (In 2.2.3 the
+        // ImageAndVideo (un) right before the launch call. (In 2.4.1 the
         // contract's mime-type mapper returns "image/*" for vn and null
         // for un, so vn is ImageOnly and un is ImageAndVideo; setting vn
         // here would be a no-op identical to the stock request.)
@@ -61,7 +61,7 @@ val locketVideoUploadPatch = bytecodePatch(
             (launchBody[index] as? ReferenceInstruction)
                 ?.reference
                 ?.toString()
-                ?.contains("Ln5a;->c()") == true
+                ?.contains("Lcy9;->c()") == true
         }
         if (launchSites.size != 1) {
             throw PatchException(
@@ -78,8 +78,8 @@ val locketVideoUploadPatch = bytecodePatch(
         launchMethod.addInstructions(
             callIndex + 2,
             """
-                sget-object v2, Lun;->a:Lun;
-                iput-object v2, v$requestRegister, Lata;->a:Lwn;
+                sget-object v2, Lyo;->a:Lyo;
+                iput-object v2, v$requestRegister, Lmdb;->a:Lap;
             """.trimIndent()
         )
 

@@ -61,6 +61,7 @@ public final class MapsThemeAndShapeEngine {
     public static final String MODE_AMOLED_BLACK = "amoled";
     public static final String MODE_LIGHT_MAP = "light";
     public static final String MODE_MIN_POWER_SAVING = "min_power";
+    public static final String MODE_HYBRID_DARK_UI_LIGHT_MAP = "hybrid";
 
     /** Material 3 AMOLED tier tokens (resolved dynamically by resource name — zero hardcoded hex IDs). */
     public static final int TIER_NONE = 0;
@@ -253,7 +254,7 @@ public final class MapsThemeAndShapeEngine {
             String mode = normalizeThemeMode(ZaxorMapsPrefs.MAP_THEME_MODE);
             applyUiModeHint(activity, mode);
             applyWindowFilter(activity, mode);
-            if (MODE_AMOLED_BLACK.equals(mode)) {
+            if (MODE_AMOLED_BLACK.equals(mode) || MODE_HYBRID_DARK_UI_LIGHT_MAP.equals(mode)) {
                 ensureMaterial3TokenCache(activity.getResources(), activity.getPackageName());
                 installAmoledSurfaceObserver(activity);
                 applyAmoledMaterial3Surfaces(activity.getWindow().getDecorView(), 0);
@@ -284,6 +285,7 @@ public final class MapsThemeAndShapeEngine {
         if (MODE_AMOLED_BLACK.equalsIgnoreCase(raw)) return MODE_AMOLED_BLACK;
         if (MODE_LIGHT_MAP.equalsIgnoreCase(raw)) return MODE_LIGHT_MAP;
         if (MODE_MIN_POWER_SAVING.equalsIgnoreCase(raw)) return MODE_MIN_POWER_SAVING;
+        if (MODE_HYBRID_DARK_UI_LIGHT_MAP.equalsIgnoreCase(raw)) return MODE_HYBRID_DARK_UI_LIGHT_MAP;
         return MODE_SYSTEM;
     }
 

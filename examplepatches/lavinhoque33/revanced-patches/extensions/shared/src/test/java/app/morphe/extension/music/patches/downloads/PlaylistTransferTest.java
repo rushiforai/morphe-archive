@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-19.
  * Written by lavinhoque33, 2026-11-18.
@@ -91,6 +92,64 @@ public class PlaylistTransferTest {
         assertEquals(retained, after.raw.find(THIRD, id -> null));
         assertEquals(List.of(THIRD, SECOND, FIRST, SECOND), after.offlineQueue());
         assertEquals(Set.of(FIRST), after.raw.individualIds());
+    }
+
+    @Test public void individualStreamCompletesOnlyItsOwnFullyReadyPendingLists() throws Exception {
+        var copies = new Copies();
+        List<String> tracks = List.of(FIRST, GHOST, ALIAS, FIRST, ALIAS);
+        copies.sources.remember(SOURCE, null, tracks, 1, true);
+        copies.saveAudio(FIRST, false);
+        copies.saveResponse(FIRST);
+        copies.saveAudio(THIRD, true);
+        copies.saveResponse(THIRD);
+
+        // Neither a local file (even with a response) nor an unrelated stream can satisfy the missing member.
+        copies.saveResponse(ALIAS);
+        assertTrue(PlaylistTransfer.completedByIndividual(tracks, copies.canonical(), THIRD::equals,
+                copies::ready).isEmpty());
+        assertTrue(PlaylistTransfer.completedByIndividual(tracks, copies.canonical(), ALIAS::equals,
+                copies::ready).isEmpty());
+
+        // The individual request for a music video saves its song's audio; raw audio alone isn't offline ready.
+        copies.saveAudio(SECOND, true);
+        assertTrue(copies.raw.addAlias(SECOND, ALIAS));
+        assertTrue(PlaylistTransfer.completedByIndividual(tracks, copies.canonical(), SECOND::equals,
+                copies::ready).isEmpty());
+
+        copies.saveResponse(SECOND);
+        assertTrue(PlaylistTransfer.completedByIndividual(tracks, copies.canonical(), THIRD::equals,
+                copies::ready).isEmpty());
+        assertEquals(Set.of(FIRST, SECOND), PlaylistTransfer.completedByIndividual(tracks, copies.canonical(),
+                SECOND::equals, copies::ready));
+        assertEquals(List.of(FIRST, SECOND, FIRST, SECOND), copies.offlineQueue());
+        assertTrue(PlaylistTransfer.completedByIndividual(List.of(GHOST), copies.canonical(),
+                ignored -> true, copies::ready).isEmpty());
+    }
+
+    @Test public void restartRequiresIndividualEvidenceAndNeverCompletesAnExplicitlyPausedVideoPass()
+            throws Exception {
+        var before = new Copies();
+        before.sources.remember(SOURCE, null, List.of(FIRST, SECOND), 1, true);
+        before.saveAudio(FIRST, true);
+        before.saveResponse(FIRST);
+        before.saveAudio(SECOND, true);
+        before.saveResponse(SECOND);
+
+        var after = new Copies();
+        Set<String> individuals = after.raw.individualIds();
+        assertTrue(PlaylistTransfer.recoverIndividualCompletion(after.tracks(), after.canonical(), false,
+                null, ignored -> false, after::ready).isEmpty());
+        assertEquals(Set.of(FIRST, SECOND), PlaylistTransfer.recoverIndividualCompletion(after.tracks(),
+                after.canonical(), false, null, individuals::contains, after::ready));
+        assertEquals(Set.of(FIRST, SECOND), PlaylistTransfer.recoverIndividualCompletion(after.tracks(),
+                after.canonical(), false, SECOND, ignored -> false, after::ready));
+        assertTrue(PlaylistTransfer.recoverIndividualCompletion(after.tracks(), after.canonical(), true,
+                SECOND, individuals::contains, after::ready).isEmpty());
+
+        // A remembered completion cannot restore a deleted copy or suppress a legitimate resume.
+        after.raw.delete(FIRST);
+        assertTrue(PlaylistTransfer.recoverIndividualCompletion(after.tracks(), after.canonical(), false,
+                SECOND, individuals::contains, after::ready).isEmpty());
     }
 
     @Test public void lossStopsBeforeStartingMoreTransfersAndZeroCopyPendingMembershipSurvivesCleanup()

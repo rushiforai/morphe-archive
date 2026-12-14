@@ -10,7 +10,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
  * Adjusts Locket's resolved device camera settings ({@code DeviceCameraSettings}
- * in 2.2.3) before the camera pipeline consumes them.
+ * in 2.4.1) before the camera pipeline consumes them.
  *
  * <p>The settings object is an R8-flattened data class with thirteen fields
  * (a..m). This helper reads them reflectively, applies the Extra switches

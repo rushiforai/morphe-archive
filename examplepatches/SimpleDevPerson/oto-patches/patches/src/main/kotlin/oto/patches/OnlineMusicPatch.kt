@@ -25,6 +25,11 @@ private const val SUBMIT = "â(Ljava/util/List;Ljava/lang/Runnable;)V"
 private const val NATIVE_PLAY = "Ljި;->a̎(Ljava/util/List;IZI)V"
 private const val HEADER = "Lcom/piyush/music/models/SearchHeader;"
 private const val HEADER_TEXT = "Landroid/content/res/Resources;->getString(I)Ljava/lang/String;"
+private const val QUEUE_STATE = "Loto/online/OnlineQueueState;"
+private const val ENCODE_QUEUE = "Lo⃜;->á(Ljava/util/List;)Ljava/lang/String;"
+private const val RESTORE_ROWS = "Lo⃮;->à(Ljava/util/List;Ljava/util/Map;)Ljava/util/ArrayList;"
+private const val TRACK_TITLE = "Lcom/piyush/music/widget/dynamic/TrackTitleView;"
+private const val BADGE = "Loto/online/OnlineBadge;"
 
 @Suppress("unused")
 val onlineMusicPatch = patch(
@@ -70,6 +75,54 @@ val onlineMusicPatch = patch(
             NATIVE_PLAY, "Lо⃦;->a̖()Ljava/util/List;")
         play.replaceInstruction(play.reference("coda dalla ricerca", NATIVE_PLAY),
             "invoke-static {v2, v5, v9, v8}, $ONLINE->play(Ljava/util/List;IZI)V")
+        val saveQueue = method("salvataggio metadati della coda online", "Laٔ;", "a̎(Ljava/lang/Object;)Ljava/lang/Object;",
+            ENCODE_QUEUE, "Lo⳯;->à:Ljava/util/List;", "Lo⳯;->á:Ljava/util/List;")
+        val encodePlaying = saveQueue.reference("salvataggio coda in riproduzione", ENCODE_QUEUE, 0, 2)
+        saveQueue.replaceInstruction(encodePlaying,
+            "invoke-static {v1, p1}, $QUEUE_STATE->capture(Ljava/util/List;Ljava/util/List;)V")
+        saveQueue.addInstruction(encodePlaying + 1, "invoke-static {v1}, $ENCODE_QUEUE")
+        val restoreQueue = method("ripristino metadati della coda online", "Lo⃮;", "â(Lϲ̍;)Ljava/lang/Object;",
+            RESTORE_ROWS, "Lo⳱;->ã:Ljava/util/ArrayList;", "Lo⳱;->ā:Ljava/util/ArrayList;")
+        val restorePlaying = restoreQueue.reference("ripristino coda in riproduzione", RESTORE_ROWS, 0, 2)
+        restoreQueue.replaceInstruction(restorePlaying,
+            "invoke-static {v0, v2, p1}, $QUEUE_STATE->restore(Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ljava/util/Map;")
+        restoreQueue.addInstructions(restorePlaying + 1, """
+            move-result-object p1
+            invoke-virtual {p0, v0, p1}, $RESTORE_ROWS
+        """)
+
+        val holderBind = "Lοⷡ;->a̙(${SONG}Lо֜;)V"
+        val holder = method("tag della sorgente nella riga della coda", "Lo⃐;", "a̞(${ROW}Lо֜;)V",
+            "$ROW->getSong()$SONG", holderBind)
+        holder.addInstructions(holder.reference("binding del brano in coda", holderBind), """
+            iget-object t0, p0, Lοّ;->a̔:Lpܼ;
+            check-cast t0, Lp͒;
+            iget-object t0, t0, Lp͒;->a̡:$TRACK_TITLE
+            invoke-virtual {p1}, $SONG->getPath()Ljava/lang/String;
+            move-result-object t1
+            invoke-static {t0, t1}, $BADGE->bind(Landroid/view/View;Ljava/lang/String;)V
+        """)
+        val title = method("sottotitolo della riga del brano", TRACK_TITLE,
+            "a̒(Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/String;)V",
+            "$TRACK_TITLE->a̋:Ljava/lang/CharSequence;", "$TRACK_TITLE->ȃ()V")
+        title.addInstructions(0, """
+            invoke-static {p0, p2}, $BADGE->subtitle(Landroid/view/View;Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+            move-result-object p2
+        """)
+        val playerInfo = method("riga formato e bitrate del player", "Lp̬;",
+            "invoke(Ljava/lang/Object;)Ljava/lang/Object;", "$SONG->getPath()Ljava/lang/String;",
+            "Lcom/piyush/music/models/AudioProperties;->getBitrate()Ljava/lang/String;",
+            "Lcom/piyush/music/models/AudioProperties;->getSampleRate()Ljava/lang/String;",
+            " kb/s  ·  ")
+        val format = playerInfo.reference("inizio della riga formato del player", "Lj⃓;->à:Landroid/net/Uri;")
+        playerInfo.addInstructions(format, """
+            invoke-virtual {p1}, $SONG->getPath()Ljava/lang/String;
+            move-result-object v4
+            invoke-static {v0, v4}, Loto/online/OnlineAudioInfo;->bind(Landroid/widget/TextView;Ljava/lang/String;)Z
+            move-result v4
+            if-eqz v4, :local
+            return-object v1
+        """, ExternalLabel("local", playerInfo.implementation!!.instructions[format]))
         val uri = method("sorgente audio di Song", SONG, "getSongUri()Landroid/net/Uri;",
             "Landroid/provider/MediaStore\$Audio\$Media;->EXTERNAL_CONTENT_URI:Landroid/net/Uri;")
         uri.addInstructions(0, """

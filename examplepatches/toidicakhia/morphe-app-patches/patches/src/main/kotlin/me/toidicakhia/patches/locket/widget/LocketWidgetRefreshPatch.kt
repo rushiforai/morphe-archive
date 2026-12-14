@@ -22,7 +22,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val STOCK_INTERVAL_MS = 0x75300
 
 /**
- * The widget-refresh alarm scheduler (`h37.invokeSuspend`) stores the stock
+ * The widget-refresh alarm scheduler (`dd0.invokeSuspend`) stores the stock
  * eight-minute interval as a wide literal three times: once before the
  * branch dispatch (the first-trigger offset shared by both scheduling
  * branches) and once per branch (the repeat interval passed to

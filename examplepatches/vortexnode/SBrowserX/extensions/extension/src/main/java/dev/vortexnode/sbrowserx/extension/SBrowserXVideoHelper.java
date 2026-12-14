@@ -66,6 +66,7 @@ public final class SBrowserXVideoHelper {
     private static WeakReference<android.widget.ImageView> sSleepIconRef = new WeakReference<>(null);
     private static WeakReference<TextView> sSleepTextRef = new WeakReference<>(null);
     private static WeakReference<LinearLayout> sBottomBarRef = new WeakReference<>(null);
+    private static volatile boolean sPillMuted = false;
 
     private static final Handler sMainHandler = new Handler(Looper.getMainLooper());
     private static Runnable sPendingLongPress;
@@ -126,6 +127,13 @@ public final class SBrowserXVideoHelper {
     public static boolean isExperimentalPipEnabled() {
         Context ctx = SBrowserXPrefs.getAppContext();
         return ctx != null && SBrowserXPrefs.isVaExperimentalPipEnabled(ctx);
+    }
+
+    public static boolean shouldIgnoreAudioFocusLossInPip(int focusChange) {
+        if (focusChange >= 0) return false;
+        if (!sInPipSession && !isAutoEnterPipRequested()) return false;
+        Context ctx = SBrowserXPrefs.getAppContext();
+        return ctx != null && SBrowserXPrefs.isVaPipIgnoreAudioFocusEnabled(ctx);
     }
 
     public static boolean shouldBlockAutoPauseForPip() {
@@ -1456,7 +1464,7 @@ public final class SBrowserXVideoHelper {
             sSleepIconRef = new WeakReference<>(sleepIcon);
             sSleepTextRef = new WeakReference<>(sleepText);
 
-            // 4. Download video button
+            // 5. Download video button
             android.widget.ImageView dlBtn = new android.widget.ImageView(ctx);
             dlBtn.setImageBitmap(buildOneUiDownloadIcon(d));
             dlBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
@@ -3221,6 +3229,10 @@ public final class SBrowserXVideoHelper {
     private static int sLastPopupW = 0;
     private static int sLastPopupH = 0;
     private static boolean sLastPillNight = false;
+    private static boolean sHasUserPillPos = false;
+    private static int sUserPillX = 0;
+    private static int sUserPillY = 0;
+    private static int sUserPillScreenW = 0;
     private static android.graphics.Rect sLastValidVideoRect = null;
     private static boolean sPillUpdatePending = false;
     private static Runnable sPillUpdateRunnable = null;
@@ -3428,8 +3440,96 @@ public final class SBrowserXVideoHelper {
         } catch (Throwable ignored) {}
     }
 
+    private static final class DraggablePillLayout extends LinearLayout {
+        private final int mTouchSlop;
+        private float mDownRawX;
+        private float mDownRawY;
+        private int mStartPopupX;
+        private int mStartPopupY;
+        private boolean mDragging;
+
+        DraggablePillLayout(Context context) {
+            super(context);
+            mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent ev) {
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                mDownRawX = ev.getRawX();
+                mDownRawY = ev.getRawY();
+                mStartPopupX = sLastPopupX;
+                mStartPopupY = sLastPopupY;
+                mDragging = false;
+                sMainHandler.removeCallbacks(sPillAutoHideRunnable);
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                if (Math.hypot(ev.getRawX() - mDownRawX, ev.getRawY() - mDownRawY) > mTouchSlop) {
+                    mDragging = true;
+                    return true;
+                }
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                if (!mDragging) {
+                    scheduleCustomPillAutoHide(getContext());
+                }
+                mDragging = false;
+            }
+            return super.onInterceptTouchEvent(ev);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent ev) {
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                mDownRawX = ev.getRawX();
+                mDownRawY = ev.getRawY();
+                mStartPopupX = sLastPopupX;
+                mStartPopupY = sLastPopupY;
+                sMainHandler.removeCallbacks(sPillAutoHideRunnable);
+                return true;
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                if (!mDragging && Math.hypot(ev.getRawX() - mDownRawX, ev.getRawY() - mDownRawY) > mTouchSlop) {
+                    mDragging = true;
+                }
+                if (mDragging) {
+                    android.widget.PopupWindow popup = sPillPopupRef.get();
+                    Context ctx = getContext();
+                    if (popup != null && popup.isShowing() && ctx instanceof Activity) {
+                        Activity act = (Activity) ctx;
+                        View decor = act.getWindow() != null ? act.getWindow().getDecorView() : null;
+                        if (decor != null) {
+                            android.graphics.Rect visFrame = new android.graphics.Rect();
+                            decor.getWindowVisibleDisplayFrame(visFrame);
+                            float d = act.getResources().getDisplayMetrics().density;
+                            int marginSide = Math.round(8f * d);
+                            int minX = visFrame.left + marginSide;
+                            int maxX = Math.max(minX, visFrame.right - marginSide - getWidth());
+                            int minY = visFrame.top + marginSide;
+                            int maxY = Math.max(minY, visFrame.bottom - marginSide - getHeight());
+                            int newX = Math.max(minX, Math.min(maxX, mStartPopupX + Math.round(ev.getRawX() - mDownRawX)));
+                            int newY = Math.max(minY, Math.min(maxY, mStartPopupY + Math.round(ev.getRawY() - mDownRawY)));
+                            popup.update(newX, newY, getWidth(), getHeight());
+                            sLastPopupX = newX;
+                            sLastPopupY = newY;
+                            sUserPillX = newX;
+                            sUserPillY = newY;
+                            sUserPillScreenW = visFrame.width();
+                            sHasUserPillPos = true;
+                        }
+                    }
+                }
+                return true;
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                mDragging = false;
+                scheduleCustomPillAutoHide(getContext());
+                return true;
+            }
+            return super.onTouchEvent(ev);
+        }
+    }
+
     private static LinearLayout buildCustomPillView(final Activity act, final boolean night, final float d) {
-        LinearLayout pill = new LinearLayout(act);
+        LinearLayout pill = new DraggablePillLayout(act);
         pill.setOrientation(LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         int padH = Math.round(8f * d);
@@ -3509,6 +3609,29 @@ public final class SBrowserXVideoHelper {
             scheduleCustomPillAutoHide(act);
         });
         pill.addView(btnFf);
+
+        View btnMute = createOneUiPillButton(act, null, night, d, buildOneUiMuteIcon(d, sPillMuted),
+                SBrowserXVideoLocales.getMuteLabel());
+        btnMute.setTag("sbx_pill_mute");
+        btnMute.setOnClickListener(v -> {
+            sPillMuted = !sPillMuted;
+            if (v instanceof android.widget.ImageButton) {
+                ((android.widget.ImageButton) v).setImageBitmap(buildOneUiMuteIcon(d, sPillMuted));
+            }
+            String js = "(function(){try{" + JS_FIND_ACTIVE_VIDEO
+                    + "if(v){v.muted=" + (sPillMuted ? "true" : "false")
+                    + ";if(!v.muted&&v.volume===0)v.volume=1;}}catch(e){}})();";
+            evalInlineVideoJs(act, js);
+            try {
+                Object mgr = sActiveMAManagerRef.get();
+                Object mediaInfo = getMediaInfoFromController(mgr);
+                if (mediaInfo != null) {
+                    mediaInfo.getClass().getMethod("setMuted", boolean.class).invoke(mediaInfo, sPillMuted);
+                }
+            } catch (Throwable ignored) {}
+            scheduleCustomPillAutoHide(act);
+        });
+        pill.addView(btnMute);
 
         View btnDl = createOneUiPillButton(act, null, night, d, buildOneUiDownloadIcon(d),
                 isRu ? "Скачать видео" : "Download video");
@@ -3687,6 +3810,16 @@ public final class SBrowserXVideoHelper {
             if (y < minY) y = minY;
             if (y > maxY) y = maxY;
 
+            if (sHasUserPillPos && visFrame.width() == sUserPillScreenW) {
+                int dragMargin = Math.round(8f * d);
+                int dragMaxX = Math.max(visFrame.left + dragMargin, visFrame.right - dragMargin - pillW);
+                int dragMaxY = Math.max(visFrame.top + dragMargin, visFrame.bottom - dragMargin - pillH);
+                x = Math.max(visFrame.left + dragMargin, Math.min(dragMaxX, sUserPillX));
+                y = Math.max(visFrame.top + dragMargin, Math.min(dragMaxY, sUserPillY));
+            } else if (sHasUserPillPos && visFrame.width() != sUserPillScreenW) {
+                sHasUserPillPos = false;
+            }
+
             int jitterThresh = Math.round(48f * d);
             if (popup.isShowing()) {
                 if (Math.abs(x - sLastPopupX) >= jitterThresh
@@ -3717,6 +3850,33 @@ public final class SBrowserXVideoHelper {
         } catch (Throwable t) {
             android.util.Log.w("SBrowserXPill", "showOrUpdateCustomPillPopup error", t);
         }
+    }
+
+    private static Bitmap buildOneUiMuteIcon(float density, boolean muted) {
+        int size = Math.max(48, Math.round(24f * density));
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(bmp);
+        android.graphics.Paint p = createOneUiStrokePaint(density, Color.WHITE);
+        // Speaker body
+        android.graphics.Path sp = new android.graphics.Path();
+        sp.moveTo(size * 0.22f, size * 0.40f);
+        sp.lineTo(size * 0.36f, size * 0.40f);
+        sp.lineTo(size * 0.54f, size * 0.24f);
+        sp.lineTo(size * 0.54f, size * 0.76f);
+        sp.lineTo(size * 0.36f, size * 0.60f);
+        sp.lineTo(size * 0.22f, size * 0.60f);
+        sp.close();
+        c.drawPath(sp, p);
+        if (muted) {
+            c.drawLine(size * 0.66f, size * 0.38f, size * 0.82f, size * 0.62f, p);
+            c.drawLine(size * 0.82f, size * 0.38f, size * 0.66f, size * 0.62f, p);
+        } else {
+            android.graphics.RectF r1 = new android.graphics.RectF(size * 0.56f, size * 0.36f, size * 0.74f, size * 0.64f);
+            c.drawArc(r1, -55f, 110f, false, p);
+            android.graphics.RectF r2 = new android.graphics.RectF(size * 0.62f, size * 0.26f, size * 0.86f, size * 0.74f);
+            c.drawArc(r2, -55f, 110f, false, p);
+        }
+        return bmp;
     }
 
     private static Bitmap buildOneUiFullscreenIcon(float density) {

@@ -1,0 +1,20 @@
+{
+  "_comment": "Public maintenance configuration. github: the developer's own release channel (asset_regex = the APK we verify, exclude_name_regex = channels to skip). excluded: targets that are intentionally not updated, with the reason shown on the dashboard. fdroid: packages whose F-Droid listing is a useful mirror. Aptoide is never used.",
+  "github": {
+    "com.brave.browser": {
+      "github": "brave/brave-browser",
+      "asset_regex": "arm64Universal\\.apk$",
+      "exclude_name_regex": "(?i)nightly|beta|\\bdev\\b"
+    },
+    "eu.faircode.email": {
+      "github": "M66B/FairEmail",
+      "asset_regex": "github-release\\.apk$"
+    }
+  },
+  "excluded": {
+    "net.osmand": "frozen on 5.4.11: 5.5.x is fully obfuscated and Enable Premium cannot be re-anchored"
+  },
+  "fdroid": [],
+  "play_public": true,
+  "apkpure": true
+}

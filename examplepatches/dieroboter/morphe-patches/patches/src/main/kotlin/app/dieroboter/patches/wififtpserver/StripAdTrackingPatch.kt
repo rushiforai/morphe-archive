@@ -9,25 +9,30 @@ private val AD_PERMISSIONS = setOf(
     "com.google.android.gms.permission.AD_ID",
     "android.permission.ACCESS_ADSERVICES_AD_ID",
     "android.permission.ACCESS_ADSERVICES_TOPICS",
-    "android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
+    "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+    "com.amazon.privacypass.ATTEST"
 )
 
 private const val ADS_APPLICATION_ID_META = "com.google.android.gms.ads.APPLICATION_ID"
 private const val MOBILE_ADS_INIT_PROVIDER = "com.google.android.gms.ads.MobileAdsInitProvider"
+private const val PRIVACY_PASS_LIBRARY = "com.amazon.privacypass"
 
 /**
  * Patch 3 (analysis list): strip the ad tracking surface from the manifest.
  *
- * Removes the ad identifier permissions, the AdMob application ID meta-data and the
- * MobileAds initialization provider. Depends on "Remove banner ads": without the
+ * Removes the ad identifier permissions, the Amazon Privacy Pass attestation
+ * permission and library (added by the InMobi ad stack in 2.4.3), the AdMob
+ * application ID meta-data and the MobileAds initialization provider.
+ * Depends on "Remove banner ads": without the
  * application ID the ads SDK throws if anything ever initializes it, so this must
  * never be applied while ads are still active.
  */
 @Suppress("unused")
 val stripAdTrackingPatch = resourcePatch(
     name = "Strip ad tracking permissions and app ID",
-    description = "Removes the AdMob application ID, the MobileAds initialization provider " +
-        "and the ad identifier permissions (AD_ID and Ad Services) from the manifest. " +
+    description = "Removes the AdMob application ID, the MobileAds initialization provider, " +
+        "the ad identifier permissions (AD_ID and Ad Services) and the Amazon Privacy Pass " +
+        "attestation permission and library from the manifest. " +
         "Requires 'Remove banner ads'.",
     default = true
 ) {
@@ -58,6 +63,7 @@ val stripAdTrackingPatch = resourcePatch(
                 val remove = when (node.tagName) {
                     "meta-data" -> name == ADS_APPLICATION_ID_META
                     "provider" -> name == MOBILE_ADS_INIT_PROVIDER
+                    "uses-library" -> name == PRIVACY_PASS_LIBRARY
                     else -> false
                 }
                 if (remove) deadChildren += node

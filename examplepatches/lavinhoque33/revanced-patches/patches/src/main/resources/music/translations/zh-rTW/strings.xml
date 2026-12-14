@@ -787,9 +787,7 @@ SABR 播放（影片串流模擬已關閉）"</string>
 該補丁存在結構上的限制，因為YouTube Music中的搜尋和設定等動作並不公開。
 
 已知問題：
-・當關閉「搜尋和設定」等替換動作時，起始頁面就會打開。
-
-點擊打開「變更起始頁面」設定。"</string>
+・當關閉「搜尋和設定」等替換動作時，起始頁面就會打開。"</string>
     <string name="revanced_replace_navigation_button_about_title">關於替換按鈕</string>
     <string name="revanced_replace_navigation_samples_button_summary">用搜尋按鈕取代範例按鈕。</string>
     <string name="revanced_replace_navigation_samples_button_title">替換範例按鈕</string>

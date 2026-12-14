@@ -12,12 +12,16 @@
  */
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
 const root = path.resolve(__dirname, '..');
 const runtime = fs.readFileSync(path.join(root, 'patches/src/main/resources/fifix/bootstrap.js'), 'utf8');
-const modmap = JSON.parse(fs.readFileSync(path.join(root, 'data/modmap.json'), 'utf8'));
-
 const table = JSON.parse(fs.readFileSync(path.join(root, 'data/modmap.json'), 'utf8'));
+const idx355Path = path.join(root, 'data/module_index_355.10.json.gz');
+const idx355 = fs.existsSync(idx355Path) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(idx355Path)).toString('utf8')) : null;
+const portCheckSrc = fs.readFileSync(path.join(root, 'scripts/hbc/port_check.py'), 'utf8');
+const bootPaths = new Map();
+for (const m of portCheckSrc.matchAll(/\(\s*(\d+),\s*'([^']+)'/g)) bootPaths.set(Number(m[1]), m[2]);
 const problems = [];
 
 // 1. The settings chain: the modules that decide whether a Fifix section exists in Discord's settings at all.
@@ -49,5 +53,14 @@ if (problems.length) {
   console.error('module map FAILED:\n  ' + problems.join('\n  '));
   process.exit(1);
 }
-const stale = [...dispatched].filter(id => table[id] && Number(table[id].to) !== id).length;
+// Some valid 355.10 module IDs (e.g. 1113 intl, 6009 BaseIconImage, 6841 TrackedHTTPUtils, 8576 useNameplate,
+// 9196 DoubleTapToReactUtils, 11886 MessageImpressionAnalyticsHelpers) happen to collide numerically with unrelated
+// 352.17 keys in modmap.json; confirm against the 355.10 index + port_check.py so only truly unported IDs count.
+const isVerified355Collision = (id) => {
+  const row = table[id];
+  if (!row || !idx355 || !idx355.paths) return false;
+  const p355 = idx355.paths[String(id)];
+  return Boolean(p355 && p355 !== row.path && bootPaths.get(id) === p355);
+};
+const stale = [...dispatched].filter(id => table[id] && Number(table[id].to) !== id && !isVerified355Collision(id)).length;
 console.log(`module map OK: settings chain at 17062/12408/17216/15481, ${dispatched.size} dispatched ids, ${stale} still on a 352.17 number`);

@@ -47,6 +47,7 @@ public class PopupLabelsTest {
 
     @Before @After public void reset() {
         PausedProcess.set(false);
+        Settings.HIDE_EVERY_POPUP.resetToDefault();
         Settings.POPUP_LABEL_PICKS.save("");
         Settings.POPUP_LABEL_CATALOG.save("");
         PopupLabels.forgetSeen();
@@ -73,6 +74,31 @@ public class PopupLabelsTest {
         assertTrue("TikTok's own drop stays a drop", PopupLabels.filter(new Sub("Upsell sheet"), true));
     }
 
+    /**
+     * Hide every pop-up (#647) drops each labeled popup, one never seen or ticked included, and
+     * still lists it. A prompt the account has to answer, one with no label and every popup
+     * while Hushfeed is paused still show.
+     */
+    @Test public void hideEveryPopupDropsTheUnseenOnesTooButNeverASafetyPrompt() {
+        assertFalse(Settings.HIDE_EVERY_POPUP.get());
+        Settings.HIDE_EVERY_POPUP.save(true);
+
+        assertTrue("a label never seen before", PopupLabels.filter(new Sub("Invite friends sheet"), false));
+        assertTrue(PopupLabels.filter(new Sub("coin_task_upsell"), false));
+        assertEquals("each one is still listed", Arrays.asList("Invite friends sheet", "coin_task_upsell"), catalog());
+        for (String label : Arrays.asList("CAPTCHA challenge", "Verify your email", "age_gate",
+                "privacy_consent", "Account suspended", "tiktok_adfree_pick_your_plan")) {
+            assertFalse(label + " is dropped", PopupLabels.filter(new Sub(label), false));
+        }
+        assertFalse("a popup with no label", PopupLabels.filter(new Sub(""), false));
+
+        PausedProcess.set(true);
+        assertFalse("paused", PopupLabels.filter(new Sub("Invite friends sheet"), false));
+        PausedProcess.set(false);
+        Settings.HIDE_EVERY_POPUP.save(false);
+        assertFalse("off again", PopupLabels.filter(new Sub("Invite friends sheet"), false));
+    }
+
     @Test public void promptsTheAccountMustAnswerAreNeverRecordedOrBlockedEvenWhenTyped() {
         List<String> safety = Arrays.asList(
                 "CAPTCHA challenge", "ReCaptchaPopup", "phone_verification", "Verify your email",
@@ -96,7 +122,7 @@ public class PopupLabelsTest {
 
     /**
      * TikTok's ad-free plan in the UK: the "ads or pay" choice and the plan's notices. The first
-     * four are the labels 48.1.3 hands the popup layer. The rest are the same prompts without the
+     * four are the labels 48.2.1 hands the popup layer. The rest are the same prompts without the
      * privacy_and_compliance_ prefix, and the names its classes and events go by.
      */
     @Test public void theAdFreePlanChoiceAndItsNoticesAreNeverRecordedOrBlockedEvenWhenTyped() {
@@ -116,7 +142,7 @@ public class PopupLabelsTest {
     }
 
     /**
-     * The plan's classes sit in an adfreeuk package. On 48.1.3 that package is under compliance,
+     * The plan's classes sit in an adfreeuk package. On 48.2.1 that package is under compliance,
      * which is exempt already, so the second owner is the same class with compliance taken out.
      */
     @Test public void theAdFreePlansOwnClassesAreExemptWhateverTheLabel() {

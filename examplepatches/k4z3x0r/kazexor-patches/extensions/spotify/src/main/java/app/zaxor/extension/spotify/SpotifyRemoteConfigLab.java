@@ -99,6 +99,22 @@ public final class SpotifyRemoteConfigLab {
         return AuroraFlagLabStore.resolveBoolean(null, APP_ID, key, original, "remote_config");
     }
 
+    /** Bytecode hook bridge for Spotify RemoteConfiguration `(Ljava/lang/String;I)I` getters. */
+    public static int onNamedIntFlag(String key, int original) {
+        if (!isLabActive() || key == null) {
+            return original;
+        }
+        return (int) AuroraFlagLabStore.resolveLong(null, APP_ID, key, original, "remote_config");
+    }
+
+    /** Bytecode hook bridge for Spotify RemoteConfiguration `(Ljava/lang/String;J)J` getters. */
+    public static long onNamedLongFlag(String key, long original) {
+        if (!isLabActive() || key == null) {
+            return original;
+        }
+        return AuroraFlagLabStore.resolveLong(null, APP_ID, key, original, "remote_config");
+    }
+
     /** Bytecode hook bridge for Spotify RemoteConfiguration `(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;` getters. */
     public static String onNamedStringFlag(String key, String original) {
         if (!isLabActive() || key == null) {
@@ -114,6 +130,15 @@ public final class SpotifyRemoteConfigLab {
         }
         String key = "sp:" + receiver.getClass().getSimpleName();
         return AuroraFlagLabStore.resolveBoolean(null, APP_ID, key, original, "remote_config");
+    }
+
+    /** Zero-extra-register bytecode hook bridge for Spotify `()I` Property getters. */
+    public static int onObjectIntFlag(Object receiver, int original) {
+        if (!isLabActive() || receiver == null) {
+            return original;
+        }
+        String key = "sp:" + receiver.getClass().getSimpleName();
+        return (int) AuroraFlagLabStore.resolveLong(null, APP_ID, key, original, "remote_config");
     }
 
     public static void open(Activity activity, boolean isVi) {

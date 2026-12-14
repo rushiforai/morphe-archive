@@ -43,22 +43,8 @@ public final class BreezyWeather {
     private BreezyWeather() {
     }
 
-    /** Fetches a forecast for a Niagara coordinates object, or {@link #FAILED}. Never throws. */
-    public static String forecast(Object coordinates) {
-        if (coordinates == null) {
-            android.util.Log.e("BreezyWeather", "coordinates null");
-            lastFailureReason = "Breezy Weather is unavailable";
-            return FAILED;
-        }
+    public static String forecast(float lat, float lon) {
         try {
-            float[] latLon = NiagaraWeather.latLonOf(coordinates);
-            if (latLon == null) {
-                android.util.Log.e("BreezyWeather", "no float fields on " + coordinates.getClass());
-                lastFailureReason = "Breezy Weather is unavailable";
-                return FAILED;
-            }
-            final float lat = latLon[0];
-            final float lon = latLon[1];
             String result = fetchWithRetry(lat, lon);
             if (result == null) {
                 String cached = CACHE.get(lat, lon);

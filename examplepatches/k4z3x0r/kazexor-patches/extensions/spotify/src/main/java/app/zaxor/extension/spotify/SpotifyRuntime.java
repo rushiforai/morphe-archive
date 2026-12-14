@@ -98,6 +98,8 @@ public final class SpotifyRuntime {
         SpotifyLogger.init(context);
         SpotifyLogger.installCrashHandler(context.getApplicationContext());
         SpotifyAudioGuard.init(context.getApplicationContext());
+        SpotifyProAudioSuite.applyVinylReverbFromSettings();
+        SpotifyAudiophileApexSuite.init(context.getApplicationContext());
         SpotifyProxyRouter.applyFromSettings();
         if (context instanceof Application) {
             registerLifecycle((Application) context);
@@ -149,6 +151,11 @@ public final class SpotifyRuntime {
                         attachWindowCallback(activity);
                         applyWindowEnhancements(activity);
                         syncExclusiveSettingsEntry(activity);
+                        maybeShowFirstHubDiscoveryHint(activity);
+                        if (activity.getWindow() != null) {
+                            activity.getWindow().getDecorView().postDelayed(
+                                    () -> syncExclusiveSettingsEntry(activity), 650L);
+                        }
                     }
                 });
             }
@@ -193,6 +200,44 @@ public final class SpotifyRuntime {
             new SpotifySettingsDialog(host).show();
         } catch (Throwable t) {
             SpotifyLogger.error("openSettingsHub failed", t);
+        }
+    }
+
+    /**
+     * Clean non-root process restart that works identically for stock `com.spotify.music`
+     * and cloned packages (`com.spotify.music.x0r`), ensuring cached RemoteConfig flags reload.
+     */
+    public static boolean restartApp(final Activity activity) {
+        Context ctx = activity != null ? activity : SpotifySettings.getAppContext();
+        if (ctx == null) return false;
+        try {
+            Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+            if (launch == null) return false;
+            Intent restartIntent = launch.getComponent() != null
+                    ? Intent.makeRestartActivityTask(launch.getComponent())
+                    : new Intent(launch).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            restartIntent.setPackage(ctx.getPackageName());
+            ctx.startActivity(restartIntent);
+            if (activity != null && !activity.isFinishing()) {
+                try {
+                    activity.finishAffinity();
+                } catch (Throwable ignored) {
+                }
+            }
+            MAIN.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        android.os.Process.killProcess(android.os.Process.myPid());
+                    } catch (Throwable ignored) {
+                    }
+                    System.exit(0);
+                }
+            }, 150L);
+            return true;
+        } catch (Throwable t) {
+            SpotifyLogger.error("restartApp failed", t);
+            return false;
         }
     }
 
@@ -472,10 +517,58 @@ public final class SpotifyRuntime {
         }
     }
 
+    private static void maybeShowFirstHubDiscoveryHint(Activity activity) {
+        if (activity == null || activity.isFinishing()) return;
+        if (!SpotifySettings.isApplied(SpotifyPatchFeature.X0R_SETTINGS_HUB)) return;
+        if (SpotifySettings.isFeatureActive(SpotifyPatchFeature.X0R_SETTINGS_HUB)) return;
+        try {
+            android.content.SharedPreferences prefs = activity.getApplicationContext()
+                    .getSharedPreferences("zaxor_spotify_runtime_hints", Context.MODE_PRIVATE);
+            if (prefs.getBoolean("sp_first_hub_hint_v1", false)) return;
+            prefs.edit().putBoolean("sp_first_hub_hint_v1", true).apply();
+            String lang = SpotifySettings.getLanguage();
+            boolean vi = "vi".equalsIgnoreCase(lang)
+                    || ("auto".equalsIgnoreCase(lang)
+                    && "vi".equalsIgnoreCase(java.util.Locale.getDefault().getLanguage()));
+            String msg = vi
+                    ? "Spotify Aurora đã bật! Nhấn giữ icon app → 'Spotify X0R Settings' để mở cài đặt."
+                    : "Spotify Aurora active! Long-press app icon → 'Spotify X0R Settings' to open Hub.";
+            Toast.makeText(activity, msg, Toast.LENGTH_LONG).show();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean hasVisibleSettingsHeader(View root, int depth, int maxY) {
+        if (root == null || depth > 14 || root.getVisibility() != View.VISIBLE) return false;
+        if (root instanceof android.widget.TextView) {
+            CharSequence cs = ((android.widget.TextView) root).getText();
+            if (cs != null) {
+                String t = cs.toString().trim();
+                if ("Settings".equalsIgnoreCase(t) || "Cài đặt".equalsIgnoreCase(t) || "Preferences".equalsIgnoreCase(t)) {
+                    int[] loc = new int[2];
+                    root.getLocationInWindow(loc);
+                    if (loc[1] >= 0 && loc[1] <= maxY) return true;
+                }
+            }
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) root;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                if (hasVisibleSettingsHeader(vg.getChildAt(i), depth + 1, maxY)) return true;
+            }
+        }
+        return false;
+    }
+
     private static void syncExclusiveSettingsEntry(final Activity activity) {
         if (activity == null || activity instanceof SpotifySettingsActivity) return;
         try {
-            if (app.zaxor.aurora.AuroraExclusiveSettingsEntry.isLikelySettingsScreen(activity, "settings")) {
+            boolean isSettings = app.zaxor.aurora.AuroraExclusiveSettingsEntry.isLikelySettingsScreen(activity, "settings");
+            if (!isSettings && activity.getWindow() != null) {
+                int maxY = Math.round(200f * activity.getResources().getDisplayMetrics().density);
+                isSettings = hasVisibleSettingsHeader(activity.getWindow().getDecorView(), 0, maxY);
+            }
+            if (isSettings) {
                 String lang = SpotifySettings.getLanguage();
                 boolean vi = "vi".equalsIgnoreCase(lang)
                         || ("auto".equalsIgnoreCase(lang)
@@ -653,8 +746,33 @@ public final class SpotifyRuntime {
             return delegate.dispatchKeyEvent(event);
         }
 
+        private float npDownX = 0f;
+        private float npDownY = 0f;
+        private boolean npBlockingVertical = false;
+
         @Override public boolean dispatchKeyShortcutEvent(KeyEvent e) { return delegate.dispatchKeyShortcutEvent(e); }
-        @Override public boolean dispatchTouchEvent(MotionEvent e) { return delegate.dispatchTouchEvent(e); }
+        @Override public boolean dispatchTouchEvent(MotionEvent e) {
+            if (e != null && SpotifySettings.isFeatureActive(SpotifyPatchFeature.NOW_PLAYING_SCROLL_LOCK)) {
+                int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    npDownX = e.getRawX();
+                    npDownY = e.getRawY();
+                    npBlockingVertical = false;
+                } else if (action == MotionEvent.ACTION_MOVE) {
+                    float dx = Math.abs(e.getRawX() - npDownX);
+                    float dy = Math.abs(e.getRawY() - npDownY);
+                    if (!npBlockingVertical && dy > 28f && dy > dx * 1.4f) {
+                        npBlockingVertical = true;
+                    }
+                    if (npBlockingVertical) return true;
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    boolean wasBlocking = npBlockingVertical;
+                    npBlockingVertical = false;
+                    if (wasBlocking) return true;
+                }
+            }
+            return delegate.dispatchTouchEvent(e);
+        }
         @Override public boolean dispatchTrackballEvent(MotionEvent e) { return delegate.dispatchTrackballEvent(e); }
         @Override public boolean dispatchGenericMotionEvent(MotionEvent e) { return delegate.dispatchGenericMotionEvent(e); }
         @Override public boolean dispatchPopulateAccessibilityEvent(AccessibilityEvent e) { return delegate.dispatchPopulateAccessibilityEvent(e); }

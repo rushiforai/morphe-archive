@@ -1,16 +1,16 @@
-name: Feature request
+name: ⭐ Feature request
 description: Create a detailed request for a new feature.
 title: "feat: "
-labels: ["enhancement"]
+labels: ["Feature request"]
 body:
   - type: markdown
     attributes:
       value: |
-        # Leoo0x1 Patches feature request
+        # Leoo0x1 patches feature request
 
         Before creating a new feature request, please keep the following in mind:
 
-        - **Do not submit a duplicate feature request**: Search for existing feature requests [here](https://github.com/Leoo0x1/morphe-patches/issues?q=label%3A%22Feature+request%22).
+        - **Do not submit a duplicate feature request**: Search for existing feature requests [here](https://github.com/Leoo0x1/morphe-patches/issues?q=is%3Aissue).
   - type: textarea
     attributes:
       label: Feature description

@@ -28,6 +28,9 @@ public sealed class SlideShow(AndroidDriver driver)
     private static readonly OpenQA.Selenium.By SortBar = Locate.AppId("sortTitle");
     private static readonly OpenQA.Selenium.By BottomBar = Locate.AppId("card_controls");
 
+    /// <summary>The text of an image, GIF or video post, under its media, and the images of the text.</summary>
+    public PostMediaText PostMediaText { get; } = new(driver);
+
     /// <summary>Taps "Slide Show View" in the post's toolbar, which shows the post's media over the whole screen.</summary>
     public Task ClickSlideShowViewAsync() => OnScreen.PressAsync(driver, SlideShowViewButton);
 

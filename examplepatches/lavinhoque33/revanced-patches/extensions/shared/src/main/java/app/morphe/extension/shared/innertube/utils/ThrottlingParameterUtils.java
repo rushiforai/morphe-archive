@@ -24,10 +24,10 @@ import app.morphe.extension.shared.innertube.client.YouTubeClient;
 import app.morphe.extension.shared.spoof.js.PlayerDataExtractor;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
+import rvx.http.okhttp3.OkHttpClient;
+import rvx.http.okhttp3.Request;
+import rvx.http.okhttp3.Response;
+import rvx.http.okhttp3.ResponseBody;
 
 /**
  * The functions used in this class are referenced below:

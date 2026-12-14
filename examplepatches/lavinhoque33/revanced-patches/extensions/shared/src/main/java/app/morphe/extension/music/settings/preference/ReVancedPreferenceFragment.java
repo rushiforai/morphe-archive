@@ -18,7 +18,6 @@ import static app.morphe.extension.music.settings.Settings.EXTERNAL_DOWNLOADER_P
 import static app.morphe.extension.music.settings.Settings.FADE_ON_PAUSE_RESUME_DURATION;
 import static app.morphe.extension.music.settings.Settings.HIDE_ACCOUNT_MENU_FILTER_STRINGS;
 import static app.morphe.extension.music.settings.Settings.OPEN_DEFAULT_APP_SETTINGS;
-import static app.morphe.extension.music.settings.Settings.REPLACE_NAVIGATION_BUTTON_ABOUT;
 import static app.morphe.extension.music.settings.Settings.RETURN_YOUTUBE_USERNAME_ABOUT;
 import static app.morphe.extension.music.settings.Settings.SB_API_URL;
 import static app.morphe.extension.music.settings.Settings.SETTINGS_IMPORT_EXPORT;
@@ -190,9 +189,6 @@ public class ReVancedPreferenceFragment extends PreferenceFragment {
                     }
                 } else if (settings.equals(RETURN_YOUTUBE_USERNAME_ABOUT)) {
                     YouTubeDataAPIDialogBuilder.showDialog(mActivity);
-                    return true;
-                } else if (settings.equals(REPLACE_NAVIGATION_BUTTON_ABOUT)) {
-                    ResettableListPreference.showDialog(mActivity, CHANGE_START_PAGE, 0);
                     return true;
                 } else if (settings.equals(SPOOF_VIDEO_STREAMS_SIGN_IN_ANDROID_VR_ABOUT)) {
                     SpoofStreamingDataSignInDialogBuilder.showVRDialog(mActivity);

@@ -49,6 +49,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import app.morphe.patches.instagram.misc.extension.modelUser
 
 private const val PATCH = "Hide suggested stories"
 internal const val HIDE_TRAY = "$EXTENSION_PACKAGE/stories/StoriesTray;->hideTray()Z"
@@ -73,8 +74,8 @@ internal const val MUSIC_CARD = "$EXTENSION_PACKAGE/stories/StoriesTray;->musicC
  * 0x810c56000145f8, read by 00bM.A00 on 386113969, and 456 to 0x810c3e000145aa, read by 018d.A00
  * on 386214574.
  */
-// 457 moved it from 456's 0x810c3e000145aa.
-internal const val MUSIC_CARD_FLAG = 0x810c2d00014526L
+// 458 moved it from 457's 0x810c2d00014526.
+internal const val MUSIC_CARD_FLAG = 0x810c0600014474L
 
 /** The name only the music midcard repository's constructor holds, which it gives its base class. */
 internal const val MUSIC_CARD_REPOSITORY = "MusicMidcardRepository"
@@ -489,7 +490,9 @@ internal class TrayCacheRead(val site: MethodSite, val cast: Int, val register: 
  * loading [TRAY_CACHE_READ], and in it the one cast of what it read to a List, which the read
  * reaches both when the store answers at once and when it resumes after waiting. Checks nothing
  * jumps in right after the cast, where the hook goes, and that the store keeps each item in an
- * entry built from the item and a time, with one field of [TRAY_ITEM] the extension reads it from.
+ * entry built from the item and a time, with one field the extension reads it from. That field and
+ * the entry's constructor are typed [TRAY_ITEM] up to 457 and [TRAY_ITEM_INTF] on 458 (LX/02r8;
+ * there), and the extension's StoriesTray reads either.
  */
 internal fun BytecodePatchContext.findTrayCacheRead(): TrayCacheRead {
     val cache = classDefByOrNull(TRAY_CACHE) ?: refuse("there's no $TRAY_CACHE")
@@ -507,16 +510,18 @@ internal fun BytecodePatchContext.findTrayCacheRead(): TrayCacheRead {
         refuse("$where jumps in right after its cast to a List")
     }
 
+    val kept = setOf(TRAY_ITEM, TRAY_ITEM_INTF)
     val entries = cache.methods.flatMap { m ->
         m.implementation?.instructions?.mapNotNull { instruction ->
             instruction.methodReference()?.takeIf {
-                it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(TRAY_ITEM, "J")
+                val taken = it.parameterTypes.map(CharSequence::toString)
+                it.name == "<init>" && taken.size == 2 && taken[0] in kept && taken[1] == "J"
             }?.definingClass
         } ?: emptyList()
     }.distinct()
     val entry = entries.singleOrNull() ?: refuse("$TRAY_CACHE stores its items in ${entries.size} kinds of entry, expected one")
-    val items = classDefByOrNull(entry)?.fields?.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == TRAY_ITEM }
-    if (items != 1) refuse("$entry holds ${items ?: "no"} $TRAY_ITEM fields, expected one")
+    val items = classDefByOrNull(entry)?.fields?.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type in kept }
+    if (items != 1) refuse("$entry holds ${items ?: "no"} fields of $TRAY_ITEM or $TRAY_ITEM_INTF, expected one")
     return TrayCacheRead(MethodSite(TRAY_CACHE, method.name, method.parameterTypes.map(CharSequence::toString)), cast, (code[cast] as OneRegisterInstruction).registerA)
 }
 
@@ -540,7 +545,7 @@ internal fun BytecodePatchContext.filterStoredTray(read: TrayCacheRead) {
     )
 }
 
-private const val TRAY_USER = "Lcom/instagram/user/model/User;"
+private val BytecodePatchContext.TRAY_USER: String get() = modelUser
 private const val STORIES_TRAY = "$EXTENSION_PACKAGE/stories/StoriesTray;"
 
 /**

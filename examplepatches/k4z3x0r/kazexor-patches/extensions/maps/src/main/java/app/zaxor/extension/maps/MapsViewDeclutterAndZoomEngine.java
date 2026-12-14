@@ -252,11 +252,9 @@ public final class MapsViewDeclutterAndZoomEngine {
                 return true;
             }
         }
-        if (ZaxorMapsPrefs.declutterUiPatched() && ZaxorMapsPrefs.TRIM_ACCOUNT_MENU) {
-            if (lower.contains("manage your google account")
-                    || lower.contains("quản lý tài khoản google")
-                    || lower.contains("your data in maps")
-                    || lower.contains("dữ liệu của bạn trong maps")) {
+        if ((ZaxorMapsPrefs.declutterUiPatched() && ZaxorMapsPrefs.TRIM_ACCOUNT_MENU)
+                || (ZaxorMapsPrefs.accountVaultPatched() && ZaxorMapsPrefs.DEEP_ACCOUNT_TRIM)) {
+            if (MapsUniversalMediaAndAccountEngine.shouldHideAccountSheetItem(lower)) {
                 return true;
             }
         }

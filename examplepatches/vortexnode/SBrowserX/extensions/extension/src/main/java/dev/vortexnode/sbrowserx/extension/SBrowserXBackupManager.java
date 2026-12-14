@@ -179,8 +179,118 @@ public final class SBrowserXBackupManager {
         return count;
     }
 
+    private static Object getInitializedQuickAccessRepo() {
+        final Object[] holder = new Object[1];
+        final boolean[] initHolder = new boolean[1];
+        runOnMainSync(() -> {
+            try {
+                Class<?> repoCls = Class.forName("com.sec.android.app.sbrowser.quickaccess.model.QuickAccessRepository");
+                Object repo = repoCls.getMethod("getInstance").invoke(null);
+                holder[0] = repo;
+                if (repo != null) {
+                    boolean initialized = (Boolean) repoCls.getMethod("isInitialized").invoke(repo);
+                    initHolder[0] = initialized;
+                    if (!initialized) {
+                        repoCls.getMethod("requestItems").invoke(repo);
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "QuickAccessRepository unavailable: " + t.getMessage());
+            }
+        });
+        Object repo = holder[0];
+        if (repo != null && !initHolder[0]
+                && android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            long deadline = System.currentTimeMillis() + 2500L;
+            while (System.currentTimeMillis() < deadline) {
+                final boolean[] ready = new boolean[1];
+                runOnMainSync(() -> {
+                    try {
+                        ready[0] = (Boolean) repo.getClass().getMethod("isInitialized").invoke(repo);
+                    } catch (Throwable ignored) {}
+                });
+                if (ready[0]) break;
+                try { Thread.sleep(50L); } catch (InterruptedException ignored) { break; }
+            }
+        }
+        return repo;
+    }
+
     private static JSONArray exportQuickAccess(Context ctx) {
-        JSONArray arr = new JSONArray();
+        final JSONArray arr = new JSONArray();
+        try {
+            final Object repo = getInitializedQuickAccessRepo();
+            if (repo != null) {
+                runOnMainSync(() -> {
+                    try {
+                        java.util.List<?> rawItems = (java.util.List<?>) repo.getClass()
+                                .getMethod("getUserItems").invoke(repo);
+                        if (rawItems != null && !rawItems.isEmpty()) {
+                            java.util.List<Object> sorted = new java.util.ArrayList<>();
+                            for (Object it : rawItems) {
+                                if (it != null) sorted.add(it);
+                            }
+                            java.util.Collections.sort(sorted, (a, b) -> {
+                                int pa = 0, pb = 0;
+                                try { pa = (Integer) a.getClass().getMethod("getPosition").invoke(a); } catch (Throwable ignored) {}
+                                try { pb = (Integer) b.getClass().getMethod("getPosition").invoke(b); } catch (Throwable ignored) {}
+                                return Integer.compare(pa, pb);
+                            });
+                            Set<String> seen = new HashSet<>();
+                            for (Object it : sorted) {
+                                String url = null;
+                                try { url = (String) it.getClass().getMethod("getUrl").invoke(it); } catch (Throwable ignored) {}
+                                if (url == null) continue;
+                                url = url.trim();
+                                if (url.isEmpty() || !seen.add(url)) continue;
+
+                                String title = "";
+                                try {
+                                    String t = (String) it.getClass().getMethod("getTitle").invoke(it);
+                                    if (t != null) title = t;
+                                } catch (Throwable ignored) {}
+
+                                int pos = arr.length();
+                                try { pos = (Integer) it.getClass().getMethod("getPosition").invoke(it); } catch (Throwable ignored) {}
+
+                                int typeVal = 2;
+                                try {
+                                    Object typeObj = it.getClass().getMethod("getType").invoke(it);
+                                    if (typeObj != null) {
+                                        typeVal = (Integer) typeObj.getClass().getMethod("getValue").invoke(typeObj);
+                                    }
+                                } catch (Throwable ignored) {}
+
+                                int dominant = -1;
+                                try { dominant = (Integer) it.getClass().getMethod("getDominantColor").invoke(it); } catch (Throwable ignored) {}
+
+                                String touchIconUrl = "";
+                                try {
+                                    String tu = (String) it.getClass().getMethod("getTouchIconUrl").invoke(it);
+                                    if (tu != null) touchIconUrl = tu;
+                                } catch (Throwable ignored) {}
+
+                                JSONObject item = new JSONObject();
+                                item.put("title", title);
+                                item.put("url", url);
+                                item.put("position", pos);
+                                item.put("type", typeVal);
+                                item.put("dominant", dominant);
+                                item.put("touchiconUrl", touchIconUrl);
+                                arr.put(item);
+                            }
+                        }
+                    } catch (Throwable t) {
+                        Log.w(TAG, "exportQuickAccess repo read failed: " + t.getMessage());
+                    }
+                });
+                if (arr.length() > 0) return arr;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "exportQuickAccess repo skipped: " + t.getMessage());
+        }
+
+        // Legacy fallback for pre-Room pintab.db
         SQLiteDatabase db = null;
         Cursor cursor = null;
         try {
@@ -195,7 +305,7 @@ public final class SBrowserXBackupManager {
                 if (url == null || url.trim().isEmpty()) continue;
                 JSONObject item = new JSONObject();
                 item.put("title", cursor.isNull(0) ? "" : cursor.getString(0));
-                item.put("url", url);
+                item.put("url", url.trim());
                 item.put("position", cursor.isNull(2) ? arr.length() : cursor.getInt(2));
                 item.put("type", cursor.isNull(3) ? 2 : cursor.getInt(3));
                 item.put("dominant", cursor.isNull(4) ? -1 : cursor.getInt(4));
@@ -203,7 +313,7 @@ public final class SBrowserXBackupManager {
                 arr.put(item);
             }
         } catch (Throwable t) {
-            Log.w(TAG, "exportQuickAccess skipped: " + t.getMessage());
+            Log.w(TAG, "exportQuickAccess legacy skipped: " + t.getMessage());
         } finally {
             if (cursor != null) {
                 try { cursor.close(); } catch (Throwable ignored) {}
@@ -217,6 +327,117 @@ public final class SBrowserXBackupManager {
 
     private static int importQuickAccess(Context ctx, JSONArray arr) {
         if (arr == null || arr.length() == 0) return 0;
+
+        // Parse and sort by position ascending so restored tile order matches backup
+        java.util.List<JSONObject> items = new java.util.ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject obj = arr.optJSONObject(i);
+            if (obj == null) continue;
+            String url = obj.optString("url", "").trim();
+            if (url.isEmpty()) continue;
+            items.add(obj);
+        }
+        if (items.isEmpty()) return 0;
+        java.util.Collections.sort(items, (a, b) -> Integer.compare(
+                a.optInt("position", Integer.MAX_VALUE),
+                b.optInt("position", Integer.MAX_VALUE)));
+
+        try {
+            final Object repo = getInitializedQuickAccessRepo();
+            if (repo != null) {
+                final Class<?> repoCls = repo.getClass();
+                final Class<?> listenerCls = Class.forName(
+                        "com.sec.android.app.sbrowser.common.model.quickaccess.OnFinishedListener");
+                final java.lang.reflect.Method checkUrlMethod = repoCls.getMethod("checkUrlExists", String.class);
+                final java.lang.reflect.Method isFullMethod = repoCls.getMethod("isItemFull");
+                final java.lang.reflect.Method addItemMethod = repoCls.getMethod(
+                        "addItem", String.class, String.class, listenerCls, String.class);
+                java.lang.reflect.Method fetchIconMethod = null;
+                try { fetchIconMethod = repoCls.getMethod("requestFetchIcon", String.class); } catch (Throwable ignored) {}
+
+                final boolean canAwait = android.os.Looper.myLooper() != android.os.Looper.getMainLooper();
+                final Set<String> seenUrls = new HashSet<>();
+                int added = 0;
+
+                for (JSONObject item : items) {
+                    final String url = item.optString("url", "").trim();
+                    if (url.isEmpty() || !seenUrls.add(url)) continue;
+                    final String rawTitle = item.optString("title", "").trim();
+                    final String title = rawTitle.isEmpty() ? url : rawTitle;
+                    final String touchIconUrl = item.optString("touchiconUrl", "").trim();
+
+                    final boolean[] skip = new boolean[1];
+                    runOnMainSync(() -> {
+                        try {
+                            if ((Boolean) isFullMethod.invoke(repo)) {
+                                skip[0] = true;
+                                return;
+                            }
+                            if ((Boolean) checkUrlMethod.invoke(repo, url)) {
+                                skip[0] = true;
+                            }
+                        } catch (Throwable ignored) {}
+                    });
+                    if (skip[0]) continue;
+
+                    final java.util.concurrent.CountDownLatch latch = canAwait
+                            ? new java.util.concurrent.CountDownLatch(1)
+                            : null;
+                    final boolean[] ok = new boolean[] { true };
+
+                    Object listenerProxy = java.lang.reflect.Proxy.newProxyInstance(
+                            listenerCls.getClassLoader(),
+                            new Class<?>[] { listenerCls },
+                            (proxy, method, args) -> {
+                                String mName = method.getName();
+                                if ("onSuccess".equals(mName)) {
+                                    ok[0] = true;
+                                    if (latch != null) latch.countDown();
+                                } else if ("onAborted".equals(mName)) {
+                                    ok[0] = false;
+                                    if (latch != null) latch.countDown();
+                                } else if ("toString".equals(mName)) {
+                                    return "SBrowserXQuickAccessListener";
+                                } else if ("hashCode".equals(mName)) {
+                                    return System.identityHashCode(proxy);
+                                } else if ("equals".equals(mName)) {
+                                    return proxy == (args != null && args.length > 0 ? args[0] : null);
+                                }
+                                return null;
+                            });
+
+                    final boolean[] invoked = new boolean[1];
+                    runOnMainSync(() -> {
+                        try {
+                            addItemMethod.invoke(repo, url, title, listenerProxy, touchIconUrl);
+                            invoked[0] = true;
+                        } catch (Throwable t) {
+                            Log.w(TAG, "QuickAccess addItem failed for " + url + ": " + t.getMessage());
+                        }
+                    });
+                    if (!invoked[0]) continue;
+
+                    if (latch != null) {
+                        try { latch.await(2500L, java.util.concurrent.TimeUnit.MILLISECONDS); }
+                        catch (InterruptedException ignored) {}
+                    }
+                    if (ok[0]) {
+                        added++;
+                        if (touchIconUrl.isEmpty() && fetchIconMethod != null) {
+                            final java.lang.reflect.Method fm = fetchIconMethod;
+                            runOnMainSync(() -> {
+                                try { fm.invoke(repo, url); } catch (Throwable ignored) {}
+                            });
+                        }
+                    }
+                }
+                return added;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "importQuickAccess repo skipped: " + t.getMessage());
+        }
+
+        // Legacy fallback for pre-Room pintab.db
         SQLiteDatabase db = null;
         int added = 0;
         try {
@@ -240,9 +461,7 @@ public final class SBrowserXBackupManager {
                 if (c != null) try { c.close(); } catch (Throwable ignored) {}
             }
 
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject item = arr.optJSONObject(i);
-                if (item == null) continue;
+            for (JSONObject item : items) {
                 String url = item.optString("url", "").trim();
                 if (url.isEmpty() || existingUrls.contains(url)) continue;
                 String title = item.optString("title", url);
@@ -259,7 +478,7 @@ public final class SBrowserXBackupManager {
                 } catch (Throwable ignored) {}
             }
         } catch (Throwable t) {
-            Log.w(TAG, "importQuickAccess skipped: " + t.getMessage());
+            Log.w(TAG, "importQuickAccess legacy skipped: " + t.getMessage());
         } finally {
             if (db != null) {
                 try { db.close(); } catch (Throwable ignored) {}

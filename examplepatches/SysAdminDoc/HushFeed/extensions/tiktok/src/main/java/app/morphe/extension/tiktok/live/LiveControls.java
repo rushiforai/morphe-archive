@@ -373,14 +373,44 @@ public final class LiveControls {
 
     private static final long NONE = -1;
     private static long pendingViewers = NONE;
+    /** The room TikTok's own widget counted last, by its key, and that count (#413). */
+    private static volatile String countedRoom;
+    private static volatile long countedViewers = NONE;
 
     /**
      * Called just before the room widget turns its viewer count into text, with the count. The
      * formatter overwrites the register the count sits in, so the patch hands it over here and
      * {@link #viewerCountText} picks it up from the same straight line of code on the main thread.
+     * The count is also kept for the room TikTok plays, so the small window's line can follow it
+     * ({@link #countedViewers}). Never throws.
      */
     public static void noteViewerCount(long count) {
         pendingViewers = count;
+        try {
+            String room = LiveRecordChip.roomKey(LiveRecordChip.pipRoom(LiveRecordChip.hostActivity()));
+            if (room == null || count < 0) return;
+            countedViewers = count;
+            countedRoom = room;
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Could not keep the LIVE's viewer count", failure);
+        }
+    }
+
+    /**
+     * How many are watching {@code room} as TikTok's own room widget counted it last, or -1 when
+     * it hasn't counted that room (#413). The widget counts only in a room TikTok entered, as the
+     * room's own updates come in, so a room watched unseen never has one and keeps the count it
+     * was loaded with: nothing is asked of TikTok for it.
+     */
+    public static long countedViewers(Object room) {
+        String key = LiveRecordChip.roomKey(room);
+        return key != null && key.equals(countedRoom) ? countedViewers : NONE;
+    }
+
+    /** Forgets the room the widget counted last, between tests. */
+    static void resetCountedViewersForTests() {
+        countedRoom = null;
+        countedViewers = NONE;
     }
 
     /**
@@ -423,5 +453,90 @@ public final class LiveControls {
      */
     public static boolean battleScoreWhole(int whole) {
         return whole != 0 || exactBattleScores();
+    }
+
+    /** The most supporters or team members one log line lists. */
+    static final int BATTLE_LOG_ENTRIES = 10;
+
+    /**
+     * Called with each host's side of a battle as it comes off the wire (#509), for Log
+     * diagnostics only: the host's score and hidden Enigma score, then each supporter's score,
+     * hidden score and whether they're an Enigma. It shows whether TikTok sends a hidden score
+     * before the battle reveals it. Only numbers are written, never who a supporter is, and
+     * nothing on screen changes. Never throws.
+     */
+    public static void battleSideDecoded(Object side) {
+        Logger.printDebug(() -> "Battle Enigma: side " + battleSide(side));
+    }
+
+    /** Called with each team's side of a team battle as it comes off the wire, the same way (#509). */
+    public static void battleTeamDecoded(Object team) {
+        Logger.printDebug(() -> "Battle Enigma: team " + battleTeam(team));
+    }
+
+    /** Called at the top of each co-host window's score update with its score and hidden score (#509). */
+    public static void battleWindowScore(long score, long hidden) {
+        Logger.printDebug(() -> "Battle Enigma: window update score=" + score + " hidden=" + hidden);
+    }
+
+    /**
+     * Called with the line the co-host window writes TikTok's own log on each score update (#509):
+     * whether its hidden score may be revealed, whether a periodic reveal runs and whether the
+     * viewer is an Enigma.
+     */
+    public static void battleRevealLine(String line) {
+        Logger.printDebug(() -> "Battle Enigma: TikTok says " + line);
+    }
+
+    /** "host score=… hidden=… hiddenGivers=… | 2 supporters: [score=… hidden=… enigma=…] …". */
+    static String battleSide(Object side) {
+        if (side == null) return "none";
+        try {
+            StringBuilder text = new StringBuilder("host score=").append(battleNumber(side, "hostScore"))
+                    .append(" hidden=").append(battleNumber(side, "hostEnigmaScore"))
+                    .append(" hiddenGivers=").append(battleNumber(side, "hostEnigmaUv"));
+            Object supporters = Reflect.readField(side, "userArmies");
+            if (supporters instanceof List) {
+                List<?> list = (List<?>) supporters;
+                text.append(" | ").append(list.size()).append(" supporters:");
+                for (int index = 0; index < list.size() && index < BATTLE_LOG_ENTRIES; index++) {
+                    Object army = list.get(index);
+                    text.append(" [score=").append(battleNumber(army, "score"))
+                            .append(" hidden=").append(battleNumber(army, "enigmaScore"))
+                            .append(" enigma=").append(Reflect.readField(army, "isEnigma")).append(']');
+                }
+            }
+            return text.toString();
+        } catch (Throwable failure) {
+            return "unreadable (" + failure.getClass().getSimpleName() + ")";
+        }
+    }
+
+    /** "total=… hidden=… hiddenGivers=… | 3 members: [score=… hidden=…] …". */
+    static String battleTeam(Object team) {
+        if (team == null) return "none";
+        try {
+            StringBuilder text = new StringBuilder("total=").append(battleNumber(team, "teamTotalScore"))
+                    .append(" hidden=").append(battleNumber(team, "teamTotalEnigmaScore"))
+                    .append(" hiddenGivers=").append(battleNumber(team, "teamTotalEnigmaUv"));
+            Object members = Reflect.readField(team, "teamUsers");
+            if (members instanceof List) {
+                List<?> list = (List<?>) members;
+                text.append(" | ").append(list.size()).append(" members:");
+                for (int index = 0; index < list.size() && index < BATTLE_LOG_ENTRIES; index++) {
+                    Object member = list.get(index);
+                    text.append(" [score=").append(battleNumber(member, "score"))
+                            .append(" hidden=").append(battleNumber(member, "enigmaScore")).append(']');
+                }
+            }
+            return text.toString();
+        } catch (Throwable failure) {
+            return "unreadable (" + failure.getClass().getSimpleName() + ")";
+        }
+    }
+
+    private static String battleNumber(Object holder, String field) {
+        Object value = Reflect.readField(holder, field);
+        return value instanceof Number ? String.valueOf(((Number) value).longValue()) : "?";
     }
 }

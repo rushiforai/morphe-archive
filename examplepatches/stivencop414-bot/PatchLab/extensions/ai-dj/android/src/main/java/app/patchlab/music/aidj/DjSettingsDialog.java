@@ -320,14 +320,24 @@ public final class DjSettingsDialog {
         root.addView(makeSectionHeading(ctx, "Cerebro del DJ", dp));
         final LlmProviderConfig cfg = DjSettings.getBrainPrimaryConfig();
 
-        root.addView(makeFieldLabel(ctx, "Protocolo del endpoint personalizado", dp));
-        LlmProviderConfig.Protocol[] protos = {
+        root.addView(makeFieldLabel(ctx, "Preset rápido de proveedor", dp));
+        final LlmProviderConfig.Preset[] brainPresets = LlmProviderConfig.Preset.values();
+        String[] presetLabels = new String[brainPresets.length + 1];
+        presetLabels[0] = "— Elegir preset rápido (opcional) —";
+        for (int i = 0; i < brainPresets.length; i++) {
+            presetLabels[i + 1] = brainPresets[i].label + " · " + brainPresets[i].defaultModel;
+        }
+        Spinner presetSp = makeCleanSpinner(ctx, presetLabels, 0, dp);
+        root.addView(presetSp);
+
+        root.addView(makeFieldLabel(ctx, "Protocolo del endpoint", dp));
+        final LlmProviderConfig.Protocol[] protos = {
                 LlmProviderConfig.Protocol.OPENAI_COMPATIBLE,
                 LlmProviderConfig.Protocol.OPENAI_RESPONSES,
                 LlmProviderConfig.Protocol.ANTHROPIC_MESSAGES,
                 LlmProviderConfig.Protocol.GOOGLE_GEMINI
         };
-        String[] protoLabels = {
+        final String[] protoLabels = {
                 "OpenAI Chat Completions",
                 "OpenAI Responses API",
                 "Claude Messages",
@@ -335,9 +345,13 @@ public final class DjSettingsDialog {
         };
         int pSel = 0;
         for (int i = 0; i < protos.length; i++) {
-            if (cfg.protocol == protos[i]) { pSel = i; break; }
+            if (cfg.protocol == protos[i]
+                    || (cfg.protocol == LlmProviderConfig.Protocol.OPENAI_CHAT && protos[i] == LlmProviderConfig.Protocol.OPENAI_COMPATIBLE)) {
+                pSel = i;
+                break;
+            }
         }
-        Spinner protoSp = makeCleanSpinner(ctx, protoLabels, pSel, dp);
+        final Spinner protoSp = makeCleanSpinner(ctx, protoLabels, pSel, dp);
         root.addView(protoSp);
 
         root.addView(makeFieldLabel(ctx, "Modelo", dp));
@@ -345,15 +359,21 @@ public final class DjSettingsDialog {
         modelEt.setText(cfg.modelId);
         root.addView(modelEt);
 
-        root.addView(makeFieldLabel(ctx, "URL completa de la API", dp));
+        root.addView(makeFieldLabel(ctx, "URL de la API", dp));
         final EditText endpointEt = makeInput(ctx, "https://tu-servidor/v1/chat/completions", dp);
         endpointEt.setTypeface(Typeface.MONOSPACE);
         endpointEt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        endpointEt.setText(cfg.baseUrl.isEmpty() && cfg.endpointPath.isEmpty() ? "" : cfg.resolvedEndpointUrl());
+        if (cfg.protocol == LlmProviderConfig.Protocol.GOOGLE_GEMINI) {
+            endpointEt.setText(cfg.baseUrl.isEmpty() ? "" : cfg.baseUrl);
+        } else {
+            endpointEt.setText(cfg.baseUrl.isEmpty() && cfg.endpointPath.isEmpty() ? "" : cfg.resolvedEndpointUrl());
+        }
         root.addView(endpointEt);
 
         // Redesigned API Key field with "Guardada ✓" badge + show/hide + Editar button
-        final boolean hasSavedBrainKey = DjSecurity.hasSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY);
+        final boolean hasDirectBrainKey = DjSecurity.hasSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY);
+        final boolean hasSharedBrainKey = !hasDirectBrainKey && DjSecurity.hasResolvedBrainKey(cfg, false);
+        final boolean hasSavedBrainKey = hasDirectBrainKey || hasSharedBrainKey;
         LinearLayout keyHeader = new LinearLayout(ctx);
         keyHeader.setOrientation(LinearLayout.HORIZONTAL);
         keyHeader.setGravity(Gravity.CENTER_VERTICAL);
@@ -362,7 +382,10 @@ public final class DjSettingsDialog {
         keyLbl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         keyHeader.addView(keyLbl);
 
-        final TextView keyBadge = makeText(ctx, hasSavedBrainKey ? "Guardada ✓" : "Sin clave", 11,
+        String initialBadgeText = hasDirectBrainKey ? "Guardada ✓"
+                : (hasSharedBrainKey ? "Compartida con Voz ✓"
+                : (!cfg.requiresApiKey ? "Sin clave (local)" : "Sin clave"));
+        final TextView keyBadge = makeText(ctx, initialBadgeText, 11,
                 hasSavedBrainKey ? MINT : TEXT_SLATE, true);
         keyBadge.setPadding((int) (8 * dp), (int) (2 * dp), (int) (8 * dp), (int) (2 * dp));
         styleRounded(keyBadge, hasSavedBrainKey ? MINT_SOFT : SURFACE_CONTROL, Color.TRANSPARENT, 6f * dp, dp);
@@ -425,9 +448,9 @@ public final class DjSettingsDialog {
         root.addView(keyRow);
 
         // Plain muted help text with subtle info icon (NO boxed card!)
-        root.addView(makeInfoHint(ctx, "Pega la URL completa, el ID del modelo y la clave de tu servidor.", dp));
+        root.addView(makeInfoHint(ctx, "Elige un preset (Gemini, OpenAI, Groq, DeepSeek, OpenRouter, Ollama…) o configura tu endpoint propio.", dp));
 
-        // Advanced brain accordion (temperature, response_format, requires key, local HTTP, list models, delete key)
+        // Advanced brain accordion (temperature, response_format, requires key, local HTTP, list models, fallback, delete key)
         LinearLayout advBrainBody = new LinearLayout(ctx);
         advBrainBody.setOrientation(LinearLayout.VERTICAL);
 
@@ -459,6 +482,33 @@ public final class DjSettingsDialog {
         brainResTv.setPadding(0, (int) (8 * dp), 0, (int) (4 * dp));
         brainResTv.setVisibility(View.GONE);
 
+        // Wire 1-tap preset selector
+        presetSp.setOnItemSelectedListener(onSelect(pos -> {
+            if (pos <= 0 || pos - 1 >= brainPresets.length) return;
+            LlmProviderConfig.Preset chosen = brainPresets[pos - 1];
+            LlmProviderConfig pc = LlmProviderConfig.fromPreset(chosen);
+            int targetProtoIdx = 0;
+            for (int i = 0; i < protos.length; i++) {
+                if (pc.protocol == protos[i]
+                        || (pc.protocol == LlmProviderConfig.Protocol.OPENAI_CHAT && protos[i] == LlmProviderConfig.Protocol.OPENAI_COMPATIBLE)) {
+                    targetProtoIdx = i;
+                    break;
+                }
+            }
+            protoSp.setSelection(targetProtoIdx);
+            modelEt.setText(pc.modelId);
+            endpointEt.setText(pc.protocol == LlmProviderConfig.Protocol.GOOGLE_GEMINI ? pc.baseUrl : pc.resolvedEndpointUrl());
+            jsonSw.setChecked(pc.supportsStructuredJson);
+            reqKeySw.setChecked(pc.requiresApiKey);
+            localHttpSw.setChecked(pc.allowLocalHttp);
+            if (!pc.requiresApiKey && !DjSecurity.hasSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY)) {
+                keyBadge.setText("Sin clave (local)");
+                keyBadge.setTextColor(TEXT_SLATE);
+                styleRounded(keyBadge, SURFACE_CONTROL, Color.TRANSPARENT, 6f * dp, dp);
+            }
+            showInlineResult(brainResTv, "Preset aplicado: " + chosen.label + " · pulsa Guardar cambios", true);
+        }));
+
         final java.util.function.BooleanSupplier saveBrain = () -> {
             LlmProviderConfig previous = DjSettings.getBrainPrimaryConfig();
             LlmProviderConfig u = LlmProviderConfig.fromJson(previous.toJson().toString());
@@ -466,15 +516,17 @@ public final class DjSettingsDialog {
             u.protocol = protos[pIdx];
             u.name = protoLabels[pIdx];
             String endpoint = endpointEt.getText().toString().trim();
-            u.endpointPath = endpoint;
-            u.baseUrl = endpoint.replaceFirst("(?i)/v1/(?:chat/completions|responses|messages)$", "");
             u.modelId = modelEt.getText().toString().trim();
+            String[] normEp = LlmProviderConfig.normalizeUserEndpoint(u.protocol, endpoint);
+            u.baseUrl = normEp[0];
+            u.endpointPath = normEp[1];
             u.supportsStructuredJson = jsonSw.isChecked();
             u.requiresApiKey = reqKeySw.isChecked();
             u.allowLocalHttp = localHttpSw.isChecked();
-            String error = DjSecurity.validateEndpointUrl(endpoint, u.allowLocalHttp || DjSettings.isAllowLocalHttp());
+            String resolved = u.resolvedEndpointUrl();
+            String error = DjSecurity.validateEndpointUrl(resolved, u.allowLocalHttp || DjSettings.isAllowLocalHttp());
             if (error != null || u.modelId.isEmpty()) {
-                showInlineResult(brainResTv, error != null ? error : "Escribe la URL completa y el modelo.", false);
+                showInlineResult(brainResTv, error != null ? error : "Escribe la URL y el modelo.", false);
                 return false;
             }
             u.samplingMode = samplingModes[samplingSp.getSelectedItemPosition()];
@@ -488,7 +540,8 @@ public final class DjSettingsDialog {
                 return false;
             }
             String key = brainKeyEt.getText().toString().trim();
-            if (u.requiresApiKey && key.isEmpty() && !DjSecurity.hasSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY)) {
+            boolean hasAnyKey = !key.isEmpty() || DjSecurity.hasResolvedBrainKey(u, false);
+            if (u.requiresApiKey && !hasAnyKey) {
                 showInlineResult(brainResTv, "Escribe la clave API del cerebro.", false);
                 return false;
             }
@@ -498,11 +551,23 @@ public final class DjSettingsDialog {
             }
             DjSettings.setBrainPrimaryConfig(u);
             brainKeyEt.setText("");
-            brainKeyEt.setEnabled(false);
-            editKeyBtn.setText("Editar");
-            keyBadge.setText("Guardada ✓");
-            keyBadge.setTextColor(MINT);
-            styleRounded(keyBadge, MINT_SOFT, Color.TRANSPARENT, 6f * dp, dp);
+            boolean hasDirect = DjSecurity.hasSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY);
+            boolean hasShared = !hasDirect && DjSecurity.hasResolvedBrainKey(u, false);
+            brainKeyEt.setEnabled(!(hasDirect || hasShared));
+            editKeyBtn.setText((hasDirect || hasShared) ? "Editar" : "Listo");
+            if (hasDirect) {
+                keyBadge.setText("Guardada ✓");
+                keyBadge.setTextColor(MINT);
+                styleRounded(keyBadge, MINT_SOFT, Color.TRANSPARENT, 6f * dp, dp);
+            } else if (hasShared) {
+                keyBadge.setText("Compartida con Voz ✓");
+                keyBadge.setTextColor(MINT);
+                styleRounded(keyBadge, MINT_SOFT, Color.TRANSPARENT, 6f * dp, dp);
+            } else {
+                keyBadge.setText(u.requiresApiKey ? "Sin clave" : "Sin clave (local)");
+                keyBadge.setTextColor(TEXT_SLATE);
+                styleRounded(keyBadge, SURFACE_CONTROL, Color.TRANSPARENT, 6f * dp, dp);
+            }
             return true;
         };
 
@@ -546,17 +611,107 @@ public final class DjSettingsDialog {
             core.listBrainModelsAsync(DjSettings.getBrainPrimaryConfig(), false,
                     (ok, msg) -> main.post(() -> showInlineResult(brainResTv, msg, ok)));
         });
-        Button delBrainKeyBtn = makeSecondaryBtn(ctx, "Borrar clave", dp);
+        Button testJsonBtn = makeSecondaryBtn(ctx, "Probar JSON", dp);
+        testJsonBtn.setOnClickListener(v -> {
+            if (!saveBrain.getAsBoolean()) return;
+            showInlineResult(brainResTv, "Validando contrato JSON…", true);
+            core.testBrainStructuredJsonAsync(DjSettings.getBrainPrimaryConfig(), false,
+                    (ok, msg) -> main.post(() -> showInlineResult(brainResTv, (ok ? "✓ " : "⚠ ") + msg, ok)));
+        });
+        addWeighted(advBrainBtns, listModBtn, dp, true);
+        addWeighted(advBrainBtns, testJsonBtn, dp, false);
+        advBrainBody.addView(advBrainBtns);
+
+        Button delBrainKeyBtn = makeSecondaryBtn(ctx, "Borrar clave del cerebro", dp);
         delBrainKeyBtn.setTextColor(DANGER);
         delBrainKeyBtn.setOnClickListener(v -> {
             DjSecurity.deleteSecret(DjSecurity.SLOT_BRAIN_PRIMARY_KEY);
             keyBadge.setText("Sin clave");
             keyBadge.setTextColor(TEXT_SLATE);
+            styleRounded(keyBadge, SURFACE_CONTROL, Color.TRANSPARENT, 6f * dp, dp);
+            brainKeyEt.setEnabled(true);
             toast(ctx, "Clave del cerebro eliminada");
         });
-        addWeighted(advBrainBtns, listModBtn, dp, true);
-        addWeighted(advBrainBtns, delBrainKeyBtn, dp, false);
-        advBrainBody.addView(advBrainBtns);
+        advBrainBody.addView(delBrainKeyBtn);
+
+        // Brain Fallback mini-section inside Advanced accordion
+        View fbDiv = makeDivider(ctx, dp);
+        LinearLayout.LayoutParams fbdLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) Math.max(1f, dp));
+        fbdLp.topMargin = (int) (12 * dp);
+        fbdLp.bottomMargin = (int) (8 * dp);
+        fbDiv.setLayoutParams(fbdLp);
+        advBrainBody.addView(fbDiv);
+
+        final LlmProviderConfig fbCfg = DjSettings.getBrainFallbackConfig();
+        final Switch fbEnableSw = makeSimpleSwitch(ctx, "Usar cerebro de respaldo si el primario falla",
+                DjSettings.isBrainFallbackEnabled(), dp);
+        advBrainBody.addView(fbEnableSw);
+
+        final LinearLayout fbBox = new LinearLayout(ctx);
+        fbBox.setOrientation(LinearLayout.VERTICAL);
+        fbBox.setVisibility(DjSettings.isBrainFallbackEnabled() ? View.VISIBLE : View.GONE);
+        fbEnableSw.setOnCheckedChangeListener((b, checked) -> {
+            DjSettings.setBrainFallbackEnabled(checked);
+            fbBox.setVisibility(checked ? View.VISIBLE : View.GONE);
+        });
+
+        fbBox.addView(makeFieldLabel(ctx, "Protocolo respaldo", dp));
+        int fbProtoSel = 0;
+        for (int i = 0; i < protos.length; i++) {
+            if (fbCfg.protocol == protos[i]
+                    || (fbCfg.protocol == LlmProviderConfig.Protocol.OPENAI_CHAT && protos[i] == LlmProviderConfig.Protocol.OPENAI_COMPATIBLE)) {
+                fbProtoSel = i;
+                break;
+            }
+        }
+        final Spinner fbProtoSp = makeCleanSpinner(ctx, protoLabels, fbProtoSel, dp);
+        fbBox.addView(fbProtoSp);
+
+        fbBox.addView(makeFieldLabel(ctx, "Modelo respaldo", dp));
+        final EditText fbModelEt = makeInput(ctx, "Ej: gpt-4.1-mini o llama-3.3-70b-versatile", dp);
+        fbModelEt.setText(fbCfg.modelId);
+        fbBox.addView(fbModelEt);
+
+        fbBox.addView(makeFieldLabel(ctx, "URL respaldo", dp));
+        final EditText fbUrlEt = makeInput(ctx, "https://api.openai.com/v1/chat/completions", dp);
+        fbUrlEt.setTypeface(Typeface.MONOSPACE);
+        fbUrlEt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        fbUrlEt.setText(fbCfg.protocol == LlmProviderConfig.Protocol.GOOGLE_GEMINI ? fbCfg.baseUrl : fbCfg.resolvedEndpointUrl());
+        fbBox.addView(fbUrlEt);
+
+        fbBox.addView(makeFieldLabel(ctx, "Clave API respaldo", dp));
+        final EditText fbKeyEt = makePasswordInput(ctx, DjSecurity.hasSecret(DjSecurity.SLOT_BRAIN_FALLBACK_KEY)
+                ? "Guardada ✓ · escribe para cambiarla" : "Clave API del cerebro de respaldo", dp);
+        fbBox.addView(fbKeyEt);
+
+        Button saveFbBtn = makeSecondaryBtn(ctx, "Guardar respaldo", dp);
+        saveFbBtn.setOnClickListener(v -> {
+            LlmProviderConfig nextFb = LlmProviderConfig.fromJson(DjSettings.getBrainFallbackConfig().toJson().toString());
+            int fpi = fbProtoSp.getSelectedItemPosition();
+            nextFb.protocol = protos[fpi];
+            nextFb.name = protoLabels[fpi] + " (Respaldo)";
+            nextFb.modelId = fbModelEt.getText().toString().trim();
+            String[] normFb = LlmProviderConfig.normalizeUserEndpoint(nextFb.protocol, fbUrlEt.getText().toString().trim());
+            nextFb.baseUrl = normFb[0];
+            nextFb.endpointPath = normFb[1];
+            String err = DjSecurity.validateEndpointUrl(nextFb.resolvedEndpointUrl(), DjSettings.isAllowLocalHttp());
+            if (err != null || nextFb.modelId.isEmpty()) {
+                showInlineResult(brainResTv, err != null ? err : "Completa URL y modelo de respaldo.", false);
+                return;
+            }
+            String fk = fbKeyEt.getText().toString().trim();
+            if (!fk.isEmpty()) {
+                DjSecurity.saveSecret(DjSecurity.SLOT_BRAIN_FALLBACK_KEY, fk);
+                fbKeyEt.setText("");
+            }
+            DjSettings.setBrainFallbackConfig(nextFb);
+            DjSettings.setBrainFallbackEnabled(true);
+            showInlineResult(brainResTv, "✓ Respaldo guardado (" + nextFb.modelId + ")", true);
+            toast(ctx, "Cerebro de respaldo guardado");
+        });
+        fbBox.addView(saveFbBtn);
+        advBrainBody.addView(fbBox);
 
         root.addView(makeLeftAccordion(ctx, "Opciones avanzadas del Cerebro", advBrainBody, dp));
 
@@ -587,18 +742,26 @@ public final class DjSettingsDialog {
         root.addView(geminiForm);
 
         geminiForm.addView(makeFieldLabel(ctx, "Clave API de Gemini TTS", dp));
-        final EditText geminiKey = makePasswordInput(ctx, DjSecurity.hasSecret(DjSecurity.SLOT_VOICE_KEY)
-                ? "Guardada ✓ · escribe para cambiarla" : "Pega tu clave de Google AI Studio / Gemini", dp);
+        String gemKeyHint = DjSecurity.hasSecret(DjSecurity.SLOT_VOICE_KEY)
+                ? "Guardada ✓ · escribe para cambiarla"
+                : (DjSecurity.isVoiceUsingSharedBrainKey(DjSettings.VoiceProvider.GOOGLE_GEMINI)
+                    ? "Compartida con Cerebro ✓ · escribe para usar otra"
+                    : "Pega tu clave de Google AI Studio / Gemini");
+        final EditText geminiKey = makePasswordInput(ctx, gemKeyHint, dp);
         geminiForm.addView(geminiKey);
 
         geminiForm.addView(makeFieldLabel(ctx, "Modelo Gemini TTS", dp));
         DjSettings.VoiceOption[] gemModels = DjSettings.GEMINI_TTS_MODELS;
         String[] gemModelLabels = new String[gemModels.length];
         int gemModelSel = 0;
+        boolean matchedGemPreset = false;
         String savedGemModel = DjSettings.getGeminiTtsModel();
         for (int i = 0; i < gemModels.length; i++) {
             gemModelLabels[i] = gemModels[i].labelEs;
-            if (gemModels[i].id.equalsIgnoreCase(savedGemModel)) gemModelSel = i;
+            if (gemModels[i].id.equalsIgnoreCase(savedGemModel)) {
+                gemModelSel = i;
+                matchedGemPreset = true;
+            }
         }
         Spinner gemModelSp = makeCleanSpinner(ctx, gemModelLabels, gemModelSel, dp);
         geminiForm.addView(gemModelSp);
@@ -619,6 +782,9 @@ public final class DjSettingsDialog {
         gemCustomBody.setOrientation(LinearLayout.VERTICAL);
         gemCustomBody.addView(makeFieldLabel(ctx, "Modelo personalizado (opcional)", dp));
         EditText geminiCustomModel = makeInput(ctx, "Ej: gemini-2.5-flash-preview-tts", dp);
+        if (!matchedGemPreset && !savedGemModel.isEmpty()) {
+            geminiCustomModel.setText(savedGemModel);
+        }
         gemCustomBody.addView(geminiCustomModel);
         geminiForm.addView(makeLeftAccordion(ctx, "Modelo Gemini personalizado", gemCustomBody, dp));
 
@@ -747,8 +913,12 @@ public final class DjSettingsDialog {
         }));
         remoteForm.addView(voiceNameEt);
 
-        EditText voiceKeyEt = makePasswordInput(ctx, DjSecurity.hasSecret(DjSecurity.SLOT_CUSTOM_VOICE_KEY)
-                ? "Guardada ✓ · escribe para cambiarla" : "Clave API (OpenAI sk-... o servidor local)", dp);
+        String oaiKeyHint = DjSecurity.hasSecret(DjSecurity.SLOT_CUSTOM_VOICE_KEY)
+                ? "Guardada ✓ · escribe para cambiarla"
+                : (DjSecurity.isVoiceUsingSharedBrainKey(DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS)
+                    ? "Compartida con Cerebro ✓ · escribe para usar otra"
+                    : "Clave API (OpenAI sk-... o servidor local)");
+        EditText voiceKeyEt = makePasswordInput(ctx, oaiKeyHint, dp);
         remoteForm.addView(voiceKeyEt);
         Switch voiceLocalHttp = makeSimpleSwitch(ctx, "Permitir HTTP en red local", DjSettings.isAllowLocalHttp(), dp);
         remoteForm.addView(voiceLocalHttp);
@@ -756,6 +926,11 @@ public final class DjSettingsDialog {
         // Shared fallback controls for all cloud voice engines
         LinearLayout fallbackBox = new LinearLayout(ctx);
         fallbackBox.setOrientation(LinearLayout.VERTICAL);
+        Switch shareKeySw = makeSimpleSwitch(ctx, "Compartir clave API entre Cerebro y Voz (mismo proveedor)",
+                DjSettings.isShareBrainKeyForVoice(), dp);
+        shareKeySw.setOnCheckedChangeListener((b, c) -> DjSettings.setShareBrainKeyForVoice(c));
+        fallbackBox.addView(shareKeySw);
+
         Switch cloudFbSw = makeSimpleSwitch(ctx, "Respaldo automático entre motores en la nube",
                 DjSettings.isCloudVoiceFallbackEnabled(), dp);
         cloudFbSw.setOnCheckedChangeListener((b, c) -> DjSettings.setCloudVoiceFallbackEnabled(c));

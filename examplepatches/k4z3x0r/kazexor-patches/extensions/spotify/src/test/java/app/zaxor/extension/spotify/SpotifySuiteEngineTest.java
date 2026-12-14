@@ -153,4 +153,86 @@ public class SpotifySuiteEngineTest {
         assertEquals(75L, SpotifyAudioGuard.getTodayListeningSeconds());
         assertEquals(75L, SpotifyAudioGuard.getTotalListeningSeconds());
     }
+
+    @Test
+    public void signatureTrustCertMatchesOfficialSpotifySha256() throws Exception {
+        byte[] cert = SpotifySignatureTrust.getSpotifyCertBytes();
+        assertEquals(891, cert.length);
+        byte[] sha256 = java.security.MessageDigest.getInstance("SHA-256").digest(cert);
+        StringBuilder hex = new StringBuilder();
+        for (byte b : sha256) hex.append(String.format("%02x", b));
+        assertEquals("6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd", hex.toString());
+        assertTrue(SpotifySignatureTrust.isSelfPackage("com.spotify.music"));
+        assertFalse(SpotifySignatureTrust.isSelfPackage("com.android.vending"));
+    }
+
+    @Test
+    public void smartAudioAdAutoMuteDetectsAdMetadataOnly() {
+        assertTrue(SpotifyAudioGuard.isAdTrackMetadata("spotify:ad:abc123", "Some Brand", "Sponsor"));
+        assertTrue(SpotifyAudioGuard.isAdTrackMetadata("spotify:track:xyz", "Advertisement", ""));
+        assertFalse(SpotifyAudioGuard.isAdTrackMetadata("spotify:track:4cOdK2wGLETKBW3PvgPWqT", "Never Gonna Give You Up", "Rick Astley"));
+        assertFalse(SpotifyAudioGuard.isAdTrackMetadata("spotify:episode:123", "Podcast Ep 1", "Host"));
+    }
+
+    @Test
+    public void proEcosystemSuiteFisherYatesVinylAccentLanAndAuto() {
+        List<String> src = java.util.Arrays.asList("a", "b", "c", "d", "e", "f");
+        List<String> shuf = SpotifyProAudioSuite.shuffleFisherYates(src, new java.util.Random(42L));
+        assertEquals(src.size(), shuf.size());
+        assertTrue(shuf.containsAll(src));
+
+        assertEquals(0.82f, SpotifyProAudioSuite.resolveVinylSpeedMultiplier("SLOWED_REVERB"), 0.001f);
+        assertEquals(1.25f, SpotifyProAudioSuite.resolveVinylSpeedMultiplier("NIGHTCORE"), 0.001f);
+        assertEquals(0xFF00E5FF, SpotifyProAudioSuite.resolveAccentColor("CYBER_CYAN"));
+        assertEquals(0xFFFF6600, SpotifyProAudioSuite.resolveAccentColor("#FF6600"));
+        assertTrue(SpotifyProAudioSuite.isValidLanStreamUrl("http://192.168.1.10:4533/rest/stream?id=1"));
+        assertFalse(SpotifyProAudioSuite.isValidLanStreamUrl("ftp://bad.host/file.mp3"));
+
+        SpotifySettings.markApplied(SpotifyPatchFeature.ANDROID_AUTO_CAR_BRIDGE.id);
+        assertTrue(SpotifyHooks.isAndroidAutoCallerAllowed("com.google.android.apps.auto.dhu"));
+        assertTrue(SpotifyHooks.isAndroidAutoCallerAllowed("gb.xxy.hr"));
+        assertFalse(SpotifyHooks.isAndroidAutoCallerAllowed("com.unknown.random.app"));
+    }
+
+    @Test
+    public void exclusiveWeaponsBalanceSonglinkAndSnapshotJson() {
+        float[] mono = SpotifyExclusiveWeapons.computeLeftRightGains(-50, true);
+        assertEquals(1.0f, mono[0], 0.001f);
+        assertEquals(1.0f, mono[1], 0.001f);
+
+        float[] leftBias = SpotifyExclusiveWeapons.computeLeftRightGains(-40, false);
+        assertEquals(1.0f, leftBias[0], 0.001f);
+        assertEquals(0.6f, leftBias[1], 0.001f);
+
+        assertEquals("https://song.link/s/4cOdK2wGLETKBW3PvgPWqT",
+                SpotifyExclusiveWeapons.toSonglinkUrl("https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=abc"));
+        assertEquals("https://song.link/s/4cOdK2wGLETKBW3PvgPWqT",
+                SpotifyExclusiveWeapons.toSonglinkUrl("spotify:track:4cOdK2wGLETKBW3PvgPWqT"));
+        assertTrue(SpotifyExclusiveWeapons.toYouTubeMusicSearchUrl("Blinding Lights", "The Weeknd").contains("music.youtube.com"));
+
+        String json = SpotifyExclusiveWeapons.buildTrackMetadataJson("spotify:track:4cOdK2wGLETKBW3PvgPWqT", "Track", "Artist", "Album");
+        assertTrue(json.contains("\"songlink\":\"https://song.link/s/4cOdK2wGLETKBW3PvgPWqT\""));
+    }
+
+    @Test
+    public void audiophileApexSuiteSkipperLoopAnkiLrclibAndDayNight() {
+        assertTrue(SpotifyAudiophileApexSuite.shouldAutoSkipTrack("Song (Sped Up)", "Artist", "sped up, remix"));
+        assertFalse(SpotifyAudiophileApexSuite.shouldAutoSkipTrack("Original Song", "Artist", "sped up, remix"));
+
+        SpotifyAudiophileApexSuite.clearLoopPoints();
+        assertFalse(SpotifyAudiophileApexSuite.isLoopConfigured());
+        SpotifyAudiophileApexSuite.markLoopPointA(10_000L);
+        SpotifyAudiophileApexSuite.markLoopPointB(25_000L);
+        assertTrue(SpotifyAudiophileApexSuite.isLoopConfigured());
+        assertEquals(15_000L, SpotifyAudiophileApexSuite.getLoopDurationMs());
+        SpotifyAudiophileApexSuite.clearLoopPoints();
+
+        assertTrue(SpotifyAudiophileApexSuite.isNightWindowHour(23));
+        assertTrue(SpotifyAudiophileApexSuite.isNightWindowHour(3));
+        assertFalse(SpotifyAudiophileApexSuite.isNightWindowHour(14));
+
+        assertEquals("\"hello\",\"xin chao\",\"Track\"\n",
+                SpotifyAudiophileApexSuite.formatAnkiCsvLine("hello", "xin chao", "Track"));
+        assertTrue(SpotifyAudiophileApexSuite.buildLrclibApiUrl("The Weeknd", "Blinding Lights").contains("lrclib.net/api/get"));
+    }
 }

@@ -8,18 +8,50 @@ package app.jellyfinsta.patches.instagram.ads
 
 import app.jellyfinsta.patches.instagram.misc.mobileconfig.overrideMobileConfigBooleanFlag
 import app.jellyfinsta.patches.instagram.utils.Constants.COMPATIBILITY_INSTAGRAM
+import app.jellyfinsta.patches.instagram.utils.Constants.EDIT_MEDIA_INFO_FRAGMENT_CLASS
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchFirst
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
-private const val MEDIA_CLASS = "Lcom/instagram/feed/media/Media;"
+private object EditMediaInfoGetCurrentMediaIdFingerprint : Fingerprint(
+    definingClass = EDIT_MEDIA_INFO_FRAGMENT_CLASS,
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(EDIT_MEDIA_INFO_FRAGMENT_CLASS),
+    filters = listOf(
+        fieldAccess(definingClass = "this", opcode = Opcode.IGET_OBJECT, location = MatchFirst()),
+        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+        fieldAccess(type = "I", opcode = Opcode.IGET, location = MatchAfterImmediately()),
+        opcode(Opcode.IF_LTZ, location = MatchAfterImmediately()),
+        fieldAccess(definingClass = "this", type = "Ljava/util/List;", opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
+        methodCall(smali = "Ljava/util/List;->size()I", location = MatchAfterImmediately()),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        opcode(Opcode.IF_GE, location = MatchAfterImmediately()),
+        methodCall(
+            smali = "Ljava/util/List;->get(I)Ljava/lang/Object;",
+            location = MatchAfterImmediately(),
+        ),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        opcode(Opcode.CHECK_CAST, location = MatchAfterImmediately()),
+    ),
+)
+
+private val mediaClassName: String by lazy {
+    EditMediaInfoGetCurrentMediaIdFingerprint.instructionMatches.last()
+        .instruction
+        .getReference<TypeReference>()!!
+        .type
+}
 
 private object DisableAdsFingerprint : Fingerprint(
     strings = listOf("Is ad pod"),
@@ -30,9 +62,8 @@ private object ContextualFeedFilterFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/Object;"),
     filters = listOf(
         opcode(Opcode.CHECK_CAST, location = MatchFirst()),
-        methodCall(smali = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"),
-        methodCall(parameters = listOf(), returnType = MEDIA_CLASS),
-        string("ig4a-instagram-schema"),
+        string("feed_contextual_self_profile"),
+        methodCall(parameters = listOf(), returnType = mediaClassName),
         string("itas-android"),
     ),
 )
@@ -42,7 +73,7 @@ private object FeedAdInsertionFingerprint : Fingerprint(
     filters = listOf(
         string("instagram_ad_async_ad_controller_action_success"),
         string("timeline_request"),
-        methodCall(definingClass = MEDIA_CLASS, parameters = listOf(), returnType = "Z"),
+        methodCall(definingClass = mediaClassName, parameters = listOf(), returnType = "Z"),
     ),
 )
 

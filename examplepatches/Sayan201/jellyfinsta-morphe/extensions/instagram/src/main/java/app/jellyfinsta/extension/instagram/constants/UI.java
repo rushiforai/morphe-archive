@@ -29,7 +29,6 @@ public final class UI {
     public static final String DRAWABLE_ARROW_BACK = "instagram_arrow_left_pano_outline_24";
     public static final String DRAWABLE_CHEVRON_RIGHT = "instagram_chevron_right_outline_16";
     public static final String DRAWABLE_CHEVRON_RIGHT_RTL = "instagram_chevron_right_outline_rtl_16";
-    public static final String DRAWABLE_STACK_ICON = "fb_ic_changed_beliefs_outline_24";
     public static final String DRAWABLE_DEBUG_ICON = "instagram_app_instagram_pano_outline_24";
 
     private UI() {}
@@ -83,7 +82,7 @@ public final class UI {
     public static int getBackgroundColor() {
         int primaryBackground = getThemedColour("igds_color_primary_background");
         return isDarkMode()
-                ? ResourceUtils.getColor("igds_prism_black", primaryBackground)
+                ? ResourceUtils.getColor("camera_settings_background", primaryBackground)
                 : primaryBackground;
     }
 

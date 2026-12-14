@@ -3,7 +3,7 @@ package dev.jason.gboardpatches.patches.gboard.features.learntypedwords
 import app.morphe.patcher.patch.resourcePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.applyFeatureMarker
 import dev.jason.gboardpatches.patches.gboard.shared.childElements
-import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8And18_8_3
 import org.w3c.dom.Element
 
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
@@ -14,15 +14,19 @@ internal const val LEARNED_WORDS_BACKUP_MARKER =
 internal const val LEARNED_WORDS_BACKUP_ACTIVITY =
     "app.template.extension.learnwords.LearnedWordsBackupActivity"
 
+/** The list screen the backup screen opens with "View learned words". */
+internal const val LEARNED_WORDS_LIST_ACTIVITY =
+    "app.template.extension.learnwords.LearnedWordsListActivity"
+
 /**
- * The backup screen has no bytecode of its own: the activity is already part of the shared
- * extension. It only needs a manifest entry, plus a marker so the settings page can hide itself
- * when this patch was not selected.
+ * The backup and list screens have no bytecode of their own: the activities are already part of the
+ * shared extension. They only need manifest entries, plus a marker so the settings page can hide
+ * itself when this patch was not selected.
  */
 internal val gboardLearnedWordsBackupPatch = resourcePatch(
     description = "Adds the Learned words backup settings screen.",
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(gboardCompatibility18_8And18_8_3())
 
     finalize {
         applyFeatureMarker(LEARNED_WORDS_BACKUP_MARKER)
@@ -32,14 +36,16 @@ internal val gboardLearnedWordsBackupPatch = resourcePatch(
             val application = manifest.childElements("application").firstOrNull()
                 ?: error("Could not find application element in AndroidManifest.xml")
 
-            val activity = application.childElements("activity").firstOrNull {
-                it.androidAttribute("name") == LEARNED_WORDS_BACKUP_ACTIVITY
-            } ?: document.createElement("activity").also { createdActivity ->
-                application.appendChild(createdActivity)
-            }
+            for (className in listOf(LEARNED_WORDS_BACKUP_ACTIVITY, LEARNED_WORDS_LIST_ACTIVITY)) {
+                val activity = application.childElements("activity").firstOrNull {
+                    it.androidAttribute("name") == className
+                } ?: document.createElement("activity").also { createdActivity ->
+                    application.appendChild(createdActivity)
+                }
 
-            activity.setAndroidAttribute("name", LEARNED_WORDS_BACKUP_ACTIVITY)
-            activity.setAndroidAttribute("exported", "false")
+                activity.setAndroidAttribute("name", className)
+                activity.setAndroidAttribute("exported", "false")
+            }
         }
     }
 }

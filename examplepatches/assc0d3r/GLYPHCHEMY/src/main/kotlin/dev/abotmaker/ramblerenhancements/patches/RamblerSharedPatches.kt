@@ -32,7 +32,7 @@ import java.util.WeakHashMap
 
 internal const val GBOARD_PACKAGE = "com.google.android.inputmethod.latin"
 internal const val VERIFIED_GBOARD_VERSION = "18.5.4.993608717-release-arm64-v8a"
-internal const val EXPERIMENTAL_GBOARD_VERSION = "18.8.0.1022711984-beta-arm64-v8a"
+internal const val EXPERIMENTAL_GBOARD_VERSION = "18.8.0.1022711984-arm64-v8a"
 internal val COMPATIBILITY_GBOARD = Compatibility(
     name = "Gboard",
     packageName = GBOARD_PACKAGE,
@@ -49,12 +49,12 @@ internal val COMPATIBILITY_GBOARD = Compatibility(
             description = "Experimental standalone target (without Gboard Patches).",
         ),
         AppTarget(
-            version = "18.8.1.1022711984-beta-arm64-v8a",
+            version = "18.8.1.1022711984-arm64-v8a",
             isExperimental = true,
             description = "Glyphchemy 18.8.1 fork target.",
         ),
         AppTarget(
-            version = "18.8.3.1022711984-beta-arm64-v8a",
+            version = "18.8.3.1022711984-arm64-v8a",
             isExperimental = false,
             description = "Glyphchemy 18.8.3 fork target.",
         ),
@@ -85,12 +85,12 @@ internal val FORK_COMPATIBILITY_GBOARD = Compatibility(
             description = "Experimental standalone target (without Gboard Patches).",
         ),
         AppTarget(
-            version = "18.8.1.1022711984-beta-arm64-v8a",
+            version = "18.8.1.1022711984-arm64-v8a",
             isExperimental = false,
             description = "Glyphchemy 18.8.1 fork target.",
         ),
         AppTarget(
-            version = "18.8.3.1022711984-beta-arm64-v8a",
+            version = "18.8.3.1022711984-arm64-v8a",
             isExperimental = false,
             description = "Glyphchemy 18.8.3 fork target.",
         ),
@@ -1896,3 +1896,4 @@ private fun isInputBundleCandidate(
             controllerMethod.parameterTypes[2].toString() == "Z"
     }
 }
+

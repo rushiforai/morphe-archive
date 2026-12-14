@@ -9,8 +9,8 @@ country filters to the X (Twitter) Android app.
 Add this repository as a patch source in Morphe Manager:
 https://morphe.software/add-source?github=AetherMagee/xposed-patches
 
-Then patch X 12.19.1-release.0 (the APKM from APKMirror). Works on its own and alongside
-[piko](https://github.com/crimera/piko).
+Then patch X `12.19.1-release.0` or NewX (`12.43.0-prod.01` / `12.50.0-prod.01`, the APKM from
+APKMirror). Works on its own and alongside [piko](https://github.com/crimera/piko).
 
 ## Features
 
@@ -34,9 +34,6 @@ fall back to X's own "About this account" query, sent through the app's own sign
 client. Fresh English results are contributed back to the cache, like the extension does.
 Results are cached on the device for 60 days.
 
-Badges show what X reports, not anyone's live location or the device used for a post. A
-location warning is not proof of VPN use.
-
 ### Privacy
 
 With the community cache on (default, can be turned off in settings), the handles of
@@ -46,9 +43,9 @@ and what X reports about them is shared back. Your X session is never sent there
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.1.0](https://github.com/AetherMagee/xposed-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
+> **[v1.2.0](https://github.com/AetherMagee/xposed-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
 <details open>
-<summary>📦 Twitter&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<summary>📦 Twitter&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -59,6 +56,7 @@ and what X reports about them is shared back. Your X session is never sent there
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Account location badges](#account-location-badges) | Shows X-Posed style country badges next to names and highlights or hides posts from chosen countries, without reporting passive engagement with them. Data comes from the X-Posed community cache, falling back to X's "About this account". Tap a badge for account details and settings. |  |
+| [NewX: Account location badges](#newx-account-location-badges) | Shows X-Posed style country badges next to names and highlights or hides posts from chosen countries in NewX, without reporting passive engagement with them. Data comes from the X-Posed community cache, falling back to X's "About this account". Tap a badge for account details and settings. |  |
 
 </details>
 

@@ -59,6 +59,11 @@ val optimizeStartupAndBatteryPatch = patch(
                     }
                 }
             }
+            manifest.elements("meta-data").forEach { meta ->
+                if (meta.attribute("android:name") == "android.net.http.EnableTelemetry") {
+                    meta.setAttribute("android:value", "false")
+                }
+            }
         }
     }
 }

@@ -82,7 +82,7 @@ world.LoginPage.ShowCookieBanner = true;
   get the answer the world gave when they came, late: a vote made meanwhile isn't in it. BaconReader's Reddit requests
   have no timeout, so a delay alone never fails one.
 - `AddMedia(path, contentType, bytes)` serves any file; `MediaAsset` holds the small ones it ships: a GIF, a bigger one
-  (`LargeGif`, 0.4 MB), a JPEG, a PNG, an MP4 with an audio track (two seconds, and `LongMp4`, ten), a ten-second video
+  (`LargeGif`, 0.4 MB), a JPEG, a tall JPEG (`TallJpeg`, 320×1600), a PNG, an MP4 with an audio track (two seconds, and `LongMp4`, ten), a ten-second video
   as DASH and HLS playlists and their video and sound renditions (and playlists without the sound), and a web page whose
   script asks for the page again with `?script=ran` once it runs. `AddVideoWithoutPost()` serves one that no post has, whose `/video/<id>` is a 404. `AddRedditVideo(id)` serves a video as v.redd.it
   does.
@@ -168,11 +168,14 @@ what the app asked (`RedGifs.Requests`: each token asked for, and each lookup wi
   `<base>/_media/media.redgifs.com/<Id>.mp4`, `-mobile.mp4`, `-poster.jpg` and `-mobile.jpg`, named as RedGIFs names
   them. `RedGifState.Deleted` makes one RedGIFs deleted.
 - Every answer is RedGIFs' own of 2026-11-03, its fields in RedGIFs' order: a token is bound to the User-Agent it was
-  given to (RedGIFs binds it to the address too); a lookup without a token is `401 AuthorizationHeaderMissing`, with one
-  RedGIFs never gave `401 Unauthorized`, with another User-Agent `401 WrongSender`; a deleted video is `410 GifDeleted`,
-  one RedGIFs never had `404 GifNotFound`.
-- `RedGifs.ForgetTokens()` refuses each token it gave, `401 WrongSender`, as RedGIFs does once the phone's address
+  given to and, by the connection that asked for it, to the address; a lookup without a token is
+  `401 AuthorizationHeaderMissing`; with one RedGIFs refuses (never gave, forgotten, another User-Agent or address)
+  `401 Unauthorized` "Could not authenticate your request.", as RedGIFs answered on 2026-11-30; a deleted video is
+  `410 GifDeleted`, one RedGIFs never had `404 GifNotFound`.
+- `RedGifs.ForgetTokens()` refuses each token it gave, `401 Unauthorized`, as RedGIFs does once the phone's address
   changes, until the app asks for a new one.
+- `RedGifs.GiveEachConnectionItsOwnAddress()` forgets the tokens it gave, and from then on takes a token only on the
+  connection it gave it on, as RedGIFs does on a network that gives each of the phone's connections its own address.
 
 ## YouTube
 

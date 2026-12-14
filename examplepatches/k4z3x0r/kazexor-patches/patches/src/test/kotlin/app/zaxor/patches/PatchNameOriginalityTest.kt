@@ -62,6 +62,11 @@ class PatchNameOriginalityTest {
                     "skip passkey sign-in", "slide chats in and out", "stop analytics uploads",
                     "unsend several messages", "use system emoji", "write longer notes",
                     "remove telemetry & analytics", "timeline folder filter",
+                    // External Facebook Lite Morphe community guard set
+                    "disable in-app browser", "double tap to seek", "hide sponsored posts",
+                    "install beside meta's apps", "morphe settings", "open profile when no reels",
+                    "seek bar for short videos", "skip creator's reels page", "use system font",
+                    "use system font in feed", "video download and auto next reel",
                 )
             ).toSet()
         assertTrue(externalNames.size >= 240, "Expected >= 240 external patch names in guard set, found ${externalNames.size}")
@@ -100,7 +105,7 @@ class PatchNameOriginalityTest {
         val crossAppDups = globalNames.filterValues { it.size > 1 }
         assertEquals(emptyMap(), crossAppDups, "Duplicate cross-app patch names across KazeXor portfolio: $crossAppDups")
         val totalPatches = perAppNames.values.sumOf { it.size }
-        assertEquals(515, totalPatches, "Expected 515 unique modular patches across the 8-app KazeXor portfolio")
+        assertEquals(809, totalPatches, "Expected 835 unique modular patches across the 9-app KazeXor portfolio")
     }
 
     @Test
@@ -111,7 +116,7 @@ class PatchNameOriginalityTest {
             """"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|/\*[\s\S]*?\*/|//[^\n]*""",
         )
         val violations = mutableListOf<String>()
-        for (app in listOf("instagram", "locket", "maps", "messenger", "netflix", "photos", "spotify")) {
+        for (app in listOf("fblite", "instagram", "locket", "maps", "messenger", "netflix", "photos", "spotify")) {
             val extMain = File(root, "extensions/$app/src/main/java")
             extMain.walkTopDown()
                 .filter { it.isFile && it.extension == "java" }

@@ -4,14 +4,14 @@ import java.io.IOException;import java.util.*;import org.json.*;import org.jsoup
 
 /** Public board menus only; no posts or executable site code are retained. */
 final class SiteBoardMenuProtocol {
- static final String[] KINDS={"edge","kenmo","bakusai","futaba","animanch"};
- static String title(String kind){return kind.equals("edge")?"エッヂ":kind.equals("kenmo")?"オルグ板":kind.equals("bakusai")?"爆サイ":kind.equals("futaba")?"ふたば":"あにまん";}
- static String home(String kind){return kind.equals("edge")?"https://bbs.eddibb.cc/liveedge/":kind.equals("kenmo")?"https://kenmo.org/":kind.equals("bakusai")?"https://bakusai.com/":kind.equals("futaba")?"https://www.2chan.net/":AnimanchProtocol.ORIGIN+"/";}
+ static final String[] KINDS={"edge","kenmo","bakusai","futaba","animanch",TanukiProtocol.KIND};
+ static String title(String kind){return kind.equals(TanukiProtocol.KIND)?"たぬき板（試験中）":kind.equals("edge")?"エッヂ":kind.equals("kenmo")?"オルグ板":kind.equals("bakusai")?"爆サイ":kind.equals("futaba")?"ふたば":"あにまん";}
+ static String home(String kind){return kind.equals(TanukiProtocol.KIND)?TanukiProtocol.HOME:kind.equals("edge")?"https://bbs.eddibb.cc/liveedge/":kind.equals("kenmo")?"https://kenmo.org/":kind.equals("bakusai")?"https://bakusai.com/":kind.equals("futaba")?"https://www.2chan.net/":AnimanchProtocol.ORIGIN+"/";}
  static final String[] REGIONS={"hokkaido","hokubukyusyu","hokuriku","kansai","kitakanto","kitatohoku","koshinetstu","minamikanto","minamitohoku","nanbukyusyu","okinawa","sanin","sanyo","shikoku","tokai"};
  static final String[] REGION_NAMES={"北海道","北部九州","北陸","関西","北関東","北東北","甲信越","南関東","南東北","南部九州","沖縄","山陰","山陽","四国","東海"};
  static final class Choice {final String name,url,group;Choice(String name,String url,String group){this.name=name;this.url=url;this.group=group;}@Override public String toString(){return name+(group.isEmpty()?"":"（"+group+"）");}}
  static String source(String kind,int region)throws IOException{
-  if(kind.equals("edge"))return home(kind);
+  if(kind.equals("edge")||kind.equals(TanukiProtocol.KIND))return home(kind);
   if(kind.equals("kenmo"))return "https://kenmo.org/bbsmenu.html";
   if(kind.equals("futaba"))return "https://www.2chan.net/bbsmenu.html";
   if(kind.equals("animanch"))return "https://bbs-menu.pages.dev/animanch_bbsmenu/bbsmenu.json";
@@ -21,6 +21,10 @@ final class SiteBoardMenuProtocol {
  static List<Choice> parse(String kind,String content)throws IOException{
   LinkedHashMap<String,Choice> rows=new LinkedHashMap<>();
   if(kind.equals("edge"))add(rows,kind,"エッヂ",home(kind),"エッヂ");
+  else if(kind.equals(TanukiProtocol.KIND)){
+   add(rows,kind,"雑談たぬき",home(kind),"たぬき");
+   add(rows,kind,"たぬき（nohara）",TanukiProtocol.NOHARA_HOME,"たぬき");
+  }
   else if(kind.equals("bakusai")||kind.equals("animanch"))try{
    JSONArray groups=new JSONObject(content).getJSONArray("menu_list");for(int n=0;n<groups.length();n++){JSONArray entries=groups.getJSONObject(n).getJSONArray("category_content");for(int i=0;i<entries.length();i++){JSONObject row=entries.getJSONObject(i);add(rows,kind,row.optString("board_name"),row.optString("url"),row.optString("category_name"));}}
   }catch(JSONException invalid){throw new IOException("板一覧のJSONを確認できません",invalid);}

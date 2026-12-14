@@ -49,7 +49,7 @@ val locketHistoryReactionPatch = bytecodePatch(
         val senderBody = senderMethod.instructions.toList()
         val launchIndex = senderBody.indexOfFirst { instruction ->
             (instruction as? ReferenceInstruction)?.reference?.toString()
-                ?.contains("Lm75;-><init>") == true
+                ?.contains("Lfr5;-><init>") == true
         }
         if (launchIndex < 0) {
             throw PatchException("Could not locate the History reaction launch.")
@@ -69,8 +69,8 @@ val locketHistoryReactionPatch = bytecodePatch(
                 if-eqz v0, :stock
                 or-int/lit8 p1, p1, 0x8
                 sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-                new-instance v1, Lv0g;
-                invoke-direct {v1, v0}, Lv0g;-><init>(Ljava/lang/Object;)V
+                new-instance v1, Leog;
+                invoke-direct {v1, v0}, Leog;-><init>(Ljava/lang/Object;)V
                 move-object p5, v1
                 :stock
                 nop

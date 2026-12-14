@@ -91,12 +91,14 @@ class HoldReelFor2xFixtureTest {
      */
     private val fixedHoldSpeedBuilds = setOf(
         "589.0.0.103.55-arm64-v8a", "589.0.0.103.55-armeabi-v7a", "589.0.0.103.55-arm64-v8a-minapi28-storeless",
+        "590.1.0.55.111-arm64-v8a", "590.1.0.55.111-armeabi-v7a",
     )
 
     /**
      * The phone builds that inline the feed video 2x tip's check into the player's setup, as 586's
      * Android 9 build does: 587 dropped LX/05dZ;->A00 and read the flag in LX/05iD;->A1D. 588 has
      * the check back (LX/05xv;->A00); 589 drops it again and reads LX/06GO;->A01 in LX/06Du;->A0L.
+     * 590 has the check back (arm64 LX/05s1;->A00, read 2026-12-13).
      */
     private val inlinedHoldNux = setOf("589.0.0.103.55-arm64-v8a", "589.0.0.103.55-armeabi-v7a")
 
@@ -106,7 +108,7 @@ class HoldReelFor2xFixtureTest {
      */
     private val selfReleasingAndroid9 = setOf("589.0.0.103.55")
 
-    /** Builds whose feed video hold makes its state update through a static taking the array alone (589: LX/0Ame;->A0T). */
+    /** Builds whose feed video hold makes its state update through a static taking the array alone (589: LX/0Ame;->A0T; 590 makes it in the lambda again, read 2026-12-13). */
     private val arrayFactoryHolds = setOf("589.0.0.103.55")
 
     /** The ten instructions before [taken] in [code], as their opcodes with what they reference or load, registers left out. */

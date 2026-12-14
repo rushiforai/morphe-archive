@@ -180,6 +180,7 @@ internal const val T_LEAGUE_MATCHES = "Lcom/fotmob/models/LeagueMatches;"
 internal const val T_LIVE_MATCHES = "Lcom/fotmob/models/LiveMatches;"
 private const val SEARCH = "Lcom/fotmob/models/search/"
 private const val T_LOCALIZATION_MAP = "Lcom/fotmob/models/LocalizationMap;"
+private const val T_FIFA_COUNTRIES = "Lcom/fotmob/models/FIFACountries;"
 
 /** The extension's FotMobModels key ("League.id") to the field R8 named. */
 internal typealias ResolvedNames = LinkedHashMap<String, String>
@@ -315,8 +316,36 @@ internal fun leagueCountryName(source: ModelSource, league: ClassDef, rawCountry
             }
         }
     }
-    if (found.size != 1) throw PatchException("${league.type}: ${found.size} country name fields passed to LocalizationMap.a with the country code, expected one ($found)")
-    return league.instanceFields().single { it.name == found.single() }
+    if (found.size == 1) return league.instanceFields().single { it.name == found.single() }
+    if (found.size > 1) {
+        throw PatchException("${league.type}: ${found.size} country name fields passed to LocalizationMap.a with the country code, expected one ($found)")
+    }
+
+    // 245: LocalizationMap is gone. The country name is League.f, read by the single ()String getter
+    // that falls back through FIFACountries.a(countryCode). The other String field read there is the
+    // raw country code; keep the model key a String (q.a() would change the key type).
+    val getter = league.methods.singleOrNull { method ->
+        method.returnType == "Ljava/lang/String;" &&
+            method.parameterTypes.isEmpty() &&
+            !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.implementation?.instructions?.any { insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                insn.opcode == Opcode.INVOKE_STATIC &&
+                    ref?.definingClass == T_FIFA_COUNTRIES &&
+                    ref.name == "a" &&
+                    ref.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;") &&
+                    ref.returnType == "Ljava/lang/String;"
+            } == true
+    } ?: throw PatchException("${league.type}: no single country-name getter calling FIFACountries.a")
+    val reads = getter.implementation!!.instructions.mapNotNull { insn ->
+        if (insn.opcode != Opcode.IGET_OBJECT) return@mapNotNull null
+        ((insn as ReferenceInstruction).reference as FieldReference)
+            .takeIf { it.definingClass == league.type && it.type == "Ljava/lang/String;" }
+    }.distinctBy { it.name }
+    if (reads.size != 2 || reads.none { it.name == rawCountryCode.name }) {
+        throw PatchException("${league.type}: country-name getter reads ${reads.map { it.name }}")
+    }
+    return league.instanceFields().single { it.name == reads.single { read -> read.name != rawCountryCode.name }.name }
 }
 
 /**
@@ -336,8 +365,8 @@ internal fun leagueIsSuggested(league: ClassDef): FieldReference {
         ((it.implementation!!.instructions.first() as ReferenceInstruction).reference as FieldReference)
     } ?: throw PatchException("${league.type}: ${groupGetters.size} ()I methods start with a boolean read, expected one (the group flag)")
     val at = booleans.indexOfFirst { it.name == isGrp.name }
-    if (booleans.size != 5 || at != 3) {
-        throw PatchException("${league.type}: expected 5 booleans with the group flag fourth, got ${booleans.map { it.name }} / ${isGrp.name}")
+    if ((booleans.size != 5 && booleans.size != 6) || (at != 3 && at != 4)) {
+        throw PatchException("${league.type}: expected 5 or 6 booleans with the group flag fourth or fifth, got ${booleans.map { it.name }} / ${isGrp.name}")
     }
     return booleans[at - 2]
 }

@@ -9,6 +9,7 @@
  * - kondratjev (https://github.com/kondratjev)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -89,12 +90,12 @@ import static app.morphe.extension.youtube.patches.voiceovertranslation.VotApiCl
 import static app.morphe.extension.youtube.patches.voiceovertranslation.VotApiClient.STATUS_PART_CONTENT;
 import static app.morphe.extension.youtube.patches.voiceovertranslation.VotApiClient.STATUS_AUDIO_REQUESTED;
 import static app.morphe.extension.youtube.patches.voiceovertranslation.VotApiClient.STATUS_SESSION_REQUIRED;
-import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
+import rvx.http.okhttp3.Call;
+import rvx.http.okhttp3.Callback;
+import rvx.http.okhttp3.OkHttpClient;
+import rvx.http.okhttp3.Request;
+import rvx.http.okhttp3.Response;
+import rvx.http.okhttp3.ResponseBody;
 
 /**
  * Utility class for interacting with Yandex API to fetch and process video subtitles.

@@ -1,3 +1,15 @@
+## [1.8.1](https://github.com/d0nj/morphe-patches/compare/v1.8.0...v1.8.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **niagara:** read weather coordinates directly and narrow the Breezy launch match ([1082327](https://github.com/d0nj/morphe-patches/commit/108232765c795182edd9a700ee7e7ba5f17bd631)), closes [#33](https://github.com/d0nj/morphe-patches/issues/33)
+
+## [1.8.0-dev.2](https://github.com/d0nj/morphe-patches/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **niagara:** read weather coordinates directly and narrow the Breezy launch match ([1082327](https://github.com/d0nj/morphe-patches/commit/108232765c795182edd9a700ee7e7ba5f17bd631)), closes [#33](https://github.com/d0nj/morphe-patches/issues/33)
+
 ## [1.8.0](https://github.com/d0nj/morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-11)
 
 ### 🐛 Bug Fixes
@@ -19,8 +31,6 @@
 
 * **niagara:** name the weather provider in the powered-by footer ([b35adfa](https://github.com/d0nj/morphe-patches/commit/b35adfa073697d44d10acbed1c6ee47ddcd37e99))
 * **niagara:** open Breezy Weather on weather strip long press ([e797a48](https://github.com/d0nj/morphe-patches/commit/e797a4897543eb097def7d7cca1588e19d7f43a5))
-
-# Changelog
 
 ## [1.7.0-dev.8](https://github.com/d0nj/morphe-patches/compare/v1.7.0-dev.7...v1.7.0-dev.8) (2026-12-09)
 

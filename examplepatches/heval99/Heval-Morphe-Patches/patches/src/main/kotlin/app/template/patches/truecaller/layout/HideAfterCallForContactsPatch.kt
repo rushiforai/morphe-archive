@@ -9,6 +9,7 @@ import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.truecaller.shared.toStringFields
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -136,6 +137,52 @@ val hideAfterCallForContactsPatch = truecallerControls.featurePatch(
         """.trimIndent(),
     )
 
+    // Issue #232: every after-call screen (popup and full-screen, Neo and legacy) is launched through
+    // the one class that implements the kept interface AfterCallScreen, by its two (AfterCallHistoryEvent)V
+    // methods. Two callers never reach the rules above: the WhatsApp caller-ID path (gated only by
+    // afterCallForNonPbContacts) and the reminder notification receiver. The same decision as the entry hook
+    // above is applied at the launcher: a suppressed event returns before anything is shown. A null event
+    // or HistoryEvent keeps the stock behaviour. v0 is a local in both methods (checked below).
+    // The getter the gate calls must exist, or every launch would throw NoSuchMethodError.
+    if (mutableClassDefBy(AFTER_CALL_HISTORY_EVENT).methods.none { method ->
+            method.name == "getHistoryEvent" && method.returnType == HISTORY_EVENT && method.parameterTypes.isEmpty() &&
+                method.implementation != null && !AccessFlags.STATIC.isSet(method.accessFlags)
+        }
+    ) throw PatchException("$AFTER_CALL_HISTORY_EVENT has no getHistoryEvent()$HISTORY_EVENT")
+    val launcherClasses = mutableListOf<ClassDef>()
+    classDefForEach { classDef -> if (AFTER_CALL_SCREEN in classDef.interfaces) launcherClasses += classDef }
+    val launchers = mutableListOf<MutableMethod>()
+    for (classDef in launcherClasses) {
+        launchers += mutableClassDefBy(classDef).methods.filter { method ->
+            method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf(AFTER_CALL_HISTORY_EVENT)
+        }
+    }
+    if (launchers.size != 2) {
+        throw PatchException("AfterCallScreen launcher methods not exactly two: ${launchers.map { "${it.definingClass}->${it.name}" }}")
+    }
+    for (launcher in launchers) {
+        val code = launcher.implementation ?: throw PatchException("${launcher.definingClass}->${launcher.name} has no code")
+        // this + the event are the two parameter registers; the rest are locals, free at entry.
+        if (AccessFlags.STATIC.isSet(launcher.accessFlags) || code.registerCount < 3) {
+            throw PatchException("${launcher.definingClass}->${launcher.name} has no free local register")
+        }
+        launcher.addInstructionsWithLabelsChecked(
+            0,
+            """
+                if-eqz p1, :morphe_continue
+                invoke-virtual/range { p1 .. p1 }, $AFTER_CALL_HISTORY_EVENT->getHistoryEvent()$HISTORY_EVENT
+                move-result-object v0
+                if-eqz v0, :morphe_continue
+                invoke-static { v0 }, $suppress
+                move-result v0
+                if-eqz v0, :morphe_continue
+                return-void
+                :morphe_continue
+                nop
+            """.trimIndent(),
+        )
+    }
+
     truecallerControls.register(
         HevalFeature(
             id = MISSED_FEATURE,
@@ -148,6 +195,8 @@ val hideAfterCallForContactsPatch = truecallerControls.featurePatch(
     )
 }
 
+private const val AFTER_CALL_SCREEN = "Lcom/truecaller/acs/AfterCallScreen;"
+private const val AFTER_CALL_HISTORY_EVENT = "Lcom/truecaller/acs/data/AfterCallHistoryEvent;"
 private const val MISSED_FEATURE = "truecaller.hide_after_call_missed_contacts"
 private const val SUPPRESS_NAME = "morpheSuppressAcs"
 

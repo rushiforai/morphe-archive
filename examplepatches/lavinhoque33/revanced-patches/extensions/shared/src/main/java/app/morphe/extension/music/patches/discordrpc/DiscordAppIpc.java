@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.discordrpc;
@@ -16,6 +17,8 @@ import android.os.RemoteException;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import app.morphe.extension.shared.runtime.DiscordProtocol;
 
 /**
  * Calls of the Discord Social SDK RPC service of the Discord app.
@@ -30,7 +33,6 @@ import androidx.annotation.Nullable;
  */
 final class DiscordAppIpc {
 
-    static final String SERVICE_DESCRIPTOR = "com.discord.socialsdk.rpc.IDiscordRpcService";
     private static final String CONNECTION_DESCRIPTOR = "com.discord.socialsdk.rpc.IDiscordRpcConnection";
     private static final String CALLBACK_DESCRIPTOR = "com.discord.socialsdk.rpc.IDiscordRpcCallback";
 
@@ -81,7 +83,7 @@ final class DiscordAppIpc {
     @Nullable
     static IBinder openConnection(IBinder service, long applicationId, Callback callback)
             throws RemoteException {
-        Parcel reply = call(service, SERVICE_DESCRIPTOR, SERVICE_OPEN_CONNECTION, data -> {
+        Parcel reply = call(service, DiscordProtocol.RPC, SERVICE_OPEN_CONNECTION, data -> {
             data.writeLong(applicationId);
             data.writeString(RPC_VERSION);
             data.writeStrongBinder(callback);

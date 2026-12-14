@@ -43,6 +43,12 @@ public final class GlideUtils {
         void onFailed(boolean retry);
     }
 
+    /**
+     * The tallest an image is loaded with a maximum width: a tall screenshot at a screen's width stays under the size
+     * Android refuses to draw (100 MB) and the GPU's texture limit.
+     */
+    private static final int MAX_HEIGHT = 8192;
+
     /** The last request of each view, so a retry does not replace what the view shows now. */
     private static final Map<ImageView, Object> LATEST = new WeakHashMap<>();
 
@@ -80,7 +86,16 @@ public final class GlideUtils {
      */
     public static void load(ImageView imageView, String url, String thumbnailUrl,
                             final LoadCallback callback) throws Exception {
-        load(imageView, String.class, url, thumbnailUrl, callback);
+        load(imageView, url, thumbnailUrl, callback, 0);
+    }
+
+    /**
+     * Loads an image into the view, at most {@code maxWidth} wide and {@link #MAX_HEIGHT} high, never larger than it
+     * is, keeping its aspect ratio. The view's scale type doesn't transform it: the view draws it as it chooses.
+     */
+    public static void load(ImageView imageView, String url, String thumbnailUrl,
+                            final LoadCallback callback, int maxWidth) throws Exception {
+        load(imageView, String.class, url, thumbnailUrl, callback, maxWidth, new Object(), 1);
     }
 
     /**
@@ -91,17 +106,32 @@ public final class GlideUtils {
      */
     public static void load(ImageView imageView, File file, String thumbnailUrl,
                             final LoadCallback callback) throws Exception {
-        load(imageView, File.class, file, thumbnailUrl, callback);
+        load(imageView, file, thumbnailUrl, callback, 0);
     }
 
-    private static void load(ImageView imageView, Class<?> modelType, Object model, String thumbnailUrl,
-                             LoadCallback callback) throws Exception {
-        load(imageView, modelType, model, thumbnailUrl, callback, new Object(), 1);
+    /** Loads a downloaded image into the view, at most {@code maxWidth} wide, like the URL's. */
+    public static void load(ImageView imageView, File file, String thumbnailUrl,
+                            final LoadCallback callback, int maxWidth) throws Exception {
+        load(imageView, File.class, file, thumbnailUrl, callback, maxWidth, new Object(), 1);
+    }
+
+    /**
+     * The request at most {@code maxWidth} wide and {@link #MAX_HEIGHT} high, downsampled to fit, never up, and not
+     * transformed; unchanged when {@code maxWidth} is 0.
+     */
+    private static Object sized(Object requestBuilder, int maxWidth) throws Exception {
+        if (maxWidth <= 0) return requestBuilder;
+        Object sized = requestBuilder.getClass().getMethod("override", int.class, int.class)
+                .invoke(requestBuilder, maxWidth, MAX_HEIGHT);
+        Class<?> strategyClass = Class.forName("com.bumptech.glide.load.resource.bitmap.DownsampleStrategy");
+        Object centerInside = strategyClass.getField("CENTER_INSIDE").get(null);
+        sized = sized.getClass().getMethod("downsample", strategyClass).invoke(sized, centerInside);
+        return sized.getClass().getMethod("dontTransform").invoke(sized);
     }
 
     private static void load(final ImageView imageView, final Class<?> modelType, final Object model,
-                             final String thumbnailUrl, final LoadCallback callback, final Object request,
-                             final int attempt) throws Exception {
+                             final String thumbnailUrl, final LoadCallback callback, final int maxWidth,
+                             final Object request, final int attempt) throws Exception {
         // An image downloaded in the background can arrive after its screen closed.
         if (isClosed(imageView)) {
             Logger.printInfo(() -> "Not loading the image: its screen is closed");
@@ -109,7 +139,8 @@ public final class GlideUtils {
         }
         LATEST.put(imageView, request);
         Object requestManager = with(imageView);
-        Object requestBuilder = requestManager.getClass().getMethod("load", modelType).invoke(requestManager, model);
+        Object requestBuilder = sized(
+                requestManager.getClass().getMethod("load", modelType).invoke(requestManager, model), maxWidth);
         if (thumbnailUrl != null) {
             Method load = requestManager.getClass().getMethod("load", String.class);
             Class<?> requestBuilderClass = Class.forName("com.bumptech.glide.RequestBuilder");
@@ -130,7 +161,7 @@ public final class GlideUtils {
                     imageView.postDelayed(() -> {
                         if (LATEST.get(imageView) != request) return;
                         try {
-                            load(imageView, modelType, model, thumbnailUrl, callback, request, attempt + 1);
+                            load(imageView, modelType, model, thumbnailUrl, callback, maxWidth, request, attempt + 1);
                         } catch (Exception ex) {
                             Logger.printInfo(() -> "Could not load the image again", ex);
                             if (callback != null) callback.onFailed();

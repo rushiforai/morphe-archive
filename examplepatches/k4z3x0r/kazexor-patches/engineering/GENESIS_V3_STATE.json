@@ -1,0 +1,17 @@
+{
+  "schema": "kazexor-genesis-v3-state-v1",
+  "timestamp_utc": "2026-12-13T14:55:00Z",
+  "branch": "dev",
+  "latest_dev_release": {
+    "tag": "v1.137.0-dev.8",
+    "published_at": "2026-12-13T14:41:09Z",
+    "asset": "patches-1.137.0-dev.8.mpp",
+    "size_bytes": 20092434,
+    "sha256": "8eef33d1c61c97ed5652b5c2b7209bf58dd81c01bd6efd13f0608d1f377d26b1"
+  },
+  "total_patches": 524,
+  "provenance_gate": "PASS (sources=1237, modified_by=0, patches=524, errors=0, warnings=0)",
+  "bytecode_safety_gate": "PASS (HIGH=0)",
+  "portfolio_quality_gate": "PASS (prod_files=1245, so_16kb=1/1, blockers=0)",
+  "device": "Xiaomi 22081212G (49d8c506), Android 15 API 35, arm64-v8a, KernelSU uid=0(root)"
+}

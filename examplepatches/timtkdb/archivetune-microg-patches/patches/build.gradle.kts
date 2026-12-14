@@ -3,7 +3,7 @@ group = "io.github.timtkdb"
 patches {
     about {
         name = "ArchiveTune microG Patches"
-        description = "Sign in to ArchiveTune with a microG account and switch between main and brand accounts."
+        description = "Sign in to ArchiveTune with microG, re-login automatically, and use brand accounts."
         source = "git@github.com:timtkdb/archivetune-microg-patches.git"
         author = "timtkdb"
         contact = "https://github.com/timtkdb/archivetune-microg-patches/issues"

@@ -59,6 +59,52 @@ public final class TutorialFlowTest {
     }
 
     @Test
+    public void firstRunAndManualLaunchUseTheFullGuideEvenAfterAnUpdate() {
+        TutorialFlow first = new TutorialFlow(true, true, null);
+        TutorialFlow manual = new TutorialFlow(false, false, null);
+        assertEquals(TutorialFlow.Step.WELCOME, first.getCurrentStep());
+        assertEquals(5, first.getTotalSteps());
+        assertEquals(TutorialFlow.Step.WELCOME, manual.getCurrentStep());
+        assertEquals(5, manual.getTotalSteps());
+        manual.restore("UPDATES");
+        assertEquals(TutorialFlow.Step.WELCOME, manual.getCurrentStep());
+    }
+
+    @Test
+    public void updateHasOnlyOnePageAndRestoresWithoutEnteringTheGuide() {
+        TutorialFlow flow = new TutorialFlow(true, false, null);
+        assertEquals(TutorialFlow.Step.UPDATES, flow.getCurrentStep());
+        assertEquals(1, flow.getTotalSteps());
+        assertFalse(flow.next());
+        assertFalse(flow.previous());
+        assertEquals(TutorialFlow.Step.UPDATES, new TutorialFlow(true, false, flow.serialize()).getCurrentStep());
+        assertEquals(TutorialFlow.Step.READY, new TutorialFlow(true, false, "READY").getCurrentStep());
+    }
+
+    @Test
+    public void updateListsOnlyChangesAfterTheLastSeenVersion() {
+        List<String> installed = Arrays.asList(LinimalFeature.AMOLED_THEME.getFeatureId(),
+                LinimalFeature.KEEP_UNSENT_MESSAGES.getFeatureId());
+        // 検証版で旧ガイドや案内だけを閉じても、公開版と同じ変更内容を確認できます。
+        for (String previous : Arrays.asList("0.17.0", "0.17.0-camera.1", "0.17.0-camera.2", "0.17.0-dev")) {
+            UpdateNotes notes = UpdateNotes.since(previous);
+            assertEquals(previous, 2, notes.items.size());
+            assertEquals(previous, "トーク内のカメラ", notes.items.get(0).title);
+            assertTrue(previous, notes.items.get(0).description.contains("AMOLED"));
+            assertEquals(previous, "更新時のご案内", notes.items.get(1).title);
+            assertTrue(previous, notes.newFeatures(installed).isEmpty());
+        }
+
+        // チュートリアル導入前の既存ユーザー。設定済みの別機能や未適用の機能は並べません。
+        UpdateNotes legacy = UpdateNotes.since(null);
+        assertEquals(2, legacy.items.size());
+        assertEquals(1, legacy.newFeatures(installed).size());
+        assertEquals(1, UpdateNotes.since("0.16.0").newFeatures(installed).size());
+        assertEquals(LinimalFeature.KEEP_UNSENT_MESSAGES, legacy.newFeatures(installed).get(0).getFeature());
+        assertTrue(legacy.newFeatures(Collections.singletonList(LinimalFeature.AMOLED_THEME.getFeatureId())).isEmpty());
+    }
+
+    @Test
     public void quickSetupEntriesIncludeOnlyInstalledFeaturesInCatalogOrder() {
         List<String> installed = Arrays.asList(
                 LinimalFeature.EXTERNAL_BROWSER.getFeatureId(),

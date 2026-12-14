@@ -330,7 +330,7 @@ public final class LegacyAutoReload {
             timing.completed(hasNew);
             settleUntil = SystemClock.elapsedRealtime() + 500;
             awaitingLayout = !v241 && refreshLayout;
-            if (awaitingLayout && keepPosition()) guardViewport();
+            if (!awaitingLayout) cancelViewportGuard();
             playAfterLayout = !v241 && polling && hasNew;
         }
 
@@ -537,6 +537,9 @@ public final class LegacyAutoReload {
                             loadingSince = now;
                             timing.loading();
                             polling = true;
+                            // The stock list can consume the new rows before the
+                            // result event. Guard its first new frame as well.
+                            if (keepPosition()) guardViewport();
                             // Match the stock refresh button's force flag. false
                             // may only reuse the cached list after initial loading.
                             boolean accepted = Boolean.TRUE.equals(reload.invoke(nativeModel, true));

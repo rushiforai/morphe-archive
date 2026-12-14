@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Ported to RVX by lavinhoque33, 2026-10-15.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.layout.font
@@ -26,6 +27,12 @@ internal object TypefaceRegistryFingerprint : Fingerprint(
             opcode = Opcode.INVOKE_INTERFACE,
             parameters = listOf("Landroid/content/Context;", "I", "I", "Ljava/lang/String;"),
             returnType = "Landroid/graphics/Typeface;"
+        ),
+        // Registry fallback maps the numeric provider to its family name.
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf("I"),
+            returnType = "Ljava/lang/String;"
         )
     )
 )

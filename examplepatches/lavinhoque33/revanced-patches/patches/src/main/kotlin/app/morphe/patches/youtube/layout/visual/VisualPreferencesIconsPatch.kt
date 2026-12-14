@@ -434,6 +434,7 @@ private val preferenceKey = mapOf(
  * when that preference is enabled, otherwise its aliases are followed to the shared drawable.
  */
 private val rvxPreferenceKey = mapOf(
+    "rvx_runtime_status" to "about_key",
     DOWNLOADS_SCREEN to "revanced_preference_screen_offline_download_options",
     PRIVACY_SCREEN to "privacy_key",
     "revanced_offline_show_option_icons" to "revanced_offline_save_thumbnail",

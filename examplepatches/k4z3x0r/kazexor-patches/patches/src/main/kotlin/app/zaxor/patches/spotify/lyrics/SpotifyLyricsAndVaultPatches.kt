@@ -31,8 +31,8 @@ internal val ENHANCED_LYRICS_FLAG_KEYS = listOf(
 
 @Suppress("unused")
 val keepAwakeEnhancedLyricsPatch = patch(
-    name = "Keep screen awake on Lyrics & enhanced lyrics flags",
-    description = "Keeps the screen awake while toggled on in Aurora Hub and enables multi-language and car-player lyrics entry flags.",
+    name = "Keep Screen Awake on Lyrics & LRCLIB Fetcher",
+    description = "Keeps screen awake on Lyrics, enables multi-language/car-player lyrics flags, and adds an open LRCLIB.net synced lyrics fetcher inside Aurora Hub.",
     default = true,
 ) {
     category(CATEGORY_LYRICS_VAULT)
@@ -42,6 +42,7 @@ val keepAwakeEnhancedLyricsPatch = patch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.KEEP_AWAKE_ENHANCED_LYRICS)
+        markSpotifyFeatureApplied(SpotifyFeatureId.LRCLIB_SYNCED_LYRICS_FETCHER)
         hookRemoteConfigBooleanFlags(
             flagKeys = ENHANCED_LYRICS_FLAG_KEYS,
             predicateMethod = "isEnhancedLyricsFlagsEnabled",
@@ -54,8 +55,8 @@ val keepAwakeEnhancedLyricsPatch = patch(
 
 @Suppress("unused")
 val drivingDeskHudPatch = patch(
-    name = "Driving & Desk high-contrast HUD with landscape lock",
-    description = "Provides a floating big-button high-contrast media HUD with optional landscape orientation lock for car and desk mounts.",
+    name = "Driving HUD & Compact Now-Playing Ticker",
+    description = "Provides a floating big-button high-contrast Driving/Desk HUD with landscape lock plus an optional compact Now-Playing status ticker.",
     default = true,
 ) {
     category(CATEGORY_LYRICS_VAULT)
@@ -65,13 +66,14 @@ val drivingDeskHudPatch = patch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.DRIVING_DESK_HUD)
+        markSpotifyFeatureApplied(SpotifyFeatureId.COMPACT_NOW_PLAYING_TICKER)
     }
 }
 
 @Suppress("unused")
 val personalTrackNotesVaultPatch = patch(
-    name = "Personal track notes & podcast timestamp vault",
-    description = "Adds a 100% offline on-device vault inside Aurora Hub for track notes, guitar chords and podcast timestamps with JSON clipboard export.",
+    name = "Track Notes, Podcast Bookmarks & Anki Flashcards",
+    description = "100% offline vault inside Aurora Hub for track notes, timestamped podcast/audiobook bookmarks, and Anki-ready language study flashcards (.CSV).",
     default = true,
 ) {
     category(CATEGORY_LYRICS_VAULT)
@@ -81,13 +83,15 @@ val personalTrackNotesVaultPatch = patch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.PERSONAL_TRACK_NOTES_VAULT)
+        markSpotifyFeatureApplied(SpotifyFeatureId.PODCAST_EPISODE_BOOKMARKS)
+        markSpotifyFeatureApplied(SpotifyFeatureId.ANKI_LYRIC_FLASHCARDS)
     }
 }
 
 @Suppress("unused")
 val listeningStatsCurfewPatch = patch(
-    name = "On-device listening time stats & bedtime curfew",
-    description = "Tracks daily and total listening time purely on-device (zero telemetry) and reminds you when listening past your bedtime curfew hour.",
+    name = "Listening Stats, Mini Wrapped & Session M3U Backup",
+    description = "Tracks offline listening time, bedtime curfew, live Top-Artists Mini Wrapped, and 1-tap session .M3U queue backup (zero telemetry).",
     default = true,
 ) {
     category(CATEGORY_LYRICS_VAULT)
@@ -97,5 +101,7 @@ val listeningStatsCurfewPatch = patch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.LISTENING_STATS_CURFEW)
+        markSpotifyFeatureApplied(SpotifyFeatureId.OFFLINE_MINI_WRAPPED)
+        markSpotifyFeatureApplied(SpotifyFeatureId.SESSION_M3U_QUEUE_BACKUP)
     }
 }

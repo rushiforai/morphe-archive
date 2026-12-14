@@ -274,4 +274,73 @@ public sealed class CommentTests(FakeRedditFixture fixture) : FakeRedditTest(fix
         Assert.Equal("First", focus.GetProperty("body").GetString());
         Assert.Equal("Reply", focus.GetProperty("replies").GetProperty("data").GetProperty("children")[0].GetProperty("data").GetProperty("body").GetString());
     }
+
+    [Fact]
+    public async Task A_thread_deeper_than_the_world_sends_ends_with_continue_this_thread_under_its_last_level()
+    {
+        var post = World.AddPost("e2e", "Deep thread");
+        var chain = Chain(post, 4);
+        World.ThreadDepth = 2;
+
+        var page = await GetJsonAsync($"/comments/{post.Id}/.json");
+
+        var first = page[1].GetProperty("data").GetProperty("children")[0];
+        var second = Replies(first)[0];
+        Assert.Equal("Level 2", second.GetProperty("data").GetProperty("body").GetString());
+        var more = Assert.Single(Replies(second));
+        Assert.Equal("more", more.GetProperty("kind").GetString());
+        var data = more.GetProperty("data");
+        Assert.Equal(0, data.GetProperty("count").GetInt32());
+        Assert.Equal("_", data.GetProperty("id").GetString());
+        Assert.Equal("t1__", data.GetProperty("name").GetString());
+        Assert.Equal(chain[1].FullName, data.GetProperty("parent_id").GetString());
+        Assert.Equal(2, data.GetProperty("depth").GetInt32());
+        Assert.Equal(0, data.GetProperty("children").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task A_link_to_one_comment_cuts_its_thread_as_deep_counted_from_the_comment()
+    {
+        var post = World.AddPost("e2e", "Deep thread");
+        var chain = Chain(post, 5);
+        World.ThreadDepth = 2;
+
+        var page = await GetJsonAsync($"/r/e2e/comments/{post.Id}/thread/{chain[1].Id}/.json");
+
+        var focus = Assert.Single(page[1].GetProperty("data").GetProperty("children").EnumerateArray());
+        Assert.Equal("Level 2", focus.GetProperty("data").GetProperty("body").GetString());
+        var third = Replies(focus)[0];
+        Assert.Equal("Level 3", third.GetProperty("data").GetProperty("body").GetString());
+        var more = Assert.Single(Replies(third));
+        Assert.Equal("more", more.GetProperty("kind").GetString());
+        Assert.Equal(chain[2].FullName, more.GetProperty("data").GetProperty("parent_id").GetString());
+    }
+
+    [Fact]
+    public async Task A_thread_as_deep_as_the_world_sends_has_no_continue_this_thread()
+    {
+        var post = World.AddPost("e2e", "Deep thread");
+        Chain(post, 2);
+        World.ThreadDepth = 2;
+
+        var page = await GetJsonAsync($"/comments/{post.Id}/.json");
+
+        var second = Replies(page[1].GetProperty("data").GetProperty("children")[0])[0];
+        Assert.Equal(JsonValueKind.String, second.GetProperty("data").GetProperty("replies").ValueKind);
+    }
+
+    // "Level 1" to "Level <levels>", each a reply to the one before.
+    private List<Comment> Chain(Post post, int levels)
+    {
+        List<Comment> chain = [World.AddComment(post, "Level 1")];
+        for (var level = 2; level <= levels; level++)
+        {
+            chain.Add(World.AddReply(chain[^1], $"Level {level}"));
+        }
+
+        return chain;
+    }
+
+    private static List<JsonElement> Replies(JsonElement thing) =>
+        [.. thing.GetProperty("data").GetProperty("replies").GetProperty("data").GetProperty("children").EnumerateArray()];
 }

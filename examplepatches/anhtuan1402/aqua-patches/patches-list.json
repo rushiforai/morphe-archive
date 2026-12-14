@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.0",
+  "version": "1.11.0",
   "patches": [
     {
       "name": "Allow screenshots & bypass Profile Picture Guard",
@@ -112,7 +112,7 @@
     },
     {
       "name": "Bigger chat preview",
-      "description": "Expands the width and height of the Inbox long-press chat preview window for easier reading. Supports live toggling in Settings.",
+      "description": "Gives the long-press chat preview 65% of the preview height without shrinking for long menus, and lets you scroll messages directly inside the preview. Supports live toggling in Settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1104,7 +1104,7 @@
     },
     {
       "name": "Liquid Glass navigation bar",
-      "description": "Moves Facebook's navigation tab bar to the bottom and renders a real-time GPU Liquid Glass floating bar (AGSL refraction, color-adapting edge light, spring capsule, magnifying press droplet) with auto-hide on scroll and live Aqua Settings toggles.",
+      "description": "Moves Facebook's navigation tab bar to the bottom as a compact iOS-style floating pill styled in crisp Facebook Light/Dark colors with native scroll-away auto-hide and live Aqua Settings toggles.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1131,7 +1131,7 @@
     },
     {
       "name": "Liquid Glass navigation bar",
-      "description": "Replaces Messenger's bottom tab bar with a real-time GPU Liquid Glass floating bar (AGSL refraction, color-adapting edge light, spring capsule, magnifying press droplet). Supports live toggling in Aqua Settings.",
+      "description": "Enables Messenger's native floating pill bottom tab bar with real-time GPU frosted blur over chats (Android 12+) and automatic hide-on-scroll. Configurable in Aqua Settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1314,7 +1314,7 @@
     },
     {
       "name": "Preview chat on long press",
-      "description": "Unlocks Messenger's long-press chat preview in Inbox, E2EE, and Message Requests with authentic iPhone Peek & Pop physics, blur, haptics, and a scrollable iOS context menu.",
+      "description": "Unlocks Messenger's native long-press chat preview in Inbox, E2EE, and Message Requests with smooth drag-to-scroll inside the preview without marking conversations as read.",
       "default": true,
       "category": null,
       "compatiblePackages": [

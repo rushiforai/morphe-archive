@@ -125,6 +125,58 @@ public final class ZaxorMapsPrefs {
     public static final String KEY_REMOVE_TELEMETRY = "maps_remove_telemetry";
     public static final String KEY_LOCATION_PROVIDER_MODE = "maps_location_provider_mode";
 
+    // KazeXor Apex Expansion Keys (13-Patch Complete Feature Parity Suite)
+    public static final String KEY_COLLAPSE_SEARCH_START = "maps_collapse_search_start";
+    public static final String KEY_ELEVATE_NAV_BUTTONS = "maps_elevate_nav_buttons";
+    public static final String KEY_ELEVATE_NAV_BUTTONS_DP = "maps_elevate_nav_buttons_dp";
+    public static final String KEY_HIDE_ASSISTANT_BUTTON = "maps_hide_assistant_button";
+    public static final String KEY_FORCE_3D_BUILDINGS = "maps_force_3d_buildings";
+    public static final String KEY_SHOW_ALL_NAV_ICONS = "maps_show_all_nav_icons";
+    public static final String KEY_NAV_SEARCH_REVIEW_COUNTS = "maps_nav_search_review_counts";
+    public static final String KEY_LABEL_SEARCH_SUGGESTIONS = "maps_label_search_suggestions";
+    public static final String KEY_NAV_VEHICLE_AVATAR = "maps_nav_vehicle_avatar";
+    public static final String KEY_SMOOTH_NAV_ARROW = "maps_smooth_nav_arrow";
+    public static final String KEY_TUNNEL_ARROW_RHYTHM = "maps_tunnel_arrow_rhythm";
+    public static final String KEY_SHOW_BATTERY_ICON = "maps_show_battery_icon";
+    public static final String KEY_FORCE_SPEED_LIMIT_BADGE = "maps_force_speed_limit_badge";
+    public static final String KEY_UNIVERSAL_MEDIA_LIVE_CARD = "maps_universal_media_live_card";
+    public static final String KEY_FOLLOW_ANY_MEDIA_APP = "maps_follow_any_media_app";
+    public static final String KEY_MEDIA_PANEL_CLOSABLE = "maps_media_panel_closable";
+    public static final String KEY_DEEP_ACCOUNT_TRIM = "maps_deep_account_trim";
+    public static final String KEY_POSITION_PRIORITY_MODE = "maps_position_priority_mode";
+    public static final String KEY_OSM_LIVE_CAMERAS = "maps_osm_live_cameras";
+    public static final String KEY_BLITZER_LIVE_CAMERAS = "maps_blitzer_live_cameras";
+    public static final String KEY_ELEVENLABS_ENABLED = "maps_elevenlabs_enabled";
+    public static final String KEY_ELEVENLABS_API_KEY = "maps_elevenlabs_api_key";
+    public static final String KEY_ELEVENLABS_VOICE_ID = "maps_elevenlabs_voice_id";
+    public static final String KEY_C5_TBT_BRIDGE = "maps_c5_tbt_bridge";
+    public static final String KEY_AUTO_CATCHER_STATS = "maps_auto_catcher_stats";
+    public static final String KEY_AA_ALLOW_ANY_TRAVEL_MODE = "maps_aa_allow_any_travel_mode";
+    public static final String KEY_AA_ALWAYS_TWO_WHEELER = "maps_aa_always_two_wheeler";
+    public static final String KEY_AA_SKIP_PRIVATE_CONNECTION = "maps_aa_skip_private_connection";
+    public static final String KEY_AA_FIND_HUB_PEOPLE = "maps_aa_find_hub_people";
+    public static final String KEY_BYD_EV_NAV_CARD = "maps_byd_ev_nav_card";
+    public static final String KEY_BYD_GPS_ANTI_FLICKER = "maps_byd_gps_anti_flicker";
+    public static final String KEY_BYD_GPS_INTERVAL_MS = "maps_byd_gps_interval_ms";
+    public static final String KEY_BYD_NAV_VOICE_VOL_PCT = "maps_byd_nav_voice_vol_pct";
+
+    // KazeXor Apex Ultimate Wave Keys (8-Patch 21-Feature Exclusive Suite)
+    public static final String KEY_SPOOF_SIM_COUNTRY = "maps_spoof_sim_country";
+    public static final String KEY_HIDE_BOTTOM_NAV_BAR = "maps_hide_bottom_nav_bar";
+    public static final String KEY_HIDE_CATEGORY_CHIPS = "maps_hide_category_chips";
+    public static final String KEY_HIDE_LIVE_VIEW_AR = "maps_hide_live_view_ar";
+    public static final String KEY_AUTO_RECENTER_SEC = "maps_auto_recenter_sec";
+    public static final String KEY_GPS_JOYSTICK_ENABLED = "maps_gps_joystick_enabled";
+    public static final String KEY_GPS_JOYSTICK_STEP_M = "maps_gps_joystick_step_m";
+    public static final String KEY_EPHEMERAL_PRIVACY_SESSION = "maps_ephemeral_privacy_session";
+    public static final String KEY_SECTION_CONTROL_ENABLED = "maps_section_control_enabled";
+    public static final String KEY_LIVE_WEATHER_PILL = "maps_live_weather_pill";
+    public static final String KEY_WEATHER_INTERVAL_KM = "maps_weather_interval_km";
+    public static final String KEY_SUN_GLARE_COMPASS = "maps_sun_glare_compass";
+    public static final String KEY_RAIN_TOUCH_LOCK = "maps_rain_touch_lock";
+    public static final String KEY_VOLUME_KEY_ZOOM = "maps_volume_key_zoom";
+    public static final String KEY_STATIONARY_AUTO_DIM = "maps_stationary_auto_dim";
+
     // Patch presence markers (rewritten to return true at patch time — 53 Active / 0 Dead)
     public static boolean auroraHubPatched() { return false; }
     public static boolean floatingPillPatched() { return false; }
@@ -195,10 +247,31 @@ public final class ZaxorMapsPrefs {
     public static boolean deepTelemetryPatched() { return false; }
     public static boolean locationProviderPatched() { return false; }
     public static boolean phenotypeLabPatched() { return false; }
+    public static boolean navLayoutPolishPatched() { return false; }
+    public static boolean mapPoiDiscoveryPatched() { return false; }
+    public static boolean vehicleAvatarPatched() { return false; }
+    public static boolean hybridAndStatusPatched() { return false; }
+    public static boolean universalMediaPanelPatched() { return false; }
+    public static boolean accountVaultPatched() { return false; }
+    public static boolean permissionPriorityPatched() { return false; }
+    public static boolean legacyCertBackportPatched() { return false; }
+    public static boolean onlineCameraFeedsPatched() { return false; }
+    public static boolean elevenLabsVoicePatched() { return false; }
+    public static boolean c5AndAutoCatcherPatched() { return false; }
+    public static boolean androidAutoProPatched() { return false; }
+    public static boolean bydAutomotivePatched() { return false; }
+    public static boolean timelineRegionUnlockerPatched() { return false; }
+    public static boolean ultraCleanCanvasPatched() { return false; }
+    public static boolean joystickAndEphemeralPatched() { return false; }
+    public static boolean sectionControlPatched() { return false; }
+    public static boolean weatherAndSunGlarePatched() { return false; }
+    public static boolean gloveLockHardwarePatched() { return false; }
+    public static boolean obdVehicleLedgerPatched() { return false; }
+    public static boolean surveyFieldToolkitPatched() { return false; }
 
     // Fast volatile mirrors refreshed on process start / activity attach / toggle write
     public static volatile boolean MASTER_PAUSED = false;
-    public static volatile boolean FLOATING_PILL = true;
+    public static volatile boolean FLOATING_PILL = false;
     public static volatile boolean HIGH_REFRESH = true;
     public static volatile boolean PIP_ENABLED = true;
     public static volatile boolean NO_LIVE_UPDATE = false;
@@ -281,6 +354,53 @@ public final class ZaxorMapsPrefs {
     public static volatile boolean THIRD_PARTY_ALERT_BRIDGE = false;
     public static volatile boolean REMOVE_TELEMETRY = false;
     public static volatile String LOCATION_PROVIDER_MODE = "auto";
+    public static volatile boolean COLLAPSE_SEARCH_START = false;
+    public static volatile boolean ELEVATE_NAV_BUTTONS = false;
+    public static volatile int ELEVATE_NAV_BUTTONS_DP = MapsNavLayoutPolishAndPoiEngine.DEFAULT_ELEVATE_DP;
+    public static volatile boolean HIDE_ASSISTANT_BUTTON = false;
+    public static volatile boolean FORCE_3D_BUILDINGS = false;
+    public static volatile boolean SHOW_ALL_NAV_ICONS = false;
+    public static volatile boolean NAV_SEARCH_REVIEW_COUNTS = false;
+    public static volatile boolean LABEL_SEARCH_SUGGESTIONS = false;
+    public static volatile int NAV_VEHICLE_AVATAR = MapsVehicleAvatarAndFreeformEngine.AVATAR_STOCK;
+    public static volatile boolean SMOOTH_NAV_ARROW = false;
+    public static volatile boolean TUNNEL_ARROW_RHYTHM = false;
+    public static volatile boolean SHOW_BATTERY_ICON = false;
+    public static volatile boolean FORCE_SPEED_LIMIT_BADGE = false;
+    public static volatile boolean UNIVERSAL_MEDIA_LIVE_CARD = false;
+    public static volatile boolean FOLLOW_ANY_MEDIA_APP = false;
+    public static volatile boolean MEDIA_PANEL_CLOSABLE = true;
+    public static volatile boolean DEEP_ACCOUNT_TRIM = false;
+    public static volatile int POSITION_PRIORITY_MODE = MapsUniversalMediaAndAccountEngine.PRIORITY_AUTO;
+    public static volatile boolean OSM_LIVE_CAMERAS = false;
+    public static volatile boolean BLITZER_LIVE_CAMERAS = false;
+    public static volatile boolean ELEVENLABS_ENABLED = false;
+    public static volatile String ELEVENLABS_VOICE_ID = MapsOnlineCameraFeedAndVoiceEngine.DEFAULT_ELEVENLABS_VOICE_ID;
+    public static volatile boolean C5_TBT_BRIDGE = false;
+    public static volatile boolean AUTO_CATCHER_STATS = false;
+    public static volatile boolean AA_ALLOW_ANY_TRAVEL_MODE = false;
+    public static volatile boolean AA_ALWAYS_TWO_WHEELER = false;
+    public static volatile boolean AA_SKIP_PRIVATE_CONNECTION = false;
+    public static volatile boolean AA_FIND_HUB_PEOPLE = false;
+    public static volatile boolean BYD_EV_NAV_CARD = false;
+    public static volatile boolean BYD_GPS_ANTI_FLICKER = false;
+    public static volatile int BYD_GPS_INTERVAL_MS = MapsBydAutomotiveEngine.DEFAULT_BYD_GPS_INTERVAL_MS;
+    public static volatile int BYD_NAV_VOICE_VOL_PCT = 0;
+    public static volatile String SPOOF_SIM_COUNTRY = "";
+    public static volatile boolean HIDE_BOTTOM_NAV_BAR = false;
+    public static volatile boolean HIDE_CATEGORY_CHIPS = false;
+    public static volatile boolean HIDE_LIVE_VIEW_AR = false;
+    public static volatile int AUTO_RECENTER_SEC = 0;
+    public static volatile boolean GPS_JOYSTICK_ENABLED = false;
+    public static volatile int GPS_JOYSTICK_STEP_M = 50;
+    public static volatile boolean EPHEMERAL_PRIVACY_SESSION = false;
+    public static volatile boolean SECTION_CONTROL_ENABLED = false;
+    public static volatile boolean LIVE_WEATHER_PILL = false;
+    public static volatile int WEATHER_INTERVAL_KM = 15;
+    public static volatile boolean SUN_GLARE_COMPASS = false;
+    public static volatile boolean RAIN_TOUCH_LOCK = false;
+    public static volatile boolean VOLUME_KEY_ZOOM = false;
+    public static volatile boolean STATIONARY_AUTO_DIM = false;
 
     private static final ConcurrentHashMap<String, AtomicInteger> HOOK_HITS = new ConcurrentHashMap<>();
     private static volatile Context appContext;
@@ -348,6 +468,24 @@ public final class ZaxorMapsPrefs {
             { thirdPartyAlertPatched(), THIRD_PARTY_ALERT_BRIDGE },
             { deepTelemetryPatched(), REMOVE_TELEMETRY },
             { locationProviderPatched(), !"auto".equals(LOCATION_PROVIDER_MODE) },
+            { navLayoutPolishPatched(), COLLAPSE_SEARCH_START || ELEVATE_NAV_BUTTONS || HIDE_ASSISTANT_BUTTON },
+            { mapPoiDiscoveryPatched(), FORCE_3D_BUILDINGS || SHOW_ALL_NAV_ICONS || NAV_SEARCH_REVIEW_COUNTS || LABEL_SEARCH_SUGGESTIONS },
+            { vehicleAvatarPatched(), NAV_VEHICLE_AVATAR != MapsVehicleAvatarAndFreeformEngine.AVATAR_STOCK || SMOOTH_NAV_ARROW || TUNNEL_ARROW_RHYTHM },
+            { hybridAndStatusPatched(), SHOW_BATTERY_ICON || FORCE_SPEED_LIMIT_BADGE || MapsThemeAndShapeEngine.MODE_HYBRID_DARK_UI_LIGHT_MAP.equals(MAP_THEME_MODE) },
+            { universalMediaPanelPatched(), UNIVERSAL_MEDIA_LIVE_CARD || FOLLOW_ANY_MEDIA_APP },
+            { accountVaultPatched(), DEEP_ACCOUNT_TRIM },
+            { permissionPriorityPatched(), POSITION_PRIORITY_MODE != MapsUniversalMediaAndAccountEngine.PRIORITY_AUTO },
+            { onlineCameraFeedsPatched(), OSM_LIVE_CAMERAS || BLITZER_LIVE_CAMERAS },
+            { elevenLabsVoicePatched(), ELEVENLABS_ENABLED },
+            { c5AndAutoCatcherPatched(), C5_TBT_BRIDGE || AUTO_CATCHER_STATS },
+            { androidAutoProPatched(), AA_ALLOW_ANY_TRAVEL_MODE || AA_ALWAYS_TWO_WHEELER || AA_SKIP_PRIVATE_CONNECTION || AA_FIND_HUB_PEOPLE },
+            { bydAutomotivePatched(), BYD_EV_NAV_CARD || BYD_GPS_ANTI_FLICKER || BYD_NAV_VOICE_VOL_PCT > 0 },
+            { timelineRegionUnlockerPatched(), !SPOOF_SIM_COUNTRY.isEmpty() },
+            { ultraCleanCanvasPatched(), HIDE_BOTTOM_NAV_BAR || HIDE_CATEGORY_CHIPS || HIDE_LIVE_VIEW_AR || AUTO_RECENTER_SEC > 0 },
+            { joystickAndEphemeralPatched(), GPS_JOYSTICK_ENABLED || EPHEMERAL_PRIVACY_SESSION },
+            { sectionControlPatched(), SECTION_CONTROL_ENABLED },
+            { weatherAndSunGlarePatched(), LIVE_WEATHER_PILL || SUN_GLARE_COMPASS },
+            { gloveLockHardwarePatched(), RAIN_TOUCH_LOCK || VOLUME_KEY_ZOOM || STATIONARY_AUTO_DIM },
         };
         int active = 0;
         int patchedTotal = 0;
@@ -468,6 +606,51 @@ public final class ZaxorMapsPrefs {
         m.put(KEY_THIRD_PARTY_ALERT_BRIDGE, PrefType.BOOL);
         m.put(KEY_REMOVE_TELEMETRY, PrefType.BOOL);
         m.put(KEY_LOCATION_PROVIDER_MODE, PrefType.STRING);
+        m.put(KEY_COLLAPSE_SEARCH_START, PrefType.BOOL);
+        m.put(KEY_ELEVATE_NAV_BUTTONS, PrefType.BOOL);
+        m.put(KEY_ELEVATE_NAV_BUTTONS_DP, PrefType.INT);
+        m.put(KEY_HIDE_ASSISTANT_BUTTON, PrefType.BOOL);
+        m.put(KEY_FORCE_3D_BUILDINGS, PrefType.BOOL);
+        m.put(KEY_SHOW_ALL_NAV_ICONS, PrefType.BOOL);
+        m.put(KEY_NAV_SEARCH_REVIEW_COUNTS, PrefType.BOOL);
+        m.put(KEY_LABEL_SEARCH_SUGGESTIONS, PrefType.BOOL);
+        m.put(KEY_NAV_VEHICLE_AVATAR, PrefType.INT);
+        m.put(KEY_SMOOTH_NAV_ARROW, PrefType.BOOL);
+        m.put(KEY_TUNNEL_ARROW_RHYTHM, PrefType.BOOL);
+        m.put(KEY_SHOW_BATTERY_ICON, PrefType.BOOL);
+        m.put(KEY_FORCE_SPEED_LIMIT_BADGE, PrefType.BOOL);
+        m.put(KEY_UNIVERSAL_MEDIA_LIVE_CARD, PrefType.BOOL);
+        m.put(KEY_FOLLOW_ANY_MEDIA_APP, PrefType.BOOL);
+        m.put(KEY_MEDIA_PANEL_CLOSABLE, PrefType.BOOL);
+        m.put(KEY_DEEP_ACCOUNT_TRIM, PrefType.BOOL);
+        m.put(KEY_POSITION_PRIORITY_MODE, PrefType.INT);
+        m.put(KEY_OSM_LIVE_CAMERAS, PrefType.BOOL);
+        m.put(KEY_BLITZER_LIVE_CAMERAS, PrefType.BOOL);
+        m.put(KEY_ELEVENLABS_VOICE_ID, PrefType.STRING);
+        m.put(KEY_C5_TBT_BRIDGE, PrefType.BOOL);
+        m.put(KEY_AUTO_CATCHER_STATS, PrefType.BOOL);
+        m.put(KEY_AA_ALLOW_ANY_TRAVEL_MODE, PrefType.BOOL);
+        m.put(KEY_AA_ALWAYS_TWO_WHEELER, PrefType.BOOL);
+        m.put(KEY_AA_SKIP_PRIVATE_CONNECTION, PrefType.BOOL);
+        m.put(KEY_AA_FIND_HUB_PEOPLE, PrefType.BOOL);
+        m.put(KEY_BYD_EV_NAV_CARD, PrefType.BOOL);
+        m.put(KEY_BYD_GPS_ANTI_FLICKER, PrefType.BOOL);
+        m.put(KEY_BYD_GPS_INTERVAL_MS, PrefType.INT);
+        m.put(KEY_BYD_NAV_VOICE_VOL_PCT, PrefType.INT);
+        m.put(KEY_SPOOF_SIM_COUNTRY, PrefType.STRING);
+        m.put(KEY_HIDE_BOTTOM_NAV_BAR, PrefType.BOOL);
+        m.put(KEY_HIDE_CATEGORY_CHIPS, PrefType.BOOL);
+        m.put(KEY_HIDE_LIVE_VIEW_AR, PrefType.BOOL);
+        m.put(KEY_AUTO_RECENTER_SEC, PrefType.INT);
+        m.put(KEY_GPS_JOYSTICK_ENABLED, PrefType.BOOL);
+        m.put(KEY_GPS_JOYSTICK_STEP_M, PrefType.INT);
+        m.put(KEY_EPHEMERAL_PRIVACY_SESSION, PrefType.BOOL);
+        m.put(KEY_SECTION_CONTROL_ENABLED, PrefType.BOOL);
+        m.put(KEY_LIVE_WEATHER_PILL, PrefType.BOOL);
+        m.put(KEY_SUN_GLARE_COMPASS, PrefType.BOOL);
+        m.put(KEY_RAIN_TOUCH_LOCK, PrefType.BOOL);
+        m.put(KEY_VOLUME_KEY_ZOOM, PrefType.BOOL);
+        m.put(KEY_STATIONARY_AUTO_DIM, PrefType.BOOL);
         // Deliberately exclude security/privacy-boundary keys (KEY_MASTER_PAUSE, KEY_APP_LOCK_*,
         // KEY_PRIVACY_SHIELD_MODE, KEY_VIRTUAL_LOC_MODE, KEY_VIRTUAL_LOC_COORDS, proxy_*,
         // local_places_*, local_timeline_*, quick_notes_*, trip_notes_*, parking_*) from JSON backup.
@@ -630,6 +813,63 @@ public final class ZaxorMapsPrefs {
             LOCATION_PROVIDER_MODE = locationProviderPatched()
                     ? MapsDeepPrivacyAndLocationEngine.normalizeProviderMode(safeString(p, KEY_LOCATION_PROVIDER_MODE, "auto"))
                     : "auto";
+            COLLAPSE_SEARCH_START = navLayoutPolishPatched() && safeBool(p, KEY_COLLAPSE_SEARCH_START, false);
+            ELEVATE_NAV_BUTTONS = navLayoutPolishPatched() && safeBool(p, KEY_ELEVATE_NAV_BUTTONS, false);
+            ELEVATE_NAV_BUTTONS_DP = MapsNavLayoutPolishAndPoiEngine.clampElevateDp(
+                    safeInt(p, KEY_ELEVATE_NAV_BUTTONS_DP, MapsNavLayoutPolishAndPoiEngine.DEFAULT_ELEVATE_DP));
+            HIDE_ASSISTANT_BUTTON = navLayoutPolishPatched() && safeBool(p, KEY_HIDE_ASSISTANT_BUTTON, false);
+            FORCE_3D_BUILDINGS = mapPoiDiscoveryPatched() && safeBool(p, KEY_FORCE_3D_BUILDINGS, false);
+            SHOW_ALL_NAV_ICONS = mapPoiDiscoveryPatched() && safeBool(p, KEY_SHOW_ALL_NAV_ICONS, false);
+            NAV_SEARCH_REVIEW_COUNTS = mapPoiDiscoveryPatched() && safeBool(p, KEY_NAV_SEARCH_REVIEW_COUNTS, false);
+            LABEL_SEARCH_SUGGESTIONS = mapPoiDiscoveryPatched() && safeBool(p, KEY_LABEL_SEARCH_SUGGESTIONS, false);
+            NAV_VEHICLE_AVATAR = vehicleAvatarPatched()
+                    ? MapsVehicleAvatarAndFreeformEngine.clampAvatarMode(safeInt(p, KEY_NAV_VEHICLE_AVATAR, 0))
+                    : 0;
+            SMOOTH_NAV_ARROW = vehicleAvatarPatched() && safeBool(p, KEY_SMOOTH_NAV_ARROW, false);
+            TUNNEL_ARROW_RHYTHM = vehicleAvatarPatched() && safeBool(p, KEY_TUNNEL_ARROW_RHYTHM, false);
+            SHOW_BATTERY_ICON = hybridAndStatusPatched() && safeBool(p, KEY_SHOW_BATTERY_ICON, false);
+            FORCE_SPEED_LIMIT_BADGE = hybridAndStatusPatched() && safeBool(p, KEY_FORCE_SPEED_LIMIT_BADGE, false);
+            UNIVERSAL_MEDIA_LIVE_CARD = universalMediaPanelPatched() && safeBool(p, KEY_UNIVERSAL_MEDIA_LIVE_CARD, false);
+            FOLLOW_ANY_MEDIA_APP = universalMediaPanelPatched() && safeBool(p, KEY_FOLLOW_ANY_MEDIA_APP, false);
+            MEDIA_PANEL_CLOSABLE = !universalMediaPanelPatched() || safeBool(p, KEY_MEDIA_PANEL_CLOSABLE, true);
+            DEEP_ACCOUNT_TRIM = accountVaultPatched() && safeBool(p, KEY_DEEP_ACCOUNT_TRIM, false);
+            POSITION_PRIORITY_MODE = permissionPriorityPatched()
+                    ? MapsUniversalMediaAndAccountEngine.clampPositionPriority(safeInt(p, KEY_POSITION_PRIORITY_MODE, 0))
+                    : 0;
+            OSM_LIVE_CAMERAS = onlineCameraFeedsPatched() && safeBool(p, KEY_OSM_LIVE_CAMERAS, false);
+            BLITZER_LIVE_CAMERAS = onlineCameraFeedsPatched() && safeBool(p, KEY_BLITZER_LIVE_CAMERAS, false);
+            ELEVENLABS_ENABLED = elevenLabsVoicePatched() && safeBool(p, KEY_ELEVENLABS_ENABLED, false);
+            ELEVENLABS_VOICE_ID = safeString(p, KEY_ELEVENLABS_VOICE_ID,
+                    MapsOnlineCameraFeedAndVoiceEngine.DEFAULT_ELEVENLABS_VOICE_ID);
+            C5_TBT_BRIDGE = c5AndAutoCatcherPatched() && safeBool(p, KEY_C5_TBT_BRIDGE, false);
+            AUTO_CATCHER_STATS = c5AndAutoCatcherPatched() && safeBool(p, KEY_AUTO_CATCHER_STATS, false);
+            AA_ALLOW_ANY_TRAVEL_MODE = androidAutoProPatched() && safeBool(p, KEY_AA_ALLOW_ANY_TRAVEL_MODE, false);
+            AA_ALWAYS_TWO_WHEELER = androidAutoProPatched() && safeBool(p, KEY_AA_ALWAYS_TWO_WHEELER, false);
+            AA_SKIP_PRIVATE_CONNECTION = androidAutoProPatched() && safeBool(p, KEY_AA_SKIP_PRIVATE_CONNECTION, false);
+            AA_FIND_HUB_PEOPLE = androidAutoProPatched() && safeBool(p, KEY_AA_FIND_HUB_PEOPLE, false);
+            BYD_EV_NAV_CARD = bydAutomotivePatched() && safeBool(p, KEY_BYD_EV_NAV_CARD, false);
+            BYD_GPS_ANTI_FLICKER = bydAutomotivePatched() && safeBool(p, KEY_BYD_GPS_ANTI_FLICKER, false);
+            BYD_GPS_INTERVAL_MS = MapsBydAutomotiveEngine.clampGpsIntervalMs(
+                    safeInt(p, KEY_BYD_GPS_INTERVAL_MS, MapsBydAutomotiveEngine.DEFAULT_BYD_GPS_INTERVAL_MS));
+            BYD_NAV_VOICE_VOL_PCT = MapsBydAutomotiveEngine.clampNavVolumePct(
+                    safeInt(p, KEY_BYD_NAV_VOICE_VOL_PCT, 0));
+            SPOOF_SIM_COUNTRY = timelineRegionUnlockerPatched()
+                    ? MapsRegionAndChromeUltraEngine.normalizeSimCountry(safeString(p, KEY_SPOOF_SIM_COUNTRY, ""))
+                    : "";
+            HIDE_BOTTOM_NAV_BAR = ultraCleanCanvasPatched() && safeBool(p, KEY_HIDE_BOTTOM_NAV_BAR, false);
+            HIDE_CATEGORY_CHIPS = ultraCleanCanvasPatched() && safeBool(p, KEY_HIDE_CATEGORY_CHIPS, false);
+            HIDE_LIVE_VIEW_AR = ultraCleanCanvasPatched() && safeBool(p, KEY_HIDE_LIVE_VIEW_AR, false);
+            AUTO_RECENTER_SEC = ultraCleanCanvasPatched()
+                    ? Math.max(0, Math.min(30, safeInt(p, KEY_AUTO_RECENTER_SEC, 0))) : 0;
+            GPS_JOYSTICK_ENABLED = joystickAndEphemeralPatched() && safeBool(p, KEY_GPS_JOYSTICK_ENABLED, false);
+            GPS_JOYSTICK_STEP_M = Math.max(5, Math.min(500, safeInt(p, KEY_GPS_JOYSTICK_STEP_M, 50)));
+            EPHEMERAL_PRIVACY_SESSION = joystickAndEphemeralPatched() && safeBool(p, KEY_EPHEMERAL_PRIVACY_SESSION, false);
+            SECTION_CONTROL_ENABLED = sectionControlPatched() && safeBool(p, KEY_SECTION_CONTROL_ENABLED, false);
+            LIVE_WEATHER_PILL = weatherAndSunGlarePatched() && safeBool(p, KEY_LIVE_WEATHER_PILL, false);
+            SUN_GLARE_COMPASS = weatherAndSunGlarePatched() && safeBool(p, KEY_SUN_GLARE_COMPASS, false);
+            RAIN_TOUCH_LOCK = gloveLockHardwarePatched() && safeBool(p, KEY_RAIN_TOUCH_LOCK, false);
+            VOLUME_KEY_ZOOM = gloveLockHardwarePatched() && safeBool(p, KEY_VOLUME_KEY_ZOOM, false);
+            STATIONARY_AUTO_DIM = gloveLockHardwarePatched() && safeBool(p, KEY_STATIONARY_AUTO_DIM, false);
         } catch (Throwable ignored) {}
     }
 
@@ -974,6 +1214,27 @@ public final class ZaxorMapsPrefs {
         appendFlag(sb, "G-Force Friction Circle, Lean & Impact Guard", gForceTelemetryPatched(), !MASTER_PAUSED && (GFORCE_TELEMETRY_ENABLED || IMPACT_SOS_GUARD));
         appendFlag(sb, "Offline Multi-Stop Route Optimizer & Arrival Alarm (" + MapsGeoFenceAndDestinationWakeAlarmEngine.activeAlarmCount(ctx) + ")", routeOptimizerAlarmPatched(), !MASTER_PAUSED);
         appendFlag(sb, "GNSS Skyplot Radar & Tunnel Dead-Reckoning", gnssSkyplotPatched(), !MASTER_PAUSED && (GNSS_MONITOR_ENABLED || TUNNEL_DEAD_RECKONING));
+        appendFlag(sb, "Collapsed Search & Elevated Nav Controls", navLayoutPolishPatched(), !MASTER_PAUSED && (COLLAPSE_SEARCH_START || ELEVATE_NAV_BUTTONS || HIDE_ASSISTANT_BUTTON));
+        appendFlag(sb, "Full POI Icons, 3D Buildings & Review Badges", mapPoiDiscoveryPatched(), !MASTER_PAUSED && (FORCE_3D_BUILDINGS || SHOW_ALL_NAV_ICONS || NAV_SEARCH_REVIEW_COUNTS || LABEL_SEARCH_SUGGESTIONS));
+        appendFlag(sb, "Universal Nav Vehicle Avatar & Smooth Arrow", vehicleAvatarPatched(), !MASTER_PAUSED && (NAV_VEHICLE_AVATAR != 0 || SMOOTH_NAV_ARROW || TUNNEL_ARROW_RHYTHM));
+        appendFlag(sb, "Hybrid Theme, Freeform Window & Status Strip", hybridAndStatusPatched(), !MASTER_PAUSED && (SHOW_BATTERY_ICON || FORCE_SPEED_LIMIT_BADGE));
+        appendFlag(sb, "Native Media Panel & Morphe YTM Bridge", universalMediaPanelPatched(), !MASTER_PAUSED && (UNIVERSAL_MEDIA_LIVE_CARD || FOLLOW_ANY_MEDIA_APP));
+        appendFlag(sb, "Account Trimmer, Switcher & Map Data Vault", accountVaultPatched(), !MASTER_PAUSED && DEEP_ACCOUNT_TRIM);
+        appendFlag(sb, "Manifest Permission Trimmer & Position Priority", permissionPriorityPatched(), !MASTER_PAUSED && POSITION_PRIORITY_MODE != 0);
+        appendFlag(sb, "Device Certification & Android 9/10 Backport", legacyCertBackportPatched(), true);
+        appendFlag(sb, "Live Online Speed & Red-Light Cameras (OSM/Blitzer)", onlineCameraFeedsPatched(), !MASTER_PAUSED && (OSM_LIVE_CAMERAS || BLITZER_LIVE_CAMERAS));
+        appendFlag(sb, "ElevenLabs AI Navigation Voice", elevenLabsVoicePatched(), !MASTER_PAUSED && ELEVENLABS_ENABLED);
+        appendFlag(sb, "C5 External Display TBT & Auto-Catcher", c5AndAutoCatcherPatched(), !MASTER_PAUSED && (C5_TBT_BRIDGE || AUTO_CATCHER_STATS));
+        appendFlag(sb, "Android Auto Two-Wheeler & Any Travel Mode", androidAutoProPatched(), !MASTER_PAUSED && (AA_ALLOW_ANY_TRAVEL_MODE || AA_ALWAYS_TWO_WHEELER));
+        appendFlag(sb, "BYD DiLink EV Card, GPS Stability & Audio", bydAutomotivePatched(), !MASTER_PAUSED && (BYD_EV_NAV_CARD || BYD_GPS_ANTI_FLICKER));
+        appendFlag(sb, "Timeline Region & SIM Country Unlocker", timelineRegionUnlockerPatched(), !MASTER_PAUSED && !SPOOF_SIM_COUNTRY.isEmpty());
+        appendFlag(sb, "Ultra-Clean Full-Bleed Canvas & Auto-Recenter", ultraCleanCanvasPatched(), !MASTER_PAUSED && (HIDE_BOTTOM_NAV_BAR || HIDE_CATEGORY_CHIPS || HIDE_LIVE_VIEW_AR || AUTO_RECENTER_SEC > 0));
+        appendFlag(sb, "Floating GPS Joystick & Ephemeral Session", joystickAndEphemeralPatched(), !MASTER_PAUSED && (GPS_JOYSTICK_ENABLED || EPHEMERAL_PRIVACY_SESSION));
+        appendFlag(sb, "Average Speed Section Control & Late Guard", sectionControlPatched(), !MASTER_PAUSED && SECTION_CONTROL_ENABLED);
+        appendFlag(sb, "Live Open-Meteo Weather & Sun-Glare Compass", weatherAndSunGlarePatched(), !MASTER_PAUSED && (LIVE_WEATHER_PILL || SUN_GLARE_COMPASS));
+        appendFlag(sb, "Rain Touch Lock, Vol-Key Zoom & Stationary Dim", gloveLockHardwarePatched(), !MASTER_PAUSED && (RAIN_TOUCH_LOCK || VOLUME_KEY_ZOOM || STATIONARY_AUTO_DIM));
+        appendFlag(sb, "Universal OBD-II Telemetry & Vehicle Ledger", obdVehicleLedgerPatched(), !MASTER_PAUSED);
+        appendFlag(sb, "Pro Survey VN-2000/UTM, Ruler & Convoy Toolkit", surveyFieldToolkitPatched(), !MASTER_PAUSED);
 
         sb.append("\n[Runtime Hook Hits]\n");
         Map<String, Integer> hits = snapshotHits();

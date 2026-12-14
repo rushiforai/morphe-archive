@@ -170,6 +170,14 @@ public final class HevalSettings {
     }
 
     /**
+     * Called by the Patch settings screen's onCreate. Records "screen" when the screen is what
+     * started the engine (a Root Mount install has no init provider); otherwise the first source stays.
+     */
+    public static void initFromScreen(Context context) {
+        init(context, "screen");
+    }
+
+    /**
      * Starts the engine. Returns null, publishing nothing, while the user is still locked (direct boot:
      * a directBootAware host can run before first unlock, when its private storage cannot be read).
      * Callers then answer the feature's default and ask again on a later call, once unlocked.
@@ -793,7 +801,7 @@ public final class HevalSettings {
         return engineError;
     }
 
-    /** "provider", "lazy", "test" or "none". */
+    /** "provider", "screen", "lazy", "test" or "none". */
     public static String initSource() {
         return initSource;
     }

@@ -52,7 +52,7 @@ class BraveSpeedDialSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.100.59",
+            version = "1.101.63",
             patchNames = setOf("Bookmark speed dial"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -155,7 +155,7 @@ class BraveSpeedDialSmokeTest {
             val code = m.instructions()
             val key = code.indexOfFirst { (it.ref() as? StringReference)?.string == "show_top_sites" }
             val read = (key + 1 until code.size).first {
-                code[it].methodRef()?.let { r -> r.definingClass == "Landroid/content/SharedPreferences;" && r.name == "getBoolean" } == true
+                code[it].methodRef()?.let { r -> r.definingClass == "Lorg/chromium/base/shared_preferences/SharedPreferencesManager;" && r.name == "readBoolean" } == true
             }
             assertEquals(Opcode.MOVE_RESULT, code[read + 1].opcode, "${m.definingClass}->${m.name}: no move-result after the read")
             val register = (code[read + 1] as OneRegisterInstruction).registerA

@@ -1,3 +1,23 @@
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.commons.ClassRemapper
+import org.objectweb.asm.commons.Remapper
+import java.io.ByteArrayOutputStream
+import java.util.Base64
+import java.util.jar.JarEntry
+import java.util.jar.JarInputStream
+import java.util.jar.JarOutputStream
+import java.util.zip.GZIPOutputStream
+import java.util.zip.ZipFile
+
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath("org.ow2.asm:asm-commons:9.9") }
+}
+
 plugins {
     alias(libs.plugins.protobuf)
 }
@@ -47,7 +67,28 @@ android {
     }
 }
 
+// Do not link extension calls against the OkHttp, Okio or Kotlin versions in the host APK.
+val httpRuntime by configurations.creating {
+    isCanBeConsumed = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+    }
+    // Compile annotations are already available. The dex-only extension has no AndroidX initializer.
+    exclude(group = "androidx.annotation")
+    exclude(group = "androidx.startup")
+}
+val relocateHttpRuntime by tasks.registering(RelocateHttpRuntime::class) {
+    archives.from(httpRuntime)
+    output.set(layout.buildDirectory.file("http-runtime/runtime.jar"))
+}
+
 dependencies {
+    httpRuntime(libs.okhttp3)
+    implementation(files(relocateHttpRuntime.flatMap { it.output }))
+    compileOnly("org.jetbrains:annotations:13.0")
+    compileOnly("org.codehaus.mojo:animal-sniffer-annotations:1.24")
+    testImplementation("org.jetbrains:annotations:13.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")
     testImplementation("net.bytebuddy:byte-buddy:1.18.2")
@@ -64,7 +105,6 @@ dependencies {
     implementation(libs.collections4)
     implementation(libs.gson)
     implementation(libs.lang3)
-    implementation(libs.okhttp3)
 
     implementation(libs.nanohttpd)
     implementation(libs.protobuf.javalite)
@@ -73,6 +113,132 @@ dependencies {
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     compileOnly(project(":extensions:shared:stub"))
+}
+
+abstract class RelocateHttpRuntime : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val archives: ConfigurableFileCollection
+
+    @get:OutputFile
+    abstract val output: RegularFileProperty
+
+    private val packages = listOf("okhttp3/", "okio/", "kotlin/")
+    private val prefix = "rvx/http/"
+    private val className = Regex("[A-Za-z0-9_$.]+")
+    private val remapper = object : Remapper(Opcodes.ASM9) {
+        override fun map(internalName: String): String =
+            if (packages.any(internalName::startsWith)) "$prefix$internalName" else internalName
+
+        override fun mapValue(value: Any?): Any? {
+            if (value is String && value.matches(className)) {
+                val original = value.replace('.', '/')
+                val relocated = map(original)
+                if (relocated != original) return relocated.replace('/', '.')
+            }
+            return super.mapValue(value)
+        }
+    }
+
+    @TaskAction
+    fun relocate() {
+        val outputJar = output.get().asFile
+        outputJar.parentFile.mkdirs()
+        JarOutputStream(outputJar.outputStream().buffered()).use { jar ->
+            for (archive in archives.files.sortedBy { it.name }) {
+                ZipFile(archive).use { zip ->
+                    if (archive.extension == "aar") {
+                        copyAndroidRuntime(zip, jar)
+                    } else {
+                        for (entry in zip.entries().asSequence()) {
+                            if (!isRuntimeClass(entry.name)) continue
+                            copyClass(zip.getInputStream(entry).use { it.readBytes() }, jar)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun copyAndroidRuntime(zip: ZipFile, jar: JarOutputStream) {
+        // Only DEX is merged into the host. Keep OkHttp's cookie public-suffix database
+        // in that DEX instead of relying on an asset or initializer in the host manifest.
+        val compressed = ByteArrayOutputStream()
+        GZIPOutputStream(compressed).use { gzip ->
+            zip.getInputStream(zip.getEntry("assets/PublicSuffixDatabase.list")).use { it.copyTo(gzip) }
+        }
+        val suffixList = Base64.getEncoder().encodeToString(compressed.toByteArray()).chunked(60000)
+
+        var loaders = 0
+        JarInputStream(zip.getInputStream(zip.getEntry("classes.jar"))).use { input ->
+            for (entry in generateSequence { input.nextJarEntry }) {
+                if (!isRuntimeClass(entry.name) ||
+                    entry.name == "okhttp3/internal/platform/PlatformInitializer.class"
+                ) continue
+
+                if (entry.name == "okhttp3/internal/publicsuffix/AssetPublicSuffixList.class") {
+                    loaders += copyClass(input.readBytes(), jar, suffixList)
+                } else {
+                    copyClass(input.readBytes(), jar)
+                }
+            }
+        }
+        check(loaders == 1) { "Expected one Android OkHttp public-suffix loader" }
+    }
+
+    private fun isRuntimeClass(name: String): Boolean =
+        name.endsWith(".class") && packages.any(name::startsWith)
+
+    private fun copyClass(bytes: ByteArray, jar: JarOutputStream, suffixList: List<String>? = null): Int {
+        val source = ClassReader(bytes)
+        val writer = ClassWriter(0)
+        val relocated = ClassRemapper(writer, remapper)
+        var loaders = 0
+        val visitor = if (suffixList == null) relocated else object : ClassVisitor(Opcodes.ASM9, relocated) {
+            override fun visitMethod(
+                access: Int,
+                name: String,
+                descriptor: String,
+                signature: String?,
+                exceptions: Array<String>?,
+            ): MethodVisitor? {
+                val method = super.visitMethod(access, name, descriptor, signature, exceptions)
+                if (name != "listSource" || descriptor != "()Lokio/Source;") return method
+                emitSuffixLoader(method, suffixList)
+                loaders++
+                return null
+            }
+        }
+
+        source.accept(visitor, 0)
+        jar.putNextEntry(JarEntry("${remapper.map(source.className)}.class").apply { time = 0 })
+        jar.write(writer.toByteArray())
+        jar.closeEntry()
+        return loaders
+    }
+
+    private fun emitSuffixLoader(method: MethodVisitor, suffixList: List<String>) = with(method) {
+        visitCode()
+        visitTypeInsn(Opcodes.NEW, "java/util/zip/GZIPInputStream")
+        visitInsn(Opcodes.DUP)
+        visitTypeInsn(Opcodes.NEW, "java/io/ByteArrayInputStream")
+        visitInsn(Opcodes.DUP)
+        visitMethodInsn(Opcodes.INVOKESTATIC, "java/util/Base64", "getDecoder", "()Ljava/util/Base64\$Decoder;", false)
+        visitLdcInsn(suffixList.first())
+        for (part in suffixList.drop(1)) {
+            visitLdcInsn(part)
+            visitMethodInsn(
+                Opcodes.INVOKEVIRTUAL, "java/lang/String", "concat", "(Ljava/lang/String;)Ljava/lang/String;", false,
+            )
+        }
+        visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/util/Base64\$Decoder", "decode", "(Ljava/lang/String;)[B", false)
+        visitMethodInsn(Opcodes.INVOKESPECIAL, "java/io/ByteArrayInputStream", "<init>", "([B)V", false)
+        visitMethodInsn(Opcodes.INVOKESPECIAL, "java/util/zip/GZIPInputStream", "<init>", "(Ljava/io/InputStream;)V", false)
+        visitMethodInsn(Opcodes.INVOKESTATIC, "okio/Okio", "source", "(Ljava/io/InputStream;)Lokio/Source;", false)
+        visitInsn(Opcodes.ARETURN)
+        visitMaxs(7, 1)
+        visitEnd()
+    }
 }
 
 protobuf {

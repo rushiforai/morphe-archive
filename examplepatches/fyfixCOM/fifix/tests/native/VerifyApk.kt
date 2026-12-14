@@ -253,6 +253,53 @@ fun main(args: Array<String>) {
     // Every Fifix extension the .mpp carries made it into the APK's DEX.
     for (pkg in listOf("audio", "chat", "diag", "emoji", "extension", "font", "i18n", "media", "monet"))
         check(allClasses.keys.any { it.startsWith("Lapp/fifix/$pkg/") }) { "No app.fifix.$pkg classes in the APK" }
+    // VoiceSpeed: context comes from MainApplication.onCreate (never a clobbered local/param), and AudioPlayerManager
+    // registers the singleton right after storing it while skipping pre-existing singletons.
+    val mainApp = allClasses["Lcom/discord/MainApplication;"]?.methods?.single { it.name == "onCreate" }
+        ?: error("MainApplication.onCreate missing")
+    val mainAppRefs = mainApp.implementation!!.instructions.mapNotNull {
+        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
+    }
+    check("Lapp/fifix/audio/VoiceSpeed;->registerContext(Landroid/content/Context;)V" in mainAppRefs) {
+        "VoiceSpeed.registerContext missing from MainApplication.onCreate"
+    }
+    val audioInitMethod = allClasses.values.flatMap { it.methods }.singleOrNull { m ->
+        m.parameterTypes.map { it.toString() } == listOf("Landroid/content/Context;") &&
+            m.returnType == "V" &&
+            m.implementation?.instructions?.any {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                    "onCoreStateChanged(Lcom/discord/media_player/MediaPlayer\$Event;)V"
+            } == true
+    } ?: error("AudioPlayerManager init missing")
+    val audioInitInsns = audioInitMethod.implementation!!.instructions.toList()
+    val audioRegIdx = audioInitInsns.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() ==
+            "Lapp/fifix/audio/VoiceSpeed;->registerVoicePlayer(Ljava/lang/Object;)V"
+    }
+    check(audioRegIdx > 0 && audioInitInsns[audioRegIdx - 1].opcode == Opcode.SPUT_OBJECT) {
+        "VoiceSpeed.registerVoicePlayer must follow sput-object directly (idx=$audioRegIdx)"
+    }
+    var off = 0
+    val offsetToIdx = HashMap<Int, Int>()
+    for ((idx, ins) in audioInitInsns.withIndex()) {
+        offsetToIdx[off] = idx
+        off += ins.codeUnits
+    }
+    off = 0
+    for ((idx, ins) in audioInitInsns.withIndex()) {
+        if (ins is com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction && idx < audioRegIdx) {
+            val targetIdx = offsetToIdx[off + ins.codeOffset] ?: -1
+            check(targetIdx != audioRegIdx) { "Branch at $idx jumps straight into VoiceSpeed.registerVoicePlayer" }
+        }
+        off += ins.codeUnits
+    }
+    val speedCalls = allClasses.values.flatMap { it.methods }.sumOf { m ->
+        m.implementation?.instructions?.count {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() ==
+                "Lapp/fifix/audio/VoiceSpeed;->speedFor(Ljava/lang/Object;)F"
+        } ?: 0
+    }
+    check(speedCalls >= 2) { "Expected at least 2 VoiceSpeed.speedFor calls, found $speedCalls" }
     if ("signed" in args.drop(1)) {
         val verification = ApkVerifier.Builder(apk).setMinCheckedPlatformVersion(26).build().verify()
         check(verification.isVerified) { "APK signature invalid: ${verification.errors}" }

@@ -1,22 +1,18 @@
 package app.template.extension.samsungkeyboard.controls;
 
-import android.app.Activity;
-import android.content.ComponentName;
 import android.content.Context;
-import android.content.ContextWrapper;
-import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.widget.Toast;
+
+import app.template.extension.hevalcontrols.ui.MountHost;
 
 /**
  * The "Patch settings" entry of Samsung Keyboard's settings pages: an overflow menu item added to
  * HoneyBoardSettingsFragment's options menu. Both hooks sit at the start of the fragment's
- * onCreateOptionsMenu and onOptionsItemSelected and pass the fragment's Context. No item on a Root
- * Mount install: it keeps the stock manifest, so the screen is not registered there. Any error
- * leaves the menu as it is.
+ * onCreateOptionsMenu and onOptionsItemSelected and pass the fragment's Context. On a Root Mount
+ * install (stock manifest) the screen opens hosted under a stock activity's name (see MountHost);
+ * without a host there is no item. Any error leaves the menu as it is.
  */
 @SuppressWarnings("unused")
 public final class HevalControlsEntry {
@@ -24,23 +20,18 @@ public final class HevalControlsEntry {
 
     private static final String LABEL = "Patch settings";
 
-    private static final String ACTIVITY = "app.template.extension.hevalcontrols.ui.HevalControlsActivity";
-
     /** Menu item id: not a resource id, so it cannot clash with the stock items. */
     private static final int ITEM_ID = 0x5EE70001;
 
     /** Sorts after the stock items. */
     private static final int ITEM_ORDER = 1000;
 
-    /** Whether the manifest declares {@link #ACTIVITY}; null until the first check. */
-    private static volatile Boolean activityRegistered;
-
     /** Patched in at the start of onCreateOptionsMenu with the fragment's context. */
     public static void addItem(Context context, Menu menu) {
         try {
             if (context == null || menu == null) return;
-            if (!isActivityRegistered(context)) {
-                Log.w(TAG, "Patch settings item not added: the screen is not in the manifest (Root Mount install?)");
+            if (!MountHost.canOpen(context)) {
+                Log.w(TAG, "Patch settings item not added: the screen cannot be opened on this install (Root Mount without a host?)");
                 return;
             }
             if (menu.findItem(ITEM_ID) != null) return;
@@ -54,54 +45,13 @@ public final class HevalControlsEntry {
     public static boolean handles(Context context, MenuItem item) {
         try {
             if (context == null || item == null || item.getItemId() != ITEM_ID) return false;
-            open(context);
+            // On top of the current settings activity (MountHost unwraps the fragment's ContextWrapper).
+            MountHost.open(context);
             return true;
         } catch (Throwable failure) {
             Log.e(TAG, "Patch settings item not handled: " + failure.getClass().getName());
             return false;
         }
-    }
-
-    private static boolean isActivityRegistered(Context context) {
-        Boolean known = activityRegistered;
-        if (known != null) return known;
-        boolean registered;
-        try {
-            context.getPackageManager().getActivityInfo(new ComponentName(context.getPackageName(), ACTIVITY), 0);
-            registered = true;
-        } catch (PackageManager.NameNotFoundException missing) {
-            registered = false;
-        }
-        activityRegistered = registered;
-        return registered;
-    }
-
-    /** Starts the (non-exported) Patch settings screen on top of the current settings activity. */
-    private static void open(Context context) {
-        try {
-            Activity activity = activityOf(context);
-            Intent intent = new Intent().setClassName(context.getPackageName(), ACTIVITY);
-            if (activity != null) {
-                activity.startActivity(intent);
-            } else {
-                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            }
-        } catch (Throwable failure) {
-            Log.e(TAG, "Cannot open Patch settings: " + failure.getClass().getName());
-            try {
-                Toast.makeText(context, "Patch settings could not be opened", Toast.LENGTH_SHORT).show();
-            } catch (Throwable ignored) {
-                // The notice is optional.
-            }
-        }
-    }
-
-    private static Activity activityOf(Context context) {
-        while (context instanceof ContextWrapper) {
-            if (context instanceof Activity) return (Activity) context;
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return null;
     }
 
     private HevalControlsEntry() { }

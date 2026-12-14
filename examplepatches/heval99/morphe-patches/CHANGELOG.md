@@ -1,3 +1,294 @@
+## 3.4.0-dev.11 (2026-12-14)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.10. Stable users get these changes with the next stable release.
+
+In this release: 2 new patches for existing apps, 2 apps with patch changes, 10 compatibility updates.
+
+### AdGuard (Android TV) · 4.16.2
+
+- **AdGuard (Android TV) - Added:** Disable update check — Stops the app from updating itself to the unpatched version
+
+### Brave Browser · 1.101.63
+
+- **Brave Browser - Added:** Keep toolbar visible — Stops the toolbars from hiding while you scroll
+
+### Compatibility updates
+- **433:** `2.3.646` → `2.3.674`
+- **Bluetooth Scanner:** `1.9.4` → `1.9.5`
+- **CREX:** `26.12.02` → `26.12.04`
+- **Eyecon:** `4.2026.12.10.0946` → `4.2026.12.10.1545`
+- **FairEmail:** `1.2343` → `1.2344`
+- **Mango Launcher:** `1.74` → `1.75`
+- **NotiAlarm:** `1.3.46` → `1.3.51`
+- **Structured:** `4.1.0` → `4.1.1`
+- **The Guardian:** `6.243.23599` → `6.244.23684`
+- **TV 2 Nyheder:** `2026.12-10190:RELEASE` → `2026.12.1-10191:RELEASE`
+
+### Download and verify
+
+[patches-3.4.0-dev.11.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.11/patches-3.4.0-dev.11.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.11/SHA256SUMS.txt) · [All changes since v3.4.0-dev.10](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.10...v3.4.0-dev.11)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.11.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.4.0-dev.10 (2026-12-13)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.9. Stable users get these changes with the next stable release.
+
+### Compatibility updates
+- **Eurosport:** `8.35.0` → `8.36.0`
+- **Fishing Points:** `4.8.2` → `4.8.3`
+- **Librera:** `10.2.23` → `10.2.39`
+
+### Download and verify
+
+[patches-3.4.0-dev.10.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.10/patches-3.4.0-dev.10.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.10/SHA256SUMS.txt) · [All changes since v3.4.0-dev.9](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.9...v3.4.0-dev.10)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.10.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.4.0-dev.9 (2026-12-13)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.8. Stable users get these changes with the next stable release.
+
+### Shazam · 17.3.0-261203
+
+- **Shazam - Fixed:** Mention sign-in in the Spoof signature description
+
+### Compatibility updates
+- **Brave Browser:** `1.100.62` → `1.101.63`
+
+### Download and verify
+
+[patches-3.4.0-dev.9.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.9/patches-3.4.0-dev.9.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.9/SHA256SUMS.txt) · [All changes since v3.4.0-dev.8](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.8...v3.4.0-dev.9)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.9.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.4.0-dev.8 (2026-12-13)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.7. Stable users get these changes with the next stable release.
+
+### Flashscore · 26.12.1
+
+- **Flashscore - Added:** Colour-blind palette — Recolours ratings and good or bad marks so they are easier to tell apart with colour blindness
+- **Flashscore - Added:** Default match tab — Adds a setting to open matches on the tab you choose
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Added:** Colour-blind palette — Recolours ratings so they are easier to tell apart with colour blindness
+
+### Sofascore · 26.11.30
+
+- **Sofascore - Added:** Colour-blind palette — Recolours ratings and good or bad marks so they are easier to tell apart with colour blindness
+- **Sofascore - Added:** Default match tab — Adds a setting to open match pages on the tab you choose
+
+### Download and verify
+
+[patches-3.4.0-dev.8.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.8/patches-3.4.0-dev.8.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.8/SHA256SUMS.txt) · [All changes since v3.4.0-dev.7](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.7...v3.4.0-dev.8)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.8.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.4.0-dev.7 (2026-12-12)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.6. Stable users get these changes with the next stable release.
+
+### Firefox Focus · 162.0
+
+- **Firefox Focus - Fixed:** Restore Add-on support on 162.0 ([#241](https://github.com/heval99/Heval-Morphe-Patches/issues/241))
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Fixed:** Gate every after-call launch, hide tabs tooltip, drop saved-contact name switch
+- **Truecaller - Removed:** Show Truecaller name for saved contacts
+
+### Download and verify
+
+[patches-3.4.0-dev.7.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.7/patches-3.4.0-dev.7.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.7/SHA256SUMS.txt) · [All changes since v3.4.0-dev.6](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.6...v3.4.0-dev.7)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.7.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.4.0-dev.6 (2026-12-11)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.5. Stable users get these changes with the next stable release.
+
+In this release: 4 apps with patch changes, 23 compatibility updates.
+
+### AdGuard (Android TV) · 4.16.2
+
+**Compatibility:** `4.16.1` → `4.16.2`
+
+- **AdGuard (Android TV) - Improved:** Update to 4.16.2 for phone and TV
+
+### Samsung Keyboard · 5.9.50.48
+
+**Compatibility:** `5.9.40.75` → `5.9.50.48`
+
+- **Samsung Keyboard - Improved:** Update to 5.9.50.48
+
+### Truecaller · 26.48.7
+
+**Compatibility:** `26.47.6` → `26.48.7`
+
+- **Truecaller - Improved:** Update to 26.48.7
+
+### TV Smarters Player Expert · 11.9.0
+
+**Compatibility:** `11.6.3` → `11.9.0`
+
+- **TV Smarters Player Expert - Improved:** Update to 11.9.0
+
+### Compatibility updates
+- **365Scores:** `15.0.3` → `15.0.4`
+- **BLE Scanner:** `4.8` → `4.9`
+- **BlueMail:** `2.2.450` → `2.2.454`
+- **Brevent:** `4.2.31.1` → `4.2.32.1`
+- **CREX:** `26.12.01` → `26.12.02`
+- **Easy Homescreen:** `1.10.35` → `1.10.36`
+- **Eyecon:** `4.2026.11.30.1453` → `4.2026.12.10.0946`
+- **Firefox:** `161.0.1` → `162.0`
+- **Firefox Focus:** `161.0` → `162.0`
+- **FotMob:** `243.18582.20261126` → `245.18750.20261204`
+- **Futbin:** `27.18` → `27.19`
+- **GPS Map Camera Editor:** `1.0.34` → `1.0.35`
+- **Listonic:** `9.26.0` → `9.26.1`
+- **Livescore:** `10.5.1` → `10.6`
+- **Monefy:** `1.23.6` → `1.23.7`
+- **MyFitnessPal:** `26.47.0` → `26.49.0`
+- **NotiAlarm:** `1.3.44` → `1.3.46`
+- **Shazam:** `17.2.0-261126` → `17.3.0-261203`
+- **Sofascore:** `26.11.23` → `26.11.30`
+- **Via:** `7.5.0` → `7.6.1`
+- **Viaplay:** `26.47.0` → `26.49.0`
+- **Yahoo Sports:** `12.29.0` → `12.30.0`
+- **YouSee Play:** `13.12.0 (build 22025)` → `13.13.0 (build 22073)`
+
+### Other changes
+- **Improved:** Update Firefox Focus, Via and Firefox to latest verified versions
+- **Improved:** Update FotMob, 365Scores, Sofascore, Livescore, Futbin, Yahoo Sports and CREX
+- **Improved:** Update Monefy, Easy Homescreen, BLE Scanner, NotiAlarm, Listonic, GPS Map Camera Editor, Eyecon, Brevent, BlueMail, MyFitnessPal, Shazam, Viaplay and YouSee
+
+### Download and verify
+
+[patches-3.4.0-dev.6.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.6/patches-3.4.0-dev.6.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.6/SHA256SUMS.txt) · [All changes since v3.4.0-dev.5](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.5...v3.4.0-dev.6)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.6.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.4.0-dev.5 (2026-12-08)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.4. Stable users get these changes with the next stable release.
+
+### Sofascore · 26.11.23
+
+- **Sofascore - Added:** Hide Ticket Tracker — Hides the Ticket Tracker page from Favorites
+- **Sofascore - Added:** Use custom font — Replaces Sofascore's font resources with a TTF or OTF file you choose
+- **Sofascore - Improved:** Theme the favourites widget with Material You
+- **Sofascore - Improved:** Add opt-in custom font
+
+### Truecaller · 26.47.6
+
+- **Truecaller - Added:** Show Truecaller name for saved contacts — Shows the Truecaller name alongside your saved contact's name on the call screen
+
+### Download and verify
+
+[patches-3.4.0-dev.5.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.5/patches-3.4.0-dev.5.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.5/SHA256SUMS.txt) · [All changes since v3.4.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.4...v3.4.0-dev.5)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.5.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.4.0-dev.4 (2026-12-07)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.3. Stable users get these changes with the next stable release.
+
+In this release: 1 new patch for an existing app, 1 app with patch changes, 22 compatibility updates.
+
+### Automatic Tag Editor · 2.4.8
+
+**Compatibility:** `2.4.7` → `2.4.8`
+
+- **Automatic Tag Editor - Added:** Disable signature check — Stops the "not an original version" launch block
+
+### Compatibility updates
+- **BlueMail:** `2.2.448` → `2.2.450`
+- **BoxBox:** `5.4.19` → `5.4.21`
+- **Brave Browser:** `1.100.59` → `1.100.62`
+- **CamScanner:** `7.29.6.2611250000` → `7.30.5.2611260000`
+- **CREX:** `26.11.08` → `26.12.01`
+- **EasyNotes:** `1.3.66.1117` → `1.3.67.1118`
+- **Futbin:** `27.17` → `27.18`
+- **Hyperion Launcher:** `2.2.19` → `2.2.20`
+- **L'Équipe:** `10.72.0` → `10.73.0`
+- **Listonic:** `9.25.2` → `9.26.0`
+- **Monefy:** `1.23.4` → `1.23.6`
+- **My Talking Tom 2:** `26.6.0.30070` → `26.6.1.30742`
+- **OneFootball:** `15.152.0` → `15.153.1`
+- **Simple Radio:** `6.3.1` → `6.3.2`
+- **Smart Launcher:** `6.6 build 029` → `6.6 build 030`
+- **Structured:** `4.1.0 (build 41040)` → `4.1.0 (build 41041)`
+- **Taskito:** `26.11.2` → `26.12.2`
+- **Transfermarkt:** `4.4.0` → `4.4.1`
+- **Truecaller:** `26.46.7` → `26.47.6`
+- **TV 2 Nyheder:** `2026.11-10189:RELEASE` → `2026.12-10190:RELEASE`
+- **Wink:** `3.21.5` → `3.22.5`
+- **Yara Kids:** `44` → `47`
+
+### Other changes
+- **Improved:** Update 20 apps to their latest verified versions
+- **Improved:** Update Brave, Truecaller and Taskito to latest verified versions
+
+### Download and verify
+
+[patches-3.4.0-dev.4.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.4/patches-3.4.0-dev.4.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.4/SHA256SUMS.txt) · [All changes since v3.4.0-dev.3](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.3...v3.4.0-dev.4)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.4.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.4.0-dev.3 (2026-12-07)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.2. Stable users get these changes with the next stable release.
+
+### Firefox Focus · 161.0
+
+- **Firefox Focus - Improved:** Add Cookie-Editor to add-on support
+
+### Download and verify
+
+[patches-3.4.0-dev.3.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.3/patches-3.4.0-dev.3.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.3/SHA256SUMS.txt) · [All changes since v3.4.0-dev.2](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.2...v3.4.0-dev.3)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.3.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.4.0-dev.2 (2026-12-07)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.1. Stable users get these changes with the next stable release.
+
+### Shazam · 17.2.0-261126
+
+- **Shazam - Added:** Hide promotions — Hides the Apple Music and Apple Music Classical offers
+
+### Download and verify
+
+[patches-3.4.0-dev.2.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.2/patches-3.4.0-dev.2.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.2/SHA256SUMS.txt) · [All changes since v3.4.0-dev.1](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.1...v3.4.0-dev.2)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.2.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.4.0-dev.1 (2026-12-06)
+
+> Pre-release on the dev channel. Changes since v3.3.0. Stable users get these changes with the next stable release.
+
+### AdGuard (Android TV) · 4.16.1
+
+**Compatibility:** `4.16.1 (build 42421001)` → `4.16.1 (build 42421002)`
+
+- **AdGuard (Android TV) - Improved:** Support the Android TV build of 4.16.1
+
+### Sofascore · 26.11.23
+
+- **Sofascore - Improved:** Add a tinted Material You dark style
+
+### Shared patches
+- **Fixed:** Open Patch settings on Root Mount installs
+
+### Download and verify
+
+[patches-3.4.0-dev.1.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.1/patches-3.4.0-dev.1.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.1/SHA256SUMS.txt) · [All changes since v3.3.0](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0...v3.4.0-dev.1)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.1.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.3.0 (2026-12-04)
 
 In this release: 10 new apps, 59 new patches for existing apps, 24 apps with patch changes, 27 compatibility updates, 1 removed app, 2 removed patches.

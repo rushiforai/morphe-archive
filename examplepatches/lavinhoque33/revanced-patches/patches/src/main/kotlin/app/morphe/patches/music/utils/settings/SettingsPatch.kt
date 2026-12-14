@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-30
  * Modified by lavinhoque33, 2026-11-25
@@ -79,6 +80,7 @@ import app.morphe.patches.shared.mainactivity.injectConstructorMethodCall
 import app.morphe.patches.shared.mainactivity.injectOnCreateMethodCall
 import app.morphe.patches.shared.misc.settings.MUSIC_SETTINGS_ENTRY_KEY
 import app.morphe.patches.shared.misc.settings.SETTINGS_NAME_PREFERENCE_KEY
+import app.morphe.patches.shared.misc.settings.copyRuntimeStatusResources
 import app.morphe.patches.shared.misc.settings.customSettingsNameInstructions
 import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.settings.baseSettingsPatch
@@ -372,6 +374,7 @@ val settingsPatch = resourcePatch(
             copyXmlNode("music/settings/host", "values/$xmlFile", "resources")
         }
         copyXmlNode("shared/settings", "values/styles.xml", "resources")
+        copyRuntimeStatusResources()
 
         arrayOf(
             ResourceGroup(
@@ -471,6 +474,8 @@ val settingsPatch = resourcePatch(
             CategoryType.MISC,
             "revanced_settings_import_export"
         )
+
+        addCustomPreference(CategoryType.MISC, "rvx_runtime_status", "Preference")
 
         addCustomPreference(
             category = CategoryType.MISC,

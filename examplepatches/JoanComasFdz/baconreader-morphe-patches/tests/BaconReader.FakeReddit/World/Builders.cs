@@ -131,6 +131,39 @@ public sealed class PostBuilder
         return preview;
     }
 
+    /// <summary>The heading and title of the page <see cref="LinkingToAPageThatLinksToAnotherPage"/> links to.</summary>
+    public const string LinkedPageHeading = "A page with a link";
+
+    /// <summary>The text of the link on <see cref="LinkedPageHeading"/>'s page to the next page.</summary>
+    public const string NextPageLinkText = "Next page";
+
+    /// <summary>The heading and title of the page <see cref="NextPageLinkText"/> leads to.</summary>
+    public const string NextPageHeading = "The page it links to";
+
+    /// <summary>
+    /// A link post to a web page the fake serves, <c>&lt;baseUrl&gt;/_media/example.com/&lt;id&gt;e2elinkedpage.html</c>,
+    /// headed <see cref="LinkedPageHeading"/>, whose link <see cref="NextPageLinkText"/> leads to another page the fake
+    /// serves, <see cref="NextPageOf"/>, headed <see cref="NextPageHeading"/>. Neither runs a script. Returns the next
+    /// page's address.
+    /// </summary>
+    public string LinkingToAPageThatLinksToAnotherPage()
+    {
+        var id = world.NewId();
+        var next = world.AddMedia($"example.com/{id}e2enextpage.html", "text/html", WebPage(NextPageHeading, ""));
+        var link = $"<p style=\"font-size:2em\"><a href=\"{next}\">{NextPageLinkText}</a></p>";
+        LinkingTo(world.AddMedia($"example.com/{id}e2elinkedpage.html", "text/html", WebPage(LinkedPageHeading, link)));
+        return next;
+    }
+
+    /// <summary>The page the link of <see cref="LinkingToAPageThatLinksToAnotherPage"/>'s page at <paramref name="address"/> leads to.</summary>
+    public static string NextPageOf(string address) =>
+        address.Replace("e2elinkedpage.html", "e2enextpage.html", StringComparison.Ordinal);
+
+    private static byte[] WebPage(string heading, string body) =>
+        System.Text.Encoding.UTF8.GetBytes(
+            "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\">"
+            + $"<title>{heading}</title></head><body><h1>{heading}</h1>{body}</body></html>");
+
     /// <summary>Marked as a spoiler.</summary>
     public PostBuilder Spoiler()
     {
@@ -182,6 +215,17 @@ public sealed class PostBuilder
         var uploaded = UploadedMedia.Upload(world, image ?? MediaAsset.Png);
         Post.Media[uploaded.Id] = uploaded;
         return WithText($"{markdown}\n\n{RedditMarkdown.UploadedImageUrl(world.BaseUrl, uploaded)}");
+    }
+
+    /// <summary>
+    /// Its text, <paramref name="markdown"/> and then an image uploaded in it (<see cref="WithTextAndImage"/>), kept with
+    /// its link: an image, GIF or video post whose body shows an image, as Reddit sends one.
+    /// </summary>
+    public PostBuilder SayingWithAnImage(string markdown, MediaAsset image)
+    {
+        var uploaded = UploadedMedia.Upload(world, image);
+        Post.Media[uploaded.Id] = uploaded;
+        return Saying($"{markdown}\n\n{RedditMarkdown.UploadedImageUrl(world.BaseUrl, uploaded)}");
     }
 
     /// <summary>

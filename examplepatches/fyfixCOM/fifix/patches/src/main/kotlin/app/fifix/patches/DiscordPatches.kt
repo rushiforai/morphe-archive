@@ -83,7 +83,10 @@ private val pluginCategories = mapOf(
     "wordMute" to CHAT, "noMosaic" to APPEARANCE, "silentRead" to CHAT,
     "channelNotes" to SERVERS_PROFILES, "readingAnchor" to CHAT,
     "swipeGuards" to CHAT, "hideReactions" to CHAT, "unreadDigest" to SERVERS_PROFILES, "linkSafety" to PRIVACY,
-    "serverEdit" to SERVERS_PROFILES, "memberCount" to SERVERS_PROFILES, "permissionsViewer" to SERVERS_PROFILES,
+    "collapseCategories" to SERVERS_PROFILES, "quickPins" to CHAT,
+    "voicePlayback" to VOICE_MEDIA, "hideIcymi" to APPEARANCE,
+    "messageRequests" to SERVERS_PROFILES, "pollTools" to CHAT, "codecControl" to VOICE_MEDIA,
+    "serverEdit" to SERVERS_PROFILES, "modView" to SERVERS_PROFILES, "memberCount" to SERVERS_PROFILES, "permissionsViewer" to SERVERS_PROFILES,
     "roleMembers" to SERVERS_PROFILES, "staffTag" to SERVERS_PROFILES, "hypeSquad" to SERVERS_PROFILES,
     "guildLurk" to SERVERS_PROFILES, "pinDMs" to SERVERS_PROFILES, "mutualGroupDMs" to SERVERS_PROFILES,
     "friendInvites" to SERVERS_PROFILES, "friendConfirm" to SERVERS_PROFILES, "copyProfileDetails" to SERVERS_PROFILES,
@@ -111,7 +114,9 @@ private val knownRuntimeFeatures = linkedSetOf(
     "typingIndicatorUnlock",
     "localNicknames", "betterFolders", "wordMute", "lastSeen",
     "noMosaic", "silentRead", "channelNotes", "readingAnchor",
-    "swipeGuards", "hideReactions", "unreadDigest", "linkSafety", "shareMediaAsFile", "originalQuality"
+    "swipeGuards", "hideReactions", "unreadDigest", "linkSafety", "shareMediaAsFile", "originalQuality",
+    "collapseCategories", "quickPins",
+    "voicePlayback", "hideIcymi", "messageRequests", "pollTools", "codecControl", "modView"
 )
 /** Turns on a runtime feature from a patch kept in another file. */
 internal fun selectRuntimeFeature(key: String) { knownRuntimeFeatures += key; additionalSelections += key }
@@ -125,7 +130,7 @@ internal fun requireDiscordVersion(metadata: app.morphe.patcher.PackageMetadata)
     val actualCode = metadata.versionCode?.toIntOrNull()
     if (actualCode != expectedCode) {
         throw PatchException(
-            "Fifix 0.1.2 targets Discord $expectedName (versionCode $expectedCode), but this APKM is " +
+            "Fifix targets Discord $expectedName (versionCode $expectedCode), but this APKM is " +
                 "${metadata.versionName} (versionCode ${metadata.versionCode}). Install the matching Discord APKM."
         )
     }
@@ -284,11 +289,13 @@ internal fun skipLaunchOtaChecks(method: app.morphe.patcher.util.proxy.mutableTy
     var wide = if (isStatic) 0 else 1
     for (type in params) wide += if (type == "J" || type == "D") 2 else 1
     val registerCount = implementation.registerCount
-    // The update callback is the last parameter; launch checks pass null.
-    val callbackReg = registerCount - 1
-    if (callbackReg >= 16) throw PatchException("Update callback register needs a high-register branch")
-    val callbackIsWide = params.last() == "J" || params.last() == "D"
+    // The update callback is the last parameter (or the penultimate one before a Kotlin $default bitmask).
+    val hasDefaultMask = params.size >= 2 && params.last() == "I"
+    val callbackType = if (hasDefaultMask) params[params.lastIndex - 1] else params.last()
+    val callbackIsWide = callbackType == "J" || callbackType == "D"
     if (callbackIsWide) throw PatchException("Update callback is a wide value; guard would need if-eqz-wide")
+    val callbackReg = registerCount - if (hasDefaultMask) 2 else 1
+    if (callbackReg >= 16) throw PatchException("Update callback register needs a high-register branch")
     // A register that is not any parameter (the method's own scratch space) holds the early-return null.
     var scratch = -1
     for (candidate in 0 until registerCount - wide) {
@@ -537,14 +544,13 @@ internal val diagnostics = bytecodePatch {
 
 /**
  * Android 14-17 (API 34-37) screenshare ForegroundService fix:
- * Discord's SCREEN_SHARE permission check (Laf/g;->invoke) demands RECORD_AUDIO alongside
+ * Discord's SCREEN_SHARE permission check demands RECORD_AUDIO alongside
  * FOREGROUND_SERVICE_MEDIA_PROJECTION before starting ForegroundService. Removing that redundant
- * RECORD_AUDIO pre-gate lets Landroidx/core/view/f1;->v fall back cleanly to MEDIA_PROJECTION (32).
+ * RECORD_AUDIO pre-gate lets ViewCompat/ForegroundServiceCompat fall back cleanly to MEDIA_PROJECTION (32).
  */
 private val screenshareForegroundServiceFix = bytecodePatch {
     execute {
         val method = Fingerprint(
-            definingClass = "La70/d;",
             name = "invoke",
             returnType = "Ljava/lang/Object;",
             parameters = listOf("Ljava/lang/Object;"),
@@ -555,19 +561,19 @@ private val screenshareForegroundServiceFix = bytecodePatch {
             )
         ).method
         val insns = method.implementation?.instructions?.toList()
-            ?: throw PatchException("Laf/g;->invoke has no implementation")
+            ?: throw PatchException("SCREEN_SHARE invoke has no implementation")
         val mpIndex = insns.indexOfFirst {
             (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
                 ((it as ReferenceInstruction).reference as? StringReference)?.string ==
                 "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
         }
-        if (mpIndex < 0) throw PatchException("SCREEN_SHARE MEDIA_PROJECTION string not found in Laf/g")
+        if (mpIndex < 0) throw PatchException("SCREEN_SHARE MEDIA_PROJECTION string not found")
         val recIndex = (mpIndex + 1 until minOf(mpIndex + 6, insns.size)).firstOrNull { idx ->
             val insn = insns[idx]
             (insn.opcode == Opcode.CONST_STRING || insn.opcode == Opcode.CONST_STRING_JUMBO) &&
                 ((insn as ReferenceInstruction).reference as? StringReference)?.string ==
                 "android.permission.RECORD_AUDIO"
-        } ?: throw PatchException("SCREEN_SHARE RECORD_AUDIO string not found next to MEDIA_PROJECTION in Laf/g")
+        } ?: throw PatchException("SCREEN_SHARE RECORD_AUDIO string not found next to MEDIA_PROJECTION")
         val reg = (insns[recIndex] as OneRegisterInstruction).registerA
         method.replaceInstruction(recIndex, "const-string v$reg, \"android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION\"")
     }
@@ -612,7 +618,7 @@ val removedConnectionAlerts = bundledPlugin("removedAlerts", "Alert when you're 
 
 @Suppress("unused")
 val fullQualityImages = bundledPlugin("fullImages", "Load full-quality images",
-    "Pictures in chat and full screen load as uploaded, not as Discord's smaller, compressed copy, and profile pictures stay sharp. Based on Uncompressed Discord Images by Knewest and HighResProfileImages by Kawtious.")
+    "Pictures in chat and full screen load as uploaded, not as Discord's smaller, compressed copy, and profile pictures stay sharp, with an optional Wi-Fi-only toggle. Based on Uncompressed Discord Images by Knewest and HighResProfileImages by Kawtious.")
 
 @Suppress("unused")
 val alwaysTrust = bundledPlugin("alwaysTrust", "Always trust links and files",
@@ -708,7 +714,7 @@ val cleanLinks = bundledPlugin("cleanLinks", "Clean tracking links",
 
 @Suppress("unused")
 val hideUpsells = bundledPlugin("hideUpsells", "Hide Nitro and Shop upsells",
-    "Hides pop-up Nitro prompts, Shop banners, Super Reaction sheets and emoji search upsells.")
+    "Hides pop-up Nitro prompts, Orbs onboarding and wallet cards, coachmarks, Shop banners, Super Reaction sheets and emoji search upsells.")
 
 @Suppress("unused")
 val localBookmarks = bundledPlugin("localBookmarks", "Local message bookmarks",
@@ -788,7 +794,7 @@ val typingNames = bundledPlugin("typingNames", "Full typing usernames",
 
 @Suppress("unused")
 val hideSystemMessages = bundledPlugin("hideSystemMessages", "Hide system messages",
-    "Filters noisy join, boost, pin, thread creation, and poll result system notices from chat.")
+    "Filters noisy join, boost, pin, thread creation, poll result, promo prompt, call, and chat cosmetic system notices from chat.")
 
 @Suppress("unused")
 val quickBlockIgnore = bundledPlugin("quickBlockIgnore", "Skip block/ignore confirmation",
@@ -1167,6 +1173,9 @@ val serverInfo = bundledPlugin("serverInfo", "Server info", "Hold a server's ico
 @Suppress("unused")
 val serverEdit = bundledPlugin("serverEdit", "Edit servers locally", "Give any server your own name and icon. Only you see them. Based on EditServers by mwittrien.")
 
+@Suppress("unused")
+val modView = bundledPlugin("modView", "Mod View", "Inspect member details, join info, roles, permissions, cached messages, and quick moderation actions from any profile or message menu.")
+
 internal const val FONT_MANAGER = "Lxn/c;"
 internal const val FONT_STYLE = "Lxn/b;"
 internal const val SYSTEM_FONT = "Lapp/fifix/font/SystemFont;"
@@ -1468,7 +1477,7 @@ internal const val HIGHLIGHT_DRAWER = "Lac/c;"
 internal const val GUTTER_WIDTH_DIMEN = 0x7f0703b1
 internal const val BULK_DELETE_DRAWER = "Lapp/fifix/chat/BulkDeleteDrawer;"
 /** Instructions [scaleMessageGutterWidth] adds before Discord's own drawHighlight code, counting the nop its label lands on. */
-internal const val MESSAGE_GUTTER_GUARD_SIZE = 36
+internal const val MESSAGE_GUTTER_GUARD_SIZE = 33
 
 /**
  * Discord's native HighlightedMessageDrawer (merged into [HIGHLIGHT_DRAWER] in 352.17) sets `b` (gutterWidth)
@@ -2163,7 +2172,7 @@ val shareMediaAsFile = bundledPlugin("shareMediaAsFile", "Share media as file",
 
 @Suppress("unused")
 val originalQuality = bundledPlugin("originalQuality", "Send original quality",
-    "Photos and videos you send upload as they are, not as Discord's smaller, compressed copy. HEIC photos still become JPEG. Videos over your limit still shrink to fit; pair with Compress big files for oversized photos.")
+    "Photos and videos you send upload as they are, not as Discord's smaller, compressed copy, with an optional Wi-Fi-only toggle. HEIC photos still become JPEG. Videos over your limit still shrink to fit; pair with Compress big files for oversized photos.")
 
 @Suppress("unused")
 val silentRead = bundledPlugin("silentRead", "Ghost read (no read receipts)",
@@ -2192,6 +2201,202 @@ val unreadDigest = bundledPlugin("unreadDigest", "Unread & mentions inbox",
 @Suppress("unused")
 val linkSafety = bundledPlugin("linkSafety", "Suspicious link shield",
     "Warns before opening punycode, direct-IP, @-redirect, lookalike, or blocked-domain links and flags them in chat.")
+
+@Suppress("unused")
+val collapseCategories = bundledPlugin("collapseCategories", "Collapse server categories",
+    "Adds Collapse/Expand all categories to server and channel hold menus, with accordion mode and a per-server toggle list.")
+
+@Suppress("unused")
+val quickPins = bundledPlugin("quickPins", "Quick pinned messages",
+    "Opens pinned messages in one tap from any channel or thread hold menu and adds an optional channel header button.")
+
+@Suppress("unused")
+val hideIcymi = bundledPlugin("hideIcymi", "Hide ICYMI tab & feeds",
+    "Hides Discord's 'In Case You Missed It' experiment, home tab, and feed prompts cleanly without breaking React hooks.")
+
+@Suppress("unused")
+val messageRequests = bundledPlugin("messageRequests", "Message request tools",
+    "Adds a quick triage bar and bulk accept/dismiss tools for filtered DM message requests and spam.")
+
+@Suppress("unused")
+val pollTools = bundledPlugin("pollTools", "Poll power tools",
+    "Adds instant poll result copy from message hold menus plus quick poll presets in the poll builder.")
+
+@Suppress("unused")
+val codecControl = bundledPlugin("codecControl", "Codec & voice quality control",
+    "Unlocks Voice Activity everywhere and lets you prefer AV1/HEVC hardware codecs, H.264 compatibility, or higher Go Live bitrates.")
+
+internal const val VOICE_SPEED = "Lapp/fifix/audio/VoiceSpeed;"
+
+private fun assertParamUnwritten(
+    method: com.android.tools.smali.dexlib2.iface.Method,
+    beforeIndex: Int,
+    paramIndex: Int,
+    label: String
+) {
+    val impl = method.implementation ?: throw PatchException("$label: ${method.definingClass}->${method.name} has no implementation")
+    var totalParamRegs = if (java.lang.reflect.Modifier.isStatic(method.accessFlags)) 0 else 1
+    var paramOffset = -1
+    var cursor = 0
+    if (!java.lang.reflect.Modifier.isStatic(method.accessFlags)) {
+        if (paramIndex == 0) paramOffset = 0
+        cursor = 1
+    }
+    for (type in method.parameterTypes) {
+        if (cursor == paramIndex && paramOffset < 0) paramOffset = cursor
+        val width = if (type.toString() == "J" || type.toString() == "D") 2 else 1
+        cursor += width
+        totalParamRegs += width
+    }
+    if (paramOffset < 0) throw PatchException("$label: invalid parameter index p$paramIndex")
+    val targetReg = impl.registerCount - totalParamRegs + paramOffset
+    val code = impl.instructions.toList()
+    for (i in 0 until minOf(beforeIndex, code.size)) {
+        val ins = code[i]
+        if (!ins.opcode.setsRegister()) continue
+        val written = (ins as? OneRegisterInstruction)?.registerA ?: continue
+        if (written == targetReg) {
+            throw PatchException("$label: ${method.definingClass}->${method.name} overwrites p$paramIndex (v$targetReg) at instruction $i (${ins.opcode})")
+        }
+    }
+}
+
+private fun injectVoiceSpeed(
+    method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod,
+    exoField: String,
+    exoClass: String,
+    setParamsMethod: String,
+    paramsClass: String
+) {
+    val code = method.implementation?.instructions?.toList()
+        ?: throw PatchException("${method.definingClass}->${method.name} has no implementation")
+    var paramRegs = if (java.lang.reflect.Modifier.isStatic(method.accessFlags)) 0 else 1
+    for (type in method.parameterTypes) paramRegs += if (type == "J" || type == "D") 2 else 1
+    val regs = method.implementation?.registerCount ?: 0
+    if (regs - paramRegs < 3) throw PatchException("${method.definingClass}->${method.name} needs 3 local registers")
+    val retIndex = code.lastIndex
+    if (retIndex < 0 || code[retIndex].opcode != Opcode.RETURN_VOID)
+        throw PatchException("${method.definingClass}->${method.name} does not end with return-void")
+    assertParamUnwritten(method, retIndex, 0, "injectVoiceSpeed")
+    requireUnpatched(method, VOICE_SPEED)
+    method.addInstructions(retIndex, """
+        move-object/from16 v0, p0
+        invoke-static {v0}, $VOICE_SPEED->speedFor(Ljava/lang/Object;)F
+        move-result v0
+        const/4 v1, 0x0
+        cmpl-float v1, v0, v1
+        if-lez v1, :fifix_skip_speed
+        new-instance v1, $paramsClass
+        const/high16 v2, 0x3f800000
+        invoke-direct {v1, v0, v2}, $paramsClass-><init>(FF)V
+        move-object/from16 v2, p0
+        iget-object v2, v2, $exoField
+        if-eqz v2, :fifix_skip_speed
+        invoke-virtual {v2, v1}, $exoClass->$setParamsMethod($paramsClass)V
+        :fifix_skip_speed
+        nop
+    """.trimIndent())
+}
+
+@Suppress("unused")
+val voicePlayback = bytecodePatch(
+    name = "Voice note speed & background play",
+    description = "Adds playback speed control (1.0x-2.0x) and background playback for voice messages without affecting videos.",
+    default = true,
+) {
+    compatibleWith(discord)
+    section(VOICE_MEDIA)
+    dependsOn(fifixSettings)
+    extendWith("extensions/audio.mpe")
+    execute {
+        additionalSelections += "voicePlayback"
+
+        insertAfterAppInit(
+            Fingerprint(
+                definingClass = "Lcom/discord/MainApplication;",
+                name = "onCreate",
+                returnType = "V",
+                parameters = listOf()
+            ).method,
+            "invoke-static {p0}, $VOICE_SPEED->registerContext(Landroid/content/Context;)V"
+        )
+
+        val setRate = Fingerprint(
+            definingClass = "Lcom/brentvatne/exoplayer/ReactExoplayerViewManager;",
+            name = "setRate"
+        ).originalMethod
+        val setRateInsns = setRate.implementation?.instructions?.toList()
+            ?: throw PatchException("ReactExoplayerViewManager.setRate has no implementation")
+        val initFF = setRateInsns.mapNotNull {
+            val ref = (it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+                as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
+            if (it.opcode == Opcode.INVOKE_DIRECT && ref?.name == "<init>" &&
+                ref.parameterTypes.map { t -> t.toString() } == listOf("F", "F") && ref.returnType == "V") ref else null
+        }.firstOrNull() ?: throw PatchException("PlaybackParameters.<init>(FF) not found in setRate")
+        val paramsClass = initFF.definingClass
+        val setParams = setRateInsns.mapNotNull {
+            val ref = (it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+                as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
+            if (it.opcode == Opcode.INVOKE_VIRTUAL &&
+                ref?.parameterTypes?.map { t -> t.toString() } == listOf(paramsClass) && ref.returnType == "V") ref else null
+        }.firstOrNull() ?: throw PatchException("ExoPlayer setPlaybackParameters($paramsClass) not found in setRate")
+        val exoClass = setParams.definingClass
+        val setParamsName = setParams.name
+
+        val audioInit = Fingerprint(
+            parameters = listOf("Landroid/content/Context;"),
+            returnType = "V",
+            strings = listOf("onCoreStateChanged(Lcom/discord/media_player/MediaPlayer\$Event;)V")
+        ).method
+        val initInsns = audioInit.implementation?.instructions?.toList()
+            ?: throw PatchException("AudioPlayerManager init has no implementation")
+        val sputIdx = initInsns.indexOfFirst { ins ->
+            if (ins.opcode != Opcode.SPUT_OBJECT) return@indexOfFirst false
+            val ref = (ins as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+                as? com.android.tools.smali.dexlib2.iface.reference.FieldReference ?: return@indexOfFirst false
+            ref.definingClass == audioInit.definingClass && ref.type.startsWith("L")
+        }
+        if (sputIdx < 0) throw PatchException("AudioPlayerManager player field missing")
+        val playerReg = (initInsns[sputIdx] as OneRegisterInstruction).registerA
+        requireUnpatched(audioInit, VOICE_SPEED)
+        audioInit.addInstructions(
+            sputIdx + 1,
+            "invoke-static/range {v$playerReg .. v$playerReg}, $VOICE_SPEED->registerVoicePlayer(Ljava/lang/Object;)V"
+        )
+
+        val playMatch = Fingerprint(
+            returnType = "V",
+            strings = listOf("mediaSource"),
+            custom = fun(method, classDef): Boolean {
+                val p = method.parameterTypes.map { it.toString() }
+                return p.size == 4 && p[1] == "Z" && p[2] == "J" &&
+                    classDef.fields.any { it.type == exoClass } &&
+                    classDef.methods.any { it.name == "release" }
+            }
+        )
+        val playMethod = playMatch.method
+        val playClass = playMatch.classDef
+        val exoField = playClass.fields.single { it.type == exoClass }
+        val exoFieldStr = "${playClass.type}->${exoField.name}:${exoField.type}"
+        val resumeName = playClass.methods.single { m ->
+            m.parameterTypes.isEmpty() && m.returnType == "V" &&
+                m.implementation?.instructions?.any { ins ->
+                    ((ins as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+                        as? com.android.tools.smali.dexlib2.iface.reference.MethodReference)
+                        ?.let { it.definingClass == exoClass && it.name == "getDuration" && it.returnType == "J" } == true
+                } == true
+        }.name
+        val resumeMethod = Fingerprint(
+            definingClass = playClass.type,
+            name = resumeName,
+            parameters = emptyList(),
+            returnType = "V"
+        ).method
+
+        injectVoiceSpeed(playMethod, exoFieldStr, exoClass, setParamsName, paramsClass)
+        injectVoiceSpeed(resumeMethod, exoFieldStr, exoClass, setParamsName, paramsClass)
+    }
+}
 
 @Suppress("unused")
 val keepBluetoothAudioClear = bytecodePatch(

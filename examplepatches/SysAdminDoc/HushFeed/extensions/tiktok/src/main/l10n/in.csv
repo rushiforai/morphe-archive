@@ -645,7 +645,7 @@ Hide the description under the creator's name on the feed.,Sembunyikan deskripsi
 Hide the event badge,Sembunyikan lencana acara
 Hide the floating promotional badge over the feed.,Sembunyikan lencana promosi yang mengambang di atas feed.
 Hide the follow button on the feed,Sembunyikan tombol ikuti di feed
-Hide the friend recommendation card and the other cards TikTok slots between videos.,Sembunyikan kartu rekomendasi teman dan kartu lain yang TikTok selipkan di antara video.
+Hide the People you may know card and the other cards TikTok slots between videos.,Sembunyikan kartu Orang yang mungkin kamu kenal dan kartu lain yang TikTok selipkan di antara video.
 Hide the launcher shortcuts,Sembunyikan pintasan peluncur
 Hide the music line,Sembunyikan baris musik
 Hide photo posts from the feed.,Sembunyikan postingan foto dari feed.
@@ -732,6 +732,7 @@ LIVE,LIVE
 LIVE replays,Putar ulang LIVE
 LIVE settings,Pengaturan Live
 LIVE share actions,Tindakan berbagi LIVE
+LIVE unmuted,Suara LIVE dinyalakan
 LIVE videos,Video LIVE
 Lab data reset,Data Lab disetel ulang
 Lab data reset with no undo,Data Lab disetel ulang tanpa batal
@@ -1087,6 +1088,7 @@ Show gates,Tampilkan gate
 Show last report,Tampilkan laporan terakhir
 Show the hide button on videos,Tampilkan tombol sembunyikan di video
 Show the Not interested button,Tampilkan tombol Tidak tertarik
+Mute,Senyapkan
 Mute feed videos,Senyapkan video feed
 Muted,Senyap
 Sound on,Suara aktif
@@ -1179,10 +1181,11 @@ Feed tabs to keep,Tab feed yang dipertahankan
 Hide the streak button in a chat and the reminder message that goes with it.,Sembunyikan tombol rentetan di obrolan beserta pesan pengingatnya.
 Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.,Ketuk ikon hati komentar dua kali dalam %1$d detik. Ketuk dua kali pada komentar juga perlu diulang. Membatalkan suka tetap langsung berlaku.
 Tap a story's heart twice within %1$d seconds. Removing a like stays immediate.,Ketuk ikon hati Story dua kali dalam %1$d detik. Membatalkan suka tetap langsung berlaku.
-Tap Repost on the bar under a video twice within %1$d seconds. A repost with a note is left alone.,Ketuk Repost di bilah bawah video dua kali dalam %1$d detik. Repost dengan catatan dibiarkan.
+"Tap Repost on the bar under a video twice within %1$d seconds. Where holding Like reposts, hold it twice. A repost with a note is left alone.","Ketuk Repost di bilah bawah video dua kali dalam %1$d detik. Jika menahan Suka melakukan repost, tahan dua kali. Repost dengan catatan dibiarkan."
 Tap again to follow,Ketuk lagi untuk mengikuti
 Tap again to like,Ketuk lagi untuk menyukai
 Tap again to repost,Ketuk lagi untuk me-repost
+Hold again to repost,Tahan lagi untuk me-repost
 Tap the feed Follow button twice within %1$d seconds.,Ketuk tombol Ikuti di feed dua kali dalam %1$d detik.
 Tap the like heart twice within %1$d seconds. Removing a like stays immediate.,Ketuk ikon hati dua kali dalam %1$d detik. Membatalkan suka tetap langsung berlaku.
 Tap to start the feed,Ketuk untuk memulai feed
@@ -1681,6 +1684,8 @@ LIVE viewers range,Rentang penonton LIVE
 Show only LIVEs with this many people watching.,Hanya tampilkan LIVE dengan jumlah penonton sebanyak ini.
 LIVE followers range,Rentang pengikut LIVE
 Show only LIVEs from creators with this many followers.,Hanya tampilkan LIVE dari kreator dengan jumlah pengikut sebanyak ini.
+Minutes a LIVE has been on,Menit LIVE sudah berjalan
+Show only LIVEs that started this many minutes ago.,Hanya tampilkan LIVE yang dimulai sekian menit yang lalu.
 Hide the comment bar on opened videos,Sembunyikan bilah komentar di video yang dibuka
 Hide the Clear display controls,Sembunyikan kontrol Tampilan bersih
 Keep the progress bar,Pertahankan bilah progres
@@ -2267,6 +2272,7 @@ LIVE ended or dropped. Recording saved to %1$s,LIVE berakhir atau terputus. Reka
 Storage almost full. Recording saved to %1$s,Penyimpanan hampir penuh. Rekaman disimpan di %1$s
 Size limit reached. Recording saved to %1$s,Batas ukuran tercapai. Rekaman disimpan di %1$s
 2 GB reached. Recording goes on in a new video.,2 GB tercapai. Rekaman berlanjut di video baru.
+Recording goes on in a new video,Rekaman berlanjut di video baru
 TikTok closed. What was recorded is saved to %1$s,TikTok ditutup. Bagian yang terekam disimpan di %1$s
 Recording stopped early. Saved to %1$s,Rekaman berhenti lebih awal. Disimpan di %1$s
 "This LIVE's stream can't be saved","Siaran LIVE ini tidak bisa disimpan"
@@ -2530,6 +2536,7 @@ No changes since %1$s,Tidak ada perubahan sejak %1$s
 Joined %s,Bergabung %s
 Keep unsent messages,Simpan pesan yang ditarik
 "When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.","Saat seseorang menarik pesan, pesan itu tetap ada di obrolanmu dan tidak hilang. Pesan yang kamu tarik sendiri tetap dihapus."
+Unmute,Bunyikan
 Unsent messages,Pesan yang ditarik
 Mark kept messages,Tandai pesan yang disimpan
 "Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.","Menambahkan (ditarik) setelah teks pesan yang disimpan, agar kamu bisa membedakannya dari yang lain."
@@ -2553,7 +2560,9 @@ This account can't make stickers,Akun ini tidak bisa membuat stiker
 Sticker added to Saved,Stiker ditambahkan ke stiker tersimpanmu
 Recently used,Terakhir digunakan
 Make sticker,Buat stiker
+TikTok refused the comment: %1$s,TikTok menolak komentar: %1$s
 TikTok refused the like: %1$s,TikTok menolak suka: %1$s
+TikTok refused the comment with code %1$s,TikTok menolak komentar dengan kode %1$s
 TikTok refused the like with code %1$s,TikTok menolak suka dengan kode %1$s
 Hide read receipts,Sembunyikan tanda sudah dibaca
 Stops TikTok telling people you've read their messages. Your own unread badges still clear as usual.,Mencegah TikTok memberi tahu orang lain bahwa kamu sudah membaca pesan mereka. Lencana belum dibaca milikmu tetap hilang seperti biasa.
@@ -2691,6 +2700,10 @@ Unfollow accounts that don't follow you back,Berhenti mengikuti akun yang tidak 
 Checking who you follow: %1$d,Memeriksa siapa yang kamu ikuti: %1$d
 Checking your followers: %1$d,Memeriksa pengikutmu: %1$d
 Everyone you follow follows you back,Semua yang kamu ikuti mengikutimu balik
+Couldn't change the sound. Reopen the LIVE.,Suara tidak berubah. Buka LIVE lagi.
+Follow,Ikuti
+Followed the host,Kamu mengikuti host ini
+Couldn't follow. Try again.,Gagal mengikuti. Coba lagi.
 Couldn't check who follows you back. Try again.,Tidak bisa memeriksa siapa yang mengikutimu balik. Coba lagi.
 Accounts to unfollow: %1$d. Starting in %2$d,Akun yang akan berhenti diikuti: %1$d. Mulai dalam %2$d
 Unfollowed: %1$d,Berhenti diikuti: %1$d
@@ -2825,7 +2838,7 @@ Skipping videos from %1$s,Melewati video dari %1$s
 Skipping videos tagged %1$s,Melewati video bertagar %1$s
 That list is full,Daftar itu sudah penuh
 Search Liked and Favorites grids,Cari di kisi Disukai dan Favorit
-"Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it.","Menambahkan tombol Pencarian di bagian atas kisi Disukai dan Favorit. Ketik kata dari keterangan, kreator, atau suara untuk melihat hanya video termuat yang memilikinya."
+"Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it. Each collection in Favorites gets one too, which searches only that collection.","Menambahkan tombol Pencarian di bagian atas kisi Disukai dan Favorit. Ketik kata dari keterangan, kreator, atau suara untuk melihat hanya video termuat yang memilikinya. Setiap koleksi di Favorit juga mendapatkannya, yang hanya mencari di koleksi itu."
 "Caption, creator or sound","Keterangan, kreator, atau suara"
 Long-press Profile to switch accounts,Tekan lama Profil untuk ganti akun
 "Press and hold the Profile tab to pick one of your other accounts, where TikTok left that out. A tap on Profile works as before. While Long-press Profile for Watch history is on, it takes the press. Restart TikTok to apply this.","Tekan lama tab Profil untuk memilih salah satu akunmu yang lain, di tempat TikTok menghapusnya. Mengetuk Profil tetap berfungsi seperti biasa. Selama Tekan lama Profil untuk riwayat tontonan aktif, opsi itu mengambil tekanan tersebut. Mulai ulang TikTok agar berlaku."
@@ -2842,7 +2855,8 @@ Continue,Lanjutkan
 Leave TikTok,Keluar dari TikTok
 You can continue now.,Sekarang kamu bisa lanjut.
 Hide search result tabs,Sembunyikan tab hasil pencarian
-"Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you, and Top always stays.","Pilih tab yang akan dihapus dari bagian atas hasil pencarian, seperti Shop, LIVE, atau Tempat. Daftarnya berisi tab yang pernah ditampilkan TikTok kepadamu, dan Teratas selalu tetap ada."
+"Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you. With Top hidden, a search opens on Videos.","Pilih tab yang akan dihapus dari bagian atas hasil pencarian, seperti Shop, LIVE, atau Tempat. Daftarnya berisi tab yang pernah ditampilkan TikTok kepadamu. Jika Teratas disembunyikan, pencarian terbuka di Video."
+Top (the first tab),Teratas (tab pertama)
 No search tabs have been seen yet,Belum ada tab pencarian yang terlihat
 "Search for something once, then return here to choose its tabs.","Cari sesuatu sekali, lalu kembali ke sini untuk memilih tabnya."
 Video download codec,Codec unduhan video
@@ -2949,6 +2963,7 @@ Letting the host see you,Membiarkan host melihatmu
 The host can see you now,Sekarang host bisa melihatmu
 The host sees you next time you open it,Host akan melihatmu saat kamu membukanya lagi
 Couldn't reach TikTok. Open this LIVE again.,Tidak bisa terhubung ke TikTok. Buka LIVE ini lagi.
+LIVE muted,LIVE disenyapkan
 LIVE name alerts,Peringatan nama di LIVE
 "Tells you when your name comes up in a LIVE, in the chat or said out loud in a room with captions on. You get a notification when TikTok's notifications are on, and a banner in the room when they're off.","Memberi tahu saat namamu disebut di LIVE, di chat atau diucapkan di ruang dengan subtitel aktif. Kamu mendapat notifikasi saat notifikasi TikTok aktif, dan banner di ruang saat notifikasinya mati."
 Names to listen for,Nama yang didengarkan
@@ -3490,3 +3505,134 @@ The page asking you to post a story that TikTok can add after the last story whe
 Not interested in this video?,Tidak tertarik dengan video ini?
 Block this creator?,Blokir kreator ini?
 Unfollow this account?,Berhenti mengikuti akun ini?
+Fold the country into a dot,Lipat negara menjadi titik
+"The line under the caption shows a dot in place of the country, so the date has room. Tap the line to show the country or fold it back, and it stays that way for the next videos.","Baris di bawah keterangan menampilkan titik sebagai ganti negara, jadi tanggal punya ruang. Ketuk baris untuk menampilkan negara atau melipatnya lagi, dan pilihan itu tetap untuk video berikutnya."
+Comments removed: %1$d of %2$d,Komentar dihapus: %1$d dari %2$d
+Unfollowed: %1$d of %2$d,Berhenti diikuti: %1$d dari %2$d
+Checked: %1$d,Diperiksa: %1$d
+About %1$d min left,Sekitar %1$d mnt lagi
+"It keeps going if you close this box, and pauses while TikTok isn't on screen.","Tetap berjalan jika kamu menutup kotak ini, dan berhenti sejenak selama TikTok tidak tampil di layar."
+Paused while TikTok wasn't on screen,Dijeda selama TikTok tidak tampil di layar
+Removed: %1$s,Dihapus: %1$s
+Unfollowed: %1$s,Berhenti diikuti: %1$s
+Skipped %1$s: %2$s,Dilewati %1$s: %2$s
+TikTok refused it (code %1$d),TikTok menolaknya (kode %1$d)
+TikTok refused it,TikTok menolaknya
+Left %1$s: no date,Dibiarkan %1$s: tanpa tanggal
+TikTok's answer: %1$s,Jawaban TikTok: %1$s
+Checking who you follow: %1$d of %2$d,Memeriksa siapa yang kamu ikuti: %1$d dari %2$d
+TikTok counts %1$d but listed %2$d. %3$d couldn't be checked.,TikTok menghitung %1$d tetapi hanya mendaftar %2$d. %3$d tidak bisa diperiksa.
+"TikTok leaves banned, deactivated and hidden accounts out of its list.","TikTok tidak memasukkan akun yang diblokir, dinonaktifkan, dan disembunyikan ke daftarnya."
+Only the first %1$d accounts you follow were checked.,Hanya %1$d akun pertama yang kamu ikuti yang diperiksa.
+Not unfollowed: %1$d,Belum berhenti diikuti: %1$d
+Try the rest again,Coba lagi sisanya
+Going slower this time,Kali ini lebih lambat
+Comment sheet height,Tinggi panel komentar
+TikTok's height,Tinggi dari TikTok
+How much of the screen the comment sheet opens at. Open the comments at full height wins while it's on.,"Seberapa besar bagian layar yang dipakai komentar saat dibuka. Selama Buka komentar dengan tinggi penuh aktif, setelan itu yang berlaku."
+Let the music line use the free width,Biarkan baris musik memakai lebar yang kosong
+"The track name runs on across the room beside the caption before it's cut off, rather than stopping at TikTok's shorter width.","Nama lagu berlanjut melintasi ruang di samping keterangan sebelum terpotong, bukan berhenti di lebar TikTok yang lebih pendek."
+Raise the caption and buttons,Naikkan keterangan dan tombol
+"Lifts the caption, the music line and the buttons on the right this many dp on the main feed, away from the progress bar and the tabs. Videos you open from a profile or search keep their spot.","Menaikkan keterangan, baris musik, dan tombol di kanan sebanyak dp ini di feed utama, menjauh dari bilah progres dan tab. Video yang kamu buka dari profil atau pencarian tetap di tempatnya."
+Show Auto scroll in the hold menu,Tampilkan Auto scroll di menu tekan lama
+"Puts TikTok's own Auto scroll in the menu you get when you press and hold a video, without Auto-advance. Nothing scrolls until you turn Auto scroll on there. Restart TikTok to apply this.","Menambahkan Auto scroll milik TikTok ke menu yang muncul saat kamu menekan lama video, tanpa lanjut otomatis. Tidak ada yang bergulir sampai kamu menyalakan Auto scroll di sana. Mulai ulang TikTok agar berlaku."
+Hide the Post to feed prompt,Sembunyikan ajakan posting ke feed
+"Hide the box TikTok sometimes puts under a comment you just posted, with an AI rewrite of it and a Post to feed button, and the Post to get answers line it leaves once closed. Your comment posts as usual.","Menyembunyikan kotak yang kadang TikTok taruh di bawah komentar yang baru kamu kirim, berisi versi tulisan ulang AI dan tombol posting ke feed, serta baris posting untuk mendapat jawaban yang tersisa setelah ditutup. Komentarmu tetap terkirim seperti biasa."
+Hide chat tips,Sembunyikan tips chat
+"TikTok's own notes in a chat stop showing, like a new emoji game, how to unlock a Streak or turning on message notifications. Messages people send aren't touched.","Catatan TikTok sendiri di chat tidak lagi muncul, seperti game emoji baru, cara membuka Streak, atau menyalakan notifikasi pesan. Pesan yang dikirim orang tidak tersentuh."
+Hide the shortcuts above the message box,Sembunyikan pintasan di atas kotak pesan
+"The row of buttons over the message box, like Share post and Saved replies, stops showing. The message box, the + button and your stickers work as before.","Deretan tombol di atas kotak pesan, seperti bagikan postingan dan balasan tersimpan, tidak lagi muncul. Kotak pesan, tombol + dan stikermu tetap berfungsi seperti biasa."
+Excluded accounts,Akun yang dikecualikan
+"Ghost mode lets these accounts see your story views, profile visits, typing, LIVE joins, likes and shared links. Online status is sent for your whole account, so it still applies to everyone. Needs Ghost mode on.","Mode siluman membiarkan akun-akun ini melihat tayangan story, kunjungan profil, status mengetik, bergabung ke LIVE, suka, dan tautan yang dibagikan. Status online dikirim untuk seluruh akunmu, jadi tetap berlaku untuk semua orang. Perlu Mode siluman aktif."
+"An exclusion names one account, so a pattern can't be one: %1$s","Pengecualian menyebut satu akun, jadi pola tidak bisa digunakan: %1$s"
+"An exclusion takes a handle or id, not a display name: %1$s","Pengecualian memerlukan nama pengguna atau ID, bukan nama tampilan: %1$s"
+Search excluded accounts,Cari akun yang dikecualikan
+Add an account,Tambah akun
+Add excluded account,Tambah akun yang dikecualikan
+Enter an account handle or id,Masukkan nama pengguna atau ID akun
+That account is already in the list,Akun itu sudah ada di daftar
+No accounts are excluded yet. Add a handle or user ID above.,Belum ada akun yang dikecualikan. Tambahkan nama pengguna atau ID pengguna di atas.
+No excluded accounts match this search. Clear the search to see them all.,Tidak ada akun yang dikecualikan yang cocok dengan pencarian ini. Hapus pencarian untuk melihat semuanya.
+On,Hidup
+"Picture: %1$s, %2$s, then %3$s","Gambar: %1$s, %2$s, lalu %3$s"
+Show settings by category,Tampilkan pengaturan per kategori
+Show categories as rows,Tampilkan kategori sebagai baris
+Extra button in the bottom bar,Tombol tambahan di bilah bawah
+"One more button after your last bottom tab. A tap opens the TikTok page picked here, and your other tabs stay where they are.","Satu tombol lagi setelah tab bawah terakhir Anda. Ketuk untuk membuka halaman TikTok yang dipilih di sini, dan tab lainnya tetap di tempatnya."
+Watch history,Riwayat tontonan
+Settings and privacy,Pengaturan dan privasi
+History,Riwayat
+TikTok didn't open that page,TikTok tidak membuka halaman itu
+Vehicle motion cues,Isyarat gerakan kendaraan
+"Dots along the sides of the screen sway as the car speeds up, brakes and turns, which can ease motion sickness when you watch as a passenger. They come in only while the phone feels the car moving, and the motion sensor is read only while TikTok is open.","Titik di sisi layar bergoyang saat mobil melaju, mengerem, dan berbelok, yang bisa meredakan mabuk perjalanan saat Anda menonton sebagai penumpang. Titik hanya muncul saat ponsel merasakan mobil bergerak, dan sensor gerak hanya dibaca saat TikTok terbuka."
+Show descriptions under each setting,Tampilkan deskripsi di bawah setiap pengaturan
+"Prints what each setting does right under its name, the way these settings used to look, instead of behind a ? button.","Menulis apa yang dilakukan setiap pengaturan tepat di bawah namanya, seperti tampilan pengaturan ini dulu, bukan di balik tombol ?."
+Hide every pop-up,Sembunyikan semua pop-up
+"Hides every prompt and promo sheet TikTok's pop-up layer tries to show, new ones included, so you don't have to tick them one by one below. Sign-in, CAPTCHA, verification, age, privacy and ban prompts still show. If something you tap stops opening, turn this off.","Menyembunyikan setiap pesan dan panel promo yang coba ditampilkan lapisan pop-up TikTok, termasuk yang baru, jadi Anda tidak perlu mencentangnya satu per satu di bawah. Pesan masuk akun, CAPTCHA, verifikasi, usia, privasi, dan pemblokiran tetap muncul. Jika sesuatu yang Anda ketuk berhenti terbuka, matikan ini."
+Hourly like limit,Batas suka per jam
+Hourly follow limit,Batas ikuti per jam
+"The note after a like warns you once this many went out in the last hour, since quick bursts are what TikTok reacts to. The like still goes through. It needs Count my likes and follows on.","Catatan setelah suka memperingatkanmu begitu sebanyak ini terkirim dalam satu jam terakhir, karena TikTok bereaksi pada lonjakan cepat. Suka tetap terkirim. Perlu “Hitung suka dan ikuti saya” aktif."
+"The note after a follow warns you once this many went out in the last hour, since quick bursts are what TikTok reacts to. The follow still goes through. It needs Count my likes and follows on.","Catatan setelah ikuti memperingatkanmu begitu sebanyak ini terkirim dalam satu jam terakhir, karena TikTok bereaksi pada lonjakan cepat. Ikuti tetap terkirim. Perlu “Hitung suka dan ikuti saya” aktif."
+Count my comments,Hitung komentar saya
+"After each comment or reply you send, a short note says how many you've sent today. The count stays on this phone.","Setelah setiap komentar atau balasan yang kamu kirim, catatan singkat memberi tahu berapa banyak yang sudah kamu kirim hari ini. Hitungannya tetap di ponsel ini."
+Daily comment limit,Batas komentar harian
+"A reminder you set for yourself, not one from TikTok. The note after each comment says when you're close to it and when you've reached it, and the comment still goes through. It needs Count my comments on.","Pengingat yang kamu atur sendiri, bukan batas dari TikTok. Catatan setelah setiap komentar memberi tahu saat kamu hampir mencapainya dan saat sudah mencapainya, dan komentar tetap terkirim. Perlu “Hitung komentar saya” aktif."
+Hourly comment limit,Batas komentar per jam
+The note after a comment warns you once this many went out in the last hour. The comment still goes through. It needs Count my comments on.,Catatan setelah komentar memperingatkanmu begitu sebanyak ini terkirim dalam satu jam terakhir. Komentar tetap terkirim. Perlu “Hitung komentar saya” aktif.
+Counts start over,Hitungan dimulai ulang
+After 24 hours,Setelah 24 jam
+At midnight,Tengah malam
+After 24 hours counts what you sent in the last 24 hours. At midnight starts the counts at 0 when your day starts. The history keeps each day either way.,“Setelah 24 jam” menghitung yang kamu kirim dalam 24 jam terakhir. “Tengah malam” memulai hitungan dari 0 saat harimu dimulai. Riwayat tetap menyimpan setiap hari di kedua pilihan.
+%1$d comments a day,%1$d komentar sehari
+%1$d likes an hour,%1$d suka per jam
+%1$d follows an hour,%1$d ikuti per jam
+%1$d comments an hour,%1$d komentar per jam
+Export count history,Ekspor riwayat hitungan
+"Saves how many likes, follows and comments you sent each day as a CSV or JSON file in Download/Hushfeed. Each day is kept on this phone for a year.","Menyimpan berapa banyak suka, ikuti, dan komentar yang kamu kirim setiap hari sebagai file CSV atau JSON di Download/Hushfeed. Setiap hari disimpan di ponsel ini selama setahun."
+No counts kept yet,Belum ada hitungan yang disimpan
+Count history saved to %1$s,Riwayat hitungan disimpan ke %1$s
+Comments today: %1$d,Komentar hari ini: %1$d
+%1$d of %2$d comments today. Limit reached.,%1$d dari %2$d komentar hari ini. Batas tercapai.
+%1$d of %2$d comments today. Close to your limit.,%1$d dari %2$d komentar hari ini. Hampir di batas.
+%1$d of %2$d comments today,%1$d dari %2$d komentar hari ini
+%1$d likes in the last hour. Slow down.,%1$d suka dalam satu jam terakhir. Pelan-pelan.
+%1$d follows in the last hour. Slow down.,%1$d ikuti dalam satu jam terakhir. Pelan-pelan.
+%1$d comments in the last hour. Slow down.,%1$d komentar dalam satu jam terakhir. Pelan-pelan.
+Only videos that fill the screen go under the bars,Hanya video yang memenuhi layar yang masuk ke bawah bilah
+"A video shorter than the screen stays between the status bar and the tabs on the main feed, the way TikTok shows it on an iPhone. A taller one still runs on under them. Needs See-through bottom bar.","Di feed utama, video yang lebih pendek dari layar tetap berada di antara bilah status dan tab, seperti yang ditampilkan TikTok di iPhone. Video yang lebih tinggi tetap berlanjut ke bawahnya. Perlu Bilah bawah transparan."
+Presets,Preset
+Apply a preset,Terapkan preset
+"Viewer, Privacy, Creator, Research or one of yours. Only its own settings change, and you see each change first.","Penonton, Privasi, Kreator, Riset, atau milikmu sendiri. Hanya pengaturannya sendiri yang berubah, dan kamu melihat tiap perubahan dulu."
+Save current settings as a preset,Simpan pengaturan saat ini sebagai preset
+"Keeps every setting you changed from its default under a name, to apply later or share.","Menyimpan setiap pengaturan yang kamu ubah dari bawaannya dengan sebuah nama, untuk diterapkan nanti atau dibagikan."
+Export a preset,Ekspor preset
+"Saves a preset as a file in Download/Hushfeed, for another phone or a friend.","Menyimpan preset sebagai file di Download/Hushfeed, untuk ponsel lain atau teman."
+Import a preset,Impor preset
+"Choose a preset file. It's added to your presets, and you see what it changes before anything does.","Pilih file preset. File itu ditambahkan ke preset kamu, dan kamu melihat apa yang diubahnya sebelum ada yang berubah."
+Your settings already match this preset,Pengaturanmu sudah sesuai dengan preset ini
+%1$s deleted,%1$s dihapus
+Couldn't delete that preset. Try again.,Preset itu tidak bisa dihapus. Coba lagi.
+your text,teks kamu
+That preset couldn't be applied. Nothing was changed.,Preset itu tidak bisa diterapkan. Tidak ada yang diubah.
+Settings put back,Pengaturan dikembalikan
+Preset name,Nama preset
+Preset saved,Preset disimpan
+Type a name for the preset,Ketik nama untuk preset
+A built-in preset has that name. Pick another.,Preset bawaan sudah memakai nama itu. Pilih nama lain.
+"Every setting is at its default, so there's nothing to save.","Semua pengaturan masih bawaan, jadi tidak ada yang disimpan."
+You can keep %1$d presets. Delete one first.,Kamu bisa menyimpan %1$d preset. Hapus satu dulu.
+The preset couldn't be saved. Try again.,Preset tidak bisa disimpan. Coba lagi.
+Preset saved to %1$s,Preset disimpan ke %1$s
+%1$s added,%1$s ditambahkan
+%1$s added. Settings a preset can't change were left out: %2$d,%1$s ditambahkan. Pengaturan yang tidak bisa diubah preset dan dilewati: %2$d
+That file couldn't be read. Try again.,File itu tidak bisa dibaca. Coba lagi.
+Viewer,Penonton
+Creator,Kreator
+Research,Riset
+That file is too large to be a preset,File itu terlalu besar untuk sebuah preset
+That file isn't a Hushfeed preset,File itu bukan preset Hushfeed
+"That preset is from a newer Hushfeed. Update Hushfeed, then import it again.","Preset itu dari Hushfeed yang lebih baru. Perbarui Hushfeed, lalu impor lagi."
+Nothing in that preset can be changed here,Tidak ada isi preset itu yang bisa diubah di sini
+Minimum account age,Usia minimum akun
+"Days. Zero keeps every account. Hides posts from accounts made more recently, like the brand new ones content farms post from. The age comes from the account's ID, and Creator exceptions still show.","Hari. Nol menampilkan semua akun. Menyembunyikan kiriman dari akun yang dibuat lebih baru, seperti akun baru tempat peternakan konten memposting. Usia diambil dari ID akun, dan Pengecualian kreator tetap ditampilkan."
+Account age,Usia akun

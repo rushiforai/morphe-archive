@@ -33,7 +33,7 @@ private const val AD_ID_INFO = "Lcom/google/android/gms/ads/identifier/Advertisi
 
 @Suppress("unused")
 val x0rDeepPrivacyFirewallPatch = bytecodePatch(
-    name = "X0R Deep telemetry & Wi-Fi scan firewall",
+    name = "Deep telemetry & Wi-Fi scan firewall",
     description = "Blocks Messenger from reading nearby Wi-Fi scan results and returns a zeroed, limit-ad-tracking advertising ID. [Toggle in Settings: Live]",
     default = true,
 ) {

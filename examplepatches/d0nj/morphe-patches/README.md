@@ -7,7 +7,7 @@ Patches for apps I use, built with [Morphe](https://morphe.software).
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.8.0](https://github.com/d0nj/morphe-patches/releases/tag/v1.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;10 patches total
+> **[v1.8.1](https://github.com/d0nj/morphe-patches/releases/tag/v1.8.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;10 patches total
 <details open>
 <summary>📦 ONLYOFFICE Documents&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -29,7 +29,7 @@ Patches for apps I use, built with [Morphe](https://morphe.software).
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Custom weather provider](#custom-weather-provider) | Serves the at-a-glance weather tile without a Niagara account, using Open-Meteo, MET Norway or Breezy Weather. Breezy Weather needs version 6.1.0 or newer with at least one location, and Niagara must be granted the "Read Breezy Weather data" permission from Niagara's app info → Permissions screen. | • Weather provider |
+| [Custom weather provider](#custom-weather-provider) | Serves the at-a-glance weather tile without a Niagara account, using Open-Meteo, MET Norway or Breezy Weather. Breezy Weather needs version 6.1.0 or newer with at least one location, and Niagara must be granted the "Read Breezy Weather data" permission from Niagara's app info → Permissions screen. Niagara uses the nearest saved Breezy Weather location to your selection. If none is nearby, it uses Breezy Weather’s current location when available. | • Weather provider |
 | [Fix home screen numbers tile](#fix-home-screen-numbers-tile) | Hides the Channels diagnostic tip that shows up as a tile of giant numbers. |  |
 | [Open Breezy Weather](#open-breezy-weather) | Opens Breezy Weather instead of OpenWeather when long-pressing the hourly weather strip. Breezy Weather must be installed. |  |
 | [Remove analytics](#remove-analytics) | Stops usage reports, retention events and analytics sessions. |  |

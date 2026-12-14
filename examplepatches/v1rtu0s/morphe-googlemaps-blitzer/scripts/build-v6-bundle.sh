@@ -55,7 +55,12 @@ with zipfile.ZipFile('$TC_DIR/android.jar', 'r') as zin, zipfile.ZipFile('$TC_DI
             zout.writestr(info, zin.read(info.filename))
 " && rm -f "$TC_DIR/plat.zip"
 
-curl -fsSL "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.2.0/morphe-desktop-2.2.0-all.jar" -o "$TC_DIR/morphe-cli-all.jar"
+if ! curl -fsSL "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.7.0/morphe-desktop-2.7.0-all.jar" -o "$TC_DIR/morphe-cli-all.jar"; then
+  echo "  GitHub release asset unavailable, fetching Morphe CLI from Homebrew Core bottle..."
+  curl -fsSL -H "Authorization: Bearer QQ==" \
+    "https://ghcr.io/v2/homebrew/core/morphe/blobs/sha256:10c64b6f4c55608b8948f6891912865ec7cd6142d83285d397b87a259a066d75" \
+    | tar -xzO "morphe/2.7.0/libexec/morphe.jar" > "$TC_DIR/morphe-cli-all.jar"
+fi
 curl -fsSL "https://github.com/JetBrains/kotlin/releases/download/v2.1.10/kotlin-compiler-2.1.10.zip" -o "$TC_DIR/kc.zip"
 python3 -c "
 import zipfile, os
@@ -112,6 +117,7 @@ def keep_class(fn: str) -> bool:
         'MobileSpeedCamerasPatch' in fn
         or 'SpeedCamerasPatch' in fn
         or 'SharedCameraCallerFingerprint' in fn
+        or fn.startswith('org/ungoogled/patches/maps/search/ads/')
     ):
         return False
     if fn.startswith('org/ungoogled/patches/maps/'):
@@ -149,6 +155,8 @@ java -Xmx512m \
   -cp "$TC_DIR/morphe-cli-all.jar:$B6_DIR/upstream_patches.jar:$TC_DIR/android_compile.jar" \
   patches/src/main/kotlin/org/ungoogled/patches/maps/ui/speed/SpeedCamerasPatch.kt \
   patches/src/main/kotlin/org/ungoogled/patches/maps/ui/speed/MobileSpeedCamerasPatch.kt \
+  patches/src/main/kotlin/org/ungoogled/patches/maps/search/ads/Fingerprints.kt \
+  patches/src/main/kotlin/org/ungoogled/patches/maps/search/ads/HideAdsPatch.kt \
   -d "$B6_DIR/kt_out"
 
 python3 -c "

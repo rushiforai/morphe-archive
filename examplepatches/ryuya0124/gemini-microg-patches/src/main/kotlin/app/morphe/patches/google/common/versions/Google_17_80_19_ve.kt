@@ -38,8 +38,11 @@ val google178019Ve = google178018Ve.copy(
                 "45773888" to "Lxrl;->mz()Z",
                 "45778998" to "Lxrk;->be()Z",
                 "45795017" to "Lxre;->mg()Z",
+                "45800160" to "Lxqr;->jS()Z",
+                "45806255" to "Lhtho;->x(Lxpd;)Z",
                 "45806994" to "Lxre;->ee()Z",
                 "45807599" to "Lxqr;->jF()Z",
+                "45808993" to "Lxuk;->l()Lbyfl;",
                 "45819415" to "Lxrl;->oi()Z",
                 "45828457" to "Lhthv;->ah()Z",
                 "45832874" to "Lxrk;->bg()Z",
@@ -48,11 +51,12 @@ val google178019Ve = google178018Ve.copy(
                 "45848502" to "Lhtho;->aN(Lxpd;)Z",
                 "45849928" to "Lxrl;->kW()Z",
                 "45851158" to "Lxrl;->nz()Z",
+                "45851975" to "Lxqr;->jD()Z",
                 "45857032" to "Lxrl;->lP()Z",
                 "45877583" to "Lxmf;->ew()Lbdqs;",
                 "45877723" to "Lxmf;->ew()Lbdqs;",
                 "45880374" to "Lxqr;->jm()Z",
-                "45883590" to "Lxre;->kW()Z"
+                "45883590" to "Lxre;->kW()Z",
             )
         ),
         HookId.GEMINI_MANAGED_PROFILE_GATE to previous.getValue(HookId.GEMINI_MANAGED_PROFILE_GATE).copy(
@@ -75,12 +79,9 @@ val google178019Ve = google178018Ve.copy(
                 "unreadClass" to "Lgvfz;"
             )
         ),
-        HookId.GEMINI_TASK_SWITCH to previous.getValue(HookId.GEMINI_TASK_SWITCH).copy(
-            className = "Lbfiw;",
-            values = mapOf(
-                "controller" to "Lbfnv;"
-            )
-        ),
+        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget("Layzg;", "c", "d", "Layzh;"),
+        HookId.GEMINI_PRIMARY_LOCALE to primaryLocaleTarget("Laoeg;", "d", "(Ljava/util/Locale;Lhwqc;)Ljava/lang/Object;", "e", "f"),
+        HookId.GEMINI_TASK_SWITCH to taskSwitchTarget("Lhtgr;->bb()Z", 4),
         HookId.CONVERSATION_UPDATE_WARNING to previous.getValue(HookId.CONVERSATION_UPDATE_WARNING).copy(
             className = "Lathz;",
             methodSignatures = listOf(

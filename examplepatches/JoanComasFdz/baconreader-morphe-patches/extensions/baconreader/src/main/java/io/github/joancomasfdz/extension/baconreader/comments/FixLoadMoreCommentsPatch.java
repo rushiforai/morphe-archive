@@ -4,6 +4,7 @@
 package io.github.joancomasfdz.extension.baconreader.comments;
 
 import android.content.Context;
+import android.widget.TextView;
 
 import com.onelouder.baconreader.connectivity.Tasks;
 import com.onelouder.baconreader.reddit.Comment;
@@ -37,6 +38,8 @@ public final class FixLoadMoreCommentsPatch {
     /** Comments a thread asks for: a parent comment's replies, or one top-level comment's. */
     private static final int THREAD_LIMIT = 500;
     private static final String THREAD_MANAGER = "com.onelouder.baconreader.data.ThreadManager";
+    /** What BaconReader adds to "load more comments" for a "more" with no count. */
+    private static final String ZERO_COUNT = " (0 replies)";
 
     /**
      * The "more" ThreadManager.loadMore is loading, and its thread's key, for getMoreChildren, which it calls right
@@ -57,6 +60,18 @@ public final class FixLoadMoreCommentsPatch {
     public static void loading(Object threadKey, Object more) {
         loadingThread = threadKey;
         loading = more instanceof More ? (More) more : null;
+    }
+
+    /**
+     * Injected after MoreHolder.updateView sets the "load more comments" row's text: drops " (0 replies)". Reddit sends
+     * no count where it cuts a deep thread ("continue this thread"), though replies are there.
+     */
+    public static void dropZeroCount(TextView view) {
+        if (view == null) return;
+        CharSequence text = view.getText();
+        if (text == null) return;
+        String shown = text.toString();
+        if (shown.endsWith(ZERO_COUNT)) view.setText(text.subSequence(0, text.length() - ZERO_COUNT.length()));
     }
 
     /**
@@ -121,7 +136,8 @@ public final class FixLoadMoreCommentsPatch {
 
         /**
          * A "more" under a comment: the comment's thread holds the comments it hides, its replies or further down,
-         * which keep their depth below the comment.
+         * which keep their depth below the comment. A "more" with no children is where Reddit cut a deep thread
+         * ("continue this thread"): it hides all the comment's replies.
          */
         private void loadFromParent(String parentId, String error) {
             Set<String> wanted = new HashSet<>(children());
@@ -132,7 +148,11 @@ public final class FixLoadMoreCommentsPatch {
                     return;
                 }
                 List<Thing> found = new ArrayList<>();
-                collect(parent.replies, wanted, found);
+                if (wanted.isEmpty()) {
+                    if (parent.replies != null) found.addAll(parent.replies);
+                } else {
+                    collect(parent.replies, wanted, found);
+                }
                 Integer shown = depthInThread(parentId);
                 int depth = shown != null ? shown : parent.depth;
                 if (!found.isEmpty()) {

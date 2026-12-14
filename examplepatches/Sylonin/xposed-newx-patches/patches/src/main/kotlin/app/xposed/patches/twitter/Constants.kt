@@ -12,7 +12,7 @@ object Constants {
     const val MODEL_BRIDGE_CLASS = "Lapp/xposed/extension/ModelBridge;"
 
     /** Oldest X release the patch supports. Newer releases are accepted too. */
-    const val MIN_VERSION = "12.40.1-prod.01"
+    const val MIN_VERSION = "12.50.0-prod.01"
 
     /**
      * The Compose-based X ("NewX"). Morphe targets can only name exact versions, so any version

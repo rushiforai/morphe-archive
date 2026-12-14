@@ -129,6 +129,10 @@ public final class LocalLanFtpDocumentStoreTest {
         }
     }
 
+    /**
+     * Needs a filesystem that can create symbolic links. Windows requires Developer Mode or the
+     * SeCreateSymbolicLinkPrivilege; the test skips, and says why, when the platform refuses.
+     */
     @Test
     public void symlinksAreNotExposedOrFollowed() throws Exception {
         Path outside = Files.createTempDirectory(temporaryRoot.getParent(), "lanftp-secret-");
@@ -138,8 +142,12 @@ public final class LocalLanFtpDocumentStoreTest {
             try {
                 Files.createSymbolicLink(link, outside);
             } catch (IOException | UnsupportedOperationException | SecurityException exception) {
-                Assume.assumeNoException("Symbolic links are unavailable on this platform", exception);
+                Assume.assumeNoException("Symbolic links are unavailable on this platform; on "
+                        + "Windows, enable Developer Mode or grant SeCreateSymbolicLinkPrivilege",
+                        exception);
             }
+            Assume.assumeTrue("The platform created a link that NIO cannot report as a symbolic "
+                    + "link, so there is no link for the store to reject", Files.isSymbolicLink(link));
             assertIoRejected(() -> store.stat("/link/secret.txt"), "root");
             Assert.assertTrue(store.list("/").stream()
                     .noneMatch(document -> "/link".equals(document.absolutePath())));

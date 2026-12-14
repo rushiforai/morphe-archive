@@ -5,24 +5,25 @@
 package io.github.joancomasfdz.extension.baconreader;
 
 import androidx.annotation.GuardedBy;
+import androidx.annotation.Nullable;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Map;
+
+import app.morphe.extension.shared.Logger;
+import okhttp3.Interceptor;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 /**
  * Manages Redgifs token lifecycle.
  */
 public class RedgifsTokenManager {
     public static class RedgifsToken {
-        // Expire after 23 hours to provide some breathing room.
+        // Redgifs' tokens last 24 hours: expire after 23 to provide some breathing room.
         private static final long EXPIRY_SECONDS = 23 * 60 * 60;
 
         private final String accessToken;
@@ -42,63 +43,55 @@ public class RedgifsTokenManager {
         }
 
         public boolean isValid() {
-            if (accessToken == null) return false;
             return getExpiryTimeInSeconds() >= System.currentTimeMillis() / 1000;
         }
     }
 
-    public static final String REDGIFS_API_HOST = "https://api.redgifs.com";
-    private static final String GET_TEMPORARY_TOKEN = REDGIFS_API_HOST + "/v2/auth/temporary";
-    @GuardedBy("itself")
-    private static final Map<String, RedgifsToken> tokenMap = new HashMap<>();
+    private static final String TEMPORARY_TOKEN_URL = "https://api.redgifs.com/v2/auth/temporary";
 
-    private static String getToken(String userAgent) throws IOException, JSONException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(GET_TEMPORARY_TOKEN).openConnection();
-        try {
-            connection.setRequestMethod("GET");
-            connection.setRequestProperty("User-Agent", userAgent);
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("Accept", "application/json");
-            connection.setUseCaches(false);
-
-            JSONObject responseObject = new JSONObject(readResponse(connection));
-            return responseObject.getString("token");
-        } finally {
-            connection.disconnect();
-        }
-    }
-
-    private static String readResponse(HttpURLConnection connection) throws IOException {
-        try (InputStreamReader reader = new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8)) {
-            StringBuilder sb = new StringBuilder();
-            char[] buffer = new char[1024];
-            int read;
-            while ((read = reader.read(buffer)) != -1) {
-                sb.append(buffer, 0, read);
-            }
-            return sb.toString();
-        }
-    }
+    @GuardedBy("RedgifsTokenManager.class")
+    @Nullable
+    private static RedgifsToken token;
 
     /**
-     * @param force Ask for a new token even when the cached one hasn't expired: Redgifs refuses a token
-     *              after the phone's address changes.
+     * The cached token, or a new one when there is none, it expired, or it is {@code refused}.
+     *
+     * @param chain   The chain of the Redgifs request the token is for. Redgifs ties a token to the address and
+     *                User-Agent it was given to, so the token is asked for through the same client as the
+     *                requests that use it, on the same connection when it is still open.
+     * @param refused The token Redgifs just refused, or null. Only that one is replaced: when several requests
+     *                are refused at once, the first gets a new token and the others reuse it.
      */
-    public static RedgifsToken refreshToken(String userAgent, boolean force) throws IOException, JSONException {
-        synchronized (tokenMap) {
-            // Reference: https://github.com/JeffreyCA/Apollo-ImprovedCustomApi/pull/67
-            RedgifsToken token = tokenMap.get(userAgent);
-            if (!force && token != null && token.isValid()) {
-                return token;
-            }
-
-            // Copy user agent from original request if present because Redgifs verifies
-            // that the user agent in subsequent requests matches the one in the OAuth token.
-            String accessToken = getToken(userAgent);
-            long refreshTime = System.currentTimeMillis() / 1000;
-            token = new RedgifsToken(accessToken, refreshTime);
-            tokenMap.put(userAgent, token);
+    public static synchronized RedgifsToken getToken(Interceptor.Chain chain, String userAgent,
+                                                     @Nullable RedgifsToken refused) throws IOException {
+        // Reference: https://github.com/JeffreyCA/Apollo-ImprovedCustomApi/pull/67
+        if (token != null && token != refused && token.isValid()) {
             return token;
+        }
+        token = new RedgifsToken(requestToken(chain, userAgent), System.currentTimeMillis() / 1000);
+        return token;
+    }
+
+    private static String requestToken(Interceptor.Chain chain, String userAgent) throws IOException {
+        Request request = new Request.Builder()
+                .url(TEMPORARY_TOKEN_URL)
+                .header("User-Agent", userAgent)
+                .header("Accept", "application/json")
+                .build();
+        try (Response response = chain.proceed(request)) {
+            ResponseBody body = response.body();
+            String text = body == null ? "" : body.string();
+            if (!response.isSuccessful()) {
+                Logger.printInfo(() -> "Redgifs refused a temporary token: HTTP " + response.code() + " " + text);
+                throw new IOException("Redgifs refused a temporary token: HTTP " + response.code());
+            }
+            JSONObject json = new JSONObject(text);
+            Logger.printDebug(() -> "Redgifs gave a temporary token for " + json.optString("addr"));
+            return json.getString("token");
+        } catch (JSONException ex) {
+            // Not JSON, such as a web page in place of the API's answer: the post falls back to Redgifs' page.
+            Logger.printInfo(() -> "Could not parse Redgifs' temporary token", ex);
+            throw new IOException(ex);
         }
     }
 

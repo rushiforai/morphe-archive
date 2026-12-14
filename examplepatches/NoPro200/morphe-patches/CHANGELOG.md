@@ -1,3 +1,15 @@
+## [1.4.1](https://github.com/NoPro200/Morphe-Patches/compare/v1.4.0...v1.4.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* drop the Morphe settings from Carly and AirConsole ([19a2923](https://github.com/NoPro200/Morphe-Patches/commit/19a2923e19aa229842b7b3011c35e58ef5f9c6f7))
+
+## [1.4.0](https://github.com/NoPro200/Morphe-Patches/compare/v1.3.6...v1.4.0) (2026-12-13)
+
+### ✨ New Features
+
+* **airconsole:** add premium unlock and AMOLED patches ([04ea871](https://github.com/NoPro200/Morphe-Patches/commit/04ea871c9e27879e52234c0f1ae1c20bd8880b51))
+
 ## [1.3.6](https://github.com/NoPro200/Morphe-Patches/compare/v1.3.5...v1.3.6) (2026-12-11)
 
 ### 🐛 Bug Fixes

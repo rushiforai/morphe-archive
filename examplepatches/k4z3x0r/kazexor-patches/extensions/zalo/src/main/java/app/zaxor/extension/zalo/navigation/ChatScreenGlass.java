@@ -85,6 +85,30 @@ public final class ChatScreenGlass {
     static final String TAG_CHAT_COMPOSER_GLASS = "zaxor_chat_composer_glass";
     static final String TAG_SEARCH_PAGE_GLASS = "zaxor_search_page_glass";
     private static final String CHAT_ACTION_BUTTON_CLASS = "com.zing.zalo.ui.chat.actionbar.ChatViewActionBarButton";
+    private static final int TAG_INPUT_ORIG_PADDING = 0x7e0f0611;
+
+    /**
+     * Pure safe horizontal inset calculator for rounded pill/horizontal bars (ZALO-NEW-09):
+     * ensures text never overflows past the rounded left/right arcs on narrow or Mini-Chat bubble widths.
+     */
+    public static int computeSafePillHorizontalPaddingPx(int pillHeightPx, float density) {
+        float safeDensity = density > 0f ? density : 1f;
+        int minPad = Math.round(10f * safeDensity);
+        int maxPad = Math.round(22f * safeDensity);
+        if (pillHeightPx <= 0) return minPad;
+        int radiusInset = Math.round((pillHeightPx / 2f) * 0.42f);
+        return Math.max(minPad, Math.min(maxPad, radiusInset));
+    }
+
+    /**
+     * Pure max-width clamp for header/bar text inside a rounded horizontal pill (ZALO-NEW-09):
+     * prevents Vietnamese labels from extending outside the rounded trailing arc in narrow/bubble windows.
+     */
+    public static int computeClampedHeaderTextMaxWidthPx(int pillRightPx, int textLeftPx, int endInsetPx) {
+        int available = pillRightPx - textLeftPx - Math.max(0, endInsetPx);
+        return Math.max(0, available);
+    }
+
     /** Minimum horizontal breathing room between the middle glass pill's left rim and chat header text. */
     static final int HEADER_TITLE_START_INSET_DP = 14;
     static final int HEADER_TITLE_MAX_EXTRA_DP = 24;
@@ -553,13 +577,26 @@ public final class ChatScreenGlass {
         scroller.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         if (inputView instanceof TextView) {
-            ((TextView) inputView).setCursorVisible(true);
-            int extraStart = Math.round(9f * inputView.getResources().getDisplayMetrics().density) + 8;
+            TextView tvInput = (TextView) inputView;
+            tvInput.setCursorVisible(true);
+            float d = inputView.getResources().getDisplayMetrics().density;
+            int[] origPad = inputView.getTag(TAG_INPUT_ORIG_PADDING) instanceof int[]
+                ? (int[]) inputView.getTag(TAG_INPUT_ORIG_PADDING)
+                : new int[] {
+                    inputView.getPaddingStart(),
+                    inputView.getPaddingTop(),
+                    inputView.getPaddingEnd(),
+                    inputView.getPaddingBottom()
+                };
+            inputView.setTag(TAG_INPUT_ORIG_PADDING, origPad);
+            int safeHoriz = computeSafePillHorizontalPaddingPx(inputView.getHeight(), d);
+            int extraStart = Math.max(Math.round(9f * d) + 8, safeHoriz);
+            int extraEnd = Math.max(Math.round(8f * d), safeHoriz);
             inputView.setPaddingRelative(
-                inputView.getPaddingStart() + extraStart,
-                inputView.getPaddingTop(),
-                inputView.getPaddingEnd(),
-                inputView.getPaddingBottom());
+                origPad[0] + extraStart,
+                origPad[1],
+                origPad[2] + extraEnd,
+                origPad[3]);
         }
 
         final View attachBtn = find(composerView, "new_chat_input_btn_attach");
@@ -624,6 +661,7 @@ public final class ChatScreenGlass {
 
                 View rightAction = pickActiveRightAction(sendBtn, galleryBtn, voiceBtn, attachBtn, actionBtnLoc);
                 if (rightAction != null && rightAction.isShown() && rightAction.getWidth() > 0) {
+                    alignRightActionSymmetrically(composerStrip, emojiBtn, rightAction, density, actionBtnLoc);
                     composerStrip.composer(emojiBtn, inputView, rightAction);
                     clearBackground(composerHost);
                     clearComposerSeparator(composerHost);
@@ -687,6 +725,33 @@ public final class ChatScreenGlass {
             if (view != null && view.getTranslationX() != 0f) {
                 view.setTranslationX(0f);
             }
+        }
+    }
+
+    /** Pure symmetric shift calculation for the trailing composer icon (unit-tested). */
+    public static int computeSymmetricRightShift(
+            int containerWidth, int leftCenterX, int rawRightCenterX, int maxShiftPx) {
+        if (containerWidth <= 0 || leftCenterX <= 0 || rawRightCenterX <= 0 || maxShiftPx <= 0) return 0;
+        int targetRightCenterX = containerWidth - leftCenterX;
+        int shift = targetRightCenterX - rawRightCenterX;
+        if (shift <= 1) return 0;
+        return Math.min(shift, maxShiftPx);
+    }
+
+    private static void alignRightActionSymmetrically(
+            View container, View leftBtn, View rightBtn, float density, int[] loc) {
+        int containerWidth = container.getWidth();
+        if (containerWidth <= 0) return;
+        container.getLocationInWindow(loc);
+        int originX = loc[0];
+        leftBtn.getLocationInWindow(loc);
+        int leftCenterX = (loc[0] - originX) + leftBtn.getWidth() / 2;
+        rightBtn.getLocationInWindow(loc);
+        int rawRightCenterX = (loc[0] - originX) + rightBtn.getWidth() / 2;
+        int shift = computeSymmetricRightShift(
+                containerWidth, leftCenterX, rawRightCenterX, Math.round(36f * density));
+        if (shift > 0) {
+            rightBtn.setTranslationX(shift);
         }
     }
 
@@ -934,6 +999,29 @@ public final class ChatScreenGlass {
             applyHeaderStartPadding(title, title, pillLeftInWindow, minInsetPx, maxExtraCapPx, paddedState, scratchLoc);
             if (subtitle != null && subtitle.isShown() && subtitle.getWidth() > 0 && subtitle != title) {
                 applyHeaderStartPadding(subtitle, subtitle, pillLeftInWindow, minInsetPx, maxExtraCapPx, paddedState, scratchLoc);
+            }
+        }
+
+        // ZALO-NEW-09: clamp overflowing title/subtitle maxWidth inside the rounded horizontal bar bounds
+        // so long names never extend past the trailing rounded edge (including narrow Mini Chat bubbles).
+        int endInsetPx = Math.round(12f * density);
+        int barRightPx;
+        if (rightBtn != null && rightBtn.isShown() && rightBtn.getWidth() > 0) {
+            rightBtn.getLocationInWindow(scratchLoc);
+            barRightPx = scratchLoc[0] - Math.round(6f * density);
+        } else {
+            headerRef.getLocationInWindow(scratchLoc);
+            barRightPx = scratchLoc[0] + headerRef.getWidth() - endInsetPx;
+        }
+        for (View textCandidate : new View[] { title, subtitle }) {
+            if (textCandidate instanceof TextView && textCandidate.isShown()) {
+                TextView tv = (TextView) textCandidate;
+                tv.getLocationInWindow(scratchLoc);
+                int clampedMax = computeClampedHeaderTextMaxWidthPx(barRightPx, scratchLoc[0], endInsetPx);
+                if (clampedMax >= Math.round(48f * density) && tv.getWidth() > clampedMax) {
+                    tv.setMaxWidth(clampedMax);
+                    tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                }
             }
         }
     }

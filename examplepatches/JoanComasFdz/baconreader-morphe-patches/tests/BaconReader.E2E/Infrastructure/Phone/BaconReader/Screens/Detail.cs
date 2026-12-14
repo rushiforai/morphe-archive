@@ -27,6 +27,9 @@ public sealed class Detail(AndroidDriver driver)
     private static readonly By PostTitle = Locate.AppId("title");
     private static readonly By PostSubtext = Locate.AppId("subtext");
     private static readonly By HeaderThumbnail = Locate.AppId("thumbnail");
+    // The link button of the post's action bar at the bottom: "Open web pages in the browser" labels it, as BaconReader
+    // gives it no label.
+    private static readonly By OpenLinkButton = Locate.Description("Open link");
 
     /// <summary>A text post's text, under its title.</summary>
     public PostText PostText { get; } = new(driver);
@@ -104,6 +107,9 @@ public sealed class Detail(AndroidDriver driver)
     public Task ClickHeaderThumbnailAsync() =>
         OnScreen.PressAsync(driver, () => driver.FindElement(Header).FindElement(HeaderThumbnail));
 
+    /// <summary>Taps "Open link" in the post's action bar at the bottom, which opens the post's link: an image post's image.</summary>
+    public Task ClickOpenLinkAsync() => OnScreen.PressAsync(driver, OpenLinkButton);
+
     /// <summary>Taps Android's Back, which closes the post and goes back to where it was opened from.</summary>
     public Task ClickBackAsync() => OnScreen.PressBackAsync(driver);
 
@@ -176,6 +182,20 @@ public sealed class PostText(AndroidDriver driver)
             {
                 Parts = [.. texts.Select(part => new PostTextPart(part.Text.Trim(), part.Bounds))],
             };
+        });
+
+    /// <summary>
+    /// Whether the first image of the post's text is drawn across the text's width, to the right edge of its view: a tall
+    /// image shrunk to the view's height leaves its right part empty. The view is as wide either way, so this reads a
+    /// screenshot (E2E-TEST-CODE-RULES.md, rule d).
+    /// </summary>
+    public Task<ImageDrawingSnapshot> ReadImageDrawingAsync() =>
+        OnScreen.ReadAsync(driver, () =>
+        {
+            var screen = ScreenSnapshot.Take(driver);
+            var text = Texts(screen).FirstOrDefault() ?? throw new InvalidOperationException("The post shows no text.");
+            var image = Images(screen).FirstOrDefault() ?? throw new InvalidOperationException("The post's text shows no image.");
+            return ImageDrawing.Read(driver, image.Bounds, text.Bounds);
         });
 
     /// <summary>What the tables of the post's text show.</summary>
@@ -441,21 +461,40 @@ public sealed class Comments(AndroidDriver driver)
 
     /// <summary>
     /// Swipes the Imgur album of the comment "<paramref name="text"/>" to the left, from three quarters of its width to
-    /// a quarter, in ten moves: it shows its next image. The album takes a drag only once it has seen it move sideways,
-    /// so a swipe of one move, Appium's own, leaves it where it was.
+    /// a quarter, as <see cref="E2EDevice.Swipe"/> says (by default in ten moves): it shows its next image. The album
+    /// takes a drag only once it has seen it move sideways, so a swipe of one move, Appium's own, leaves it where it was.
     /// </summary>
     public Task SwipeAlbumAsync(string text)
     {
-        var bounds = Rectangle.Empty;
+        var found = Rectangle.Empty;
+        var style = E2EDevice.Swipe;
         return OnScreen.TouchAtAsync(
             driver,
             () =>
             {
-                bounds = Media.In(FindCommentOrFail(Screen(), text), Media.Album).First().Bounds;
-                return new Point(bounds.Left + (bounds.Width * 3 / 4), bounds.Top + (bounds.Height / 2));
+                found = AlbumOf(text);
+                return new Point(found.Left + (found.Width * 3 / 4), found.Top + (found.Height / 2));
             },
-            from => Swipe(from, new Point(bounds.Left + (bounds.Width / 4), from.Y), [.. Enumerable.Repeat(TimeSpan.FromMilliseconds(20), 10)]));
+            _ =>
+            {
+                // The album is found again right before the swipe: a recording shows the ring first, for a while, and
+                // the run's log tells whether the album moved meanwhile (a list still settling).
+                var bounds = AlbumOf(text);
+                RunLog.Swiped($"the album of the comment \"{text}\"", style, found, bounds);
+                var from = new Point(bounds.Left + (bounds.Width * 3 / 4), bounds.Top + (bounds.Height / 2));
+                var to = new Point(bounds.Left + (bounds.Width / 4), from.Y);
+                if (style.Input)
+                {
+                    OnScreen.InputSwipe(driver, from, to, style.Each);
+                }
+                else
+                {
+                    Swipe(from, to, [.. Enumerable.Repeat(style.Each, style.Moves)]);
+                }
+            });
     }
+
+    private Rectangle AlbumOf(string text) => Media.In(FindCommentOrFail(Screen(), text), Media.Album).First().Bounds;
 
     /// <summary>Waits until the Imgur album of the comment "<paramref name="text"/>" shows the counter <paramref name="counter"/>.</summary>
     public Task WaitUntilAlbumCounterShownAsync(string text, string counter) =>

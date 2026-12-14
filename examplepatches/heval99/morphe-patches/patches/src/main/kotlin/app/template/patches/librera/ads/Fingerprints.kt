@@ -16,7 +16,8 @@ import app.morphe.patcher.string
 // old-device log line comes before the Pro app package check.
 object IsShowAdsInAppFingerprint : Fingerprint(
     returnType = "Z",
-    parameters = listOf("Landroid/content/Context;"),
+    // 10.2.39 takes a ContextWrapper; the prefix match covers it and the older Context.
+    parameters = listOf("Landroid/content/Context"),
     filters = listOf(
         string("no-ads old device", StringComparisonType.STARTS_WITH),
         string("com.foobnix.pro.pdf.reader"),

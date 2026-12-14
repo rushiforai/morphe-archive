@@ -1,0 +1,305 @@
+/*
+ * Copyright 2026 lavin33.
+ * Licensed under the GNU General Public License v3.0.
+ * Written by lavin33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04.
+ */
+
+package app.morphe.extension.shared.requests;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.io.IOException;
+import java.net.ConnectException;
+import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.ProtocolException;
+import java.net.Proxy;
+import java.net.Socket;
+import java.net.SocketAddress;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import javax.net.SocketFactory;
+
+import app.morphe.extension.youtube.testing.RecordingHttpServer;
+import app.morphe.extension.youtube.testing.RecordingHttpServer.Reply;
+import app.morphe.extension.youtube.testing.RecordingHttpServer.Request;
+
+import rvx.http.okhttp3.Cookie;
+import rvx.http.okhttp3.HttpUrl;
+import rvx.http.okhttp3.OkHttpClient;
+
+public class FastFallbackHttpURLConnectionTest {
+    private RecordingHttpServer server;
+    private InetAddress ipv4;
+
+    @Before
+    public void setUp() throws IOException {
+        ipv4 = InetAddress.getByAddress(new byte[]{127, 0, 0, 1});
+    }
+
+    @After
+    public void stopListening() {
+        if (server != null) server.stop();
+    }
+
+    @Test(timeout = 7000)
+    public void stalledIpv6DoesNotDelayIpv4OrReplayPost() throws Exception {
+        server = new RecordingHttpServer(ipv4, request -> reply(201, "saved"));
+        var sockets = new StalledIpv6SocketFactory(ipv4);
+        byte[] ipv6Loopback = new byte[16];
+        ipv6Loopback[15] = 1;
+        InetAddress ipv6 = InetAddress.getByAddress(ipv6Loopback);
+        OkHttpClient client = clientBuilder().dns(host -> List.of(ipv6, ipv4)).socketFactory(sockets).build();
+
+        HttpURLConnection connection = open("/write", client);
+        try {
+            writePost(connection, "one write");
+            assertEquals(201, connection.getResponseCode());
+            assertEquals("saved", new String(connection.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+            List<Request> received = server.requests();
+            assertEquals(1, received.size());
+            assertEquals("POST", received.get(0).method);
+            assertEquals("/write", received.get(0).path);
+            assertEquals("one write", received.get(0).body);
+            assertTrue("IPv4 must connect before the IPv6 attempt finishes", sockets.overlapped.get());
+            assertTrue("The losing socket must be closed", sockets.ipv6Closed.await(1, TimeUnit.SECONDS));
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    @Test
+    public void publicRedirectPreservesResponseHeadersAndFinalUrl() throws Exception {
+        server = new RecordingHttpServer(ipv4, request -> switch (request.path) {
+            case "/redirect" -> reply(302, "").header("Location", "http://alternate.test:" + port() + "/result");
+            case "/result" -> reply(200, "response").header("X-Result", "returned");
+            default -> reply(404, "");
+        });
+
+        HttpURLConnection connection = open("/redirect", clientBuilder().build());
+        try {
+            assertEquals(200, connection.getResponseCode());
+            assertEquals("alternate.test", connection.getURL().getHost());
+            assertEquals("returned", connection.getHeaderField("x-result"));
+            assertEquals("response", new String(connection.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    @Test
+    public void disablingRedirectsLeavesTheRedirectResponseUntouched() throws Exception {
+        server = new RecordingHttpServer(ipv4, request -> "/redirect".equals(request.path)
+                ? reply(302, "").header("Location", "/missing") : reply(404, ""));
+
+        HttpURLConnection connection = open("/redirect", clientBuilder().build());
+        try {
+            connection.setInstanceFollowRedirects(false);
+            assertEquals(302, connection.getResponseCode());
+            assertEquals("/missing", connection.getHeaderField("Location"));
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    @Test
+    public void redirectCannotReplayAWriteOrForwardAnAuthorizationHeader() throws Exception {
+        server = new RecordingHttpServer(ipv4, request -> switch (request.path) {
+            case "/write" -> reply(307, "").header("Location", "/unexpected");
+            case "/private" -> reply(302, "").header("Location", "http://alternate.test:" + port() + "/unexpected");
+            default -> reply(200, "unexpected");
+        });
+
+        OkHttpClient client = clientBuilder().build();
+        HttpURLConnection write = open("/write", client);
+        HttpURLConnection authenticated = open("/private", client);
+        try {
+            writePost(write, "side effect");
+            assertThrows(ProtocolException.class, write::getResponseCode);
+            authenticated.setRequestProperty("Authorization", "Bearer private");
+            assertThrows(ProtocolException.class, authenticated::getResponseCode);
+            List<Request> received = server.requests();
+            assertEquals(2, received.size());
+            assertEquals("/write", received.get(0).path);
+            assertEquals("/private", received.get(1).path);
+        } finally {
+            write.disconnect();
+            authenticated.disconnect();
+        }
+    }
+
+    @Test
+    public void retryAfterZeroDoesNotResubmitPostAndErrorBodyRemainsReadable() throws Exception {
+        server = new RecordingHttpServer(ipv4, request -> reply(503, "retry manually").header("Retry-After", "0"));
+
+        HttpURLConnection connection = open("/busy", clientBuilder().build());
+        try {
+            writePost(connection, "once");
+            assertEquals(503, connection.getResponseCode());
+            assertThrows(IOException.class, connection::getInputStream);
+            byte[] error = connection.getErrorStream().readAllBytes();
+            assertEquals("retry manually", new String(error, StandardCharsets.UTF_8));
+            List<Request> received = server.requests();
+            assertEquals(1, received.size());
+            assertEquals("POST", received.get(0).method);
+            assertEquals("once", received.get(0).body);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    @Test
+    public void incompleteFixedLengthBodyIsNotSent() throws Exception {
+        server = new RecordingHttpServer(ipv4, request -> reply(200, "unexpected"));
+
+        HttpURLConnection connection = open("/write", clientBuilder().build());
+        try {
+            connection.setDoOutput(true);
+            connection.setFixedLengthStreamingMode(2);
+            try (var stream = connection.getOutputStream()) {
+                stream.write('a');
+            }
+            assertThrows(ProtocolException.class, connection::getResponseCode);
+            assertTrue(server.requests().isEmpty());
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    @Test
+    public void httpProxyReceivesTheAbsoluteUrlWithoutOriginDns() throws Exception {
+        server = new RecordingHttpServer(ipv4, request -> reply(200, "proxied"));
+        Proxy proxy = new Proxy(Proxy.Type.HTTP, new InetSocketAddress(ipv4, port()));
+        OkHttpClient client = clientBuilder().proxy(proxy).dns(host -> {
+            throw new AssertionError("Unexpected DNS lookup of " + host);
+        }).build();
+
+        HttpURLConnection connection = open("/via-proxy", client);
+        try {
+            assertEquals(200, connection.getResponseCode());
+            List<Request> received = server.requests();
+            assertEquals(1, received.size());
+            assertEquals("http://example.test:" + port() + "/via-proxy", received.get(0).path);
+            assertTrue(connection.usingProxy());
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    @Test
+    public void relocatedCookieParserStillEnforcesPublicSuffixRestrictions() {
+        HttpUrl url = HttpUrl.get("https://www.example.co.uk/");
+        assertNull(Cookie.parse(url, "session=no; Domain=co.uk"));
+        assertNotNull(Cookie.parse(url, "session=yes; Domain=example.co.uk"));
+    }
+
+    private int port() {
+        return server.port();
+    }
+
+    private OkHttpClient.Builder clientBuilder() {
+        return FastFallbackHttpURLConnection.newClientBuilder().proxy(Proxy.NO_PROXY).dns(host -> List.of(ipv4));
+    }
+
+    private HttpURLConnection open(String path, OkHttpClient client) throws IOException {
+        var connection = new FastFallbackHttpURLConnection(new URL("http://example.test:" + port() + path), client);
+        connection.setConnectTimeout(2000);
+        connection.setReadTimeout(2000);
+        return connection;
+    }
+
+    private static void writePost(HttpURLConnection connection, String text) throws IOException {
+        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        connection.setRequestMethod("POST");
+        connection.setDoOutput(true);
+        connection.setFixedLengthStreamingMode(bytes.length);
+        try (var stream = connection.getOutputStream()) {
+            stream.write(bytes);
+        }
+    }
+
+    private static Reply reply(int status, String body) {
+        return new Reply(status, "text/plain", body);
+    }
+
+    private static final class StalledIpv6SocketFactory extends SocketFactory {
+        final CountDownLatch ipv6Started = new CountDownLatch(1);
+        final CountDownLatch ipv6Closed = new CountDownLatch(1);
+        final AtomicBoolean overlapped = new AtomicBoolean();
+        final InetAddress ipv4;
+
+        StalledIpv6SocketFactory(InetAddress ipv4) {
+            this.ipv4 = ipv4;
+        }
+
+        @Override
+        public Socket createSocket() {
+            return new Socket() {
+                private volatile boolean stalled;
+
+                @Override
+                public void connect(SocketAddress endpoint, int timeout) throws IOException {
+                    if (ipv4.equals(((InetSocketAddress) endpoint).getAddress())) {
+                        overlapped.set(await(ipv6Started, 1) && ipv6Closed.getCount() != 0);
+                        super.connect(endpoint, timeout);
+                        return;
+                    }
+                    stalled = true;
+                    ipv6Started.countDown();
+                    await(ipv6Closed, 4);
+                    throw new ConnectException("Simulated unreachable IPv6 route");
+                }
+
+                @Override
+                public void close() throws IOException {
+                    if (stalled) ipv6Closed.countDown();
+                    super.close();
+                }
+            };
+        }
+
+        private static boolean await(CountDownLatch signal, int seconds) throws IOException {
+            try {
+                return signal.await(seconds, TimeUnit.SECONDS);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new IOException(ex);
+            }
+        }
+
+        @Override
+        public Socket createSocket(String host, int port) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Socket createSocket(String host, int port, InetAddress bind, int bindPort) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Socket createSocket(InetAddress host, int port) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Socket createSocket(InetAddress host, int port, InetAddress bind, int bindPort) {
+            throw new UnsupportedOperationException();
+        }
+    }
+}

@@ -1,7 +1,7 @@
 # M3-Redesign
 #### _This is built completely by AI, NO Human has ever wrote or read any line of code_
 
-A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **Instagram**, built for the [Morphe App](https://github.com/MorpheApp) ecosystem.
+A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, **Instagram**, and **Brave**, built for the [Morphe App](https://github.com/MorpheApp) ecosystem.
 
 [![Add to Morphe Manager](https://img.shields.io/badge/Add%20to-Morphe%20Manager-1E88E5?style=for-the-badge)](https://morphe.software/add-source?github=iAmGodKiller/M3-Redesign)
 
@@ -31,6 +31,7 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **I
 | **YouTube Music** (`com.google.android.apps.youtube.music`) | `v9.49.53` (patches target all compatible versions) |
 | **YouTube** (`com.google.android.apps.youtube`) | `v21.49.127-secondary` (patches target all compatible versions) |
 | **Instagram** (`com.instagram.android`) | Any modern version (`minSdk = 28`, standalone or alongside HushGram) |
+| **Brave** (`com.brave.browser`) | Any modern version (`minSdk = 28`, standalone APK or split bundle) |
 
 ---
 
@@ -75,6 +76,10 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **I
   - **Move Reels `@handle` + `Follow` button to the top:** Moves the creator's `@handle` row together with its same-row `Follow` / `Subscribe` button from the bottom of Reels all the way to the top of the screen while keeping avatar taps, handle taps, and Follow actions working natively.
   - **Configurable at patch time & live in-app:** Supports Morphe patch options for default enablement, tab position (`Before Profile`, `After Home`, `After Search`, `Middle`, `End`, `Start`), profile icon swap, and Reels handle on top — and all four controls can be changed live inside **HushGram Settings → Tab bar** or by **long-pressing the Saved tab button**.
 
+### Brave (`com.brave.browser`)
+- **`Hide status bar`** *(standalone — `minSdk = 28`, configurable via Morphe Manager patch options)*  
+  Hides the Android status bar across Brave Browser on phones and tablets while keeping the navigation bar visible, drawing cleanly around display cutouts and reclaiming the top status-bar area so Brave's tab strip, toolbar, and web pages use the full screen height, and hides the minimal-ui top bar on Brave Home Screen shortcuts (web apps). Automatically re-hides after dialogs, focus changes, or exiting fullscreen video, while still allowing a swipe down from the top edge to temporarily reveal the status bar.
+
 ---
 
 ## Installation (Morphe Manager)
@@ -87,10 +92,11 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **I
 4. **For YouTube Music:** Select any combination of **M3 Redesign addon**, **Transparent status bar**, **Audio stream info**, and **Playlist like button** with your usual YouTube Music patches, patch YouTube Music, and configure each patch inside its Morphe Settings submenu (**M3 Redesign addon**, **General**, and **Player**).
 5. **For YouTube:** Select any combination of **Remove top black bar** *(tablets only)*, **Scroll away home toolbar**, **Swap profile photo with Library icon**, **Glass navigation bar blur**, **Transparent status bar (YouTube)**, **Tablet landscape watch layout** *(not working properly)*, **Sleep timer player button**, **Subscriptions tab search** *(not working properly)*, and **Unified menus** alongside your usual YouTube patches and configure each patch inside its Morphe Settings submenu (**General**, **Navigation**, **Fullscreen**, **Player**, and **Feed**).
 6. **For Instagram:** Select **Saved tab on tab bar** *(currently not working)* (optionally configuring its default options) alongside your HushGram patches and patch Instagram. You can adjust all toggles and tab placement live inside **HushGram Settings → Tab bar** or by long-pressing the Saved button.
+7. **For Brave:** Select **Hide status bar** (and optionally customize its display cutout, top-space reclaim, Custom Tabs, and Settings options in Morphe Manager) and patch Brave Browser (`com.brave.browser`).
 
 ### Method 2 — Manual `.mpp` File
 1. Download the latest `M3-Redesign-v*.mpp` from the **[Releases](https://github.com/iAmGodKiller/M3-Redesign/releases)** page.
-2. In **Morphe Manager**, add the downloaded `.mpp` file alongside your other patch sources and patch YouTube Music, YouTube, or Instagram.
+2. In **Morphe Manager**, add the downloaded `.mpp` file alongside your other patch sources and patch YouTube Music, YouTube, Instagram, or Brave.
 
 ---
 
@@ -130,6 +136,14 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **I
 - **Saved tab position**: `Before Profile` (default), `After Home`, `After Search`, `Middle`, `End (after Profile)`, or `Start (before Home)`
 - **Replace profile photo with icon**: Swap your profile photo + circular ring with the vector profile silhouette
 - **Move Reels handle to top**: Move the Reels creator `@handle` and `Follow` button together to the top of the screen
+
+### Brave (Morphe Manager patch options)
+- **Hide status bar**: Enable or disable status bar hiding at patch time
+- **Display cutout mode**: `Always extend into cutout (Recommended)` (default, covers tablet landscape long edges), `Short edges only`, or `Keep system cutout behavior`
+- **Reclaim top status bar space**: Strip top status-bar, cutout, and tablet caption insets from Chromium's Edge-to-Edge layout and root containers
+- **Hide top bar on shortcuts**: Hide the title/URL/Shields top bar on Brave Home Screen shortcuts by forcing true standalone mode
+- **Hide in Custom Tabs**: Also hide the status bar inside Brave Custom Tabs
+- **Hide in Brave Settings**: Also hide the status bar inside Brave Settings screens
 
 ---
 
@@ -177,6 +191,9 @@ M3-Redesign/
 ├── instagram/
 │   ├── patch/                                # Instagram Kotlin patch (InstagramSavedTabPatch)
 │   └── extension/                            # Modular Instagram Java extensions (InstagramSavedTabFilter, InstagramTabIcons, InstagramGlassGeometry, InstagramReelsTopHandle, InstagramSavedTabSettings)
+├── brave/
+│   ├── patch/                                # Brave Kotlin patch (BraveHideStatusBarPatch)
+│   └── extension/                            # Brave Java extension (BraveHideStatusBarHelper)
 ├── prerelease/                               # Optional experimental patches & extensions for dev pre-release builds
 ├── scripts/
 │   ├── build-local.sh                        # One-command local build script (stable & pre-release)

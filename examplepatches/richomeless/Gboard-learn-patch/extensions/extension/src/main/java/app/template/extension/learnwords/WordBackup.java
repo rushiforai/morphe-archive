@@ -25,6 +25,7 @@ final class WordBackup {
             word.put("w", entry.display);
             word.put("c", entry.count);
             word.put("t", entry.last);
+            word.put("f", entry.first);
             words.put(word);
         }
         JSONObject root = new JSONObject();
@@ -68,7 +69,12 @@ final class WordBackup {
             if (last < 0L || last > now + DAY_MS) {
                 last = now;
             }
-            out.add(new WordIndex.Entry(key, display, count, last));
+            // Backups made before "first added" existed have no "f": use the last-used time.
+            long first = item.optLong("f", last);
+            if (first <= 0L || first > now + DAY_MS) {
+                first = last;
+            }
+            out.add(new WordIndex.Entry(key, display, count, last, first));
         }
         return out;
     }

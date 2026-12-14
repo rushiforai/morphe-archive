@@ -1,3 +1,306 @@
+## [1.146.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.145.0...v1.146.0) (2026-12-14)
+
+### ✨ New Features
+
+* **spotify:** consolidate 94 features into 48 flagship patches with 20 audiophile & cross-platform engines ([2aa8a0f](https://github.com/k4z3x0r/kazexor-patches/commit/2aa8a0fcd11d13a788ab338a65ce64b18375e58e))
+
+### 🐛 Bug Fixes
+
+* **instagram,photos,shared-ui:** fix Instagram Hub fragment watcher & launcher shortcut eviction ([#194](https://github.com/k4z3x0r/kazexor-patches/issues/194)), add Photos Storage Hygiene image previews & Select All toggle ([#195](https://github.com/k4z3x0r/kazexor-patches/issues/195)) ([ca131a3](https://github.com/k4z3x0r/kazexor-patches/commit/ca131a3648cd234b1f26f1dfec1b57f3641b0d4e))
+* **instagram:** prevent duplicate launcher icons and clean up blocked gesture cancellation ([4eba0ad](https://github.com/k4z3x0r/kazexor-patches/commit/4eba0ad34290d544d8b55a58113b5ab812c471d6))
+
+## [1.145.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.145.0...v1.145.1-dev.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **instagram,photos,shared-ui:** fix Instagram Hub fragment watcher & launcher shortcut eviction ([#194](https://github.com/k4z3x0r/kazexor-patches/issues/194)), add Photos Storage Hygiene image previews & Select All toggle ([#195](https://github.com/k4z3x0r/kazexor-patches/issues/195)) ([ca131a3](https://github.com/k4z3x0r/kazexor-patches/commit/ca131a3648cd234b1f26f1dfec1b57f3641b0d4e))
+
+## [1.145.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.144.0...v1.145.0) (2026-12-14)
+
+### ✨ New Features
+
+* **spotify:** add 4 exclusive KazeXor weapons & 8 interactive Aurora Hub studios (74 patches) ([0d8a82c](https://github.com/k4z3x0r/kazexor-patches/commit/0d8a82c35631527997d7d89bd0d4568be87680c8))
+
+## [1.145.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.144.0...v1.145.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* **spotify:** add 4 exclusive KazeXor weapons & 8 interactive Aurora Hub studios (74 patches) ([0d8a82c](https://github.com/k4z3x0r/kazexor-patches/commit/0d8a82c35631527997d7d89bd0d4568be87680c8))
+
+## [1.144.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.143.0...v1.144.0) (2026-12-14)
+
+### ✨ New Features
+
+* **spotify:** add 7 clean-room ecosystem patches (70 total: Auto/DHU, Coil3 Data Saver, Scroll Lock, Shuffle+, Accent Studio, Vinyl DSP, LAN Streamer) ([a17ace5](https://github.com/k4z3x0r/kazexor-patches/commit/a17ace568cc19c1f6d5177ef471a97bac1a258d2))
+* **spotify:** unlock all 9 remaining hidden feature labs (+70 flags, 63 patches) & ad auto-dismiss ([7ea9936](https://github.com/k4z3x0r/kazexor-patches/commit/7ea993633a4df58d534f992011efbda7a96379fd))
+
+### 🐛 Bug Fixes
+
+* **zalo:** enforce Hide tab titles when glass drop is OFF, across layout/tab switches, and in live preview ([ef7c0a7](https://github.com/k4z3x0r/kazexor-patches/commit/ef7c0a70f2846a7ab4f082e86ab3c9650ce28fb8))
+
+## [1.144.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.144.0-dev.1...v1.144.0-dev.2) (2026-12-14)
+
+### ✨ New Features
+
+* **spotify:** add 7 clean-room ecosystem patches (70 total: Auto/DHU, Coil3 Data Saver, Scroll Lock, Shuffle+, Accent Studio, Vinyl DSP, LAN Streamer) ([a17ace5](https://github.com/k4z3x0r/kazexor-patches/commit/a17ace568cc19c1f6d5177ef471a97bac1a258d2))
+
+## [1.144.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.143.0...v1.144.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* **spotify:** unlock all 9 remaining hidden feature labs (+70 flags, 63 patches) & ad auto-dismiss ([7ea9936](https://github.com/k4z3x0r/kazexor-patches/commit/7ea993633a4df58d534f992011efbda7a96379fd))
+
+### 🐛 Bug Fixes
+
+* **zalo:** enforce Hide tab titles when glass drop is OFF, across layout/tab switches, and in live preview ([ef7c0a7](https://github.com/k4z3x0r/kazexor-patches/commit/ef7c0a70f2846a7ab4f082e86ab3c9650ce28fb8))
+
+## [1.143.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.142.0...v1.143.0) (2026-12-14)
+
+### ✨ New Features
+
+* **spotify:** unlock all 9 remaining hidden feature labs (+70 flags, 63 patches) & ad auto-dismiss ([f22e45d](https://github.com/k4z3x0r/kazexor-patches/commit/f22e45da336e7c8fda58ea507973e8be11b36fa6))
+
+### 🐛 Bug Fixes
+
+* **security,ci,photos,netflix,instagram:** harden feedback gateway & release gates, fix SQLite/Trakt/AI-Sub/icon bugs, and sync 9-app 815-patch metadata ([6c1b69c](https://github.com/k4z3x0r/kazexor-patches/commit/6c1b69ce5ebaebcee3b2c3e235649da3f9c934b7))
+
+## [1.143.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.142.1-dev.1...v1.143.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* **spotify:** unlock all 9 remaining hidden feature labs (+70 flags, 63 patches) & ad auto-dismiss ([f22e45d](https://github.com/k4z3x0r/kazexor-patches/commit/f22e45da336e7c8fda58ea507973e8be11b36fa6))
+
+## [1.142.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.142.0...v1.142.1-dev.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **security,ci,photos,netflix,instagram:** harden feedback gateway & release gates, fix SQLite/Trakt/AI-Sub/icon bugs, and sync 9-app 815-patch metadata ([6c1b69c](https://github.com/k4z3x0r/kazexor-patches/commit/6c1b69ce5ebaebcee3b2c3e235649da3f9c934b7))
+
+## [1.142.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.141.0...v1.142.0) (2026-12-14)
+
+### ✨ New Features
+
+* **instagram:** add Custom Launcher Icon, 26 MobileConfig presets, and exact 250-patch consolidation ([43e2010](https://github.com/k4z3x0r/kazexor-patches/commit/43e201094990a9fbb11d2dbc111a843c6b247193))
+* **spotify:** add 4-layer clean-room ad blocker and 4 hidden labs (54 patches) ([95a0f49](https://github.com/k4z3x0r/kazexor-patches/commit/95a0f491076e18e068880a1b6690c2c4ca9c2601))
+
+### 🐛 Bug Fixes
+
+* **photos:** preserve official Google Photos icon and use Stock Pinwheel as default launcher preset ([ff1d854](https://github.com/k4z3x0r/kazexor-patches/commit/ff1d854e553acf8b13259753be85817be10346f5))
+
+## [1.142.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.141.0...v1.142.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* **instagram:** add Custom Launcher Icon, 26 MobileConfig presets, and exact 250-patch consolidation ([43e2010](https://github.com/k4z3x0r/kazexor-patches/commit/43e201094990a9fbb11d2dbc111a843c6b247193))
+* **spotify:** add 4-layer clean-room ad blocker and 4 hidden labs (54 patches) ([95a0f49](https://github.com/k4z3x0r/kazexor-patches/commit/95a0f491076e18e068880a1b6690c2c4ca9c2601))
+
+### 🐛 Bug Fixes
+
+* **photos:** preserve official Google Photos icon and use Stock Pinwheel as default launcher preset ([ff1d854](https://github.com/k4z3x0r/kazexor-patches/commit/ff1d854e553acf8b13259753be85817be10346f5))
+
+## [1.141.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.140.0...v1.141.0) (2026-12-14)
+
+### ✨ New Features
+
+* **photos:** show live backed-up total photos & videos counter on Home, Hub & Settings ([59d6380](https://github.com/k4z3x0r/kazexor-patches/commit/59d63804af7d565547e8301703b75356f1add4cb))
+
+### 🐛 Bug Fixes
+
+* **spotify:** restore official APK signature trust on re-signed builds ([#179](https://github.com/k4z3x0r/kazexor-patches/issues/179), [#176](https://github.com/k4z3x0r/kazexor-patches/issues/176)) ([cce5173](https://github.com/k4z3x0r/kazexor-patches/commit/cce5173665ebe6375deebfd94fd8f299d01b9bfe))
+
+## [1.140.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.140.0...v1.140.1-dev.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **spotify:** restore official APK signature trust on re-signed builds ([#179](https://github.com/k4z3x0r/kazexor-patches/issues/179), [#176](https://github.com/k4z3x0r/kazexor-patches/issues/176)) ([cce5173](https://github.com/k4z3x0r/kazexor-patches/commit/cce5173665ebe6375deebfd94fd8f299d01b9bfe))
+
+## [1.140.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.139.1...v1.140.0) (2026-12-14)
+
+### ✨ New Features
+
+* **zalo:** add Hide tab titles (icons only) toggle in Liquid Glass Navigation Bar ([c2e13d4](https://github.com/k4z3x0r/kazexor-patches/commit/c2e13d4f59b993004dddcb71281f9680b391c4bd))
+
+### 🐛 Bug Fixes
+
+* **locket,zalo,maps:** native 2.2.3 camera color control (LOCKET-NEW-01), rounded bar overflow guard (ZALO-NEW-09), and 10-20km Route Weather HUD (MAP-FR-NEW-01) ([94de3e0](https://github.com/k4z3x0r/kazexor-patches/commit/94de3e0b14a017488c60a194c62050e5d64a8213))
+* **maps:** declare maps.app.goo.gl and app.goo.gl https hosts on clone intent-filters ([#182](https://github.com/k4z3x0r/kazexor-patches/issues/182)) ([32145de](https://github.com/k4z3x0r/kazexor-patches/commit/32145deb39d98d16e4bf9f7a0c0266b3e0188fc9))
+* **spotify:** bundle EsperantoGetAdsPatch in Recommended (default=true, in-app OFF) and align clone category ([#178](https://github.com/k4z3x0r/kazexor-patches/issues/178)) ([e228006](https://github.com/k4z3x0r/kazexor-patches/commit/e228006c43c890608a721bb51afcbf38f0653f63))
+
+## [1.140.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.139.1-dev.2...v1.140.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* **zalo:** add Hide tab titles (icons only) toggle in Liquid Glass Navigation Bar ([c2e13d4](https://github.com/k4z3x0r/kazexor-patches/commit/c2e13d4f59b993004dddcb71281f9680b391c4bd))
+
+### 🐛 Bug Fixes
+
+* **locket,zalo,maps:** native 2.2.3 camera color control (LOCKET-NEW-01), rounded bar overflow guard (ZALO-NEW-09), and 10-20km Route Weather HUD (MAP-FR-NEW-01) ([94de3e0](https://github.com/k4z3x0r/kazexor-patches/commit/94de3e0b14a017488c60a194c62050e5d64a8213))
+* **maps:** declare maps.app.goo.gl and app.goo.gl https hosts on clone intent-filters ([#182](https://github.com/k4z3x0r/kazexor-patches/issues/182)) ([32145de](https://github.com/k4z3x0r/kazexor-patches/commit/32145deb39d98d16e4bf9f7a0c0266b3e0188fc9))
+* **spotify:** bundle EsperantoGetAdsPatch in Recommended (default=true, in-app OFF) and align clone category ([#178](https://github.com/k4z3x0r/kazexor-patches/issues/178)) ([e228006](https://github.com/k4z3x0r/kazexor-patches/commit/e228006c43c890608a721bb51afcbf38f0653f63))
+
+## [1.139.1-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.139.1-dev.1...v1.139.1-dev.2) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **zalo:** lower AppTarget minSdk from 32 to 26 to support Android 8-12 (API 26-31) ([0e05fd8](https://github.com/k4z3x0r/kazexor-patches/commit/0e05fd87d0716285af59403048b5d1c07dc66770))
+
+## [1.139.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.139.0...v1.139.1-dev.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **locket,messenger:** unlock native 2.2.3 Now Playing/Weather RC flags ([#170](https://github.com/k4z3x0r/kazexor-patches/issues/170)) and add Hide in-app Aurora Settings entry toggle ([#172](https://github.com/k4z3x0r/kazexor-patches/issues/172)) ([0a59c60](https://github.com/k4z3x0r/kazexor-patches/commit/0a59c6029b1d2c26b5f2da3d1a08a7c6e57e633e))
+
+## [1.139.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.138.0...v1.139.0) (2026-12-14)
+
+### ✨ New Features
+
+* **fblite:** add 54-patch clean-room Facebook Lite suite with Tier-2 secondary DEX patcher ([375a7a8](https://github.com/k4z3x0r/kazexor-patches/commit/375a7a8178b39939d4e511883bb8c516012f5fe1))
+* **ui-ux,portfolio:** unify Zalo-style native Settings row, Aurora Pro Weapons, 00..08 categories across all 9 apps, and wave expansions ([2a46f3a](https://github.com/k4z3x0r/kazexor-patches/commit/2a46f3af8f7e128f85e21227ebde65dad740c593))
+
+## [1.139.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.138.0...v1.139.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* **fblite:** add 54-patch clean-room Facebook Lite suite with Tier-2 secondary DEX patcher ([375a7a8](https://github.com/k4z3x0r/kazexor-patches/commit/375a7a8178b39939d4e511883bb8c516012f5fe1))
+* **ui-ux,portfolio:** unify Zalo-style native Settings row, Aurora Pro Weapons, 00..08 categories across all 9 apps, and wave expansions ([2a46f3a](https://github.com/k4z3x0r/kazexor-patches/commit/2a46f3af8f7e128f85e21227ebde65dad740c593))
+
+## [1.138.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.138.0-dev.1...v1.138.0-dev.2) (2026-12-14)
+
+### ✨ New Features
+
+* **fblite:** add 54-patch clean-room Facebook Lite suite with Tier-2 secondary DEX patcher ([375a7a8](https://github.com/k4z3x0r/kazexor-patches/commit/375a7a8178b39939d4e511883bb8c516012f5fe1))
+
+## [1.138.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0...v1.138.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* **portfolio:** add Facebook Lite suite and expand Instagram, Maps, Messenger, and Photos to 735 clean-room patches ([9c0cd38](https://github.com/k4z3x0r/kazexor-patches/commit/9c0cd38a39936f43f65a10ad3499d28e3fda4799))
+
+### 🐛 Bug Fixes
+
+* **ci,messenger,photos:** guard API 30+ cutout mode, ReturnVoidSafety hook, and sync FEATURE_GAP_MATRIX counts ([850968c](https://github.com/k4z3x0r/kazexor-patches/commit/850968ca1d3fb8be435e9db4258611900060ff85))
+* **compat:** register com.facebook.lite in version-sources.json ([3c809b3](https://github.com/k4z3x0r/kazexor-patches/commit/3c809b3c771e48c190bc6d7fc0d697738ed99439))
+
+## [1.137.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.136.0...v1.137.0) (2026-12-13)
+
+### ✨ New Features
+
+* **all:** upgrade StructuralFlagHookEngine for R8/Redex interface & URI anchors + int/long flags across all 6 Lab apps ([9240c16](https://github.com/k4z3x0r/kazexor-patches/commit/9240c16ffd9ef70ca1dea6a7dc2a2918364bc9bd))
+* **aurora-ui,instagram:** redesign 3-channel step-by-step Support & Bug Report UX across all 8 apps ([efec673](https://github.com/k4z3x0r/kazexor-patches/commit/efec673d05a695fdfe67cdf1843d6215f825bd14))
+* **locket,instagram,zalo:** add 5 CCD digicam filters ([#148](https://github.com/k4z3x0r/kazexor-patches/issues/148)), block Instagram Meta Verified/Subscriptions upsells, and add instant pause sync for Zalo 0MB Google Photos ([2e38def](https://github.com/k4z3x0r/kazexor-patches/commit/2e38def3837978963765695f61f2afb59a20a42c))
+* **spotify,instagram:** add Spotify Hidden Labs (4 patches), Instagram Tigon/Clipboard hooks & Wave 2 (5 patches) ([f55c46e](https://github.com/k4z3x0r/kazexor-patches/commit/f55c46e92e6fa44f15b8c61702562afd3cbba746))
+* **ui:** add 1-tap Enable All curated hidden flags button to AuroraFlagLabDialog across all 6 apps ([3708ef0](https://github.com/k4z3x0r/kazexor-patches/commit/3708ef05564f52afce5b282bacdbcde592254c02))
+
+### 🐛 Bug Fixes
+
+* **instagram:** declare minSdk = 28 on 458.0.0.58.163 AppTarget ([0ea2425](https://github.com/k4z3x0r/kazexor-patches/commit/0ea2425151ad0b41ad56ff628fb89eceac5ed288))
+* **locket:** align Locket 2.2.3 AppTarget minSdk to 29 per stock APK ([0947081](https://github.com/k4z3x0r/kazexor-patches/commit/094708155be20db34f8b94b005a77dd0d467d623))
+* **locket:** bridge full overlay_items caption catalog on Native 2.2.3+ ([30c6f6a](https://github.com/k4z3x0r/kazexor-patches/commit/30c6f6abdad22b28e5647868ed0cd9d1e8ae9744))
+* **maps,instagram:** enforce default-OFF pill init and Settings-only ModalActivity entry ([2ab405e](https://github.com/k4z3x0r/kazexor-patches/commit/2ab405e1dadfebe95878cc281a235031f8c1dc0c))
+* **shared-ui,zalo:** prevent Settings card overlap on narrow screens ([#174](https://github.com/k4z3x0r/kazexor-patches/issues/174)) and add Contacts tab call confirmation (ZALO-NEW-08) ([ec62673](https://github.com/k4z3x0r/kazexor-patches/commit/ec62673406e4c45f44ad4a445b2ee64935e27674))
+* **spotify:** detect single-Activity Settings header and show 1-time Hub discovery hint ([fe137f7](https://github.com/k4z3x0r/kazexor-patches/commit/fe137f7036f939f2b74fda4f6bb1e9cea1cab10e))
+* **spotify:** route zaxor-spotify://settings directly to exported SpotifySettingsActivity ([e0f226e](https://github.com/k4z3x0r/kazexor-patches/commit/e0f226eb6dc96abd6e46f4f1ca7391024ef65381))
+* **zalo,maps,messenger:** resolve Gmail Feedback [#02](https://github.com/k4z3x0r/kazexor-patches/issues/02) (ZALO-NEW-06/07, MAP-NEW-01, MSG-NEW-02) ([60313e0](https://github.com/k4z3x0r/kazexor-patches/commit/60313e08af7c7188f85975a92a33b8987cbcdd7c))
+* **zalo,messenger:** align Zalo composer right icon symmetrically and harden Messenger Liquid Glass ([be4ea88](https://github.com/k4z3x0r/kazexor-patches/commit/be4ea88727c96a7cb4224645ad3ea27baaa59c58))
+* **zalo,photos:** decouple Zalo AMOLED bubble glass ([#78](https://github.com/k4z3x0r/kazexor-patches/issues/78)) and add Photos hide-in-app-settings toggle ([#171](https://github.com/k4z3x0r/kazexor-patches/issues/171)) ([dc80eaf](https://github.com/k4z3x0r/kazexor-patches/commit/dc80eafcbcc0df989c0909761f505f3c8cebc203))
+* **zalo:** claim ACTION_DOWN on non-interactive empty-tab views so InboxFilter tab swipe never drops ([ec0089d](https://github.com/k4z3x0r/kazexor-patches/commit/ec0089dbee2df4f146d5d7477bea69911002996f))
+
+## [1.137.0-dev.16](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.15...v1.137.0-dev.16) (2026-12-13)
+
+### ✨ New Features
+
+* **aurora-ui,instagram:** redesign 3-channel step-by-step Support & Bug Report UX across all 8 apps ([efec673](https://github.com/k4z3x0r/kazexor-patches/commit/efec673d05a695fdfe67cdf1843d6215f825bd14))
+
+## [1.137.0-dev.15](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.14...v1.137.0-dev.15) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **instagram:** declare minSdk = 28 on 458.0.0.58.163 AppTarget ([0ea2425](https://github.com/k4z3x0r/kazexor-patches/commit/0ea2425151ad0b41ad56ff628fb89eceac5ed288))
+
+## [1.137.0-dev.14](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.13...v1.137.0-dev.14) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **maps,instagram:** enforce default-OFF pill init and Settings-only ModalActivity entry ([2ab405e](https://github.com/k4z3x0r/kazexor-patches/commit/2ab405e1dadfebe95878cc281a235031f8c1dc0c))
+
+## [1.137.0-dev.13](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.12...v1.137.0-dev.13) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **shared-ui,zalo:** prevent Settings card overlap on narrow screens ([#174](https://github.com/k4z3x0r/kazexor-patches/issues/174)) and add Contacts tab call confirmation (ZALO-NEW-08) ([ec62673](https://github.com/k4z3x0r/kazexor-patches/commit/ec62673406e4c45f44ad4a445b2ee64935e27674))
+
+## [1.137.0-dev.12](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.11...v1.137.0-dev.12) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo,photos:** decouple Zalo AMOLED bubble glass ([#78](https://github.com/k4z3x0r/kazexor-patches/issues/78)) and add Photos hide-in-app-settings toggle ([#171](https://github.com/k4z3x0r/kazexor-patches/issues/171)) ([dc80eaf](https://github.com/k4z3x0r/kazexor-patches/commit/dc80eafcbcc0df989c0909761f505f3c8cebc203))
+
+## [1.137.0-dev.11](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.10...v1.137.0-dev.11) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo,maps,messenger:** resolve Gmail Feedback [#02](https://github.com/k4z3x0r/kazexor-patches/issues/02) (ZALO-NEW-06/07, MAP-NEW-01, MSG-NEW-02) ([60313e0](https://github.com/k4z3x0r/kazexor-patches/commit/60313e08af7c7188f85975a92a33b8987cbcdd7c))
+
+## [1.137.0-dev.10](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.9...v1.137.0-dev.10) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **spotify:** detect single-Activity Settings header and show 1-time Hub discovery hint ([fe137f7](https://github.com/k4z3x0r/kazexor-patches/commit/fe137f7036f939f2b74fda4f6bb1e9cea1cab10e))
+
+## [1.137.0-dev.9](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.8...v1.137.0-dev.9) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo,messenger:** align Zalo composer right icon symmetrically and harden Messenger Liquid Glass ([be4ea88](https://github.com/k4z3x0r/kazexor-patches/commit/be4ea88727c96a7cb4224645ad3ea27baaa59c58))
+
+## [1.137.0-dev.8](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.7...v1.137.0-dev.8) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **locket:** align Locket 2.2.3 AppTarget minSdk to 29 per stock APK ([0947081](https://github.com/k4z3x0r/kazexor-patches/commit/094708155be20db34f8b94b005a77dd0d467d623))
+
+## [1.137.0-dev.7](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.6...v1.137.0-dev.7) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **spotify:** route zaxor-spotify://settings directly to exported SpotifySettingsActivity ([e0f226e](https://github.com/k4z3x0r/kazexor-patches/commit/e0f226eb6dc96abd6e46f4f1ca7391024ef65381))
+
+## [1.137.0-dev.6](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.5...v1.137.0-dev.6) (2026-12-13)
+
+### ✨ New Features
+
+* **spotify,instagram:** add Spotify Hidden Labs (4 patches), Instagram Tigon/Clipboard hooks & Wave 2 (5 patches) ([f55c46e](https://github.com/k4z3x0r/kazexor-patches/commit/f55c46e92e6fa44f15b8c61702562afd3cbba746))
+
+## [1.137.0-dev.5](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.4...v1.137.0-dev.5) (2026-12-13)
+
+### ✨ New Features
+
+* **ui:** add 1-tap Enable All curated hidden flags button to AuroraFlagLabDialog across all 6 apps ([3708ef0](https://github.com/k4z3x0r/kazexor-patches/commit/3708ef05564f52afce5b282bacdbcde592254c02))
+
+## [1.137.0-dev.4](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.3...v1.137.0-dev.4) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo:** claim ACTION_DOWN on non-interactive empty-tab views so InboxFilter tab swipe never drops ([ec0089d](https://github.com/k4z3x0r/kazexor-patches/commit/ec0089dbee2df4f146d5d7477bea69911002996f))
+
+## [1.137.0-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.2...v1.137.0-dev.3) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **locket:** bridge full overlay_items caption catalog on Native 2.2.3+ ([30c6f6a](https://github.com/k4z3x0r/kazexor-patches/commit/30c6f6abdad22b28e5647868ed0cd9d1e8ae9744))
+
+## [1.137.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.137.0-dev.1...v1.137.0-dev.2) (2026-12-13)
+
+### ✨ New Features
+
+* **locket,instagram,zalo:** add 5 CCD digicam filters ([#148](https://github.com/k4z3x0r/kazexor-patches/issues/148)), block Instagram Meta Verified/Subscriptions upsells, and add instant pause sync for Zalo 0MB Google Photos ([2e38def](https://github.com/k4z3x0r/kazexor-patches/commit/2e38def3837978963765695f61f2afb59a20a42c))
+
+## [1.137.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.136.0...v1.137.0-dev.1) (2026-12-13)
+
+### ✨ New Features
+
+* **all:** upgrade StructuralFlagHookEngine for R8/Redex interface & URI anchors + int/long flags across all 6 Lab apps ([9240c16](https://github.com/k4z3x0r/kazexor-patches/commit/9240c16ffd9ef70ca1dea6a7dc2a2918364bc9bd))
+
 ## [1.136.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.1...v1.136.0) (2026-12-13)
 
 ### ✨ New Features

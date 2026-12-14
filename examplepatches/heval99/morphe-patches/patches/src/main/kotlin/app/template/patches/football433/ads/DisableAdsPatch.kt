@@ -2,19 +2,18 @@ package app.template.patches.football433.ads
 
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_FOOTBALL433
-import app.template.patches.shared.misc.ads.failFlutterGmaPluginLoads
+import app.template.patches.shared.misc.ads.failGmaSdkLoads
 
 /**
  * The 433 Flutter app shows AdMob / Ad Manager ads only through the google_mobile_ads plugin:
- * Dart asks the plugin to create and load each banner, Ad Manager banner and rewarded
- * interstitial (the types this build's Dart code uses; the patch covers all nine plugin ad
- * types). Each plugin ad's load now reports a NO_FILL load failure to Dart instead of requesting
- * an ad, so the Dart widgets take their own "ad failed" path. No GMA or mediation (Liftoff /
- * Vungle) ad request is made. Rewarded ads fail to load like every other ad.
- * MobileAds.initialize is left alone (AGENTS.md rule 9).
- *
- * The plugin is R8-renamed here (2.3.548: package P8; onMethodCall P8/N, AdInstanceManager P8/a,
- * FlutterAd P8/f), so the shared helper finds it by its method-channel strings and method shapes.
+ * Dart asks the plugin to load banners, Ad Manager banners and rewarded interstitials (the only
+ * load* channel methods left in this build's Dart code; no native ad, so AdLoader is never used).
+ * Since 2.3.674 R8 inlines most of the plugin's per-ad load bodies into its method-channel
+ * handler, so the patch hooks the Google Mobile Ads SDK's public load entry points instead: each
+ * load reports a NO_FILL failure through the load's own callback (the plugin's banner AdListener
+ * or rewarded-interstitial load callback), the plugin forwards it to Dart, and the Dart widgets
+ * take their own "ad failed" path. No GMA or mediation (Liftoff / Vungle) ad request is made.
+ * Rewarded ads fail to load like every other ad. MobileAds.initialize is left alone (rule 9).
  */
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
@@ -24,7 +23,7 @@ val disableAdsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_FOOTBALL433)
 
     execute {
-        // Every plugin ad's load reports NO_FILL to Dart (shared/misc/ads/FlutterGmaPluginLoads.kt).
-        failFlutterGmaPluginLoads()
+        // Every GMA SDK load reports NO_FILL to its callback (shared/misc/ads/GmaSdkLoads.kt).
+        failGmaSdkLoads()
     }
 }

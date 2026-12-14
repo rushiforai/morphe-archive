@@ -47,21 +47,9 @@ private val seekStepOption = intOption(
     required = true,
 ) { it in 3..60 }
 
-@Suppress("unused")
-val customSeekStepPatch = patch(
-    name = "Custom Double-Tap Seek Duration",
-    description = "Sets exact double-tap forward and backward seek intervals (5s–30s).",
-    default = true,
-) {
-    category(CATEGORY_PLAYBACK)
-    compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-    seekStepOption()
-
-    execute {
-        markNetflixFeatureApplied(NetflixFeatureId.CUSTOM_SEEK_STEP)
-        applyNetflixDefault("nf_seek_step_seconds", (seekStepOption.value ?: 15).toString())
+internal fun applyCustomSeekStep(seekSec: Int = 15) {
+    markNetflixFeatureApplied(NetflixFeatureId.CUSTOM_SEEK_STEP)
+    applyNetflixDefault("nf_seek_step_seconds", seekSec.toString())
 
         var patchedCount = 0
         classDefForEach { cls ->
@@ -111,5 +99,4 @@ val customSeekStepPatch = patch(
         if (patchedCount == 0) {
             throw PatchException("Netflix double-tap seek step method not found")
         }
-    }
 }

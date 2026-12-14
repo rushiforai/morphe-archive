@@ -18,9 +18,14 @@ final class SiteBoardProtocol {
             if(!id.matches("[1-9][0-9]{0,11}"))throw new IllegalArgumentException("Invalid thread");
             if(kind.equals("animanch"))return AnimanchProtocol.ORIGIN+"/board/"+id+"/";
             if(kind.equals("futaba"))return url+"res/"+id+".htm";
+            if(kind.equals(TanukiProtocol.KIND))return TanukiProtocol.threadUrl(this,id);
             return "https://bakusai.com/thr_res/"+path+"tid="+id+"/";
         }
-        String indexUrl(){return kind.equals("futaba")?url+"futaba.php?mode=cat":url;}
+        String indexUrl(){
+            if(kind.equals(TanukiProtocol.KIND))return url+"i/";
+            return kind.equals("futaba")?url+"futaba.php?mode=cat":url;
+        }
+        String replyFormUrl(String id){return kind.equals(TanukiProtocol.KIND)?threadUrl(id)+"1-":threadUrl(id);}
     }
     private static final Pattern FUTABA_MIRROR = Pattern.compile("/(img|may)(/b/(?:futaba\\.(?:htm|php)|res/[1-9][0-9]{0,11}\\.htm)?)");
     private static final Pattern FUTABA_MIRROR_DAT = Pattern.compile("/(img|may)/b/dat/([1-9][0-9]{0,11})\\.dat");
@@ -59,6 +64,15 @@ final class SiteBoardProtocol {
     static Board address(String raw)throws IOException{
         try{
             URI u=URI.create(raw.trim());String host=u.getHost(),path=u.getRawPath();
+            String tanukiBoard=TanukiProtocol.boardForHost(host);
+            if(tanukiBoard!=null&&u.getUserInfo()==null&&u.getPort()==-1
+                    &&("http".equalsIgnoreCase(u.getScheme())||"https".equalsIgnoreCase(u.getScheme()))){
+                String thread=TanukiProtocol.threadId(path,tanukiBoard);
+                if(thread!=null||path.matches("/"+tanukiBoard+"(?:/i)?/?")){
+                    String canonicalHost=host.toLowerCase(Locale.ROOT);
+                    return new Board(TanukiProtocol.KIND,"https://"+canonicalHost+"/"+tanukiBoard+"/",canonicalHost,tanukiBoard,thread);
+                }
+            }
             if("die-or.work".equalsIgnoreCase(host)&&u.getUserInfo()==null&&u.getPort()==-1
                     &&("http".equalsIgnoreCase(u.getScheme())||"https".equalsIgnoreCase(u.getScheme()))){
                 Matcher mirror=FUTABA_MIRROR.matcher(path);
@@ -92,7 +106,7 @@ final class SiteBoardProtocol {
                 return new Board("bakusai","https://bakusai.com/thr_tl/"+m.group(1),host,m.group(1),m.group(2));
             }
         }catch(RuntimeException invalid){/* Reject arbitrary URLs and encoded traversal. */}
-        throw new IOException("爆サイ・ふたばの板URL、またはあにまんのURLを指定してください");
+        throw new IOException("爆サイ・ふたば・あにまん・雑談たぬきのURLを指定してください");
     }
     /** Resolve legacy proxy URLs and compatible-board URLs for external use. */
     static String publicFutabaUrl(String raw){
@@ -149,6 +163,7 @@ final class SiteBoardProtocol {
     private static final Safelist SAFE=new Safelist().addTags("a","br","b","strong","i","em","s","del","blockquote","p","span")
             .addAttributes("a","href").addProtocols("a","href","http","https");
     static List<Topic> topics(Board board,String html)throws IOException{
+        if(board.kind.equals(TanukiProtocol.KIND))return TanukiProtocol.topics(board,html);
         if(board.kind.equals("animanch")){
             ArrayList<Topic> out=new ArrayList<>();
             for(AnimanchProtocol.Topic t:AnimanchProtocol.catalogue(html))out.add(new Topic(t.id,t.title,t.replies));return out;
@@ -324,7 +339,7 @@ final class SiteBoardProtocol {
         for(String source:sources)result.add(previews.getOrDefault(source,source));
         return result;
     }
-    private static Entry entry(Board board,String number,String name,String date,Element body){
+    static Entry entry(Board board,String number,String name,String date,Element body){
         Element safe=body.clone();LinkedHashSet<String> media=new LinkedHashSet<>();
         for(Element image:safe.select("img")){
             String raw=image.hasAttr("data-original")?image.attr("data-original"):image.attr("src");String url=resolve(board.url,raw);
@@ -333,6 +348,11 @@ final class SiteBoardProtocol {
         safe.select("script,style,iframe,form,input,button,img").remove();
         for(Element popup:safe.select("[data-tipso]"))popup.removeAttr("data-tipso");
         for(Element a:safe.select("a[href]")){String url=resolve(board.url,a.attr("href"));if(url==null)a.removeAttr("href");else a.attr("href",url);}
+        if(TanukiProtocol.KIND.equals(board.kind)){
+            Document compact=Document.createShell(board.url);
+            compact.outputSettings().prettyPrint(false);
+            compact.body().appendChild(safe);
+        }
         return new Entry(number,name,date,Jsoup.clean(safe.html(),board.url,SAFE,new Document.OutputSettings().prettyPrint(false)),new ArrayList<>(media));
     }
     static String threadIn(Board board,String url){

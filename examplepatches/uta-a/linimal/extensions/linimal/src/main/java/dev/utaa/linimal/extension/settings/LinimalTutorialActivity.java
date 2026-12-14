@@ -55,17 +55,19 @@ import dev.utaa.linimal.extension.status.PatchStatusReadResult;
 import dev.utaa.linimal.extension.status.PatchStatusReport;
 
 /**
- * Linimal の導入後および更新後に一度だけ表示するチュートリアル画面。
+ * 新規導入時は使い方ガイド、更新時は前回からの変更点を一度だけ表示します。
  * Linimal 設定画面の「使い方ガイド」からもいつでも開き直せます。
  */
-public final class LinimalTutorialActivity extends Activity {
+public class LinimalTutorialActivity extends Activity {
     private static final String EXTRA_AUTO_LAUNCHED = "linimal.tutorial.auto_launched";
     private static final String STATE_STEP = "linimal.tutorial.step";
+    private static final String STATE_PREVIOUS_VERSION = "linimal.tutorial.previous_version";
     private static final String STATE_CHANGED_RESTART_FEATURES = "linimal.tutorial.changed_restart_features";
     private static final String GITHUB_REPOSITORY_URL = "https://github.com/uta-a/linimal";
     private static final String GITHUB_REPOSITORY_DISPLAY = "github.com/uta-a/linimal";
 
-    private final TutorialFlow flow = new TutorialFlow();
+    private TutorialFlow flow;
+    private String previousVersion;
     private final List<QuickSetupRow> quickSetupRows = new ArrayList<>();
     private final Map<LinimalFeature, Boolean> initialRestartFeatureValues = new EnumMap<>(LinimalFeature.class);
 
@@ -94,7 +96,9 @@ public final class LinimalTutorialActivity extends Activity {
     }
 
     static Intent createAutoLaunchIntent(Context context) {
-        Intent intent = new Intent(context, LinimalTutorialActivity.class);
+        // 背後の LINE を残すかは起動時に manifest のテーマで決まるため、更新時だけ別の入口を使います。
+        Intent intent = new Intent(context, LinimalConfig.get().isInitialGuidePending()
+                ? LinimalTutorialActivity.class : LinimalUpdateActivity.class);
         intent.putExtra(EXTRA_AUTO_LAUNCHED, true);
         return intent;
     }
@@ -111,13 +115,24 @@ public final class LinimalTutorialActivity extends Activity {
         LinimalConfigBootstrap.initialize(this);
         palette = LinimalPalette.of(this);
         hideSystemActionBar();
-        applySystemBars();
-        registerSystemBackCallback();
+        boolean updates = this instanceof LinimalUpdateActivity;
+        if (!updates) {
+            applySystemBars();
+        }
 
-        patchStatusResult = LinimalConfig.get().getPatchStatusResult();
-        autoLaunched = getIntent() != null && getIntent().getBooleanExtra(EXTRA_AUTO_LAUNCHED, false);
+        LinimalConfig config = LinimalConfig.get();
+        patchStatusResult = config.getPatchStatusResult();
+        autoLaunched = updates || (getIntent() != null && getIntent().getBooleanExtra(EXTRA_AUTO_LAUNCHED, false));
+        flow = new TutorialFlow(autoLaunched, !updates,
+                savedInstanceState == null ? null : savedInstanceState.getString(STATE_STEP));
+        if (autoLaunched && savedInstanceState == null && !config.shouldShowTutorial(LinimalBuildInfo.version())) {
+            finish();
+            return;
+        }
+        previousVersion = savedInstanceState != null && savedInstanceState.containsKey(STATE_PREVIOUS_VERSION)
+                ? savedInstanceState.getString(STATE_PREVIOUS_VERSION) : config.getTutorialSeenVersion();
+        registerSystemBackCallback();
         if (savedInstanceState != null) {
-            flow.restore(savedInstanceState.getString(STATE_STEP));
             restoreInitialRestartFeatureValues(
                     savedInstanceState.getStringArray(STATE_CHANGED_RESTART_FEATURES));
         }
@@ -127,6 +142,7 @@ public final class LinimalTutorialActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         outState.putString(STATE_STEP, flow.serialize());
+        outState.putString(STATE_PREVIOUS_VERSION, previousVersion);
         outState.putStringArray(STATE_CHANGED_RESTART_FEATURES, serializeInitialRestartFeatureValues());
         super.onSaveInstanceState(outState);
     }
@@ -175,7 +191,7 @@ public final class LinimalTutorialActivity extends Activity {
         }
     }
 
-    private void handleBack() {
+    final void handleBack() {
         if (flow.previous()) {
             renderCurrentStep();
             return;
@@ -195,7 +211,7 @@ public final class LinimalTutorialActivity extends Activity {
     }
 
     private void markSeenOnce() {
-        if (tutorialMarkedSeen) {
+        if (!autoLaunched || tutorialMarkedSeen) {
             return;
         }
         tutorialMarkedSeen = true;
@@ -269,17 +285,25 @@ public final class LinimalTutorialActivity extends Activity {
     private void renderCurrentStep() {
         quickSetupRows.clear();
 
-        LinearLayout root = new LinearLayout(this);
+        boolean modal = flow.getCurrentStep() == TutorialFlow.Step.UPDATES;
+        LinearLayout root = modal ? new LinimalUpdateActivity.Panel(this) : new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(palette.background);
-        applyWindowInsets(root);
-
-        root.addView(createTopBar(), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        if (modal) {
+            int surface = palette.dark ? palette.cardBackground : palette.background;
+            root.setBackground(roundedRect(surface, 0, dp(20)));
+            root.setClipToOutline(true);
+        } else {
+            root.setBackgroundColor(palette.background);
+            applyWindowInsets(root);
+            root.addView(createTopBar(), new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        }
 
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        if (flow.getCurrentStep() == TutorialFlow.Step.QUICK_SETUP) {
+        if (modal) {
+            body.setPadding(0, dp(6), 0, 0);
+        } else if (flow.getCurrentStep() == TutorialFlow.Step.QUICK_SETUP) {
             // スイッチ行は設定画面と揃えて画面幅いっぱいに広げます。
             body.setPadding(0, dp(12), 0, dp(24));
         } else {
@@ -287,6 +311,9 @@ public final class LinimalTutorialActivity extends Activity {
         }
 
         switch (flow.getCurrentStep()) {
+            case UPDATES:
+                renderUpdates(body);
+                break;
             case WELCOME:
                 renderWelcomeStep(body);
                 break;
@@ -306,14 +333,21 @@ public final class LinimalTutorialActivity extends Activity {
         }
 
         ScrollView scrollView = new ScrollView(this);
-        scrollView.setFillViewport(true);
-        scrollView.setVerticalScrollBarEnabled(false);
+        scrollView.setFillViewport(!modal);
+        scrollView.setVerticalScrollBarEnabled(modal);
         scrollView.addView(body, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scrollView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+                ViewGroup.LayoutParams.MATCH_PARENT, modal ? ViewGroup.LayoutParams.WRAP_CONTENT : 0, 1f));
 
-        root.addView(createFooter(), matchWidth());
+        if (modal) {
+            LinearLayout actions = new LinearLayout(this);
+            actions.setPadding(dp(20), dp(12), dp(20), dp(20));
+            actions.addView(createPrimaryButton(LinimalText.t("閉じる"), view -> finishTutorial(false)), matchWidth());
+            root.addView(actions, matchWidth());
+        } else {
+            root.addView(createFooter(), matchWidth());
+        }
 
         setContentView(root);
         renderQuickSetupState();
@@ -355,6 +389,36 @@ public final class LinimalTutorialActivity extends Activity {
         }
 
         return bar;
+    }
+
+    private void renderUpdates(LinearLayout parent) {
+        UpdateNotes notes = UpdateNotes.since(previousVersion);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(16), dp(20), 0);
+        TextView heading = createHeading(LinimalText.t("今回の変更点"));
+        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
+        heading.setAccessibilityHeading(true);
+        content.addView(heading, matchWidthWithBottomMargin(dp(4)));
+        content.addView(createCaptionText("Linimal v" + LinimalBuildInfo.version()),
+                matchWidthWithBottomMargin(dp(14)));
+        content.addView(createDivider(), dividerLayoutParams());
+        for (UpdateNotes.Item item : notes.items) {
+            addRuledItem(content, LinimalText.t(item.title), LinimalText.t(item.description));
+        }
+        parent.addView(content, matchWidth());
+
+        if (patchStatusResult == null || !patchStatusResult.isAvailable()) {
+            return;
+        }
+        PatchStatusReport report = patchStatusResult.getReport();
+        List<FeatureCatalog.Entry> entries = notes.newFeatures(report.getFeatureIds());
+        if (!entries.isEmpty()) {
+            TextView label = createText(LinimalText.t("新機能"), 13, palette.secondaryText);
+            label.setPadding(dp(20), dp(24), dp(20), dp(8));
+            parent.addView(label, matchWidth());
+            addFeatureRows(parent, report, entries);
+        }
     }
 
     private void renderWelcomeStep(LinearLayout parent) {
@@ -433,6 +497,10 @@ public final class LinimalTutorialActivity extends Activity {
             return;
         }
 
+        addFeatureRows(parent, report, entries);
+    }
+
+    private void addFeatureRows(LinearLayout parent, PatchStatusReport report, List<FeatureCatalog.Entry> entries) {
         parent.addView(createDivider(), dividerLayoutParams());
         for (FeatureCatalog.Entry entry : entries) {
             addQuickSetupRow(parent, entry, report.getFeatureStatus(entry.getFeatureId()));

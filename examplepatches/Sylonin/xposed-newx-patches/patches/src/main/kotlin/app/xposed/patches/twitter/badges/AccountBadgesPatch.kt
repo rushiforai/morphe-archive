@@ -553,13 +553,19 @@ private fun BytecodePatchContext.resolveBadges(): BadgeModel {
     }.single("badge list parameter of ${badgeRow.name}")
     // Name rows lay out (name, ..., badges, ..., "@handle", ...): the post and user row, and
     // the reply header's row, which also shows the time. Some show no handle, such as the
-    // profile header and the chat header.
+    // profile header and the chat header. They are in the row class's package; X 12.50 moved
+    // the post and user row into a class of its own there.
     fun handleIndex(types: List<String>) = types.indices.firstOrNull { it > 0 && types[it] == STRING }
-    val nameRows = rowClass.methods.filter { method ->
-        val t = method.types
-        method.isStatic && t.size > 3 && t[0] == STRING && listType in t && COMPOSER in t &&
-            method.instructionList.any { it.methodRef?.descriptor == badgeRow.descriptor }
-    }.map { it to handleIndex(it.types) }
+    val rowPackage = rowClass.type.substringBeforeLast('/')
+    val nameRows = Fingerprint(
+        isStatic = true,
+        custom = { method, classDef ->
+            val t = method.types
+            classDef.type.substringBeforeLast('/') == rowPackage && t.size > 3 && t[0] == STRING &&
+                listType in t && COMPOSER in t &&
+                method.instructionList.any { it.methodRef?.descriptor == badgeRow.descriptor }
+        },
+    ).matchAll().map { it.originalMethod to handleIndex(it.originalMethod.types) }
     if (nameRows.none { it.second != null }) throw PatchException("No name row in ${rowClass.type}")
 
     val toImmutableList = Fingerprint(

@@ -676,6 +676,163 @@ public class FollowDiagnosticsTest {
         assertFalse("the room id stays out of the report", enter.contains("7400000000000000001"));
     }
 
+    private static final String COMMENT_PUBLISH = "/aweme/v1/comment/publish/";
+
+    private static String answers() {
+        return String.join("\n", TikTokAnswers.INSTANCE.lines());
+    }
+
+    /**
+     * #654, #662: a comment TikTok turns down shows only "Tap to retry", and every tap gets the
+     * same answer. The refusal is named once, and the report keeps what TikTok answered.
+     */
+    @Test
+    public void aRefusedCommentIsNamedOnceAndItsAnswerIsKeptWithLoggingOff() {
+        ShadowToast.reset();
+        org.robolectric.shadows.ShadowLog.clear();
+        assertFalse("no comment yet, no comment line", answers().contains("comments since TikTok started"));
+
+        for (int i = 0; i < 2; i++) {
+            FollowDiagnostics.logParsedResponse(new UrlRequest(API_HOST + COMMENT_PUBLISH
+                            + "?aweme_id=7300000000000000001&device_id=7200000000000000009"),
+                    new ParsedResponse("{\"status_code\":3058,\"status_msg\":\"Try again later.\"}"));
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("one notice per process", 1, ShadowToast.shownToastCount());
+        assertEquals("TikTok refused the comment: Try again later.", ShadowToast.getTextOfLatestToast());
+        String report = answers();
+        assertTrue(report, report.contains("comment: TikTok refused it at "));
+        assertTrue(report, report.contains("(status_code 3058: Try again later.), with Hushfeed on"));
+        assertTrue(report, report.contains("comments since TikTok started: 0 accepted, 2 refused, 0 failed"));
+        assertFalse("the video id stays out of the report", report.contains("7300000000000000001"));
+        assertFalse("the device id stays out too", report.contains("7200000000000000009"));
+        assertEquals("logging off writes no probe line", 0,
+                linesStarting("[Morphe TikTok FollowProbe] comment response ").size());
+    }
+
+    @Test
+    public void aRefusedCommentWithoutAMessageNamesItsCode() {
+        BaseSettings.DEBUG.save(true);
+        ShadowToast.reset();
+        org.robolectric.shadows.ShadowLog.clear();
+
+        FollowDiagnostics.logParsedResponse(new CaptchaGateRequest(COMMENT_PUBLISH),
+                new ParsedResponse("{\"status_code\":2149}"));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("TikTok refused the comment with code 2149", ShadowToast.getTextOfLatestToast());
+        assertTrue(answers(), answers().contains("comment: TikTok refused it at "));
+        assertTrue(answers(), answers().contains("(status_code 2149), with Hushfeed on"));
+        List<String> lines = linesStarting("[Morphe TikTok FollowProbe] comment response ");
+        assertEquals(lines.toString(), 1, lines.size());
+        assertTrue(lines.get(0), lines.get(0).contains("path=" + COMMENT_PUBLISH + " "));
+        assertTrue(lines.get(0), lines.get(0).contains("status_code=2149"));
+        assertTrue(lines.get(0), lines.get(0).contains("outcome=refused"));
+    }
+
+    @Test
+    public void anAcceptedCommentShowsNothingAndIsCounted() {
+        ShadowToast.reset();
+
+        FollowDiagnostics.logParsedResponse(new CaptchaGateRequest(COMMENT_PUBLISH),
+                new ParsedResponse("{\"status_code\":0}"));
+        // A comment's like and a LIVE chat line are other families, and neither is a comment here.
+        FollowDiagnostics.logParsedResponse(new CaptchaGateRequest("/aweme/v1/comment/digg/?cid=1&digg_type=1"),
+                new ParsedResponse("{\"status_code\":0}"));
+        FollowDiagnostics.logParsedResponse(new CaptchaGateRequest("/webcast/room/chat/?room_id=7400000000000000001"),
+                new ParsedResponse("{\"status_code\":0}"));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals(0, ShadowToast.shownToastCount());
+        String report = answers();
+        assertTrue(report, report.contains("comment: TikTok accepted it at "));
+        assertTrue(report, report.contains("comments since TikTok started: 1 accepted, 0 refused, 0 failed"));
+
+        // An answer with no status code is neither: the report says it couldn't read it.
+        FollowDiagnostics.logParsedResponse(new CaptchaGateRequest(COMMENT_PUBLISH), new ParsedResponse(null));
+        report = answers();
+        assertTrue(report, report.contains("comment: TikTok answered at "));
+        assertTrue(report, report.contains("in a form this report doesn't read"));
+        assertTrue(report, report.contains("comments since TikTok started: 1 accepted, 0 refused, 0 failed"));
+    }
+
+    /** A publish call that throws never reaches the parse, so the kind of failure is all there is. */
+    @Test
+    public void aCommentCallThatThrowsIsKeptByItsKindWithoutItsMessage() {
+        ShadowToast.reset();
+        String url = API_HOST + COMMENT_PUBLISH + "?device_id=7200000000000000009";
+
+        // TikTok's own network errors are renamed subclasses; the class they extend keeps its name.
+        FollowDiagnostics.logNetworkThrowable(new UrlRequest(url),
+                new java.net.SocketTimeoutException("timeout on " + url) { });
+        String report = answers();
+        assertTrue(report, report.contains("comment: the request got no answer at "));
+        assertTrue(report, report.contains("(SocketTimeoutException), with Hushfeed on"));
+        assertFalse("the failure's message stays out", report.contains("7200000000000000009"));
+        assertFalse("and so does the host", report.contains("tiktokv"));
+
+        FollowDiagnostics.logParseThrowable(new UrlRequest(url), new IllegalStateException("bad body"));
+        report = answers();
+        assertTrue(report, report.contains("(IllegalStateException), with Hushfeed on"));
+        assertTrue(report, report.contains("comments since TikTok started: 0 accepted, 0 refused, 2 failed"));
+
+        // Any other call that throws leaves the comment line alone.
+        FollowDiagnostics.logNetworkThrowable(new UrlRequest(API_HOST + "/aweme/v2/comment/list/"),
+                new java.io.IOException("x"));
+        FollowDiagnostics.logNetworkThrowable(null, null);
+        assertTrue(answers(), answers().contains("comments since TikTok started: 0 accepted, 0 refused, 2 failed"));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("a failed call shows nothing of ours", 0, ShadowToast.shownToastCount());
+    }
+
+    /**
+     * #110: a comment from a LIVE opened from the feed was taken by TikTok and still never showed
+     * to anyone else, while one from the same LIVE opened from the host's profile did. With
+     * logging off, the report keeps the last LIVE comment's answer and which LIVE it went to
+     * against the one TikTok entered last, never the room's id.
+     */
+    @Test
+    public void aLiveCommentsAnswerAndWhereItWentAreKeptWithLoggingOff() {
+        org.robolectric.shadows.ShadowLog.clear();
+        String chat = API_HOST + "/webcast/room/chat/?room_id=";
+
+        FollowDiagnostics.logParsedResponse(new UrlRequest(chat + "7400000000000000001"),
+                new ParsedResponse("{\"status_code\":0}"));
+        String report = answers();
+        assertTrue(report, report.contains("LIVE chat: TikTok accepted a comment at "));
+        assertTrue(report, report.contains(
+                "(status_code 0), sent to a LIVE, with no LIVE entered since TikTok started, with Hushfeed on"));
+
+        FollowDiagnostics.logParsedResponse(new UrlRequest(API_HOST
+                        + "/webcast/room/enter/?room_id=7400000000000000001&enter_method=live_cell"),
+                new ParsedResponse(new EnterBody()));
+        FollowDiagnostics.logParsedResponse(new UrlRequest(chat + "7400000000000000001"),
+                new ParsedResponse("{\"status_code\":0}"));
+        report = answers();
+        assertTrue(report, report.contains("(status_code 0), sent to the LIVE entered last, "));
+        assertTrue(report, report.contains(" s after entering it, with Hushfeed on"));
+
+        FollowDiagnostics.logParsedResponse(new UrlRequest(chat + "7400000000000000002"),
+                new ParsedResponse("{\"status_code\":4003,\"status_msg\":\"Too fast\"}"));
+        report = answers();
+        assertTrue(report, report.contains("LIVE chat: TikTok refused a comment at "));
+        assertTrue(report, report.contains("(status_code 4003: Too fast), sent to a LIVE other than the one entered last, "));
+
+        FollowDiagnostics.logNetworkThrowable(new UrlRequest(chat + "7400000000000000001"),
+                new java.net.SocketTimeoutException("timeout on " + chat) { });
+        report = answers();
+        assertTrue(report, report.contains("LIVE chat: a comment got no answer at "));
+        assertTrue(report, report.contains("(SocketTimeoutException), sent to the LIVE entered last, "));
+        assertTrue(report, report.contains("LIVE chat since TikTok started: 2 accepted, 1 refused, 1 failed, "
+                + "2 sent anywhere but the LIVE entered last"));
+        assertFalse("a LIVE comment isn't a video comment", report.contains("comments since TikTok started"));
+        assertFalse("the room ids stay out of the report", report.contains("740000000000000000"));
+        assertFalse("and so does the host", report.contains("tiktokv"));
+        assertEquals("logging off writes no probe line", 0,
+                linesStarting("[Morphe TikTok FollowProbe] live comment response ").size());
+    }
+
     private static final String API_HOST = "https://api16-normal-c-useast2a.tiktokv.com";
 
     /** Shaped like TikTok's com.bytedance.retrofit2.client.Request: getPath() is URI.getPath(). */

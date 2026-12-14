@@ -66,6 +66,20 @@ public final class GboardLongPressQuickActionsPolicy {
                 && (routeCode & 0x0000FF00) == 0x00000100;
     }
 
+        /**
+         * Returns the native Android context menu action ID for UNDO and REDO shortcuts,
+         * or 0 for other shortcuts (which route through KeyShortcutHelper).
+         */
+        public static int nativeUndoRedoActionCode(GboardEditingShortcutPolicy.Shortcut shortcut) {
+            if (shortcut == GboardEditingShortcutPolicy.Shortcut.UNDO) {
+                return android.R.id.undo;
+            }
+            if (shortcut == GboardEditingShortcutPolicy.Shortcut.REDO) {
+                return android.R.id.redo;
+            }
+            return 0;
+        }
+
     /** Extracts the keyCode from a raw KeyEvent routeCode. */
     public static int keyCodeFromRawRoute(int routeCode) {
         return routeCode & 0x0FFFFFFF;

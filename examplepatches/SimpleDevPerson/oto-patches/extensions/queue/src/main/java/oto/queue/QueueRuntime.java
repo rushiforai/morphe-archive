@@ -17,11 +17,12 @@ import java.util.Map;
 import java.util.Random;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import oto.catalog.OnlineSource;
 
 public final class QueueRuntime {
     private static volatile Service service;
     private static final ThreadLocal<Boolean> explicitShuffle = new ThreadLocal<>();
-    private static final ThreadLocal<Boolean> genreShuffle = new ThreadLocal<>();
+    private static final ThreadLocal<InitialOrder> initialOrder = new ThreadLocal<>();
     private static final ThreadLocal<Selection> selection = new ThreadLocal<>();
     private static final Map<MediaPlayer, Long> systemPlayers = new WeakHashMap<>();
     private static final AtomicLong handoff = new AtomicLong(-1);
@@ -35,6 +36,12 @@ public final class QueueRuntime {
     private static final class GenreSongs extends ArrayList<Object> {
         GenreSongs(ArrayList<Object> songs) { super(songs); }
     }
+
+    private static final class OnlineSongs extends ArrayList<Object> {
+        OnlineSongs(List<?> songs) { super(songs); }
+    }
+
+    private enum InitialOrder { BY_GENRE, SEARCH_RESULTS }
 
     private static final class Selection {
         final Object queue;
@@ -81,18 +88,57 @@ public final class QueueRuntime {
     }
 
     public static void beginInitialShuffle(List<?> songs) {
-        if (songs instanceof GenreSongs) genreShuffle.set(true);
-        else genreShuffle.remove();
+        if (songs instanceof GenreSongs) initialOrder.set(InitialOrder.BY_GENRE);
+        else if (songs instanceof OnlineSongs) initialOrder.set(InitialOrder.SEARCH_RESULTS);
+        else initialOrder.remove();
     }
 
-    public static boolean orderByGenre(Object state) {
-        boolean enabled = Boolean.TRUE.equals(genreShuffle.get());
-        genreShuffle.remove();
-        if (!enabled) return false;
-        GenreOrder.arrange(rows(state), index(state), QueueRuntime::genres, new Random());
+    public static boolean orderInitialQueue(Object state) {
+        InitialOrder order = initialOrder.get();
+        initialOrder.remove();
+        if (order == null) return false;
+        if (order == InitialOrder.BY_GENRE) {
+            GenreOrder.arrange(rows(state), index(state), QueueRuntime::genres, new Random());
+        } else {
+            QueueOrder.moveSelectedFirst(rows(state), index(state));
+        }
         set(state, "a\u0305", 0);
         explicitShuffle();
         return true;
+    }
+
+    public static boolean playOnline(List<?> songs, int selected, boolean start) {
+        Service owner = service;
+        if (owner == null || !start || selected < 0 || selected >= songs.size()) return false;
+        Object track = songs.get(selected);
+        if (OnlineSource.videoId((String) read(RowModel.PATH, track)) == null) return false;
+        Object helper = invoke(owner, "a\u030e");
+        Object state = get(helper, "a\u0305");
+        synchronized (state) {
+            List<Object> playing = rows(state);
+            int current = index(state);
+            if (current >= 0 && current < playing.size() && scoped(state, playing)) {
+                if (song(playing.get(current)).equals(track)) {
+                    playAt(owner, current);
+                    return true;
+                }
+                int next = current + 1;
+                invoke(helper, "a\u0300", new Class<?>[]{int.class, List.class}, next, Collections.singletonList(track));
+                playAt(owner, next);
+                return true;
+            }
+        }
+        invoke(owner, "a\u0330", new Class<?>[]{String.class}, "YouTube Music");
+        invoke(helper, "a\u031b", new Class<?>[]{int.class, List.class}, selected, new OnlineSongs(songs));
+        return true;
+    }
+
+    private static void playAt(Service owner, int index) {
+        try {
+            RowModel.PLAY_AT.invoke(null, owner, index);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Riproduzione dalla coda", error);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -511,7 +557,7 @@ public final class QueueRuntime {
 
     private static final class RowModel {
         static final Constructor<?> CONSTRUCTOR;
-        static final Method ROW_ID, SONG, TRACK_ID, GENRES, GENRE;
+        static final Method ROW_ID, SONG, TRACK_ID, GENRES, GENRE, PATH, PLAY_AT;
 
         static {
             try {
@@ -524,6 +570,9 @@ public final class QueueRuntime {
                 TRACK_ID = track.getMethod("getId");
                 GENRES = track.getMethod("getGenres");
                 GENRE = track.getMethod("getGenre");
+                PATH = track.getMethod("getPath");
+                Class<?> commands = Class.forName("o⃒", false, loader);
+                PLAY_AT = commands.getMethod("a\u0300", commands, int.class);
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Modelli della coda di Oto Music", error);
             }

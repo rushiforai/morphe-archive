@@ -1,13 +1,14 @@
 # ArchiveTune microG Patches
 
 [Morphe](https://github.com/MorpheApp) patches for [ArchiveTune](https://github.com/rukamori/ArchiveTune) that add
-sign-in through [microG](https://github.com/ReVanced/GmsCore) and make brand accounts selectable.
+sign-in through [microG-RE](https://github.com/MorpheApp/MicroG-RE), sign you in again automatically when the session
+expires, and make brand accounts selectable.
 
 > Unofficial. Not affiliated with or endorsed by ArchiveTune, Morphe, ReVanced, microG or Google.
 > These patches do not bypass authentication: you still sign in to your own Google account, only the
 > way you do it changes.
 
-#Warning:
+## ⚠️ Warning
 This project is completly made by Ai which inclues everythign aside from some template files. If you dont agree with this then dont use these patches.
 I am not responsible if these patches break the app. With the limited testing I have done they seem fine. Im alos lazy plus i use the free plan for claude so maintenance if at all will be blotchy
 
@@ -21,26 +22,55 @@ show up in ArchiveTune's account switcher.
 
 **Sign in with microG**: on the Login screen, microG's account picker replaces Google's password page. microG
 provides a one-time sign-in link for the chosen account (the mechanism Google's own apps use to open a signed-in
-web page), the login page loads it, and ArchiveTune's normal login completes. If microG is missing, refuses, or
+web page), the login page loads it, and ArchiveTune's normal login completes. When ArchiveTune asks you to
+refresh your login for a particular song, you land back on that song's page. If microG is missing, refuses, or
 you cancel, the original Google page loads so login is never blocked.
 
 **Show all brand accounts**: ArchiveTune hides every account YouTube reports as having no YouTube channel, which
 includes most music-only brand accounts. This stops that filtering so they appear under
 Settings > Account > the dropdown arrow next to the Account button > "YouTube channels".
 
+**Automatic re-login**: when your saved session stops working, ArchiveTune opens its login screen for the song
+that failed. This patch signs you in again straight away with the microG account you used last time, without
+the account picker, and keeps your brand account selected (a fresh login would otherwise switch you to the main
+account). If microG needs you, the account was removed, or it already tried in the last 5 minutes, you get the
+normal picker instead. Tapping Login yourself always shows the picker. It remembers the account from your next
+microG sign-in, so after updating, sign in once through the picker.
+
+**Disable forced updates**: once you are two or more versions behind, ArchiveTune locks you on its update screen
+until you update. A patched app cannot install the official update over itself, so that screen is a dead end. This
+keeps the normal "update available" notice, so you still hear about new versions, but never makes an update
+mandatory. To actually update, patch the new version once these patches support it.
+
+**Disable gatekeeper** (off by default): ArchiveTune contains a "gatekeeper" that can cut off all of the app's
+internet access when ArchiveTune's server does not approve the app. Current releases build it switched off, so
+you do not need this today. Turn it on if a future release switches the gatekeeper on and the app stops
+connecting with "Connection blocked by ArchiveTune Remote". It is not tied to one app version and applies as long
+as that message stays the same.
+
+**Always show playlist shuffle**: long playlists may take a while to start playing when shuffled.
+
+Some YouTube playlists, such as your yearly Recap, open without a Shuffle button
+even though YouTube offers "Shuffle play" for them. ArchiveTune only checks the first entry of the playlist's menu
+for it. This adds the missing button. ArchiveTune's shuffle loads the whole playlist and shuffles it on your phone,
+so it works the same as on other playlists. Mixes still play in order, as before. The "Start mix" button may also
+appear on those playlists; it does the same as Shuffle.
+
 ### Requirements
 
-- ArchiveTune **15.1.0**, official release APK (do not change the package name or version code: the app's
-  built-in gatekeeper sends both to its server before allowing network access).
-- microG-RE (package `app.revanced.android.gms`) with your Google account added.
-- Morphe Manager (built against Patcher 2.3.0).
+- ArchiveTune **16.1.0**, official release APK. Older versions are not supported (15.1.0 also has a bug that
+  makes brand accounts fail with "No stream available", fixed by ArchiveTune in 16.0.0).
+- [microG-RE](https://github.com/MorpheApp/MicroG-RE) (package `app.revanced.android.gms`) with your Google account added.
+- Morphe Manager.
 
 ### Limitations
 
-- The session is still a web cookie, so it can expire. Re-login is one tap in microG instead of a password.
-- Tested on the FOSS universal APK. The GMS flavor was checked by inspecting its code but not run.
-- Newer ArchiveTune versions are not listed as compatible yet. If a patch fails with
-  "Failed to match the fingerprint", the app changed that code.
+- The session is still a web cookie, so it can expire. With "Automatic re-login" that happens without you
+  doing anything; without it, re-login is one tap in microG instead of a password.
+- Each listed version is checked against its real FOSS and GMS release APKs before release. Day-to-day use is
+  tested on the FOSS universal APK.
+- Versions newer than those listed are untested. If a patch fails with "Failed to match the fingerprint", the
+  app changed that code.
 
 ### How to use these patches
 
@@ -53,20 +83,24 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.0](https://github.com/timtkdb/archivetune-microg-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v1.2.0](https://github.com/timtkdb/archivetune-microg-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
-<summary>📦 ArchiveTune&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<summary>📦 ArchiveTune&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
 <br>
 
 **Package name:** `moe.rukamori.archivetune`
 
 **🎯 Supported versions:**
 
-| 15.1.0 |
+| 16.1.0 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
+| [Always show playlist shuffle](#always-show-playlist-shuffle) | Long playlists may take a while to start playing when shuffled.<br>Some YouTube playlists, such as your yearly Recap, open without a Shuffle button even though YouTube offers shuffle for them. This adds the missing Shuffle button. Mixes still play in order. |  |
+| [Automatic re-login](#automatic-re-login) | When your saved session stops working and ArchiveTune asks you to log in again, signs in again automatically with the microG account you used last time, without showing the account picker, and keeps your brand account selected. Falls back to the picker if microG needs you. |  |
+| [Disable forced updates](#disable-forced-updates) | ArchiveTune locks you on its update screen once you are two or more versions behind. A patched app cannot install the official update over itself, so that screen is a dead end. This keeps the normal update notice but never makes an update mandatory. |  |
+| [Disable gatekeeper](#disable-gatekeeper) | ArchiveTune contains a "gatekeeper" that can cut off all of the app's internet access when its server does not approve the app (for example a modified or outdated build). It is switched off in current releases. This makes its network block do nothing, in case a future release switches it on. Not tied to one app version: it applies as long as the gatekeeper's error text stays the same. |  |
 | [Show all brand accounts](#show-all-brand-accounts) | ArchiveTune's account switcher hides every account that YouTube reports as having no YouTube channel. Music-only brand accounts usually have none, so they never show up under "YouTube channels" in the account menu. This makes them show up. |  |
 | [Sign in with microG](#sign-in-with-microg) | Sign in with an account from microG (GmsCore) instead of typing a Google password. microG signs the login page in as the chosen account, then ArchiveTune's normal login flow runs, including YouTube Music's own main/brand account switcher. |  |
 
@@ -82,6 +116,10 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 | Login hook | Redirects the login screen's `WebView.loadUrl(<Google sign-in URL>)` call to the extension. |
 | Extension | Shows microG's picker, asks microG for a `weblogin:` token (microG returns a sign-in URL), loads it in the WebView, falls back to the original page on failure. The URL is a one-time credential and is never logged. |
 | Brand accounts | Makes `YouTube.booleanValue(JsonObject, String)` return no value for the key `hasChannel`, so the app's existing `?: true` default applies. |
+| Automatic re-login | When ArchiveTune opens login recovery for a song, asks microG for a sign-in for the remembered account without any screen. A hook in `PlaybackAuthState.normalized()` remembers the current identity (`dataSyncId`) and, during a re-login only, swaps the main account back to the brand account of the same Google account. |
+| Disable forced updates | Sets `isMandatory` to false in the constructor of `AppUpdateRelease`, the only place the app stores it. Every forced-update screen, and the app's sticky "update required" lock, depends on that flag. `isUpdateAvailable` is untouched. |
+| Disable gatekeeper | Finds the network interceptor by its "Connection blocked by ArchiveTune Remote" message and overwrites the result of its `connectionBlocked.get()` check with false, so it always lets requests through. The `GATEKEEPER_ENABLED` switch itself is a build-time constant and does not exist in the compiled app. |
+| Always show playlist shuffle | Right after `YouTube.playlist()` builds the page's `PlaylistItem`, the extension checks it. If it has no shuffle option and is not a mix (`RD...`), it fills one in for the same playlist with YouTube Music's standard shuffle parameters. Other lists in the app are not touched. |
 
 Fingerprints match by names and string literals only. ArchiveTune's release builds are optimized by R8 (lambdas merged
 into switch classes, methods moved into unrelated classes, most of OkHttp stripped), so nothing depends on lambda

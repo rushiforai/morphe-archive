@@ -40,7 +40,7 @@ class MonefySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.23.4",
+            version = "1.23.7",
             patchNames = setOf("Enable Premium", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

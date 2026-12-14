@@ -22,10 +22,10 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import oto.catalog.OnlineSource;
 
 public final class OnlineSearch {
     private static final String PROVIDER = "oto.online.YouTubeAudioProvider";
-    private static final String SUFFIX = ".oto.online.audio";
     private static final int ALL = 0x7f0a0172;
     private static final int SONGS = 0x7f0a017a;
     private static final int EMPTY_TITLE = 0x7f0a023d;
@@ -83,10 +83,7 @@ public final class OnlineSearch {
     }
 
     public static Uri streamUri(String path) {
-        if (path == null || !path.startsWith("content://")) return null;
-        Uri uri = Uri.parse(path);
-        String authority = uri.getAuthority();
-        return authority != null && authority.endsWith(SUFFIX) && videoId(uri) != null ? uri : null;
+        return OnlineSource.videoId(path) == null ? null : Uri.parse(path);
     }
 
     public static void play(List<?> songs, int index, boolean start, int flags) {
@@ -103,7 +100,6 @@ public final class OnlineSearch {
                 if ((selected == null) != (uri == null)) continue;
                 if (i == index) position = section.size();
                 section.add(song);
-                if (uri != null) YouTubeAudioProvider.allow(videoId(uri));
             }
             if (selected != null && position + 1 < section.size()) {
                 Uri next = streamUri((String) path.invoke(section.get(position + 1)));
@@ -117,15 +113,7 @@ public final class OnlineSearch {
         }
     }
 
-    static String videoId(Uri uri) {
-        List<String> parts = uri.getPathSegments();
-        if (parts.size() != 1) return null;
-        String path = parts.get(0);
-        if (path.endsWith(".m4a")) path = path.substring(0, path.length() - 4);
-        return path.matches("[A-Za-z0-9_-]{11}") ? path : null;
-    }
-
-    private static String authority(Context context) {
+    static String authority(Context context) {
         try {
             ProviderInfo[] providers = context.getPackageManager()
                     .getPackageInfo(context.getPackageName(), PackageManager.GET_PROVIDERS).providers;
@@ -239,27 +227,11 @@ public final class OnlineSearch {
     private static List<Object> modelRows(List<OnlineTrack> tracks, String authority) {
         if (tracks.isEmpty()) return Collections.emptyList();
         try {
-            Class<?> audioType = Class.forName("com.piyush.music.models.AudioProperties");
-            Constructor<?> audio = audioType.getConstructor(String.class, String.class, long.class,
-                    String.class, String.class, String.class, String.class);
-            Constructor<?> song = Class.forName("com.piyush.music.models.Song").getConstructor(
-                    long.class, String.class, int.class, int.class, int.class, int.class, int.class, String.class,
-                    long.class, long.class, String.class, String.class, long.class, String.class, String.class,
-                    String.class, audioType, List.class, List.class, List.class, boolean.class, float.class,
-                    float.class, boolean.class, String.class);
             List<Object> results = new ArrayList<>();
             for (OnlineTrack track : tracks) {
                 String video = Uri.parse(track.youtubeUrl).getQueryParameter("v");
                 if (video == null || !video.matches("[A-Za-z0-9_-]{11}")) continue;
-                long id = OnlineTrack.stableId(video);
-                String uri = new Uri.Builder().scheme("content").authority(authority).appendPath(video + ".m4a").build().toString();
-                OnlineMetadata.remember(video, track);
-                String duration = String.format(Locale.ROOT, "%d:%02d", track.seconds / 60, track.seconds % 60);
-                Object properties = audio.newInstance("", "", track.seconds * 1000, duration, "", "M4A", "");
-                results.add(song.newInstance(id, track.title, 0, 0, 0, 0, 0, uri, 0L, id,
-                        "YouTube Music", track.artist, 0L, "", track.artist, "", properties,
-                        Collections.singletonList(track.artist), Collections.singletonList(track.artist), Collections.emptyList(), false, 0f, 0f,
-                        !track.artwork.isEmpty(), ""));
+                results.add(modelTrack(track, video, authority));
             }
             if (results.isEmpty()) return results;
             Constructor<?> header = Class.forName("com.piyush.music.models.SearchHeader")
@@ -272,4 +244,34 @@ public final class OnlineSearch {
         }
     }
 
+    static Object modelTrack(OnlineTrack track, String video, String authority) throws ReflectiveOperationException {
+        long id = OnlineTrack.stableId(video);
+        String uri = new Uri.Builder().scheme("content").authority(authority).appendPath(video + ".m4a").build().toString();
+        OnlineMetadata.remember(video, track);
+        String duration = String.format(Locale.ROOT, "%d:%02d", track.seconds / 60, track.seconds % 60);
+        Object properties = SongModel.AUDIO.newInstance("", "", track.seconds * 1000, duration, "", AudioStreamInfo.FORMAT, "");
+        return SongModel.SONG.newInstance(id, track.title, 0, 0, 0, 0, 0, uri, 0L, id,
+                "YouTube Music", track.artist, 0L, "", track.artist, "", properties,
+                Collections.singletonList(track.artist), Collections.singletonList(track.artist), Collections.emptyList(), false, 0f, 0f,
+                !track.artwork.isEmpty(), "");
+    }
+
+    private static final class SongModel {
+        static final Constructor<?> AUDIO, SONG;
+
+        static {
+            try {
+                Class<?> audio = Class.forName("com.piyush.music.models.AudioProperties");
+                AUDIO = audio.getConstructor(String.class, String.class, long.class, String.class,
+                        String.class, String.class, String.class);
+                SONG = Class.forName("com.piyush.music.models.Song").getConstructor(
+                        long.class, String.class, int.class, int.class, int.class, int.class, int.class, String.class,
+                        long.class, long.class, String.class, String.class, long.class, String.class, String.class,
+                        String.class, audio, List.class, List.class, List.class, boolean.class, float.class,
+                        float.class, boolean.class, String.class);
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Modello brano online", error);
+            }
+        }
+    }
 }

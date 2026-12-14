@@ -79,6 +79,8 @@ internal object PatchId {
     const val EXPORT_CHAT_HISTORY = "export-chat-history"
     const val CONVERSATION_LABELS = "conversation-labels"
     const val CUSTOM_GALLERY_PICKER = "custom-gallery-picker"
+    const val IMPROVE_CAMERA_CAPTURE_QUALITY = "improve-camera-capture-quality"
+    const val DELETE_ALL_MEDIA = "delete-all-media"
 }
 
 private class BugLogRegistry {

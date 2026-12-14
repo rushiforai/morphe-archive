@@ -10,7 +10,7 @@ val overlayMenuPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith("com.raongames.growcastle"("1.51.11"))
-    dependsOn(growCastleExtractNativeLibsPatch, growCastleNativeLibPatch)
+    dependsOn(growCastleExtractNativeLibsPatch, growCastleNativeLibPatch, spoofOfflinePatch)
     extendWith("growcastle/classes.dex")
 
     execute {

@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
@@ -27,6 +28,7 @@ import app.morphe.patches.tiktok.misc.optimizer.isBranchTarget
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.patches.tiktok.misc.theme.AMOLED_THEME_EXTENSION
+import app.morphe.patches.tiktok.misc.theme.declaredVersions
 import app.morphe.patches.tiktok.shared.guardAtEntry
 import app.morphe.patches.tiktok.shared.requireLocals
 import app.morphe.util.ControlFlow
@@ -238,7 +240,7 @@ internal const val LIVE_PREVIEW_HIGHLIGHT_KEY = "live_preview_highlight_enable"
 /**
  * Whether a feed LIVE preview plays its highlight (#625): a clip TikTok's server picked from
  * earlier in the stream (LiveRoomStruct.aiLivePreviewHighlight), played with TikTok's highlight
- * label over it until the preview is opened. X.0IYC.LIZLLL on 48.1.3, a static that takes the
+ * label over it until the preview is opened. X.0Df6.LIZLLL on 48.2.1, a static that takes the
  * preview's room and answers Pair(play, reasons). Its first check reads the
  * live_preview_highlight_enable experiment and adds "ab_miss" when that's off. The preview's
  * holder (bind and view model) copies the answer into its session item, which the highlight
@@ -1521,7 +1523,7 @@ private const val COLOR_SPAN = "Landroid/text/style/ForegroundColorSpan;"
 /**
  * The profile card's bio being shown (HeaderCell.LJIJJLI on 47.4.3, #159). A translated bio ends
  * in a "See original" link. Its ForegroundColorSpan gets the right color from the card's theme,
- * but the link also carries a replacement span (X.0XSL), which Android draws without color spans,
+ * but the link also carries a replacement span (X.0bSk), which Android draws without color spans,
  * in the view's own text color: the light theme's dark one, on the dark card.
  */
 internal object LiveProfileBioFingerprint : Fingerprint(
@@ -2311,6 +2313,26 @@ internal fun hookRoomStyles(method: MutableMethod): Int {
     return changed
 }
 
+/**
+ * The static `(Context)V` helpers the room's [setTheme] hands the room itself to. 48.2.1 moved two
+ * of the room's six color scheme styles out of setTheme into one, X.052E.LIZ(Context), which
+ * applies them to the room's own theme, so its styles go through [hookRoomStyles] too. The
+ * extension applies a style to any other theme exactly as TikTok would, so another caller of a
+ * helper sees no change.
+ */
+internal fun roomThemeHelpers(setTheme: Method): List<MethodReference> {
+    val code = setTheme.implementation ?: return emptyList()
+    val room = code.registerCount - setTheme.parameters.size - 1
+    return code.instructions.mapNotNull { instruction ->
+        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+        call.takeIf {
+            instruction.opcode == Opcode.INVOKE_STATIC && it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;") &&
+                (instruction as FiveRegisterInstruction).registerC == room
+        }
+    }.distinctBy { "${it.definingClass}->${it.name}" }
+}
+
 /** Theme.applyStyle(int, boolean), or AMOLED dark mode's stand-in for it (theme, style, force as an int). */
 internal fun appliesRoomStyle(call: MethodReference): Boolean {
     if (call.name != "applyStyle" || call.returnType != "V") return false
@@ -2764,7 +2786,7 @@ internal data class ViewerCountSite(
 
 /**
  * Every call in [widget] to a static (J)Ljava/lang/String; helper that isn't the JDK's, or only
- * those to [formatter] when given. That helper is the "K+", "M+" and "B+" abbreviator (X.0NEK.LIZJ
+ * those to [formatter] when given. That helper is the "K+", "M+" and "B+" abbreviator (X.0RSY.LIZJ
  * on 47.0.3, X.0LDD on 47.1.3, X.0LDH on 47.1.4), renamed per build, so the shape is matched, not
  * the name. Throws if any such call has a shape the hook can't take: a site the patch skipped would
  * keep showing the rounded count with nothing to say so.
@@ -3056,6 +3078,9 @@ val liveControlsPatch = bytecodePatch(
         if (hookRoomStyles(LivePlayActivityThemeFingerprint.method) == 0) {
             throw PatchException("LIVE controls: the room's setTheme applies no color scheme style")
         }
+        for (helper in roomThemeHelpers(LivePlayActivityThemeFingerprint.originalMethod)) {
+            hookRoomStyles(mutableClassDefBy(helper.definingClass).findMutableMethodOf(helper))
+        }
         val roomBase = mutableClassDefBy(LIVE_PLAY_ACTIVITY).superclass
             ?: throw PatchException("LIVE controls: the room has no base class")
         val roomCreate = mutableClassDefBy(roomBase).methods.singleOrNull {
@@ -3174,6 +3199,14 @@ val liveControlsPatch = bytecodePatch(
 
         // A battle's scores past the server's high score cap, shown whole on request (#495).
         installBattleScoreHooks()
+        // What a battle says about its hidden Enigma scores, for Log diagnostics only (#509). A
+        // build it doesn't fit keeps the rest of the patch.
+        try {
+            installBattleEnigmaLog()
+        } catch (problem: PatchException) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[LIVE controls] Left out the battle Enigma score log on ${packageMetadata.versionName}: ${problem.message}")
+        }
 
         // A LIVE opened from the Following row is followed by the row's other LIVEs, in the
         // row's order, on request (#511).

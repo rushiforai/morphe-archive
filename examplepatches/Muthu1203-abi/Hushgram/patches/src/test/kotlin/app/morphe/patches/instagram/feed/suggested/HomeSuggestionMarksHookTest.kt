@@ -9,7 +9,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -59,6 +58,7 @@ class HomeSuggestionMarksHookTest {
             Fixtures.otherBuilds()
         assertEquals("the declared build and the others", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
+            val MEDIA = FixtureDex.models(bundle).media
             val where = "${bundle.parentFile.name}/${bundle.name}"
             val context = PatchContexts.of(
                 FixtureDex.classes(bundle, setOf(MEDIA)).values.toList() + ExtensionDex.classDef(FEED_SUGGESTIONS),
@@ -106,7 +106,7 @@ class HomeSuggestionMarksHookTest {
 
     /** Whether [getter], a no-argument Media getter, loads [field]'s hash, as Instagram's tree-backed getters do. */
     private fun BytecodePatchContext.loads(getter: MethodReference, field: String): Boolean =
-        classDefBy(MEDIA).methods.single { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == getter.returnType }
+        classDefBy(getter.definingClass).methods.single { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == getter.returnType }
             .implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == field.hashCode() } == true
 
     private fun com.android.tools.smali.dexlib2.iface.Method.code(): List<Instruction> =

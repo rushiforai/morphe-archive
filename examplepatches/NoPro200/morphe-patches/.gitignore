@@ -139,3 +139,6 @@ local.properties
 *.apkm
 downloads/
 output/
+
+# Decompiled apps and patch test runs
+analysis/

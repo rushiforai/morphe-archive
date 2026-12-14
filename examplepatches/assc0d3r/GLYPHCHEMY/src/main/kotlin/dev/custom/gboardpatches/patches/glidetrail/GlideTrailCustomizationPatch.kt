@@ -17,7 +17,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableLongEncodedValue
-import dev.jason.gboardpatches.patches.gboard.shared.*
 
 /**
  * Standalone Morphe bytecode patch that enables deep customization of Gboard's glide typing trail.
@@ -54,26 +53,25 @@ val glideTrailCustomizationPatch = bytecodePatch(
             name = "Gboard",
             packageName = "com.google.android.inputmethod.latin",
             targets = listOf(
-                AppTarget(version = "18.8.1.1022711984-beta-arm64-v8a"),
-                AppTarget(version = "18.8.3.1022711984-beta-arm64-v8a"),
+                AppTarget(version = "18.8.1.1022711984-arm64-v8a"),
                 AppTarget(version = "18.8.3.1022711984-release-arm64-v8a"),
                 AppTarget(version = null, isExperimental = true),
             )
         )
     )
     dependsOn(glideTrailSettingsPatch)
-    extendWith("extensions/colorwheel.dex")
+    extendWith("colorwheel.dex")
 
     execute {
         val overlayClass = mutableClassDefBy("Lcom/google/android/apps/inputmethod/libs/gestureui/GestureOverlayView;")
 
         // The trail colour setter is b(I)V on 18.5.4 and c(I)V on 18.6.3, so resolve it from the
         // initialiser instead of hardcoding one name.
-        val colorSetterName = overlayClass.getMutableMethods()
+        val colorSetterName = overlayClass.methods
             .firstOrNull { m ->
-                (m.getName() == "c" || m.getName() == "d") && m.getParameterTypes().size == 2 &&
-                    m.getParameterTypes()[0] == "Landroid/content/Context;" &&
-                    m.getParameterTypes()[1] == "Landroid/util/AttributeSet;"
+                (m.name == "c" || m.name == "d") && m.parameterTypes.size == 2 &&
+                    m.parameterTypes[0] == "Landroid/content/Context;" &&
+                    m.parameterTypes[1] == "Landroid/util/AttributeSet;"
             }
             ?.implementation?.instructions
             ?.mapNotNull {
@@ -90,10 +88,10 @@ val glideTrailCustomizationPatch = bytecodePatch(
             type: String,
             accessFlags: Int
         ) {
-            if (overlayClass.getMutableFields().none { it.getName() == name }) {
-                overlayClass.getMutableFields().add(
+            if (overlayClass.fields.none { it.name == name }) {
+                overlayClass.fields.add(
                     ImmutableField(
-                        overlayClass.getType(),
+                        overlayClass.type,
                         name,
                         type,
                         accessFlags,
@@ -106,11 +104,11 @@ val glideTrailCustomizationPatch = bytecodePatch(
         }
 
         // Field morpheFadeDuration with default 1000L initialValue encoded in DEX
-        val fadeField = overlayClass.getMutableFields().firstOrNull { it.getName() == "morpheFadeDuration" }
+        val fadeField = overlayClass.fields.firstOrNull { it.name == "morpheFadeDuration" }
         if (fadeField == null) {
-            overlayClass.getMutableFields().add(
+            overlayClass.fields.add(
                 ImmutableField(
-                    overlayClass.getType(),
+                    overlayClass.type,
                     "morpheFadeDuration",
                     "J",
                     AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
@@ -131,12 +129,12 @@ val glideTrailCustomizationPatch = bytecodePatch(
         addFieldIfMissing("morpheCustomApplied", "Z", AccessFlags.PUBLIC.value)
 
         // 2. Initialize morpheFadeDuration in GestureOverlayView.<clinit>
-        val clinitMethod = overlayClass.getMutableMethods().firstOrNull { it.getName() == "<clinit>" }
+        val clinitMethod = overlayClass.methods.firstOrNull { it.name == "<clinit>" }
         if (clinitMethod != null) {
-            overlayClass.getMutableMethods().remove(clinitMethod)
+            overlayClass.methods.remove(clinitMethod)
         }
         val newClinit = ImmutableMethod(
-            overlayClass.getType(),
+            overlayClass.type,
             "<clinit>",
             emptyList(),
             "V",
@@ -153,11 +151,11 @@ val glideTrailCustomizationPatch = bytecodePatch(
             return-void
             """.trimIndent()
         )
-        overlayClass.getMutableMethods().add(newClinit)
+        overlayClass.methods.add(newClinit)
 
         // 3. Add morpheOnDrawHook to GestureOverlayView
         val onDrawHookName = "morpheOnDrawHook"
-        if (overlayClass.getMutableMethods().none { it.getName() == onDrawHookName }) {
+        if (overlayClass.methods.none { it.name == onDrawHookName }) {
             val onDrawHookSmali = """
                 :try_start_draw
                 # 1. If morpheIsRainbow is true, update hue on every animation frame
@@ -204,9 +202,9 @@ val glideTrailCustomizationPatch = bytecodePatch(
                 return-void
             """.trimIndent()
 
-            overlayClass.getMutableMethods().add(
+            overlayClass.methods.add(
                 ImmutableMethod(
-                    overlayClass.getType(),
+                    overlayClass.type,
                     onDrawHookName,
                     emptyList(),
                     "V",
@@ -222,7 +220,7 @@ val glideTrailCustomizationPatch = bytecodePatch(
 
         // 4. Add morpheApplyCustomTrailSettings to GestureOverlayView
         val applySettingsMethodName = "morpheApplyCustomTrailSettings"
-        if (overlayClass.getMutableMethods().none { it.getName() == applySettingsMethodName }) {
+        if (overlayClass.methods.none { it.name == applySettingsMethodName }) {
             val applySettingsSmali = """
                 :try_start_apply
                 invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
@@ -408,9 +406,9 @@ val glideTrailCustomizationPatch = bytecodePatch(
                 return-void
             """.trimIndent()
 
-            overlayClass.getMutableMethods().add(
+            overlayClass.methods.add(
                 ImmutableMethod(
-                    overlayClass.getType(),
+                    overlayClass.type,
                     applySettingsMethodName,
                     emptyList(),
                     "V",
@@ -425,10 +423,10 @@ val glideTrailCustomizationPatch = bytecodePatch(
         }
 
         // 5. Hook the overlay initialiser: `c(Context, AttributeSet)` in 18.0.3, `d(...)` in 18.6.3
-        val initMethod = overlayClass.getMutableMethods().firstOrNull { m ->
-            (m.getName() == "c" || m.getName() == "d") && m.getParameterTypes().size == 2 &&
-            m.getParameterTypes()[0] == "Landroid/content/Context;" &&
-            m.getParameterTypes()[1] == "Landroid/util/AttributeSet;"
+        val initMethod = overlayClass.methods.firstOrNull { m ->
+            (m.name == "c" || m.name == "d") && m.parameterTypes.size == 2 &&
+            m.parameterTypes[0] == "Landroid/content/Context;" &&
+            m.parameterTypes[1] == "Landroid/util/AttributeSet;"
         } ?: error("Overlay initialiser c/d(Context, AttributeSet) not found in GestureOverlayView")
 
         val initImpl = initMethod.implementation ?: error("No implementation in GestureOverlayView.c")
@@ -466,9 +464,9 @@ val glideTrailCustomizationPatch = bytecodePatch(
         }
 
         // 6. Hook GestureOverlayView.onDraw(Canvas) at index 0
-        val onDrawMethod = overlayClass.getMutableMethods().firstOrNull { m ->
-            m.getName() == "onDraw" && m.getParameterTypes().size == 1 &&
-            m.getParameterTypes()[0] == "Landroid/graphics/Canvas;"
+        val onDrawMethod = overlayClass.methods.firstOrNull { m ->
+            m.name == "onDraw" && m.parameterTypes.size == 1 &&
+            m.parameterTypes[0] == "Landroid/graphics/Canvas;"
         } ?: error("Method onDraw(Canvas) not found in GestureOverlayView")
 
         onDrawMethod.addInstructions(
@@ -479,8 +477,8 @@ val glideTrailCustomizationPatch = bytecodePatch(
         )
 
         // 6b. Hook GestureOverlayView.onSizeChanged to apply custom settings on view resize / display
-        val onSizeChangedMethod = overlayClass.getMutableMethods().firstOrNull { m ->
-            m.getName() == "onSizeChanged" && m.getParameterTypes().size == 4
+        val onSizeChangedMethod = overlayClass.methods.firstOrNull { m ->
+            m.name == "onSizeChanged" && m.parameterTypes.size == 4
         }
         if (onSizeChangedMethod != null) {
             val sizeImpl = onSizeChangedMethod.implementation
@@ -496,21 +494,21 @@ val glideTrailCustomizationPatch = bytecodePatch(
         }
 
         // 7. Hook mvs.g (Gesture path processor) to use dynamic fade duration
-        val mvsField = overlayClass.getMutableFields().firstOrNull { field ->
-            val cls = classDefByOrNull(field.getType())
-            cls != null && cls.getMethods().any { m ->
-                m.getName() == "g" && m.getReturnType() == "Z" && m.getParameterTypes().size == 3 &&
-                m.getParameterTypes()[0] == "Ljava/util/List;" && m.getParameterTypes()[2] == "J"
+        val mvsField = overlayClass.fields.firstOrNull { field ->
+            val cls = classDefByOrNull(field.type)
+            cls != null && cls.methods.any { m ->
+                m.name == "g" && m.returnType == "Z" && m.parameterTypes.size == 3 &&
+                m.parameterTypes[0] == "Ljava/util/List;" && m.parameterTypes[2] == "J"
             }
         }
         // The 1000L fade constant lived in the gesture-path processor (`mvs.g`) in 18.0.3.
         // 18.6.3 deleted that method (only `<init>` and `av(I)Lmvc;` remain), so the
         // replacement is best-effort: apply it only when the legacy shape still exists.
-        val mvsType = mvsField?.getType() ?: "Lmvs;"
+        val mvsType = mvsField?.type ?: "Lmvs;"
         val mvsClass = mutableClassDefByOrNull(mvsType)
-        val gMethod = mvsClass?.getMutableMethods()?.firstOrNull { m ->
-            m.getName() == "g" && m.getReturnType() == "Z" && m.getParameterTypes().size == 3 &&
-            m.getParameterTypes()[0] == "Ljava/util/List;" && m.getParameterTypes()[2] == "J"
+        val gMethod = mvsClass?.methods?.firstOrNull { m ->
+            m.name == "g" && m.returnType == "Z" && m.parameterTypes.size == 3 &&
+            m.parameterTypes[0] == "Ljava/util/List;" && m.parameterTypes[2] == "J"
         }
 
         val gImpl = gMethod?.implementation
@@ -533,8 +531,8 @@ val glideTrailCustomizationPatch = bytecodePatch(
         val cdrClass = mutableClassDefByOrNull("Lcdr;")
         if (cdrClass != null) {
             val aAMethod = cdrClass.methods.firstOrNull {
-                it.getName() == "aA" && it.getParameterTypes().size == 1 &&
-                it.getParameterTypes()[0] == "Landroidx/preference/Preference;"
+                it.name == "aA" && it.parameterTypes.size == 1 &&
+                it.parameterTypes[0] == "Landroidx/preference/Preference;"
             }
             if (aAMethod != null) {
                 val cdrClickSmali = """
@@ -557,8 +555,8 @@ val glideTrailCustomizationPatch = bytecodePatch(
         val doeClass = mutableClassDefByOrNull("Ldoe;")
         if (doeClass != null) {
             val aBMethod = doeClass.methods.firstOrNull {
-                it.getName() == "aB" && it.getParameterTypes().size == 1 &&
-                it.getParameterTypes()[0] == "Landroidx/preference/PreferenceGroup;"
+                it.name == "aB" && it.parameterTypes.size == 1 &&
+                it.parameterTypes[0] == "Landroidx/preference/PreferenceGroup;"
             }
             if (aBMethod != null) {
                 val doeSummarySmali = """
@@ -580,8 +578,8 @@ val glideTrailCustomizationPatch = bytecodePatch(
         )
         if (commonFragment != null) {
             val clickMethod = commonFragment.methods.firstOrNull {
-                it.getName() == "p" && it.getParameterTypes().size == 1 &&
-                it.getParameterTypes()[0].toString() == "Landroidx/preference/Preference;"
+                it.name == "p" && it.parameterTypes.size == 1 &&
+                it.parameterTypes[0].toString() == "Landroidx/preference/Preference;"
             }
             if (clickMethod != null) {
                 val clickSmali = """
@@ -599,8 +597,8 @@ val glideTrailCustomizationPatch = bytecodePatch(
             }
 
             val groupMethods = commonFragment.methods.filter {
-                it.returnType == "V" && it.getParameterTypes().size == 2 && it.getParameterTypes()[0] == "I" &&
-                it.getParameterTypes()[1].toString() == "Landroidx/preference/PreferenceGroup;"
+                it.returnType == "V" && it.parameterTypes.size == 2 && it.parameterTypes[0] == "I" &&
+                it.parameterTypes[1].toString() == "Landroidx/preference/PreferenceGroup;"
             }
             // 18.5.4 has two group loaders (aJ/aZ), so hook every (int, PreferenceGroup) match.
             for (groupMethod in groupMethods) {
@@ -614,4 +612,3 @@ val glideTrailCustomizationPatch = bytecodePatch(
         }
     }
 }
-

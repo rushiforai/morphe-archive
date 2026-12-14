@@ -48,7 +48,7 @@ public abstract class TabSource {
     boolean underNavBar() { return false; }
 
     @SuppressWarnings("deprecation")
-    static int navHeight(View v) {
+    public static int navHeight(View v) {
         WindowInsets in = v.getRootWindowInsets();
         if (in == null) return 0;
         if (Build.VERSION.SDK_INT >= 30) {
@@ -80,7 +80,7 @@ public abstract class TabSource {
      * chain because apps obfuscate the RecyclerView subclass (Facebook's feed is {@code X.031j},
      * id {@code android:id/list}).
      */
-    static boolean isVerticalList(View v) {
+    public static boolean isVerticalList(View v) {
         if (v == null) return false;
         if (v instanceof AbsListView || v instanceof ScrollView) return true;
         boolean list = false;

@@ -65,6 +65,7 @@ public final class PhotosWindowController {
 
     private static final String DIMMER_TAG = "zaxor_photos_night_dimmer";
     private static final String PILL_TAG = "zaxor_photos_floating_pill";
+    private static final String HOME_CLOUD_BADGE_TAG = "zaxor_photos_home_cloud_badge";
     private static final int TAG_CAST_CONFIRM_GUARD = 0x58305201;
     private static final int TAG_SAFE_DELETE_GUARD = 0x58305202;
     private static final long DOUBLE_BACK_WINDOW_MS = 2_000L;
@@ -1110,26 +1111,179 @@ public final class PhotosWindowController {
                 || className.contains(".settings.");
     }
 
+    static String buildSettingsEntrySubtitle(
+            boolean vi,
+            int activeCount,
+            boolean paused,
+            PhotosBackupHealthMonitor.CloudBackupCount cloud
+    ) {
+        if (!paused && cloud != null) {
+            String compact = cloud.formatCompactCloudSummary(vi);
+            if (!compact.isEmpty()) {
+                return compact + " • " + activeCount + (vi ? " tính năng" : " active");
+            }
+        }
+        return app.zaxor.aurora.AuroraExclusiveSettingsEntry.formatLiveSubtitle(vi, activeCount, paused);
+    }
+
     private static void attachExclusiveSettingsEntry(final Activity activity) {
         try {
-            boolean vi = PhotosI18n.isVietnamese();
-            int active = 0;
-            for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
-                if (PhotosSettings.isFeatureActive(f)) active++;
+            if (PhotosSettings.isHideInAppSettingsEntry()) {
+                app.zaxor.aurora.AuroraExclusiveSettingsEntry.detachFromActivity(activity);
+                return;
             }
-            String sub = app.zaxor.aurora.AuroraExclusiveSettingsEntry.formatLiveSubtitle(
-                    vi, active, PhotosSettings.isMasterPaused());
+            final boolean vi = PhotosI18n.isVietnamese();
+            int activeCount = 0;
+            for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
+                if (PhotosSettings.isFeatureActive(f)) activeCount++;
+            }
+            final int active = activeCount;
+            final boolean paused = PhotosSettings.isMasterPaused();
+            final Runnable openHub = () -> PhotosAppLock.runWhenUnlocked(activity, () -> PhotosRuntime.openSettingsHub(activity));
+            String initialSub = buildSettingsEntrySubtitle(
+                    vi, active, paused, PhotosBackupHealthMonitor.getCachedCloudBackupCount());
             app.zaxor.aurora.AuroraExclusiveSettingsEntry.EntrySpec spec =
                     new app.zaxor.aurora.AuroraExclusiveSettingsEntry.EntrySpec(
                             "Photos X0R",
-                            sub,
+                            initialSub,
                             "STUDIO",
                             Color.parseColor("#4285F4"),
                             Color.parseColor("#34A853"),
-                            PhotosSettings.isMasterPaused(),
-                            () -> PhotosAppLock.runWhenUnlocked(activity, () -> PhotosRuntime.openSettingsHub(activity))
+                            paused,
+                            openHub
                     );
             app.zaxor.aurora.AuroraExclusiveSettingsEntry.attachToSettingsActivity(activity, spec);
+            if (!paused) {
+                final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
+                Thread t = new Thread(() -> {
+                    try {
+                        final PhotosBackupHealthMonitor.CloudBackupCount fresh =
+                                PhotosBackupHealthMonitor.queryCloudBackedUpCounts(appCtx);
+                        if (fresh == null || (!fresh.dbFound && fresh.totalBackedUp() == 0)) return;
+                        final String updatedSub = buildSettingsEntrySubtitle(vi, active, false, fresh);
+                        if (updatedSub.equals(initialSub)) return;
+                        activity.runOnUiThread(() -> {
+                            try {
+                                if (activity.isFinishing() || activity.isDestroyed()) return;
+                                if (PhotosSettings.isHideInAppSettingsEntry()) return;
+                                app.zaxor.aurora.AuroraExclusiveSettingsEntry.EntrySpec refreshed =
+                                        new app.zaxor.aurora.AuroraExclusiveSettingsEntry.EntrySpec(
+                                                "Photos X0R",
+                                                updatedSub,
+                                                "STUDIO",
+                                                Color.parseColor("#4285F4"),
+                                                Color.parseColor("#34A853"),
+                                                false,
+                                                openHub
+                                        );
+                                app.zaxor.aurora.AuroraExclusiveSettingsEntry.attachToSettingsActivity(activity, refreshed);
+                            } catch (Throwable ignored) {
+                            }
+                        });
+                    } catch (Throwable ignored) {
+                    }
+                }, "PhotosX0R-SettingsCloudCount");
+                t.setDaemon(true);
+                t.start();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void applyHomeCloudCounterPill(final Activity activity, final ViewGroup vg, boolean show) {
+        try {
+            View existing = vg.findViewWithTag(HOME_CLOUD_BADGE_TAG);
+            if (!show || PhotosSettings.isMasterPaused() || !PhotosSettings.isHomeCloudCounterEnabled()) {
+                if (existing != null) vg.removeView(existing);
+                return;
+            }
+            final boolean vi = PhotosI18n.isVietnamese();
+            final TextView badge;
+            if (existing instanceof TextView) {
+                badge = (TextView) existing;
+            } else {
+                if (existing != null) vg.removeView(existing);
+                DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+                boolean dark = (activity.getResources().getConfiguration().uiMode
+                        & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+                badge = new TextView(activity);
+                badge.setTag(HOME_CLOUD_BADGE_TAG);
+                badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+                badge.setTypeface(Typeface.DEFAULT_BOLD);
+                badge.setSingleLine(true);
+                badge.setGravity(Gravity.CENTER);
+                badge.setTextColor(dark ? Color.parseColor("#FFF1F5F9") : Color.parseColor("#FF0F172A"));
+                int padH = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 12f, dm));
+                int padV = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 5f, dm));
+                badge.setPadding(padH, padV, padH, padV);
+
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.RECTANGLE);
+                bg.setCornerRadius(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 999f, dm));
+                bg.setColor(dark ? Color.parseColor("#DD111827") : Color.parseColor("#EBF8FAFC"));
+                bg.setStroke(
+                        Math.max(1, Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1f, dm))),
+                        dark ? Color.parseColor("#8860A5FA") : Color.parseColor("#662563EB")
+                );
+                badge.setBackground(bg);
+                badge.setElevation(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 3f, dm));
+
+                badge.setOnClickListener(v -> PhotosBackupHealthMonitor.openHealthDashboard(activity));
+                badge.setOnLongClickListener(v -> {
+                    PhotosSettings.setHomeCloudCounterEnabled(false);
+                    vg.removeView(badge);
+                    Toast.makeText(
+                            activity,
+                            vi ? "Đã ẩn bộ đếm ảnh/video ngoài màn hình chính"
+                                    : "Hidden home cloud counter badge",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                    return true;
+                });
+
+                int statusBarH = 0;
+                int resId = activity.getResources().getIdentifier("status_bar_height", "dimen", "android");
+                if (resId > 0) statusBarH = activity.getResources().getDimensionPixelSize(resId);
+                int topOffset = statusBarH + Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 56f, dm));
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        Gravity.TOP | Gravity.CENTER_HORIZONTAL
+                );
+                lp.topMargin = topOffset;
+                vg.addView(badge, lp);
+            }
+
+            PhotosBackupHealthMonitor.CloudBackupCount cached = PhotosBackupHealthMonitor.getCachedCloudBackupCount();
+            if (cached != null && (cached.dbFound || cached.totalBackedUp() > 0)) {
+                badge.setText(cached.formatCompactCloudSummary(vi));
+                badge.setVisibility(View.VISIBLE);
+            } else {
+                badge.setVisibility(View.GONE);
+            }
+
+            final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
+            Thread t = new Thread(() -> {
+                try {
+                    final PhotosBackupHealthMonitor.CloudBackupCount fresh =
+                            PhotosBackupHealthMonitor.queryCloudBackedUpCounts(appCtx);
+                    if (fresh == null || (!fresh.dbFound && fresh.totalBackedUp() == 0)) return;
+                    final String text = fresh.formatCompactCloudSummary(vi);
+                    if (text.isEmpty()) return;
+                    activity.runOnUiThread(() -> {
+                        try {
+                            if (activity.isFinishing() || activity.isDestroyed()) return;
+                            if (!PhotosSettings.isHomeCloudCounterEnabled() || PhotosSettings.isMasterPaused()) return;
+                            badge.setText(text);
+                            badge.setVisibility(View.VISIBLE);
+                        } catch (Throwable ignored) {
+                        }
+                    });
+                } catch (Throwable ignored) {
+                }
+            }, "PhotosX0R-HomeCloudBadge");
+            t.setDaemon(true);
+            t.start();
         } catch (Throwable ignored) {
         }
     }
@@ -1146,9 +1300,11 @@ public final class PhotosWindowController {
         boolean isStockSettings = isStockPhotosSettingsClass(clsName);
         if (isStockSettings) {
             if (existing != null) vg.removeView(existing);
+            applyHomeCloudCounterPill(activity, vg, false);
             attachExclusiveSettingsEntry(activity);
             return;
         }
+        applyHomeCloudCounterPill(activity, vg, isHome);
         boolean want = isHome && PhotosSettings.isFeatureActive(PhotosPatchFeature.FLOATING_SETTINGS_PILL);
         if (!want) {
             if (existing != null) vg.removeView(existing);

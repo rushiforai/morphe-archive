@@ -869,6 +869,8 @@ public final class PhotosStorageHygieneEngine {
         }
         int expireDays = PhotosSettings.getScreenshotExpireDays();
         String expireTag = expireDays > 0 ? (expireDays + "d") : PhotosI18n.t("OFF", "TẮT");
+        boolean visualPreview = PhotosSettings.isHygieneVisualPreviewEnabled();
+        String previewTag = visualPreview ? PhotosI18n.t("ON", "BẬT") : PhotosI18n.t("OFF", "TẮT");
         String[] modes = {
                 PhotosI18n.t("1. Exact Duplicate Photos (3-Zone SHA-256 · Full Gallery)",
                         "1. Quét ảnh trùng lặp (SHA-256 3 vùng · Toàn bộ thư viện)"),
@@ -883,7 +885,9 @@ public final class PhotosStorageHygieneEngine {
                 PhotosI18n.t("6. Edit-Clone & ~2.jpg Sweeper (Pair With Original & A/B Compare)",
                         "6. Dọn bản sao chỉnh sửa (~2.jpg / _EDIT.jpg) & Soi A/B với ảnh gốc"),
                 PhotosI18n.t("7. Auto-Expire Screenshots Rule (Current: " + expireTag + ")",
-                        "7. Hẹn tự nhắc dọn Ảnh chụp màn hình cũ (Hiện tại: " + expireTag + ")")
+                        "7. Hẹn tự nhắc dọn Ảnh chụp màn hình cũ (Hiện tại: " + expireTag + ")"),
+                PhotosI18n.t("8. Image Previews & Select All in Hygiene Lists (Current: " + previewTag + ")",
+                        "8. Xem trước ảnh nhỏ & Chọn tất cả trong danh sách dọn (Hiện tại: " + previewTag + ")")
         };
         PhotosAuroraModal.showActions(activity,
                 PhotosI18n.t("Storage Hygiene & Trash Studio", "Dọn rác thư viện & Thùng rác"),
@@ -894,6 +898,16 @@ public final class PhotosStorageHygieneEngine {
                         runEditCloneScanAsync(activity);
                     } else if (which == 6) {
                         openAutoExpireRuleSheet(activity);
+                    } else if (which == 7) {
+                        boolean next = !PhotosSettings.isHygieneVisualPreviewEnabled();
+                        PhotosSettings.setHygieneVisualPreviewEnabled(next);
+                        Toast.makeText(activity,
+                                next
+                                        ? PhotosI18n.t("Storage Hygiene: Image Previews & Select All enabled",
+                                                "Dọn rác: Đã BẬT Xem trước ảnh & Chọn tất cả")
+                                        : PhotosI18n.t("Storage Hygiene: Reverted to compact text-only list",
+                                                "Dọn rác: Đã chuyển về danh sách chữ gọn mặc định"),
+                                Toast.LENGTH_SHORT).show();
                     } else {
                         runAsyncAuditAndShowDialog(activity, which);
                     }
@@ -1055,6 +1069,11 @@ public final class PhotosStorageHygieneEngine {
                 ? PhotosI18n.t("Move to Trash", "Chuyển Thùng rác")
                 : PhotosI18n.t("Copy Report", "Chép báo cáo");
 
+        if (PhotosSettings.isHygieneVisualPreviewEnabled()) {
+            showVisualAuditResultDialog(activity, res, count, checked, title, applyLabel, topBurst, vi);
+            return;
+        }
+
         PhotosAuroraModal.showMultiChoice(activity, title, subtitle, labels, checked, applyLabel, result -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 List<Uri> toTrash = new ArrayList<>();
@@ -1079,6 +1098,214 @@ public final class PhotosStorageHygieneEngine {
                 Toast.makeText(activity, PhotosI18n.t("Report copied", "Đã sao chép báo cáo"), Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    /**
+     * Visual Storage Hygiene review dialog with async MediaStore thumbnail previews and a live
+     * Select All / Deselect All toggle (#195). Bounded 2-thread decoder keeps scrolling smooth.
+     */
+    private static void showVisualAuditResultDialog(
+            final Activity activity,
+            final HygieneAuditResult res,
+            final int count,
+            final boolean[] checked,
+            final String title,
+            final String applyLabel,
+            final PhotosPerceptualHygieneEngine.SimilarCluster topBurst,
+            final boolean vi
+    ) {
+        final float dp = activity.getResources().getDisplayMetrics().density;
+        final android.widget.LinearLayout root = new android.widget.LinearLayout(activity);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = Math.round(14 * dp);
+        root.setPadding(pad, Math.round(10 * dp), pad, Math.round(8 * dp));
+
+        final android.widget.LinearLayout headerRow = new android.widget.LinearLayout(activity);
+        headerRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        headerRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+        final android.widget.TextView statusTv = new android.widget.TextView(activity);
+        statusTv.setTextSize(13f);
+        statusTv.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
+                0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        headerRow.addView(statusTv);
+
+        final android.widget.Button selectAllBtn = new android.widget.Button(activity);
+        selectAllBtn.setAllCaps(false);
+        selectAllBtn.setTextSize(12f);
+        headerRow.addView(selectAllBtn);
+        root.addView(headerRow);
+
+        final android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
+        final android.widget.LinearLayout listBox = new android.widget.LinearLayout(activity);
+        listBox.setOrientation(android.widget.LinearLayout.VERTICAL);
+        scroll.addView(listBox);
+        android.widget.LinearLayout.LayoutParams scrollLp = new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, Math.round(360 * dp));
+        scrollLp.topMargin = Math.round(8 * dp);
+        root.addView(scroll, scrollLp);
+
+        final android.widget.CheckBox[] boxes = new android.widget.CheckBox[count];
+        final Runnable refreshHeader = () -> {
+            int selCount = 0;
+            long selBytes = 0L;
+            for (int i = 0; i < count; i++) {
+                if (checked[i]) {
+                    selCount++;
+                    selBytes += res.actionableItems.get(i).sizeBytes;
+                }
+            }
+            statusTv.setText(vi
+                    ? (selCount + " / " + count + " đã chọn \u2022 " + formatBytes(selBytes))
+                    : (selCount + " / " + count + " selected \u2022 " + formatBytes(selBytes)));
+            boolean allSelected = selCount == count;
+            selectAllBtn.setText(allSelected
+                    ? PhotosI18n.t("Deselect All", "Bỏ chọn tất cả")
+                    : PhotosI18n.t("Select All", "Chọn tất cả"));
+        };
+
+        final java.util.concurrent.ExecutorService thumbPool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        final int thumbPx = Math.round(48 * dp);
+
+        for (int i = 0; i < count; i++) {
+            final int idx = i;
+            final MediaCandidate item = res.actionableItems.get(i);
+
+            android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
+            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            int rowPad = Math.round(6 * dp);
+            row.setPadding(0, rowPad, 0, rowPad);
+
+            final android.widget.ImageView thumb = new android.widget.ImageView(activity);
+            thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            thumb.setBackgroundColor(0x22888888);
+            android.widget.LinearLayout.LayoutParams thumbLp =
+                    new android.widget.LinearLayout.LayoutParams(thumbPx, thumbPx);
+            thumbLp.rightMargin = Math.round(10 * dp);
+            row.addView(thumb, thumbLp);
+
+            if (item.uri != null) {
+                final Context appCtx = activity.getApplicationContext();
+                thumbPool.execute(() -> {
+                    final android.graphics.Bitmap bmp = decodeThumbnailSafe(appCtx, item.uri, thumbPx);
+                    if (bmp != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                        activity.runOnUiThread(() -> thumb.setImageBitmap(bmp));
+                    }
+                });
+            }
+
+            android.widget.LinearLayout textCol = new android.widget.LinearLayout(activity);
+            textCol.setOrientation(android.widget.LinearLayout.VERTICAL);
+            android.widget.LinearLayout.LayoutParams textLp = new android.widget.LinearLayout.LayoutParams(
+                    0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+
+            android.widget.TextView nameTv = new android.widget.TextView(activity);
+            nameTv.setText(item.displayName);
+            nameTv.setTextSize(13f);
+            nameTv.setMaxLines(1);
+            nameTv.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            textCol.addView(nameTv);
+
+            String dur = item.durationMs > 0L ? (" \u2022 " + formatDuration(item.durationMs)) : "";
+            String folder = !item.folderName.isEmpty() ? (" \u2022 " + item.folderName) : "";
+            android.widget.TextView metaTv = new android.widget.TextView(activity);
+            metaTv.setText(formatBytes(item.sizeBytes) + dur + folder);
+            metaTv.setTextSize(11.5f);
+            metaTv.setAlpha(0.72f);
+            textCol.addView(metaTv);
+            row.addView(textCol, textLp);
+
+            final android.widget.CheckBox cb = new android.widget.CheckBox(activity);
+            cb.setChecked(checked[idx]);
+            cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                checked[idx] = isChecked;
+                refreshHeader.run();
+            });
+            boxes[idx] = cb;
+            row.addView(cb);
+            row.setOnClickListener(v -> cb.setChecked(!cb.isChecked()));
+            listBox.addView(row);
+        }
+
+        selectAllBtn.setOnClickListener(v -> {
+            boolean allSelected = true;
+            for (int i = 0; i < count; i++) {
+                if (!checked[i]) {
+                    allSelected = false;
+                    break;
+                }
+            }
+            boolean target = !allSelected;
+            for (int i = 0; i < count; i++) {
+                checked[i] = target;
+                boxes[i].setChecked(target);
+            }
+            refreshHeader.run();
+        });
+        refreshHeader.run();
+
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(activity)
+                .setTitle(title)
+                .setView(root)
+                .setPositiveButton(applyLabel, (d, w) -> {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        List<Uri> toTrash = new ArrayList<>();
+                        for (int i = 0; i < count; i++) {
+                            if (checked[i] && res.actionableItems.get(i).uri != null) {
+                                toTrash.add(res.actionableItems.get(i).uri);
+                            }
+                        }
+                        if (toTrash.isEmpty()) {
+                            if (topBurst != null && !topBurst.redundant.isEmpty()
+                                    && topBurst.keeper.media.uri != null && topBurst.redundant.get(0).media.uri != null) {
+                                PhotosCompareLoupeEngine.launchCompareForUris(
+                                        activity, topBurst.keeper.media.uri, topBurst.redundant.get(0).media.uri);
+                            } else {
+                                Toast.makeText(activity, PhotosI18n.t("No items selected", "Chưa chọn tệp nào"), Toast.LENGTH_SHORT).show();
+                            }
+                            return;
+                        }
+                        requestSystemTrash(activity, toTrash);
+                    } else {
+                        PhotosRuntime.copySensitiveToClipboard(activity, "Photos Aurora Hygiene", formatSummaryReport(res, vi));
+                        Toast.makeText(activity, PhotosI18n.t("Report copied", "Đã sao chép báo cáo"), Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(PhotosI18n.t("Close", "Đóng"), null)
+                .create();
+        dialog.setOnDismissListener(d -> thumbPool.shutdownNow());
+        dialog.show();
+    }
+
+    private static android.graphics.Bitmap decodeThumbnailSafe(Context ctx, Uri uri, int reqPx) {
+        if (ctx == null || uri == null || reqPx <= 0) return null;
+        ContentResolver cr = ctx.getContentResolver();
+        if (cr == null) return null;
+        try {
+            android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (java.io.InputStream is = cr.openInputStream(uri)) {
+                if (is == null) return null;
+                android.graphics.BitmapFactory.decodeStream(is, null, bounds);
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            int sample = 1;
+            int halfW = bounds.outWidth / 2;
+            int halfH = bounds.outHeight / 2;
+            while ((halfW / sample) >= reqPx && (halfH / sample) >= reqPx) {
+                sample *= 2;
+            }
+            android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+            opts.inSampleSize = Math.max(1, sample);
+            opts.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565;
+            try (java.io.InputStream is2 = cr.openInputStream(uri)) {
+                if (is2 == null) return null;
+                return android.graphics.BitmapFactory.decodeStream(is2, null, opts);
+            }
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     public static String formatSummaryReport(HygieneAuditResult res, boolean vi) {

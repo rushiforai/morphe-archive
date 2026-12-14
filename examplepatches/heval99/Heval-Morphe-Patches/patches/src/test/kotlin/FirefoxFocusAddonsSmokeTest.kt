@@ -30,12 +30,42 @@ private const val GECKO_RESULT = "Lorg/mozilla/geckoview/GeckoResult;"
 private const val FOCUS_APPLICATION = "Lorg/mozilla/focus/FocusApplication;"
 private const val BROWSER_MENU = "Lorg/mozilla/focus/menu/browser/BrowserMenu;"
 private const val MENU_MIDDLEWARE = "Lorg/mozilla/focus/menu/MenuMiddleware;"
-private const val BROWSER_STATE = "Lmozilla/components/browser/state/state/BrowserState;"
-private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
-private const val COMPOSE_MENU = "Lmozilla/components/compose/menu/"
-private const val TEXT = "Lmozilla/components/compose/base/text/Text;"
+private const val SYMBOLS = "Lapp/template/extension/firefoxfocus/FocusSymbols;"
 private const val FOCUS_MENU_ITEM = "Lorg/mozilla/focus/menu/ToolbarMenu\$FocusMenuItem;"
-private const val ADD_TAB_USE_CASE = "Lmozilla/components/feature/tabs/TabsUseCases\$AddNewTabUseCase;"
+private const val MENU_ITEM_TAPPED = "Lorg/mozilla/focus/menu/MenuItemTapped;"
+
+// Focus 162.0 (versionCode 403381903): R8 names of the Android Components classes, read by hand
+// from the baksmali of the Play split set (2026-12-12). The patch must resolve exactly these.
+private const val BROWSER_STATE_162 = "Ljg0;"
+private val EXPECTED_SYMBOLS_162 = linkedMapOf(
+    "browserState" to "jg0",
+    "selectedTab.owner" to "lv1",
+    "selectedTab.name" to "j",
+    "tab" to "gz7",
+    "browserState.extensions" to "f",
+    "tab.extensionState" to "f",
+    "extensionState" to "wx8",
+    "extensionState.id" to "a",
+    "extensionState.name" to "c",
+    "extensionState.enabled" to "d",
+    "extensionState.isBuiltIn" to "f",
+    "extensionState.browserAction" to "g",
+    "action" to "v5",
+    "action.title" to "a",
+    "action.enabled" to "b",
+    "action.onClick" to "g",
+    "action.onClick.invoke" to "invoke",
+    "menu.group" to "m45",
+    "menu.group.id" to "a",
+    "menu.row" to "m45\$b",
+    "menu.item" to "po7",
+    "menu.title" to "k45",
+    "menu.textString" to "t18\$b",
+    "menu.icon" to "jk3",
+    "menu.iconDrawable" to "h45",
+    "menu.event" to "n35",
+    "menu.state" to "j45",
+)
 
 class FirefoxFocusAddonsSmokeTest {
 
@@ -78,7 +108,8 @@ class FirefoxFocusAddonsSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "161.0",
+            version = "162.0",
+            versionCode = 403381903,
             patchNames = setOf("Add-on support"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -109,12 +140,51 @@ class FirefoxFocusAddonsSmokeTest {
         }
         val tap = classDef("${EXTENSION_PACKAGE}AddonsMenu\$Tap;")
         assertTrue("Ljava/lang/reflect/InvocationHandler;" in tap.interfaces, "AddonsMenu\$Tap is not an InvocationHandler")
-        for (helper in listOf("AddonsManager;", "GeckoViewDialog;", "AddonsMenu;", "AddonsMenu\$Api;")) {
+        for (helper in listOf("AddonsManager;", "GeckoViewDialog;", "AddonsMenu;", "AddonsMenu\$Api;", "FocusSymbols;")) {
             classDef("$EXTENSION_PACKAGE$helper")
         }
-        // The compile-only stubs are not merged over Focus's own classes.
-        val unit = classDef("Lkotlin/Unit;")
-        assertTrue(unit.methods.count() > 1, "kotlin.Unit looks like the extension stub")
+        val addonsManagerStrings = classDef("${EXTENSION_PACKAGE}AddonsManager;").methods
+            .flatMap { it.instructions() }
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? StringReference }
+            .map { it.string }
+            .toSet()
+        for (value in listOf(
+            "{c3c10168-4186-445c-9c5b-63f12b8e2c87}", "Cookie-Editor", "cookie-editor",
+            "interface/options/options.html",
+        )) {
+            assertTrue(value in addonsManagerStrings, "AddonsManager does not contain $value")
+        }
+        // The compile-only stubs are not merged: 162.0 has no kotlin.Unit or Function0 (R8 renamed
+        // them), and the patched APK must not gain them either.
+        for (stub in listOf("Lkotlin/Unit;", "Lkotlin/jvm/functions/Function0;", "Lkotlin/Function;")) {
+            assertTrue(stub !in byType, "$stub was merged into the patched APK (extension stub?)")
+        }
+        // No extension class references a kotlin class: Focus 162.0 keeps only kotlin.jvm.functions.Function1.
+        for (def in classes.filter { it.type.startsWith(EXTENSION_PACKAGE) }) {
+            for (insn in def.methods.flatMap { it.instructions() }) {
+                val ref = (insn as? ReferenceInstruction)?.reference
+                val owner = when (ref) {
+                    is MethodReference -> ref.definingClass
+                    is FieldReference -> ref.definingClass
+                    is TypeReference -> ref.type
+                    else -> null
+                }
+                assertTrue(owner?.startsWith("Lkotlin/") != true, "${def.type} references $owner ($ref)")
+            }
+        }
+
+        // FocusSymbols.table() returns the table the patch resolved: const-string/jumbo v0; return-object v0.
+        val table = classDef(SYMBOLS).methods.single { it.name == "table" && it.params().isEmpty() }
+        val tableInsns = table.instructions()
+        assertTrue(
+            tableInsns.size >= 2 && tableInsns[0].opcode == Opcode.CONST_STRING_JUMBO && tableInsns[1].opcode == Opcode.RETURN_OBJECT &&
+                (tableInsns[0] as OneRegisterInstruction).registerA == (tableInsns[1] as OneRegisterInstruction).registerA,
+            "FocusSymbols.table() does not start with const-string/jumbo; return-object: ${tableInsns.take(2).map { it.opcode }}",
+        )
+        val encoded = ((tableInsns[0] as ReferenceInstruction).reference as StringReference).string
+        val symbols = encoded.split(";").associate { it.substringBefore("=") to it.substringAfter("=") }
+        assertEquals(EXPECTED_SYMBOLS_162.size, encoded.split(";").size, "FocusSymbols.table() entries: $encoded")
+        assertEquals(EXPECTED_SYMBOLS_162.toMap(), symbols, "FocusSymbols.table() = $encoded")
 
         // 1. setPromptDelegate(p1): p1 = wrapPromptDelegate(p0, p1) before the original body.
         val setPromptDelegate = classDef(CONTROLLER).method("setPromptDelegate", listOf(PROMPT_DELEGATE))
@@ -136,9 +206,23 @@ class FirefoxFocusAddonsSmokeTest {
         // 3. BrowserMenu.menuGroupsFor(BrowserState, Drawable): every return-object vR is preceded by
         // move-object/from16 vS, vR; move-object/from16 vS+1, p1; invoke-static/range {vS .. vS+1}
         // addMenuItems, and the hook carries the return's branch labels (the loop exit jumps there).
-        val menuGroupsFor = classDef(BROWSER_MENU).method("menuGroupsFor", listOf(BROWSER_STATE, "Landroid/graphics/drawable/Drawable;"))
+        val menuGroupsFor = classDef(BROWSER_MENU).methods.single {
+            it.name == "menuGroupsFor" && it.params().size == 2 && it.params()[1] == "Landroid/graphics/drawable/Drawable;"
+        }
+        // 162.0: private final ArrayList menuGroupsFor(Ljg0;Drawable), .locals 27, so p1 = v28.
+        assertEquals(BROWSER_STATE_162, menuGroupsFor.params()[0], "menuGroupsFor parameter 0 (BrowserState)")
+        assertEquals(30, menuGroupsFor.implementation!!.registerCount, "menuGroupsFor register count")
         val menuInsns = menuGroupsFor.instructions()
         val stateRegister = menuGroupsFor.implementation!!.registerCount - 2
+        assertEquals(28, stateRegister, "menuGroupsFor p1")
+        // The selector the patch resolved is the stock first instruction, on p1.
+        val first = menuInsns.first()
+        assertTrue(
+            first.opcode == Opcode.INVOKE_STATIC_RANGE && (first as RegisterRangeInstruction).startRegister == stateRegister &&
+                first.registerCount == 1 && first.methodRef()?.let { "${it.definingClass}->${it.name}(${it.params().joinToString("")})${it.returnType}" } ==
+                "Llv1;->j(Ljg0;)Lgz7;",
+            "menuGroupsFor does not start with invoke-static/range {p1 .. p1} Llv1;->j(Ljg0;)Lgz7;: ${first.opcode} ${first.methodRef()}",
+        )
         val returns = menuInsns.indices.filter { menuInsns[it].opcode == Opcode.RETURN_OBJECT }
         assertTrue(returns.isNotEmpty(), "BrowserMenu.menuGroupsFor has no return-object")
         for (index in returns) {
@@ -183,58 +267,60 @@ class FirefoxFocusAddonsSmokeTest {
         }
         assertRangeHookAtEntry(middleware, "onMenuAction", 3, 1, "MenuMiddleware.invoke")
 
-        // AddonsMenu.Api reaches these by reflection and leaves the menu alone when they are gone;
-        // check them here so an app update that moves them is noticed.
-        fun publicField(type: String, name: String, static: Boolean = false) = assertTrue(
-            classDef(type).fields.any {
-                it.name == name && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) == static
-            },
-            "$type has no public${if (static) " static" else ""} field $name",
-        )
+        // AddonsMenu.Api reaches the resolved symbols by reflection (getDeclaredField/Method, so
+        // visibility does not matter); check that each names a member of the expected shape here.
+        fun type(key: String) = "L" + symbols.getValue(key).replace('.', '/') + ";"
+        fun fieldOf(owner: String, key: String, fieldType: String?) {
+            val field = classDef(type(owner)).fields.singleOrNull { it.name == symbols.getValue(key) && !AccessFlags.STATIC.isSet(it.accessFlags) }
+                ?: error("${type(owner)} has no instance field ${symbols[key]} ($key)")
+            if (fieldType != null) assertEquals(fieldType, field.type, "$key type")
+        }
         fun publicMethod(type: String, name: String, params: List<String>) = assertTrue(
             AccessFlags.PUBLIC.isSet(classDef(type).method(name, params).accessFlags),
             "$type->$name(${params.joinToString("")}) is not public",
         )
-        val menuEvent = "${COMPOSE_MENU}store/MenuEvent;"
-        val menuItemIcon = "${COMPOSE_MENU}ui/MenuItemIcon;"
-        val menuItemState = "${COMPOSE_MENU}ui/MenuItemState;"
-        // 160 wraps the title in MenuItemTitle(Text); 159 and older took the Text itself (the extension handles both).
-        val menuItemTitleType = "${COMPOSE_MENU}data/MenuItemTitle;"
-        val hasMenuItemTitle = classes.any { it.type == menuItemTitleType }
-        val title = if (hasMenuItemTitle) menuItemTitleType else TEXT
+        fieldOf("browserState", "browserState.extensions", "Ljava/util/Map;")
+        fieldOf("tab", "tab.extensionState", "Ljava/util/Map;")
+        fieldOf("extensionState", "extensionState.id", "Ljava/lang/String;")
+        fieldOf("extensionState", "extensionState.name", "Ljava/lang/String;")
+        fieldOf("extensionState", "extensionState.enabled", "Z")
+        fieldOf("extensionState", "extensionState.isBuiltIn", "Z")
+        fieldOf("extensionState", "extensionState.browserAction", type("action"))
+        fieldOf("action", "action.title", "Ljava/lang/String;")
+        fieldOf("action", "action.enabled", "Ljava/lang/Boolean;")
+        fieldOf("action", "action.onClick", null)
+        val onClickType = classDef(type("action")).fields.single { it.name == symbols.getValue("action.onClick") }.type
+        publicMethod(onClickType, symbols.getValue("action.onClick.invoke"), emptyList())
+        val selector = classDef(type("selectedTab.owner")).method(symbols.getValue("selectedTab.name"), listOf(type("browserState")))
+        assertTrue(AccessFlags.STATIC.isSet(selector.accessFlags) && selector.returnType == type("tab"), "selector is not static ${type("tab")}")
+        // Menu data classes: the constructors and members AddonsMenu.Api uses.
+        val stateType = type("menu.state")
+        assertTrue(AccessFlags.ENUM.isSet(classDef(stateType).accessFlags), "$stateType is not an enum")
+        val stateNames = classDef(stateType).method("<clinit>", emptyList()).instructions()
+            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+        assertTrue(stateNames.containsAll(listOf("DEFAULT", "DISABLED")), "$stateType does not name DEFAULT and DISABLED: $stateNames")
+        val itemConstructors = classDef(type("menu.item")).methods.filter { it.name == "<init>" && AccessFlags.PUBLIC.isSet(it.accessFlags) }
         assertTrue(
-            classDef("${COMPOSE_MENU}data/StandardMenuItem;").methods.any {
-                it.name == "<init>" && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
-                    it.params().containsAll(listOf(title, menuEvent, menuItemIcon, menuItemState))
-            },
+            itemConstructors.any { it.params().containsAll(listOf(type("menu.title"), type("menu.event"), type("menu.icon"), stateType)) },
             "StandardMenuItem has no public constructor taking a title, MenuEvent, MenuItemIcon and MenuItemState",
         )
-        if (hasMenuItemTitle) publicMethod(menuItemTitleType, "<init>", listOf(TEXT))
-        publicMethod("Lmozilla/components/compose/base/text/Text\$String;", "<init>", listOf("Ljava/lang/String;"))
-        publicMethod("${COMPOSE_MENU}ui/MenuItemIconDrawable;", "<init>", listOf("Landroid/graphics/drawable/Drawable;"))
-        publicField(menuItemState, "DEFAULT", static = true)
-        publicField(menuItemState, "DISABLED", static = true)
-        publicMethod("${COMPOSE_MENU}data/MenuItemsGroup;", "getId", emptyList())
-        publicMethod("${COMPOSE_MENU}data/MenuItemsGroup\$Row;", "<init>", listOf("Ljava/lang/String;", "Ljava/util/List;"))
+        assertTrue(type("menu.event") in classDef(MENU_ITEM_TAPPED).interfaces, "MenuItemTapped does not implement ${type("menu.event")}")
+        assertEquals(type("menu.icon"), classDef(type("menu.iconDrawable")).superclass, "MenuItemIconDrawable superclass")
+        assertEquals(type("menu.group"), classDef(type("menu.row")).superclass, "Row superclass")
+        val textInterfaces = classDef(type("menu.textString")).interfaces
+        assertTrue(
+            classDef(type("menu.title")).methods.count { m ->
+                m.name == "<init>" && AccessFlags.PUBLIC.isSet(m.accessFlags) && m.params().size == 1 && m.params()[0] in textInterfaces
+            } == 1,
+            "MenuItemTitle has no single public constructor taking a Text",
+        )
+        publicMethod(type("menu.textString"), "<init>", listOf("Ljava/lang/String;"))
+        publicMethod(type("menu.iconDrawable"), "<init>", listOf("Landroid/graphics/drawable/Drawable;"))
+        publicMethod(type("menu.group"), symbols.getValue("menu.group.id"), emptyList())
+        publicMethod(type("menu.row"), "<init>", listOf("Ljava/lang/String;", "Ljava/util/List;"))
         assertTrue(AccessFlags.INTERFACE.isSet(classDef(FOCUS_MENU_ITEM).accessFlags), "$FOCUS_MENU_ITEM is not an interface")
-        publicMethod("Lorg/mozilla/focus/menu/MenuItemTapped;", "<init>", listOf(FOCUS_MENU_ITEM))
-        publicField("Lorg/mozilla/focus/menu/MenuItemTapped;", "item")
-        publicField(BROWSER_STATE, "extensions")
-        assertTrue(
-            classDef("Lmozilla/components/browser/state/selector/SelectorsKt;").method("getSelectedTab", listOf(BROWSER_STATE))
-                .accessFlags.let { AccessFlags.PUBLIC.isSet(it) && AccessFlags.STATIC.isSet(it) },
-            "SelectorsKt.getSelectedTab(BrowserState) is not public static",
-        )
-        classDef("Lmozilla/components/browser/state/state/TabSessionState;").method("getExtensionState", emptyList())
-        val extensionState = "Lmozilla/components/browser/state/state/WebExtensionState;"
-        for (field in listOf("id", "name", "enabled", "isBuiltIn", "browserAction")) publicField(extensionState, field)
-        val action = "Lmozilla/components/concept/engine/webextension/Action;"
-        for (field in listOf("title", "enabled", "onClick")) publicField(action, field)
-        val onClickType = classDef(action).fields.single { it.name == "onClick" }.type
-        assertTrue(
-            onClickType == FUNCTION0 || FUNCTION0 in classDef(onClickType).interfaces,
-            "Action.onClick ($onClickType) is not a Function0",
-        )
+        publicMethod(MENU_ITEM_TAPPED, "<init>", listOf(FOCUS_MENU_ITEM))
+        publicMethod(MENU_ITEM_TAPPED, "getItem", emptyList())
 
         // 5. WebExtension$Action.openPopup(GeckoResult, String) hands p1 to onOpenPopup first and
         // keeps its body (the popup flag + loadUri listener).
@@ -245,28 +331,49 @@ class FirefoxFocusAddonsSmokeTest {
             "Action.openPopup no longer attaches its own listener",
         )
 
-        // The extension reaches these by reflection and degrades gracefully when they are gone;
-        // check them here so an app update that moves them is noticed.
-        val addTabDefault = classDef(ADD_TAB_USE_CASE).methods.singleOrNull { it.name == "invoke\$default" }
-            ?: error("$ADD_TAB_USE_CASE has no single invoke\$default")
-        assertEquals(
-            listOf(
-                ADD_TAB_USE_CASE, "Ljava/lang/String;", "Z", "Ljava/lang/String;",
-                "Lmozilla/components/concept/engine/EngineSession\$LoadUrlFlags;", "Ljava/lang/String;",
-                "Lmozilla/components/concept/engine/EngineSession;",
-                "Lmozilla/components/browser/state/state/SessionState\$Source;", "Ljava/lang/String;", "Z",
-                "Ljava/lang/String;", "Ljava/lang/String;", "I",
-            ),
-            addTabDefault.params(),
-            "AddNewTabUseCase.invoke\$default signature",
-        )
-        assertEquals("Ljava/lang/String;", addTabDefault.returnType, "AddNewTabUseCase.invoke\$default return type")
+        // AddonsManager.openPrivateTab finds these by shape (R8 renames them in 162.0): the
+        // TabsUseCases getter whose type has the one static 13-parameter invoke$default, and
+        // the AppStore's one public void method accepting the OpenTab action.
         classDef(FOCUS_APPLICATION).method("getComponents", emptyList())
-        classDef("Lorg/mozilla/focus/Components;").method("getTabsUseCases", emptyList())
-        classDef("Lorg/mozilla/focus/Components;").method("getAppStore", emptyList())
-        classDef("Lmozilla/components/feature/tabs/TabsUseCases;").method("getAddTab", emptyList())
-        classDef("Lorg/mozilla/focus/state/AppAction\$OpenTab;").method("<init>", listOf("Ljava/lang/String;"))
-        classDef("Lmozilla/components/lib/state/Store;").method("dispatch", listOf("Lmozilla/components/lib/state/Action;"))
+        val components = classDef("Lorg/mozilla/focus/Components;")
+        val tabsUseCases = components.method("getTabsUseCases", emptyList()).returnType
+        fun addTabDefaults(useCase: String) = byType[useCase]?.methods?.filter { m ->
+            val p = m.params()
+            AccessFlags.STATIC.isSet(m.accessFlags) && p.size == 13 && p[0] == useCase && p[1] == "Ljava/lang/String;" && p[2] == "Z" &&
+                p[9] == "Z" && p[12] == "I" && m.returnType == "Ljava/lang/String;"
+        }.orEmpty()
+        val addTabGetters = classDef(tabsUseCases).methods.filter {
+            AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags) && it.params().isEmpty() &&
+                addTabDefaults(it.returnType).size == 1
+        }
+        assertEquals(1, addTabGetters.size, "TabsUseCases ($tabsUseCases) AddNewTabUseCase getters: ${addTabGetters.map { it.name }}")
+        assertEquals(
+            listOf("Lwz7\$a;", "Ljava/lang/String;", "Z", "Ljava/lang/String;", "Lsj2\$b;", "Ljava/lang/String;", "Lsj2;", "Lfc7\$a;",
+                "Ljava/lang/String;", "Z", "Ljava/lang/String;", "Ljava/lang/String;", "I"),
+            addTabDefaults(addTabGetters.single().returnType).single().params(),
+            "162.0 AddNewTabUseCase.invoke\$default signature",
+        )
+        components.method("getAppStore", emptyList())
+        val openTab = classDef("Lorg/mozilla/focus/state/AppAction\$OpenTab;")
+        openTab.method("<init>", listOf("Ljava/lang/String;"))
+        fun supertypes(type: String): Set<String> {
+            val seen = linkedSetOf<String>()
+            val queue = ArrayDeque(listOf(type))
+            while (queue.isNotEmpty()) {
+                val next = queue.removeFirst()
+                if (!seen.add(next)) continue
+                byType[next]?.let { def -> def.superclass?.let(queue::add); queue.addAll(def.interfaces) }
+            }
+            return seen
+        }
+        val openTabTypes = supertypes(openTab.type) - "Ljava/lang/Object;"
+        val dispatchers = supertypes("Lorg/mozilla/focus/state/AppStore;").mapNotNull { byType[it] }.flatMap { def ->
+            def.methods.filter {
+                AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+                    it.params().size == 1 && it.params()[0] in openTabTypes
+            }
+        }
+        assertEquals(1, dispatchers.size, "AppStore dispatch(Action) candidates: ${dispatchers.map { "${it.definingClass}->${it.name}${it.params()}" }}")
         assertTrue(
             classDef(CONTROLLER).fields.any { it.name == "mDebuggerDelegate" },
             "WebExtensionController.mDebuggerDelegate is gone",

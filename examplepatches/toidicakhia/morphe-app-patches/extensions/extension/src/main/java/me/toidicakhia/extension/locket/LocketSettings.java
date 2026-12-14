@@ -78,6 +78,10 @@ public final class LocketSettings {
     public static final String KEY_AUTO_SAVE_SENT = "locket_extra_auto_save_sent";
     public static final String KEY_BIOMETRIC_LOCK = "locket_extra_biometric_lock";
     public static final String KEY_BIOMETRIC_TIMEOUT = "locket_extra_biometric_timeout_sec";
+    public static final String KEY_ZOOM_TAP_STOPS = "locket_extra_zoom_tap_stops";
+    public static final String KEY_VOLUME_ZOOM = "locket_extra_volume_zoom";
+    public static final String KEY_FLASHLIGHT = "locket_extra_flashlight";
+    public static final String KEY_NOTIFICATION_SHIELD = "locket_extra_notification_shield";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
@@ -104,9 +108,9 @@ public final class LocketSettings {
     public static final int VIDEO_SIZE_AUTO = 0;
 
     /**
-     * Maximum camera recording time (and maximum sendable gallery video
-     * length) chosen in Locket Extra, in seconds. The preference key keeps
-     * its original name so existing choices survive updates.
+     * Maximum camera recording time chosen in Locket Extra, in seconds. The
+     * preference key keeps its original name so existing choices survive
+     * updates.
      */
     public static final int MIN_MAX_VIDEO_LENGTH_SECONDS = 1;
     public static final int MAX_MAX_VIDEO_LENGTH_SECONDS = 60;
@@ -147,6 +151,10 @@ public final class LocketSettings {
     private static volatile boolean remoteConfigExplorerPatchApplied;
     private static volatile boolean autoSaveSentPatchApplied;
     private static volatile boolean biometricLockPatchApplied;
+    private static volatile boolean zoomTapStopsPatchApplied;
+    private static volatile boolean volumeZoomPatchApplied;
+    private static volatile boolean flashlightPatchApplied;
+    private static volatile boolean notificationShieldPatchApplied;
     private static volatile java.util.Map<String, String> lastSnapshot;
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
@@ -495,6 +503,42 @@ public final class LocketSettings {
 
     public static boolean isBiometricLockPatchApplied() {
         return biometricLockPatchApplied;
+    }
+
+    /** Called only by the Custom zoom tap stops patch. */
+    public static void markZoomTapStopsPatchApplied() {
+        zoomTapStopsPatchApplied = true;
+    }
+
+    public static boolean isZoomTapStopsPatchApplied() {
+        return zoomTapStopsPatchApplied;
+    }
+
+    /** Called only by the Volume key zoom patch. */
+    public static void markVolumeZoomPatchApplied() {
+        volumeZoomPatchApplied = true;
+    }
+
+    public static boolean isVolumeZoomPatchApplied() {
+        return volumeZoomPatchApplied;
+    }
+
+    /** Called only by the Flashlight toggle patch. */
+    public static void markFlashlightPatchApplied() {
+        flashlightPatchApplied = true;
+    }
+
+    public static boolean isFlashlightPatchApplied() {
+        return flashlightPatchApplied;
+    }
+
+    /** Called only by the Notification privacy shield patch. */
+    public static void markNotificationShieldPatchApplied() {
+        notificationShieldPatchApplied = true;
+    }
+
+    public static boolean isNotificationShieldPatchApplied() {
+        return notificationShieldPatchApplied;
     }
 
     /** Retains a copy of the latest feature-config snapshot for the explorer. */
@@ -933,29 +977,19 @@ public final class LocketSettings {
     }
 
     /**
-     * Effective maximum video length: the Extra maximum recording time
-     * while Extra is active, otherwise the stock value already in the
-     * register. Shared by the camera recording duration (the Record video
-     * patch) and the send-time allowance (the Skip redundant video crop
-     * patch), so one slider caps both how long a clip can be recorded and
-     * how long a gallery pick can be sent.
+     * Camera recording duration for the Record video patch: the Extra
+     * maximum recording time while Extra is active, otherwise the stock
+     * duration already in the register. Gallery imports are not capped by
+     * this value (the Skip redundant video crop patch removes the send-time
+     * length limit). Before LocketSettings is initialized the preference read
+     * falls back to the 60-second default, matching the previous hardcoded
+     * recording limit.
      */
-    public static long effectiveMaxVideoLengthMs(long stockMs) {
+    public static long effectiveRecordingDurationMs(long stockMs) {
         if (isPaused()) {
             return stockMs;
         }
         return getMaxVideoLengthSeconds() * 1000L;
-    }
-
-    /**
-     * Camera recording duration for the Record video patch: the Extra
-     * maximum recording time while Extra is active, otherwise the stock
-     * duration already in the register. Before LocketSettings is
-     * initialized the preference read falls back to the 60-second default,
-     * matching the previous hardcoded recording limit.
-     */
-    public static long effectiveRecordingDurationMs(long stockMs) {
-        return effectiveMaxVideoLengthMs(stockMs);
     }
 
     /** Called only by the Disable all telemetry patch. */
@@ -1587,6 +1621,117 @@ public final class LocketSettings {
         if (preferences != null) {
             preferences.edit().putInt(KEY_BIOMETRIC_TIMEOUT, seconds).apply();
         }
+    }
+
+    /** Parses a zoom-stop list: floats in [0.1, 20], deduped in order, max 8. */
+    public static List<Float> parseZoomTapStops(String text) {
+        List<Float> stops = new ArrayList<>();
+        if (text == null) {
+            return stops;
+        }
+        for (String token : text.split("[\\s,]+")) {
+            if (token.isEmpty()) {
+                continue;
+            }
+            try {
+                float value = Float.parseFloat(token.replace("x", ""));
+                if (value >= 0.1f && value <= 20f && !stops.contains(value)
+                        && stops.size() < 8) {
+                    stops.add(value);
+                }
+            } catch (NumberFormatException ignored) {
+                // Skip unparsable tokens.
+            }
+        }
+        return stops;
+    }
+
+    public static List<Float> getZoomTapStopsList() {
+        SharedPreferences preferences = preferences();
+        if (preferences == null) {
+            return new ArrayList<>();
+        }
+        return parseZoomTapStops(preferences.getString(KEY_ZOOM_TAP_STOPS, ""));
+    }
+
+    public static String getZoomTapStopsText() {
+        List<Float> stops = getZoomTapStopsList();
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < stops.size(); i++) {
+            if (i > 0) {
+                text.append(' ');
+            }
+            text.append(formatZoomStop(stops.get(i)));
+        }
+        return text.toString();
+    }
+
+    public static String formatZoomStop(float value) {
+        String formatted = String.format(java.util.Locale.US, "%.1f", value);
+        if (formatted.endsWith(".0")) {
+            formatted = formatted.substring(0, formatted.length() - 2);
+        }
+        return formatted;
+    }
+
+    public static void setZoomTapStops(Context context, String text) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            List<Float> stops = parseZoomTapStops(text);
+            StringBuilder stored = new StringBuilder();
+            for (int i = 0; i < stops.size(); i++) {
+                if (i > 0) {
+                    stored.append(' ');
+                }
+                stored.append(formatZoomStop(stops.get(i)));
+            }
+            preferences.edit().putString(KEY_ZOOM_TAP_STOPS, stored.toString()).apply();
+        }
+    }
+
+    public static boolean isZoomTapStopsActive() {
+        return zoomTapStopsPatchApplied && !isPaused() && !getZoomTapStopsList().isEmpty();
+    }
+
+    public static boolean isVolumeZoomEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_VOLUME_ZOOM, false);
+    }
+
+    public static void setVolumeZoomEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_VOLUME_ZOOM, enabled);
+    }
+
+    public static boolean isVolumeZoomActive() {
+        return volumeZoomPatchApplied && !isPaused() && isVolumeZoomEnabled();
+    }
+
+    public static boolean isFlashlightEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_FLASHLIGHT, false);
+    }
+
+    public static void setFlashlightEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_FLASHLIGHT, enabled);
+    }
+
+    public static boolean isFlashlightActive() {
+        return flashlightPatchApplied && !isPaused() && isFlashlightEnabled();
+    }
+
+    public static boolean isNotificationShieldEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_NOTIFICATION_SHIELD, false);
+    }
+
+    public static void setNotificationShieldEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_NOTIFICATION_SHIELD, enabled);
+    }
+
+    public static boolean isNotificationShieldActive() {
+        return notificationShieldPatchApplied && !isPaused()
+                && isNotificationShieldEnabled();
     }
 
     public static boolean isKeepScreenAwakeEnabled() {

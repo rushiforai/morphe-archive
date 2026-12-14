@@ -366,9 +366,27 @@ public final class MapsSpeedCameraRadar {
         float speedMs = loc.hasSpeed() ? Math.max(0f, loc.getSpeed()) : 0f;
         int curKmh = Math.round(speedMs * 3.6f);
 
-        if (ZaxorMapsPrefs.SPEED_CAM_RADAR_ENABLED) {
+        if (ZaxorMapsPrefs.onlineCameraFeedsPatched()
+                && (ZaxorMapsPrefs.OSM_LIVE_CAMERAS || ZaxorMapsPrefs.BLITZER_LIVE_CAMERAS)) {
+            MapsOnlineCameraFeedAndVoiceEngine.fetchNearbyOsmCamerasAsync(ctx, loc.getLatitude(), loc.getLongitude());
+        }
+        if (ZaxorMapsPrefs.SPEED_CAM_RADAR_ENABLED
+                || (ZaxorMapsPrefs.onlineCameraFeedsPatched()
+                        && (ZaxorMapsPrefs.OSM_LIVE_CAMERAS || ZaxorMapsPrefs.BLITZER_LIVE_CAMERAS))) {
+            List<CameraNode> combined = cachedCameras;
+            List<MapsOnlineCameraFeedAndVoiceEngine.OnlineCameraPoint> liveOnline =
+                    MapsOnlineCameraFeedAndVoiceEngine.getCachedCameras();
+            if (liveOnline != null && !liveOnline.isEmpty()) {
+                List<CameraNode> merged = new ArrayList<CameraNode>(cachedCameras.size() + liveOnline.size());
+                merged.addAll(cachedCameras);
+                for (MapsOnlineCameraFeedAndVoiceEngine.OnlineCameraPoint p : liveOnline) {
+                    String cat = "red_light".equals(p.kind) ? TYPE_RED_LIGHT : TYPE_SPEED;
+                    merged.add(new CameraNode(p.lat, p.lon, cat, p.maxSpeedKmh, -1f, p.source + " " + p.kind));
+                }
+                combined = merged;
+            }
             AlertMatch match = evaluateCameras(
-                    cachedCameras, loc.getLatitude(), loc.getLongitude(),
+                    combined, loc.getLatitude(), loc.getLongitude(),
                     speedMs, loc.getBearing(), loc.hasBearing(),
                     ZaxorMapsPrefs.SPEED_CAM_RADIUS_M, now);
             activeMatch = match;

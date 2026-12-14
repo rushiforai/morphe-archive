@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-25.
@@ -69,6 +70,7 @@ import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.music.patches.downloads.AudioTagger;
+import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.general.offline.OfflineDownloadTransfer.Endpoint;
@@ -1600,7 +1602,7 @@ public final class OfflineDownloader {
             if (url == null || url.isEmpty()) continue;
             HttpURLConnection connection = null;
             try {
-                connection = (HttpURLConnection) new URL(url).openConnection();
+                connection = Requester.openDirectConnection(new URL(url));
                 connection.setConnectTimeout(15_000);
                 connection.setReadTimeout(30_000);
                 connection.setInstanceFollowRedirects(true);

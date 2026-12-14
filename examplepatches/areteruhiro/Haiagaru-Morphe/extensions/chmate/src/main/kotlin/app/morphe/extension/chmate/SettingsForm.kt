@@ -71,6 +71,51 @@ internal data class BoundSetting(
         label + " " + (control.getTag(SettingsSection.KEYWORDS_TAG) as? String).orEmpty()
 }
 
+/** Shared option search rules for both settings interfaces. */
+internal fun BoundSetting.searchRank(query: String): Int? {
+    if (control !is CompoundButton && control !is Button && control !is EditText &&
+        control !is Spinner && control !is SeekBar && !control.hasOnClickListeners()) return null
+    return when {
+        SettingsSections.matches(label, query) -> 0
+        SettingsSections.matches(searchableLabel, query) -> 1
+        description.isNotBlank() && SettingsSections.matches("$label $description", query) -> 2
+        else -> null
+    }
+}
+
+/** Root actions live outside the category forms but use the same search and click behavior. */
+internal fun settingsHomeSearchActions(
+    host: android.app.Activity,
+    english: Boolean,
+    loadSettings: () -> Unit,
+): List<BoundSetting> {
+    fun action(ja: String, en: String, jaHelp: String, enHelp: String, run: () -> Unit): BoundSetting {
+        val button = Button(host).apply {
+            text = if (english) en else ja
+            setOnClickListener { run() }
+        }
+        return BoundSetting(button, button.text.toString(), description = if (english) enHelp else jaHelp)
+    }
+    return listOf(
+        action("Haiagaru更新履歴", "Haiagaru update history", "バージョンごとの変更点・追加機能", "Changes by version") {
+            UpdateHistory.show(host)
+        },
+        action("プリセットを選び直す", "Choose a preset", "最低限構成、おすすめ構成、広告削除だけの構成", "Recommended or ads-only setup") {
+            MinimalSetup.choose(host)
+        },
+        action("設定を共有", "Share settings", "設定リンク・設定ファイルを作成", "Create a settings link or file") {
+            SettingsProfiles.shareChoices(host)
+        },
+        action("設定を読み込む", "Load settings", "設定リンク・.haiagaruファイルから復元", "Restore from a link or file", loadSettings),
+        action("サポート板", "Support board", "Haiagaruのサポートスレッド", "Open the Haiagaru support thread") {
+            host.startActivity(SettingsSupport.intent(host))
+        },
+        action("よくある質問", "Frequently asked questions", "GitHubのFAQを開く", "Open the FAQ in the app") {
+            host.startActivity(SettingsSupport.faqIntent(host))
+        },
+    )
+}
+
 /** Paragraphs belong below the field, never inside its floating label. */
 internal fun labeledSetting(control: View, text: String): BoundSetting {
     val detailed = text.contains('\n') || text.length > 100

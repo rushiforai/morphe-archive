@@ -88,7 +88,8 @@ private object UpdateTabBarBackgroundColorFingerprint : Fingerprint(
     parameters = listOf(VIEW, "I"),
     returnType = "V",
     filters = listOf(
-        methodCall(definingClass = "Landroid/graphics/drawable/DrawableWrapper;", name = "getDrawable"),
+        methodCall(definingClass = "Landroid/graphics/Paint;", name = "setColor"),
+        methodCall(definingClass = "Landroid/graphics/drawable/Drawable;", name = "invalidateSelf"),
     ),
 )
 
@@ -198,6 +199,14 @@ private object ReelsAttachedScrubberFingerprint : Fingerprint(
         ),
         string("trans_key_scrubber"),
     ),
+)
+
+private object TabItemTouchFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    name = "onTouch",
+    parameters = listOf(VIEW, "Landroid/view/MotionEvent;"),
+    returnType = "Z",
+    strings = listOf("TOUCH_DOWN", "finger_released_in_view_bounds"),
 )
 
 internal fun installReelsBottomDimenHook(
@@ -443,6 +452,24 @@ internal fun installTabHostResumedHook(method: MutableMethod) {
     )
 }
 
+internal fun installTabItemTouchHook(method: MutableMethod) {
+    val viewReg = parameterRegisterStart(method) + 1
+    val eventReg = viewReg + 1
+    method.addInstructions(
+        0,
+        """
+        move-object/from16 t0, v$viewReg
+        move-object/from16 t1, v$eventReg
+        invoke-static {t0, t1}, $EXTENSION->onTabChildTouch(${VIEW}Landroid/view/MotionEvent;)Z
+        move-result t0
+        if-eqz t0, :piko_continue
+        const/4 t0, 0x1
+        return t0
+        """.trimIndent(),
+        ExternalLabel("piko_continue", method.getInstruction(0)),
+    )
+}
+
 @Suppress("unused")
 val liquidGlassNavigationDockPatch =
     patch(
@@ -497,6 +524,9 @@ val liquidGlassNavigationDockPatch =
             }
             IgTabHostFragmentOnResumeFingerprint.matchOrNull()?.let {
                 installTabHostResumedHook(it.method)
+            }
+            TabItemTouchFingerprint.matchOrNull()?.let {
+                installTabItemTouchHook(it.method)
             }
             enableSettings("liquidGlassDock")
         }

@@ -796,7 +796,7 @@ final class MobileCameraOverlay {
         syncDebugHudView(decor, covered);
     }
 
-    private static final int[] TRANSIT_SCAN = new int[6];
+    private static final int[] TRANSIT_SCAN = new int[8];
     private static final int[] TRANSIT_VIEW_LOC = new int[2];
     private static final int[] TRANSIT_DECOR_LOC = new int[2];
 
@@ -808,24 +808,38 @@ final class MobileCameraOverlay {
         if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) return;
         TRANSIT_SCAN[0] = 0;  // driving tabs seen in top mode bar
         TRANSIT_SCAN[1] = 0;  // public transport tabs seen in top mode bar
-        TRANSIT_SCAN[2] = -1; // selected mode in bar: 1=transit, 0=driving, -1=unknown
-        TRANSIT_SCAN[3] = 0;  // Map Details header seen
-        TRANSIT_SCAN[4] = 0;  // sibling map layer (Traffic/Satellite/Bicycling) seen
-        TRANSIT_SCAN[5] = -1; // Map Details Public transport layer state: 1=on, 0=off, -1=not found
+        TRANSIT_SCAN[2] = 0;  // driving tabs explicitly selected
+        TRANSIT_SCAN[3] = 0;  // public transport tabs explicitly selected
+        TRANSIT_SCAN[4] = 0;  // Map Details header seen (only when bottom sheet raised)
+        TRANSIT_SCAN[5] = 0;  // sibling map layer (Traffic/Satellite/Bicycling) seen
+        TRANSIT_SCAN[6] = -1; // Map Details Public transport layer state: 1=on, 0=off, -1=not found
+        TRANSIT_SCAN[7] = 0;  // sibling map layers selected (sanity guard)
         try {
             decor.getLocationOnScreen(TRANSIT_DECOR_LOC);
-            int maxTopTabY = TRANSIT_DECOR_LOC[1] + Math.round(decor.getHeight() * 0.40f);
+            int maxTopTabY = TRANSIT_DECOR_LOC[1] + Math.round(decor.getHeight() * 0.36f);
             scanTransitViews(decor, maxTopTabY, sheetRaised, 0);
         } catch (Throwable ignored) {}
 
-        boolean hasModeBar = TRANSIT_SCAN[0] > 0 && TRANSIT_SCAN[1] > 0;
-        int uiModeHint = hasModeBar ? TRANSIT_SCAN[2] : -1;
-        int mapDetailsTransit = (TRANSIT_SCAN[3] > 0 && TRANSIT_SCAN[4] > 0)
-                ? TRANSIT_SCAN[5] : -1;
+        // Mode bar is present whenever we see the Transit tab in the top Directions bar alongside a Driving tab
+        // (or when Directions session is active and the Transit tab is visible in the top bar).
+        boolean hasModeBar = (TRANSIT_SCAN[0] > 0 && TRANSIT_SCAN[1] > 0)
+                || (inRoutePreview && TRANSIT_SCAN[1] > 0);
+        int uiModeHint = -1;
+        if (hasModeBar) {
+            if (TRANSIT_SCAN[3] > 0 && TRANSIT_SCAN[2] == 0) {
+                // Public transport tab is explicitly selected AND Driving tab is NOT selected
+                uiModeHint = 1;
+            } else if (TRANSIT_SCAN[3] == 0) {
+                // Public transport tab is visible in the top Directions bar and NOT selected -> definitely not Transit
+                uiModeHint = 0;
+            }
+        }
+        int mapDetailsTransit = (sheetRaised && TRANSIT_SCAN[4] > 0 && TRANSIT_SCAN[5] > 0)
+                ? TRANSIT_SCAN[6] : -1;
         Steer.syncTransitUiState(a, inRoutePreview || hasModeBar, uiModeHint, mapDetailsTransit);
     }
 
-    private static void scanTransitViews(View v, int maxTopTabY, boolean scanSheet, int depth) {
+    private static void scanTransitViews(View v, int maxTopTabY, boolean sheetRaised, int depth) {
         if (v == null || depth > 20 || v.getVisibility() != View.VISIBLE) return;
         if (v == fabView || v == navRoadMarkersView || v == spotlightView
                 || v == navAlertView || v == navRailView || v == redFlashView || v == debugHudView) {
@@ -833,7 +847,7 @@ final class MobileCameraOverlay {
         }
         CharSequence cd = v.getContentDescription();
         CharSequence tx = (v instanceof TextView) ? ((TextView) v).getText() : null;
-        String descLow = (cd != null && cd.length() > 0 && cd.length() <= 64)
+        String descLow = (cd != null && cd.length() > 0 && cd.length() <= 72)
                 ? cd.toString().trim().toLowerCase(Locale.ROOT) : null;
         String textLow = (tx != null && tx.length() > 0 && tx.length() <= 48)
                 ? tx.toString().trim().toLowerCase(Locale.ROOT) : null;
@@ -846,26 +860,31 @@ final class MobileCameraOverlay {
                 boolean isDrivingTab = !isTransitTab && (isDrivingTabLabel(descLow) || isDrivingTabLabel(textLow));
                 if (isTransitTab) {
                     TRANSIT_SCAN[1]++;
-                    if (isViewSelectedOrChecked(v, descLow, false)) {
-                        TRANSIT_SCAN[2] = 1;
+                    if (isTabStrictlySelected(v, descLow)) {
+                        TRANSIT_SCAN[3]++;
                     }
                 } else if (isDrivingTab) {
                     TRANSIT_SCAN[0]++;
-                    if (isViewSelectedOrChecked(v, descLow, false)) {
-                        TRANSIT_SCAN[2] = 0;
+                    if (isTabStrictlySelected(v, descLow)) {
+                        TRANSIT_SCAN[2]++;
                     }
                 }
             }
-            if (isMapDetailsHeader(descLow) || isMapDetailsHeader(textLow)) {
-                TRANSIT_SCAN[3] = 1;
-            } else if (isSiblingMapLayerLabel(descLow) || isSiblingMapLayerLabel(textLow)) {
-                TRANSIT_SCAN[4] = 1;
-            } else if (isPublicTransportLabel(descLow) || isPublicTransportLabel(textLow)) {
-                boolean on = isViewSelectedOrChecked(v, descLow, true);
-                if (on) {
+            if (sheetRaised) {
+                if (isMapDetailsHeader(descLow) || isMapDetailsHeader(textLow)) {
+                    TRANSIT_SCAN[4] = 1;
+                } else if (isSiblingMapLayerLabel(descLow) || isSiblingMapLayerLabel(textLow)) {
                     TRANSIT_SCAN[5] = 1;
-                } else if (TRANSIT_SCAN[5] < 0) {
-                    TRANSIT_SCAN[5] = 0;
+                    if (isLayerTileSelected(v, descLow)) {
+                        TRANSIT_SCAN[7]++;
+                    }
+                } else if (isPublicTransportLabel(descLow) || isPublicTransportLabel(textLow)) {
+                    boolean on = isLayerTileSelected(v, descLow);
+                    if (on) {
+                        TRANSIT_SCAN[6] = 1;
+                    } else if (TRANSIT_SCAN[6] < 0) {
+                        TRANSIT_SCAN[6] = 0;
+                    }
                 }
             }
         }
@@ -874,48 +893,68 @@ final class MobileCameraOverlay {
             ViewGroup g = (ViewGroup) v;
             int n = g.getChildCount();
             for (int i = 0; i < n; i++) {
-                scanTransitViews(g.getChildAt(i), maxTopTabY, scanSheet, depth + 1);
+                scanTransitViews(g.getChildAt(i), maxTopTabY, sheetRaised, depth + 1);
             }
         }
     }
 
-    private static boolean isViewSelectedOrChecked(View v, String descLow, boolean checkTileSiblings) {
-        if (v.isSelected() || v.isActivated()) return true;
+    /**
+     * Strict selection check for Directions travel-mode tabs: NEVER checks parent isActivated()
+     * (which is often true on whole toolbars/tab bars and previously caused Transit to overwrite Driving).
+     */
+    private static boolean isTabStrictlySelected(View v, String descLow) {
+        if (v.isSelected()) return true;
         if (v instanceof Checkable && ((Checkable) v).isChecked()) return true;
         ViewParent p = v.getParent();
         if (p instanceof View) {
             View pv = (View) p;
-            if (pv.isSelected() || pv.isActivated()) return true;
+            // Only inspect immediate single-tab wrapper (small child count, never the whole tab bar container)
+            if (pv instanceof ViewGroup && ((ViewGroup) pv).getChildCount() <= 4) {
+                if (pv.isSelected()) return true;
+                if (pv instanceof Checkable && ((Checkable) pv).isChecked()) return true;
+            }
+        }
+        return hasExplicitSelectedWord(descLow);
+    }
+
+    /**
+     * Strict selection check for Map Details layer tiles (Public transport / ÖPNV).
+     */
+    private static boolean isLayerTileSelected(View v, String descLow) {
+        if (v.isSelected()) return true;
+        if (v instanceof Checkable && ((Checkable) v).isChecked()) return true;
+        ViewParent p = v.getParent();
+        if (p instanceof View) {
+            View pv = (View) p;
+            if (pv.isSelected()) return true;
             if (pv instanceof Checkable && ((Checkable) pv).isChecked()) return true;
-            if (checkTileSiblings && pv instanceof ViewGroup) {
+            if (pv instanceof ViewGroup) {
                 ViewGroup pvg = (ViewGroup) pv;
                 int cn = pvg.getChildCount();
-                if (cn <= 6) {
+                if (cn <= 4) {
                     for (int i = 0; i < cn; i++) {
                         View sib = pvg.getChildAt(i);
                         if (sib == null || sib == v) continue;
-                        if (sib.isSelected() || sib.isActivated()) return true;
+                        if (sib.isSelected()) return true;
                         if (sib instanceof Checkable && ((Checkable) sib).isChecked()) return true;
                     }
                 }
             }
-            ViewParent gp = pv.getParent();
-            if (gp instanceof View) {
-                View gpv = (View) gp;
-                if (gpv.isSelected() || gpv.isActivated()) return true;
-                if (gpv instanceof Checkable && ((Checkable) gpv).isChecked()) return true;
-            }
         }
-        if (descLow != null) {
-            if (descLow.contains("selected") || descLow.contains("ausgewählt")
-                    || descLow.contains("aktiviert") || descLow.contains("sélectionné")
-                    || descLow.contains("seleccionado") || descLow.contains("selezionato")
-                    || descLow.contains("geselecteerd") || descLow.contains("wybrano")
-                    || descLow.contains("checked") || descLow.contains(", on") || descLow.endsWith(" on")) {
-                return true;
-            }
-        }
-        return false;
+        return hasExplicitSelectedWord(descLow);
+    }
+
+    private static boolean hasExplicitSelectedWord(String descLow) {
+        if (descLow == null) return false;
+        return descLow.contains("selected")
+                || descLow.contains("ausgewählt")
+                || descLow.contains("aktiviert")
+                || descLow.contains("sélectionné")
+                || descLow.contains("seleccionado")
+                || descLow.contains("selezionato")
+                || descLow.contains("geselecteerd")
+                || descLow.contains("wybrano")
+                || descLow.contains("checked");
     }
 
     private static boolean isPublicTransportLabel(String s) {
@@ -945,11 +984,20 @@ final class MobileCameraOverlay {
     private static boolean isDrivingTabLabel(String s) {
         if (s == null || s.isEmpty()) return false;
         return s.contains("driving")
+                || s.equals("drive")
+                || s.startsWith("drive ")
+                || s.startsWith("drive,")
+                || s.startsWith("drive:")
+                || s.contains("drive mode")
                 || s.contains("two-wheeler")
                 || s.contains("motorcycle")
                 || s.contains("motorrad")
                 || s.contains("autofahrt")
                 || s.contains("mit dem auto")
+                || s.equals("fahren")
+                || s.startsWith("fahren ")
+                || s.startsWith("fahren,")
+                || s.startsWith("fahren:")
                 || s.equals("auto")
                 || s.startsWith("auto ")
                 || s.startsWith("auto,")

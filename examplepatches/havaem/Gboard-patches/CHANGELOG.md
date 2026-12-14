@@ -1,3 +1,101 @@
+## [5.0.3](https://github.com/havaem/Gboard-patches/compare/v5.0.2...v5.0.3) (2026-12-14)
+
+### ✨ New Features
+
+* **Gboard:** new **Suggestion Strip Slots** patch lets the suggestion strip show 5 words instead of 3. It stays at 3 until you pick 5 under **Patches → Keyboard Tools & Shortcuts → Suggestion Strip Slots**. A new count shows after the keyboard reloads.
+* **Gboard:** new **Swipe Space to Switch Language** patch (off by default) turns a swipe on the space bar into a language switch: right for the next language, left for the previous one. With one language the swipe still moves the cursor. Needs Android 9 or later.
+* **Gboard / Second Toolbar Row:** new **Icons per row** slider under **Patches → Second Toolbar Row → Layout** sets 3 to 10 icons per row, or **Sync** (far left) to follow the main toolbar.
+* **Gboard / Second Toolbar Row:** new **Auto-close after tap** hides the row after you tap one of its buttons. A **Pin second toolbar** button in **Edit toolbar buttons** switches this from the keyboard: a filled pin keeps the row open, an outlined pin hides it after a tap. (upstream)
+* **Gboard / Snippets & Scripts:** actions can be pinned to the toolbar and to **Second Toolbar Row**, with an auto badge, a borderless text icon or one of 15 built-in icons, and your own badge text (multi-line).
+* **Gboard / Snippets & Scripts:** text replaced by a JavaScript action can be undone and redone. The floating panel shows **Undo last** while there is something to undo, and Gboard's undo/redo and the **Undo**/**Redo** entries in **Long-Press Editing Shortcuts** revert the script text first.
+* **Gboard / Frosted Glass:** **Key transparency** now also covers suggestion chips, toolbar menu items and clipboard cards.
+* **Gboard / Frosted Glass:** the emoji, GIF and sticker pages get the Frosted Glass effect too. The bottom toolbar follows **Background transparency**; its tabs and the search box and back button in the top-left corner follow **Key transparency**, and the selected tab keeps the theme's accent color. (upstream)
+* **Gboard / Text Expander:** with text selected, typing an opening mark such as `(`, `[`, `"`, `*` or `“` wraps the selection instead of replacing it, and keeps it selected so `*` twice makes `**bold**`. Off by default; switch it on under **Wrap selected text in brackets and quotes**.
+* **Gboard / Toolbar Editing Buttons:** new **Autocorrect on/off** button flips Gboard's Auto-correction setting with one tap. It is translated into German, Spanish, French, Indonesian, Japanese, Korean, Portuguese (Brazil), Russian and Turkish.
+* **Gboard / Web Clipboard:** the pairing code can be your own code of 4 to 20 letters or digits. Generated codes are still 4 digits. (upstream)
+* **Gboard / Web Clipboard:** settings list **Blocked IP addresses (last 24 hours)** and mark the ones still blocked. The web portal shows a countdown while blocked. (upstream)
+* **Gboard / Dictionaries & Predictions:** newer dictionary and grammar model versions. (upstream)
+
+### 🐛 Bug Fixes
+
+* **Gboard / AI Writing Tools:** every writing tool no longer shows "Can't use this tool right now" when the Gboard server backend is selected. (upstream)
+* **Gboard / Inline Suggestions:** the gray inline completion now appears after **Text correction > Smart Compose** is turned on. (upstream)
+* **Gboard / Signature Bypass:** the landscape keyboard on Android 15 and later no longer leaves an empty strip beside the camera cutout. (upstream)
+* **Gboard / Frosted Glass:** the keyboard keeps the Frosted Glass effect in one-handed mode. The empty area beside it is tinted too, the side buttons follow **Key transparency**, and full-width keyboards keep the theme's rounded corners. (upstream)
+* **Gboard / Frosted Glass:** the floating toolbar shows again with a hardware keyboard or a stylus, and the keyboard no longer flickers and disappears when switching from the on-screen keyboard to a stylus. (upstream)
+* **Gboard / Frosted Glass:** on Android 12L the restore time follows the system animation speed when the keyboard closes, and window attributes are no longer rewritten each time the keyboard shows. (upstream)
+* **Gboard / Clipboard:** a just-copied clip no longer stays in "Recent" after you pin it while "Pinned" stays empty. (upstream)
+* **Gboard / Custom Stickers:** tagged stickers are no longer suggested above the keyboard in fields that cannot take images, or in fields that do not take that sticker's image type.
+
+### 🔒 Security
+
+* **Gboard / Web Clipboard:** after 5 different wrong pairing codes an IP address (or IPv6 /64) is blocked for 1 minute, even with the right code, so the 4-digit code can no longer be guessed in minutes. Turning Web Clipboard off and on clears all blocks. Codes are compared in constant time.
+* **Gboard / Web Clipboard:** only this phone, private-network addresses and VPN addresses such as Tailscale (100.64.0.0/10) can connect, at most 16 requests are read at once, and a request may have at most 100 header lines, so another device cannot crash the keyboard by opening many connections.
+* **Gboard / Web Clipboard:** HTTPS now uses a key made on your phone and kept in Android Keystore instead of one shared by every install. Browsers ask you to accept the new certificate once.
+* **Gboard / FTP Server:** anonymous login is now off by default, and anonymous users can only read files, never upload, rename or delete. Your saved setting is kept.
+* **Gboard / Snippets & Scripts:** importing a scripts file now asks first, shows how many actions it replaces, and shows the file's Global JavaScript, which runs before every script.
+* **Gboard / Snippets & Scripts:** the Gemini, Claude and OpenAI examples read the API key from **Script persistent storage** instead of the script text, and scripts refuse to send `Authorization`, API key or token headers over plain `http://` to internet addresses.
+* **Gboard / Snippets & Scripts:** a script that timed out can no longer type into the field when its network reply arrives late.
+* **Gboard / Backup & Restore:** backups no longer contain the FTP password, the Web Clipboard pairing code and token, the list of blocked Web Clipboard addresses, or script storage entries whose name looks like a secret (such as `geminiApiKey`), and restoring keeps those values on the phone. The rest of script storage is still backed up. LAN FTP and Web Clipboard are no longer ticked by default when restoring.
+
+### ✨ Tính năng mới
+
+* **Gboard:** patch mới **Số ô gợi ý** (Suggestion Strip Slots) cho thanh gợi ý hiện được 5 từ thay vì 3. Mặc định vẫn là 3, chọn 5 trong **Patches → Công cụ & Phím tắt bàn phím → Số ô gợi ý**. Số mới có hiệu lực sau khi bàn phím tải lại.
+* **Gboard:** patch mới **Vuốt phím cách để đổi ngôn ngữ** (Swipe Space to Switch Language, mặc định tắt): vuốt phải sang ngôn ngữ kế tiếp, vuốt trái về ngôn ngữ trước. Nếu chỉ có một ngôn ngữ, vuốt vẫn di chuyển con trỏ. Cần Android 9 trở lên.
+* **Gboard / Hàng thanh công cụ thứ hai:** thanh trượt **Biểu tượng mỗi hàng** mới trong **Patches → Hàng thanh công cụ thứ hai → Bố cục** chọn 3 đến 10 biểu tượng mỗi hàng, hoặc **Đồng bộ** (kéo hết sang trái) để theo thanh công cụ chính.
+* **Gboard / Hàng thanh công cụ thứ hai:** thêm **Tự đóng sau khi chạm**, ẩn hàng sau khi bạn chạm một nút trong hàng. Nút **Ghim hàng công cụ thứ hai** trong **Sửa nút thanh công cụ** đổi chế độ này ngay trên bàn phím: ghim đặc giữ hàng mở, ghim rỗng ẩn hàng sau khi chạm. (upstream)
+* **Gboard / Đoạn văn & Kịch bản:** ghim được hành động lên thanh công cụ và **Hàng thanh công cụ thứ hai**, với huy hiệu tự tạo, biểu tượng chữ không viền hoặc một trong 15 biểu tượng có sẵn, và chữ huy hiệu tự đặt (nhiều dòng).
+* **Gboard / Đoạn văn & Kịch bản:** hoàn tác và làm lại được đoạn chữ mà hành động JavaScript đã thay. Bảng nổi hiện nút hoàn tác khi còn thứ để hoàn tác, và hoàn tác/làm lại của Gboard cùng mục **Hoàn tác**/**Làm lại** trong **Phím tắt chỉnh sửa khi nhấn giữ** sẽ trả lại chữ của script trước.
+* **Gboard / Kính mờ:** **Độ trong suốt phím** giờ áp dụng cả cho chip gợi ý, mục menu thanh công cụ và thẻ bộ nhớ tạm.
+* **Gboard / Kính mờ:** trang emoji, GIF và sticker cũng có hiệu ứng Kính mờ. Thanh công cụ dưới cùng theo **Độ trong suốt nền**; các tab trên đó cùng ô tìm kiếm và nút quay lại ở góc trên bên trái theo **Độ trong suốt phím**, tab đang chọn giữ màu nhấn của giao diện. (upstream)
+* **Gboard / Text Expander:** khi đang chọn chữ, gõ dấu mở như `(`, `[`, `"`, `*` hoặc `“` sẽ bao đoạn đã chọn thay vì xoá nó, và đoạn vẫn được chọn nên gõ `*` hai lần thành `**đậm**`. Mặc định tắt; bật trong **Bao đoạn đã chọn bằng ngoặc và dấu nháy**.
+* **Gboard / Nút chỉnh sửa trên thanh công cụ:** nút mới **Bật/tắt tự động sửa** đổi cài đặt Tự động sửa của Gboard chỉ bằng một chạm. Nút có bản dịch tiếng Đức, Tây Ban Nha, Pháp, Indonesia, Nhật, Hàn, Bồ Đào Nha (Brazil), Nga và Thổ Nhĩ Kỳ.
+* **Gboard / Web Clipboard:** mã ghép đôi có thể tự đặt, 4 đến 20 chữ cái hoặc chữ số. Mã tự tạo vẫn là 4 chữ số. (upstream)
+* **Gboard / Web Clipboard:** cài đặt có thêm **Địa chỉ IP bị chặn (24 giờ qua)** và đánh dấu các địa chỉ còn đang bị chặn. Trang web hiện đếm ngược trong lúc bị chặn. (upstream)
+* **Gboard / Từ điển & Dự đoán:** cập nhật phiên bản mô hình từ điển và ngữ pháp. (upstream)
+
+### 🐛 Sửa lỗi
+
+* **Gboard / AI Writing Tools:** các công cụ viết không còn báo "Can't use this tool right now" khi chọn backend máy chủ của Gboard. (upstream)
+* **Gboard / Inline Suggestions:** chữ gợi ý màu xám trong ô nhập đã hiện sau khi bật **Sửa văn bản > Smart Compose**. (upstream)
+* **Gboard / Signature Bypass:** bàn phím xoay ngang trên Android 15 trở lên không còn chừa dải trống cạnh camera. (upstream)
+* **Gboard / Kính mờ:** bàn phím giữ hiệu ứng Kính mờ ở chế độ một tay. Phần trống bên cạnh cũng được phủ màu, các nút bên cạnh theo **Độ trong suốt phím**, và bàn phím toàn chiều rộng giữ góc bo của giao diện. (upstream)
+* **Gboard / Kính mờ:** thanh công cụ nổi hiện lại khi dùng bàn phím rời hoặc bút cảm ứng, và bàn phím không còn nháy rồi biến mất khi chuyển từ bàn phím ảo sang bút. (upstream)
+* **Gboard / Kính mờ:** trên Android 12L thời gian khôi phục theo tốc độ hoạt ảnh của hệ thống khi bàn phím đóng, và thuộc tính cửa sổ không còn bị ghi lại mỗi lần bàn phím hiện. (upstream)
+* **Gboard / Bộ nhớ đệm:** mục vừa sao chép không còn nằm lại ở "Gần đây" sau khi ghim trong khi mục "Đã ghim" vẫn trống. (upstream)
+* **Gboard / Sticker tùy chỉnh:** không còn gợi ý sticker đã gắn thẻ phía trên bàn phím ở ô nhập không nhận ảnh, hoặc không nhận định dạng ảnh của sticker đó.
+
+### 🔒 Bảo mật
+
+* **Gboard / Web Clipboard:** sau 5 mã ghép đôi sai khác nhau, địa chỉ IP (hoặc mạng IPv6 /64) bị chặn 1 phút, kể cả khi nhập đúng mã, nên không còn đoán được mã 4 chữ số trong vài phút. Tắt rồi bật lại Web Clipboard sẽ xóa mọi lệnh chặn. Mã được so sánh trong thời gian không đổi.
+* **Gboard / Web Clipboard:** chỉ điện thoại này, địa chỉ mạng nội bộ và địa chỉ VPN như Tailscale (100.64.0.0/10) được kết nối, đọc tối đa 16 yêu cầu cùng lúc và tối đa 100 dòng header mỗi yêu cầu, nên máy khác không thể làm sập bàn phím bằng cách mở thật nhiều kết nối.
+* **Gboard / Web Clipboard:** HTTPS giờ dùng khoá tạo trên chính điện thoại, lưu trong Android Keystore, thay cho khoá dùng chung cho mọi bản cài. Trình duyệt sẽ hỏi chấp nhận chứng chỉ mới một lần.
+* **Gboard / FTP Server:** đăng nhập ẩn danh giờ mặc định tắt, và người dùng ẩn danh chỉ được đọc, không tải lên, đổi tên hay xoá. Cài đặt bạn đã lưu được giữ nguyên.
+* **Gboard / Đoạn văn & Kịch bản:** nhập file scripts giờ hỏi trước, cho biết số hành động bị thay và hiện Global JavaScript trong file, đoạn sẽ chạy trước mọi script.
+* **Gboard / Đoạn văn & Kịch bản:** ví dụ Gemini, Claude và OpenAI đọc API key từ **Bộ nhớ lâu dài của script** thay vì ghi trong script, và script từ chối gửi header `Authorization`, API key hay token qua `http://` thường tới địa chỉ Internet.
+* **Gboard / Đoạn văn & Kịch bản:** script đã hết giờ không còn gõ chữ vào ô nhập khi phản hồi mạng về muộn.
+* **Gboard / Sao lưu & Khôi phục:** bản sao lưu không còn chứa mật khẩu FTP, mã ghép đôi và token của Web Clipboard, danh sách địa chỉ bị Web Clipboard chặn, hay các mục trong bộ nhớ script có tên giống thông tin bí mật (như `geminiApiKey`), và khôi phục giữ nguyên các giá trị đó trên điện thoại. Phần còn lại của bộ nhớ script vẫn được sao lưu. LAN FTP và Web Clipboard không còn được chọn sẵn khi khôi phục.
+
+## [5.0.3-dev.5](https://github.com/havaem/Gboard-patches/compare/v5.0.3-dev.4...v5.0.3-dev.5) (2026-12-14)
+
+### ✨ New Features
+
+* **Gboard / Frosted Glass:** the emoji, GIF and sticker pages get the Frosted Glass effect too. The bottom toolbar follows **Background transparency**; its tabs and the search box and back button in the top-left corner follow **Key transparency**, and the selected tab keeps the theme's accent color. (upstream)
+* **Gboard / Second Toolbar Row:** new **Auto-close after tap** hides the row after you tap one of its buttons. A **Pin second toolbar** button in **Edit toolbar buttons** switches this from the keyboard: a filled pin keeps the row open, an outlined pin hides it after a tap. (upstream)
+
+### 🐛 Bug Fixes
+
+* **Gboard / Clipboard:** a just-copied clip no longer stays in "Recent" after you pin it while "Pinned" stays empty. (upstream)
+
+### ✨ Tính năng mới
+
+* **Gboard / Kính mờ:** trang emoji, GIF và sticker cũng có hiệu ứng Kính mờ. Thanh công cụ dưới cùng theo **Độ trong suốt nền**; các tab trên đó cùng ô tìm kiếm và nút quay lại ở góc trên bên trái theo **Độ trong suốt phím**, tab đang chọn giữ màu nhấn của giao diện. (upstream)
+* **Gboard / Hàng công cụ thứ hai:** thêm **Tự đóng sau khi chạm**, ẩn hàng sau khi bạn chạm một nút trong hàng. Nút **Ghim hàng công cụ thứ hai** trong **Sửa nút thanh công cụ** đổi chế độ này ngay trên bàn phím: ghim đặc giữ hàng mở, ghim rỗng ẩn hàng sau khi chạm. (upstream)
+
+### 🐛 Sửa lỗi
+
+* **Gboard / Bộ nhớ đệm:** mục vừa sao chép không còn nằm lại ở "Gần đây" sau khi ghim trong khi mục "Đã ghim" vẫn trống. (upstream)
+
 ## [5.0.3-dev.4](https://github.com/havaem/Gboard-patches/compare/v5.0.3-dev.3...v5.0.3-dev.4) (2026-12-11)
 
 ### 🐛 Bug Fixes

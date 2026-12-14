@@ -109,7 +109,7 @@ class TransfermarktSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "4.4.0",
+            version = "4.4.1",
             patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

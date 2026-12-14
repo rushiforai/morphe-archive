@@ -46,7 +46,8 @@ class StructuredSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "4.1.0",
+            version = "4.1.1",
+            versionCode = 41042,
             patchNames = setOf("Enable Premium", "Disable license check", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

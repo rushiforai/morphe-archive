@@ -39,20 +39,26 @@ public final class PhotosAiModelGuardian {
 
         public String formatReport(boolean vi) {
             double mb = totalModelBytes / (1024.0 * 1024.0);
+            boolean prefetchOn = PhotosSettings.isFeatureActive(PhotosPatchFeature.PROACTIVE_AI_MODEL_PREFETCH);
+            int prefetchHits = PhotosHooks.getHitCount("proactive_ai_prefetch");
             if (vi) {
                 return String.format(Locale.US,
                         "• Tệp model AI / MDD đã tải: %d tệp (%.1f MB)\n"
                                 + "• Bộ nhớ trống khả dụng: %d MB (%s)\n"
-                                + "• Cờ mở khóa tải model cục bộ: unblur_embedded, unblur_litert_gpu, filoli_hdrify_model_download, on_device_mi_prototype [ĐANG BẬT]\n"
-                                + "• Gợi ý: Nếu bị kẹt 'Đang tải công cụ chỉnh sửa', giữ Wi-Fi bật 2 phút và tắt tối ưu pin cho Photos.",
-                        modelFileCount, mb, freeStorageMb, hasSufficientSpace ? "Đủ chỗ" : "Thiếu dung lượng <512MB");
+                                + "• Tự động tải trước AI & MDD: %s (hits: %d)\n"
+                                + "• Cờ mở khóa tải model cục bộ: 10x_autodownload, magic_eraser_v3, unblur, filoli_hdrify, anti-pruning\n"
+                                + "• Gợi ý: Bật 'Tự động tải trước model AI & MDD' rồi bấm 'Đồng bộ ngay' để ép kéo model nền.",
+                        modelFileCount, mb, freeStorageMb, hasSufficientSpace ? "Đủ chỗ" : "Thiếu dung lượng <512MB",
+                        prefetchOn ? "ĐANG BẬT" : "ĐANG TẮT", prefetchHits);
             }
             return String.format(Locale.US,
                     "• On-device AI / MDD model files: %d files (%.1f MB)\n"
                             + "• Free internal storage: %d MB (%s)\n"
-                            + "• Local model unblocker flags: unblur_embedded, unblur_litert_gpu, filoli_hdrify_model_download, on_device_mi_prototype [ACTIVE]\n"
-                            + "• Tip: If 'Downloading editing tools' stalls, keep Wi-Fi active for 2 min and unrestrict battery for Photos.",
-                    modelFileCount, mb, freeStorageMb, hasSufficientSpace ? "OK" : "Low space <512MB");
+                            + "• Proactive AI & MDD Prefetcher: %s (hits: %d)\n"
+                            + "• Active local unblocker flags: 10x_autodownload, magic_eraser_v3, unblur, filoli_hdrify, anti-pruning\n"
+                            + "• Tip: Enable 'Proactive on-device AI & MDD prefetcher' and tap 'Sync Models Now' to trigger eager fetch.",
+                    modelFileCount, mb, freeStorageMb, hasSufficientSpace ? "OK" : "Low space <512MB",
+                    prefetchOn ? "ACTIVE" : "OFF", prefetchHits);
         }
     }
 
@@ -105,6 +111,14 @@ public final class PhotosAiModelGuardian {
                 PhotosI18n.t("On-device Magic Eraser / Unblur / HDRify readiness",
                         "Kiểm tra trạng thái tải model Magic Eraser / Unblur / HDRify"),
                 rep.formatReport(vi), false,
-                PhotosI18n.t("Close", "Đóng"), null, null, null, null, null);
+                PhotosI18n.t("Sync Models Now", "Đồng bộ model ngay"),
+                () -> {
+                    PhotosRuntime.triggerPhenotypeAndMddSyncNow(host);
+                    android.widget.Toast.makeText(host,
+                            PhotosI18n.t("Triggered background MDD & AI model sync",
+                                    "Đã kích hoạt đồng bộ model AI & MDD nền"),
+                            android.widget.Toast.LENGTH_SHORT).show();
+                },
+                PhotosI18n.t("Close", "Đóng"), null, null, null);
     }
 }

@@ -33,13 +33,14 @@ internal object PerformanceMonitoringEnabledFingerprint : Fingerprint(
     strings = listOf("fpr_enabled", "com.google.firebase.perf.SdkEnabled"),
 )
 
-// NPAW (Youbora): the application initializer that names the app "Viaplay Android Mobile" in the
-// AnalyticsOptions and then calls NpawPluginProvider.initialize. It is the only caller of
-// NpawPluginProvider.initialize, and every reader of NpawPluginProvider.getInstance() (the player
-// adapter, the Cast receiver, the error reporter) null-checks the plugin.
+// NPAW (Youbora): the application initializer that builds the AnalyticsOptions and calls
+// NpawPluginProvider.initialize, naming the app "Viaplay Android Mobile" (since 26.49.0 the app
+// name is read from the d9k model, so the call pair is the stable anchor). It is the only caller
+// of NpawPluginProvider.initialize, and every reader of NpawPluginProvider.getInstance() (the
+// player adapter, the Cast receiver, the error reporter) null-checks the plugin.
 internal object NpawInitializeFingerprint : Fingerprint(
     returnType = "V",
-    strings = listOf("Viaplay Android Mobile"),
+    parameters = listOf("Lcom/viaplay/android/vc2/utility/ViaplayApplication;"),
     filters = listOf(
         methodCall(definingClass = "Lcom/npaw/core/options/AnalyticsOptions;", name = "setAppName"),
         methodCall(definingClass = "Lcom/npaw/NpawPluginProvider;"),

@@ -96,6 +96,7 @@ val viewOnlineStatusPrivatelyPatch = patch(
         val sharingSetter = OnlineSharingSetter.method
         val incomingMethods = mutableListOf<Pair<app.morphe.patcher.util.proxy.mutableTypes.MutableMethod, Int>>()
         classDefForEach { classDef ->
+            if (classDef.isExtensionClass()) return@classDefForEach
             classDef.methods.filter { it.implementation != null }.forEach { original ->
                 val instructions = original.implementation!!.instructions.toList()
                 val gateIndexes = instructions.indices.filter { index ->

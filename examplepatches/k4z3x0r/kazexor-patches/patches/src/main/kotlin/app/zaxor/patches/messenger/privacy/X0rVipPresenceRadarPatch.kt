@@ -21,7 +21,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
 val x0rVipPresenceRadarPatch = patch(
-    name = "X0R VIP contact presence radar",
+    name = "VIP contact presence radar",
     description = "Tracks locally chosen VIP contacts and logs their latest observed activity with cooldown-protected alerts. [Toggle in Settings: Live]",
     default = true,
 ) {

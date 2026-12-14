@@ -14,20 +14,20 @@ import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.function.LongSupplier;
 
-final class StreamResolver {
-    interface Lookup {
-        List<String> resolve(String video) throws IOException;
+final class StreamResolver<T> {
+    interface Lookup<T> {
+        List<T> resolve(String video) throws IOException;
     }
 
     private final Executor workers;
-    private final Lookup lookup;
+    private final Lookup<T> lookup;
     private final LongSupplier clock;
     private final long lifetime;
     private final int capacity;
-    private final Map<String, CacheEntry> cache = new LinkedHashMap<>(16, .75f, true);
-    private final Map<String, Future<List<String>>> pending = new HashMap<>();
+    private final Map<String, CacheEntry<T>> cache = new LinkedHashMap<>(16, .75f, true);
+    private final Map<String, Future<List<T>>> pending = new HashMap<>();
 
-    StreamResolver(Executor workers, Lookup lookup, LongSupplier clock, long lifetime, int capacity) {
+    StreamResolver(Executor workers, Lookup<T> lookup, LongSupplier clock, long lifetime, int capacity) {
         this.workers = workers;
         this.lookup = lookup;
         this.clock = clock;
@@ -35,7 +35,7 @@ final class StreamResolver {
         this.capacity = capacity;
     }
 
-    List<String> resolve(String video) throws IOException {
+    List<T> resolve(String video) throws IOException {
         try {
             return request(video).get();
         } catch (InterruptedException stopped) {
@@ -57,20 +57,20 @@ final class StreamResolver {
         pending.remove(video);
     }
 
-    synchronized Future<List<String>> request(String video) {
-        CacheEntry cached = cache.get(video);
+    synchronized Future<List<T>> request(String video) {
+        CacheEntry<T> cached = cache.get(video);
         if (cached != null) {
             if (clock.getAsLong() - cached.at < lifetime) {
-                return CompletableFuture.completedFuture(cached.urls);
+                return CompletableFuture.completedFuture(cached.streams);
             }
             cache.remove(video);
         }
-        Future<List<String>> running = pending.get(video);
+        Future<List<T>> running = pending.get(video);
         if (running != null) return running;
-        FutureTask<List<String>> request = new FutureTask<List<String>>(
+        FutureTask<List<T>> request = new FutureTask<List<T>>(
                 () -> Collections.unmodifiableList(new ArrayList<>(lookup.resolve(video)))) {
             @Override protected void done() {
-                List<String> result;
+                List<T> result;
                 try {
                     result = get();
                 } catch (InterruptedException stopped) {
@@ -83,7 +83,7 @@ final class StreamResolver {
                     if (pending.get(video) != this) return;
                     pending.remove(video);
                     if (result.isEmpty()) return;
-                    cache.put(video, new CacheEntry(clock.getAsLong(), result));
+                    cache.put(video, new CacheEntry<>(clock.getAsLong(), result));
                     if (cache.size() > capacity) cache.remove(cache.keySet().iterator().next());
                 }
             }
@@ -93,13 +93,13 @@ final class StreamResolver {
         return request;
     }
 
-    private static final class CacheEntry {
+    private static final class CacheEntry<T> {
         final long at;
-        final List<String> urls;
+        final List<T> streams;
 
-        CacheEntry(long at, List<String> urls) {
+        CacheEntry(long at, List<T> streams) {
             this.at = at;
-            this.urls = urls;
+            this.streams = streams;
         }
     }
 }

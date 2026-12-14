@@ -68,6 +68,7 @@ public final class ZaloPhotosZeroMbSync {
     private static final String PREF_TOTAL_PHOTOS = "zaxor_photos_zero_mb_total_photos";
     private static final String PREF_TOTAL_VIDEOS = "zaxor_photos_zero_mb_total_videos";
     private static final long AUTO_SYNC_INTERVAL_MS = 30L * 60L * 1000L; // 30 minutes
+    private static final long INSTANT_PAUSE_DEBOUNCE_MS = 15_000L;       // 15 seconds on background
     private static final int MAX_DEPTH = 6;
     private static final int MAX_SCAN_FILES = 12_000;
     private static final int MAX_EXPORT_PER_RUN = 250;
@@ -304,11 +305,30 @@ public final class ZaloPhotosZeroMbSync {
         return enabled && !masterPaused && (nowMs - lastSyncMs >= AUTO_SYNC_INTERVAL_MS);
     }
 
+    /** Pure-JVM check for instant background-pause sync (15s debounce) when Auto-Sync is enabled. */
+    public static boolean isInstantPauseSyncDue(boolean enabled, boolean masterPaused, long nowMs, long lastSyncMs) {
+        return enabled && !masterPaused && (nowMs - lastSyncMs >= INSTANT_PAUSE_DEBOUNCE_MS);
+    }
+
     /** Non-blocking startup hook invoked from {@code WaveVZaloSuite}. */
     public static void runStartupSyncIfDue(Context context) {
         if (context == null) return;
         Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         if (!isAutoSyncDue(
+                isAutoSyncEnabled(app),
+                ZaxorPrefs.isMasterPaused(app),
+                System.currentTimeMillis(),
+                ZaxorPrefs.of(app).getLong(PREF_LAST_AUTO_SYNC_MS, 0L))) {
+            return;
+        }
+        runSyncAsync(app, false, null);
+    }
+
+    /** Instant debounced background sync invoked when leaving a Zalo screen so Google Photos Mod gets new media immediately. */
+    public static void onAppBackgrounded(Context context) {
+        if (context == null) return;
+        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        if (!isInstantPauseSyncDue(
                 isAutoSyncEnabled(app),
                 ZaxorPrefs.isMasterPaused(app),
                 System.currentTimeMillis(),

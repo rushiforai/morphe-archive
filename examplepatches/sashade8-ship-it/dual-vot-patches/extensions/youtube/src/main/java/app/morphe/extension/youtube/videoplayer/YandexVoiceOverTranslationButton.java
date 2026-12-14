@@ -46,7 +46,6 @@
 package app.morphe.extension.youtube.videoplayer;
 
 import static app.morphe.extension.shared.StringRef.str;
-import static app.morphe.extension.youtube.patches.LegacyPlayerControlsPatch.RESTORE_OLD_PLAYER_BUTTONS;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -61,7 +60,6 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
@@ -81,16 +79,6 @@ public final class YandexVoiceOverTranslationButton {
     private static final long DETERMINATE_FRAME_DELAY_MS = 250;
     private static final long INDETERMINATE_FRAME_DELAY_MS = 50;
     private static final int ERROR_COLOR = 0xFFFF3B30;
-    private static final int LEGACY_BUTTON_WIDTH_DP = 48;
-    private static final int LEGACY_FULLSCREEN_BUTTON_WIDTH_DP = 60;
-    private static final String[] LEGACY_BOTTOM_BUTTON_IDS = {
-            "morphe_playback_speed_dialog_button_container",
-            "morphe_video_quality_dialog_button_container",
-            "morphe_copy_video_link_button",
-            "morphe_vot_button",
-            "dualvot_yandex_vot_button"
-    };
-
     private static final Runnable STATE_REFRESH_CALLBACK =
             YandexVoiceOverTranslationButton::refreshActivatedState;
     private static final Runnable PROGRESS_TICK =
@@ -99,20 +87,16 @@ public final class YandexVoiceOverTranslationButton {
     @Nullable
     private static WeakReference<YandexCountdownButton> overlayButtonRef;
 
-    @Nullable
-    private static WeakReference<YandexCountdownButton> legacyButtonRef;
-
-    @Nullable
-    private static LegacyPlayerControlButton legacy;
-
     public static void initializeButton(View controlsView) {
         try {
-            if (RESTORE_OLD_PLAYER_BUTTONS || !YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED.get()) return;
+            if (!YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED.get()) return;
             VoiceOverTranslationCoordinator.addOnStateChangeCallback(STATE_REFRESH_CALLBACK);
             YandexCountdownButton button = PlayerOverlayButton.addButton(
                     controlsView,
+                    PlayerButton.YANDEX_VOICE_OVER_TRANSLATION,
                     new YandexCountdownButton(controlsView.getContext()),
-                    "dualvot_yt_yandex_vot_bold",
+                    PlayerButton.YANDEX_VOICE_OVER_TRANSLATION.getIconName(),
+                    null,
                     view -> {
                         VoiceOverTranslationCoordinator.toggleYandex();
                         refreshActivatedState();
@@ -123,55 +107,14 @@ public final class YandexVoiceOverTranslationButton {
                     });
             overlayButtonRef = button != null ? new WeakReference<>(button) : null;
             if (button != null) {
+                button.setContentDescription(str("dualvot_yandex_screen_title"));
+                PlayerOverlayButton.setToggleAccessibilityDelegate(
+                        button, VoiceOverTranslationCoordinator::isYandexActive);
                 button.post(STATE_REFRESH_CALLBACK);
             }
             refreshActivatedState();
         } catch (Exception ex) {
             Logger.printException(() -> "YandexVoiceOverTranslationButton initializeButton failure", ex);
-        }
-    }
-
-    /** Injection point for the restored thin player controls. */
-    public static void initializeLegacyButton(View controlsView) {
-        try {
-            if (!RESTORE_OLD_PLAYER_BUTTONS) return;
-
-            VoiceOverTranslationCoordinator.addOnStateChangeCallback(STATE_REFRESH_CALLBACK);
-
-            legacy = new LegacyPlayerControlButton(
-                    controlsView,
-                    "dualvot_yandex_vot_button",
-                    null,
-                    "dualvot_yt_yandex_vot",
-                    YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED,
-                    view -> {
-                        VoiceOverTranslationCoordinator.toggleYandex();
-                        refreshActivatedState();
-                    },
-                    view -> {
-                        YandexVotBottomSheet.show(view.getContext());
-                        return true;
-                    });
-
-            View view = Utils.getChildViewByResourceName(
-                    controlsView,
-                    "dualvot_yandex_vot_button"
-            );
-            if (view instanceof YandexCountdownButton button) {
-                legacyButtonRef = new WeakReference<>(button);
-                button.getViewTreeObserver().addOnPreDrawListener(() -> {
-                    updateLegacyButtonWidths(controlsView);
-                    return true;
-                });
-                button.post(STATE_REFRESH_CALLBACK);
-            } else {
-                legacyButtonRef = null;
-                Logger.printException(() -> "Unexpected Yandex legacy button view: " + view);
-            }
-
-            refreshActivatedState();
-        } catch (Exception ex) {
-            Logger.printException(() -> "YandexVoiceOverTranslationButton initializeLegacyButton failure", ex);
         }
     }
 
@@ -181,11 +124,6 @@ public final class YandexVoiceOverTranslationButton {
             boolean active = VoiceOverTranslationCoordinator.isYandexActive();
             int alpha = active ? 255 : 128;
             updateButton(overlayButtonRef, alpha);
-            updateButton(legacyButtonRef, alpha);
-            LegacyPlayerControlButton leg = legacy;
-            if (leg != null) {
-                leg.setImageAlpha(alpha);
-            }
         } catch (Exception ex) {
             Logger.printException(() -> "refreshActivatedState failure", ex);
         }
@@ -228,49 +166,6 @@ public final class YandexVoiceOverTranslationButton {
                             ? INDETERMINATE_FRAME_DELAY_MS
                             : DETERMINATE_FRAME_DELAY_MS
             );
-        }
-    }
-
-    private static void updateLegacyButtonWidths(View controlsView) {
-        int visibleButtonCount = 0;
-        View[] buttons = new View[LEGACY_BOTTOM_BUTTON_IDS.length];
-        for (int i = 0; i < LEGACY_BOTTOM_BUTTON_IDS.length; i++) {
-            View button = Utils.getChildViewByResourceName(
-                    controlsView,
-                    LEGACY_BOTTOM_BUTTON_IDS[i]
-            );
-            buttons[i] = button;
-            if (button != null && button.getVisibility() == View.VISIBLE) {
-                visibleButtonCount++;
-            }
-        }
-
-        float density = controlsView.getResources().getDisplayMetrics().density;
-        int defaultWidthPx = Math.round(LEGACY_BUTTON_WIDTH_DP * density);
-        int widthPx = defaultWidthPx;
-        if (visibleButtonCount >= LEGACY_BOTTOM_BUTTON_IDS.length) {
-            View fullscreenButton = Utils.getChildViewByResourceName(
-                    controlsView,
-                    "fullscreen_button"
-            );
-            int sourceWidth = fullscreenButton != null && fullscreenButton.getWidth() > 0
-                    ? fullscreenButton.getWidth()
-                    : Math.round(LEGACY_FULLSCREEN_BUTTON_WIDTH_DP * density);
-            widthPx = Math.min(
-                    defaultWidthPx,
-                    Math.round(sourceWidth * PlayerOverlayButton.getButtonWidthPercentage(
-                            visibleButtonCount,
-                            controlsView
-                    ))
-            );
-        }
-        for (View button : buttons) {
-            if (button == null) continue;
-            ViewGroup.LayoutParams params = button.getLayoutParams();
-            if (params != null && params.width != widthPx) {
-                params.width = widthPx;
-                button.setLayoutParams(params);
-            }
         }
     }
 
@@ -418,8 +313,8 @@ public final class YandexVoiceOverTranslationButton {
             // visible overlay action button, while the ImageView itself can
             // include a larger transparent touch target.
             float viewSize = Math.min(getWidth(), getHeight());
-            float buttonSize = PlayerOverlayButton.BUTTON_WIDTH > 0
-                    ? Math.min(viewSize, PlayerOverlayButton.BUTTON_WIDTH)
+            float buttonSize = PlayerOverlayButton.BUTTON_SIZE > 0
+                    ? Math.min(viewSize, PlayerOverlayButton.BUTTON_SIZE)
                     : viewSize;
             setCenteredSquare(
                     buttonCircleBounds,

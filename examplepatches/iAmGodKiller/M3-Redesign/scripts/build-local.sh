@@ -25,25 +25,29 @@ if [[ -f "$WORK_DIR/gradle/libs.versions.toml" ]]; then
   grep -Ei 'morphe|patcher|patches' "$WORK_DIR/gradle/libs.versions.toml" | head -n 20 || true
 fi
 
-echo "==> Overlaying M3-Redesign, YouTube, and Instagram sources and standalone build configuration"
+echo "==> Overlaying M3-Redesign, YouTube, Instagram, and Brave sources and standalone build configuration"
 rm -rf \
   "$WORK_DIR/extensions/music/src/main/java/app/morphe/extension/music/patches/miniplayer" \
   "$WORK_DIR/extensions/youtube/src/main/java" \
   "$WORK_DIR/extensions/youtube/src/main/proto" \
   "$WORK_DIR/extensions/youtube/src/test" \
   "$WORK_DIR/extensions/instagram" \
+  "$WORK_DIR/extensions/brave" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/music/layout/miniplayer/m3navigation" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/youtube/layout/fullscreen" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/instagram/layout/savedtab" \
+  "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/brave/layout/hidestatusbar" \
   "$WORK_DIR/patches/src/main/resources"
 
 mkdir -p \
   "$WORK_DIR/extensions/music/src/main/java/app/morphe/extension/music/patches/miniplayer" \
   "$WORK_DIR/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/fullscreen" \
   "$WORK_DIR/extensions/instagram/src/main/java/app/morphe/extension/instagram/patches/savedtab" \
+  "$WORK_DIR/extensions/brave/src/main/java/app/morphe/extension/brave/patches/hidestatusbar" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/music/layout/miniplayer/m3navigation" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/youtube/layout/fullscreen" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/instagram/layout/savedtab" \
+  "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/brave/layout/hidestatusbar" \
   "$WORK_DIR/patches/src/main/resources"
 
 cp -r "$ROOT_DIR/extension/." \
@@ -58,8 +62,19 @@ cp -r "$ROOT_DIR/instagram/extension/." \
   "$WORK_DIR/extensions/instagram/src/main/java/app/morphe/extension/instagram/patches/savedtab/"
 cp -r "$ROOT_DIR/instagram/patch/." \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/instagram/layout/savedtab/"
+cp -r "$ROOT_DIR/brave/extension/." \
+  "$WORK_DIR/extensions/brave/src/main/java/app/morphe/extension/brave/patches/hidestatusbar/"
+cp -r "$ROOT_DIR/brave/patch/." \
+  "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/brave/layout/hidestatusbar/"
 
 cat > "$WORK_DIR/extensions/instagram/src/main/AndroidManifest.xml" <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:supportsRtl="true" />
+</manifest>
+EOF
+
+cat > "$WORK_DIR/extensions/brave/src/main/AndroidManifest.xml" <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:supportsRtl="true" />
@@ -83,6 +98,7 @@ fi
 cp "$ROOT_DIR/build-config/extensions-music-build.gradle.kts" "$WORK_DIR/extensions/music/build.gradle.kts"
 cp "$ROOT_DIR/build-config/extensions-youtube-build.gradle.kts" "$WORK_DIR/extensions/youtube/build.gradle.kts"
 cp "$ROOT_DIR/build-config/extensions-instagram-build.gradle.kts" "$WORK_DIR/extensions/instagram/build.gradle.kts"
+cp "$ROOT_DIR/build-config/extensions-brave-build.gradle.kts" "$WORK_DIR/extensions/brave/build.gradle.kts"
 cp "$ROOT_DIR/build-config/patches-build.gradle.kts" "$WORK_DIR/patches/build.gradle.kts"
 cp "$ROOT_DIR/build-config/proguard-rules.pro" "$WORK_DIR/extensions/proguard-rules.pro"
 cp "$ROOT_DIR/build-config/gradle.properties" "$WORK_DIR/gradle.properties"
@@ -153,7 +169,7 @@ echo "==> Generating patches list and building Android DEX .mpp bundle (buildAnd
 (
   cd "$WORK_DIR"
   chmod +x ./gradlew
-  run_gradle_with_retry :extensions:music:clean :extensions:youtube:clean :extensions:instagram:clean :patches:generatePatchesList "${GRADLE_COMMON_ARGS[@]}"
+  run_gradle_with_retry :extensions:music:clean :extensions:youtube:clean :extensions:instagram:clean :extensions:brave:clean :patches:generatePatchesList "${GRADLE_COMMON_ARGS[@]}"
   run_gradle_with_retry :patches:buildAndroid "${GRADLE_COMMON_ARGS[@]}"
 )
 
@@ -181,6 +197,7 @@ for cand in candidates:
     has_ext = "extensions/m3navigation.mpe" in names
     has_yt_ext = "extensions/ytfullscreen.mpe" in names
     has_ig_ext = "extensions/igsavedtab.mpe" in names
+    has_brave_ext = "extensions/bravehidestatusbar.mpe" in names
     has_patch_cls = any("M3NavigationPatch" in n and n.endswith(".class") for n in names)
     has_yt_patch_cls = any("YouTubeFullscreenPatch" in n and n.endswith(".class") for n in names)
     has_yt_nav_cls = any("YouTubeNavigationPatches" in n and n.endswith(".class") for n in names)
@@ -189,22 +206,23 @@ for cand in candidates:
     has_yt_sleep_cls = any("YouTubeSleepTimerPatch" in n and n.endswith(".class") for n in names)
     has_yt_unified_cls = any("YouTubeUnifiedMenusPatch" in n and n.endswith(".class") for n in names)
     has_ig_patch_cls = any("InstagramSavedTabPatch" in n and n.endswith(".class") for n in names)
+    has_brave_patch_cls = any("BraveHideStatusBarPatch" in n and n.endswith(".class") for n in names)
     has_tsb_cls = any("TransparentStatusBarPatch" in n and n.endswith(".class") for n in names)
     has_asi_cls = any("AudioStreamInfoPatch" in n and n.endswith(".class") for n in names)
     has_plb_cls = any("PlaylistLikeButtonPatch" in n and n.endswith(".class") for n in names)
     print(
         f"Candidate: {cand.name} (size={cand.stat().st_size}, "
-        f"root_classes_dex={has_root_dex}, m3_ext={has_ext}, yt_ext={has_yt_ext}, ig_ext={has_ig_ext}, "
+        f"root_classes_dex={has_root_dex}, m3_ext={has_ext}, yt_ext={has_yt_ext}, ig_ext={has_ig_ext}, brave_ext={has_brave_ext}, "
         f"m3_patch_cls={has_patch_cls}, yt_patch_cls={has_yt_patch_cls}, yt_nav_cls={has_yt_nav_cls}, "
         f"yt_tab_cls={has_yt_tab_cls}, yt_actionbar_cls={has_yt_actionbar_cls}, yt_sleep_cls={has_yt_sleep_cls}, yt_unified_cls={has_yt_unified_cls}, "
-        f"ig_patch_cls={has_ig_patch_cls}, tsb_patch_cls={has_tsb_cls}, asi_patch_cls={has_asi_cls}, "
+        f"ig_patch_cls={has_ig_patch_cls}, brave_patch_cls={has_brave_patch_cls}, tsb_patch_cls={has_tsb_cls}, asi_patch_cls={has_asi_cls}, "
         f"plb_patch_cls={has_plb_cls}, prerelease={include_prerelease})",
         file=sys.stderr,
     )
     if (
-        has_root_dex and has_ext and has_yt_ext and has_ig_ext
+        has_root_dex and has_ext and has_yt_ext and has_ig_ext and has_brave_ext
         and has_patch_cls and has_yt_patch_cls and has_yt_nav_cls and has_yt_tab_cls and has_yt_actionbar_cls
-        and has_yt_sleep_cls and has_yt_unified_cls and has_ig_patch_cls and has_tsb_cls and has_asi_cls and has_plb_cls
+        and has_yt_sleep_cls and has_yt_unified_cls and has_ig_patch_cls and has_brave_patch_cls and has_tsb_cls and has_asi_cls and has_plb_cls
     ):
         chosen = cand
         break
@@ -225,6 +243,7 @@ with zipfile.ZipFile(chosen) as zf:
                 "app/morphe/patches/music/",
                 "app/morphe/patches/youtube/",
                 "app/morphe/patches/instagram/",
+                "app/morphe/patches/brave/",
             ))
         ):
             print(f"  {info.filename} ({info.file_size} bytes)", file=sys.stderr)

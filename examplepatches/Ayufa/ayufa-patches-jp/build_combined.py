@@ -12,7 +12,11 @@ copies (the "clone upstream + translate only" model, v1.2.0+):
   English: the patcher executes patches sorted by name, so names are
   never translated). The upstream base commit is recorded in
   sources/piko/UPSTREAM_BASE.md.
-- sources/twitch: a translated source copy of ryykitty/twitch-patched.
+- sources/lurk: a translated source copy of jordanwoodson/lurk-morphe-patches
+  (Twitch, Kick and Rumble), with Japanese UI strings added at
+  lurk/strings/ja.json and all patch descriptions translated in-tree
+  (patch names stay upstream English). The upstream base commit and
+  tag are recorded in sources/lurk/UPSTREAM_BASE.md.
 
 The build itself adds no patch machinery of its own:
 
@@ -21,14 +25,16 @@ The build itself adds no patch machinery of its own:
 2. Pin the Morphe patcher version in the temporary tree's version
    catalog (see _override_patcher_version). The pin to 2.6.0 was
    introduced for the former KakaoTalk patch set and is retained:
-   the X/Twitch sets build against it. Accompanying that, rewrite
+   the X/Lurk sets build against it. Accompanying that, rewrite
    the host utility's one pre-2.4 generic PatchContext bound
    (see _adapt_piko_patch_context).
 3. Report the Japanese translation coverage of the Piko settings UI
    (untranslated keys fall back to English at runtime).
-4. Inject the Twitch patch set from sources/twitch: patch sources,
-   patch resources (reactnative/, hermes/), the extensions/twitch
-   module and the shared/ivs-api compile-only sources it needs.
+4. Inject the Lurk patch set from sources/lurk: patch sources,
+   patch resources (kick/, lurk/, rumble/), compiled Hermes runtime
+   bundles (kick/chat.hbc, twitch/chat.hbc, twitch/delayed.hbc), and
+   the extensions/lurk module (adapted from extensions/shared to
+   avoid colliding with Piko's extensions/shared).
 5. Rewrite the bundle metadata (name/description/source/author) in
    the temporary tree and set the bundle version.
 6. Run ``./gradlew clean buildAndroid`` and copy out
@@ -42,10 +48,13 @@ adaptations happen inside the throwaway build tree.
 """
 
 import argparse
+import hashlib
 import json
 import os
+import platform
 import re
 import shutil
+import struct
 import subprocess
 import tempfile
 import time
@@ -64,16 +73,35 @@ XLITE_CONSTANTS = (
 )
 ADDRESOURCES_DIR = "patches/src/main/resources/addresources"
 
-# Twitch side: translated source copy of ryykitty/twitch-patched kept
-# in this repository (see docs/UPSTREAM.md). Injected into the build
-# tree hosted by the Piko copy.
-TWITCH_SOURCES = REPO_ROOT / "sources" / "twitch"
+# Lurk side: translated source copy of jordanwoodson/lurk-morphe-patches
+# (Twitch, Kick, Rumble) kept in this repository (see docs/UPSTREAM.md).
+# Injected into the build tree hosted by the Piko copy.
+LURK_SOURCES = REPO_ROOT / "sources" / "lurk"
+LURK_BASE_FILE = LURK_SOURCES / "UPSTREAM_BASE.md"
+LURK_OKHTTP_COORDINATE = "com.squareup.okhttp3:okhttp:4.12.0"
+
+# Pinned Hermes compiler versions and SHA-256 digests from
+# sources/lurk/bin/lib/compile-hermes.py (used to compile
+# sources/lurk/patches/src/main/runtime/{kick,twitch}/*.js into .hbc).
+_HERMES_VERSIONS = {98: "250829098.0.19", 99: "260318099.0.4"}
+_HERMES_SHA256 = {
+    98: {
+        "linux64-bin": "925ddf1bc2f17578e8af5df391c9d84dbd98441540fb43257aac3ef75c54b749",
+        "osx-bin": "fb0887abe00d833c7fbd6617e6b698a8e52065278cbf5d34822839e5f2dc0830",
+        "win64-bin": "eb0a9422d83b6429d8616d8653c4904234c1fddf58a0ee29effe4ebf2246fe02",
+    },
+    99: {
+        "linux64-bin": "44d76b1e385b6584380e95e5c63d9f98a4f812cd3cc7aa0500bacd3c39fe0987",
+        "osx-bin": "1ce56f036bdadab6027cfd22a43e40640212562746b1d3ec29b62ca4b13f9a23",
+        "win64-bin": "7cb85cd14f918a5b81612ca2d273f646967ed59a615ee4daf7f2c51b158864df",
+    },
+}
 
 # Combined bundle metadata written into the temporary tree's
 # patches/build.gradle.kts about block (ends up in the .mpp MANIFEST).
 BUNDLE_NAME = "Ayufa Patches JP"
 BUNDLE_DESCRIPTION = (
-    "X (NewX)・Twitch の Morphe パッチを1つにまとめた日本語化バンドル"
+    "X (NewX)・Twitch・Kick・Rumble の Morphe パッチを1つにまとめた日本語化バンドル"
 )
 BUNDLE_SOURCE = "https://github.com/Ayufa/ayufa-patches-jp"
 BUNDLE_AUTHOR = "Ayufa"
@@ -185,7 +213,7 @@ def _strip_extension_dsl(build_file: Path) -> None:
 # from patches by class-name strings and therefore need an explicit
 # keep in the extension R8 step.
 _PROGUARD_KEEPS = (
-    "dev.twitchpatches",
+    "io.github.jordanwoodson",
 )
 
 
@@ -193,10 +221,10 @@ def _append_proguard_keep(piko_directory: Path) -> None:
     """Keep the injected extension classes in the extension R8 step.
 
     The Piko tree's extensions/proguard-rules.pro only keeps
-    app.morphe.**, app.revanced.** and com.google.**. The Twitch
-    extension lives in dev.twitchpatches.**, so it needs an explicit
-    keep. Idempotent:
-    each keep is appended only when its package is not mentioned yet.
+    app.morphe.**, app.revanced.** and com.google.**. The Lurk
+    extension lives in io.github.jordanwoodson.**, so it needs an
+    explicit keep. Idempotent: each keep is appended only when its
+    package is not mentioned yet.
     """
     rules = piko_directory / "extensions" / "proguard-rules.pro"
     text = rules.read_text(encoding="utf-8")
@@ -275,26 +303,178 @@ def prepare_build_tree(piko_directory: Path) -> None:
         print("Removed stale patches-list.json from the build tree")
 
 
-def inject_twitch_sources(piko_directory: Path) -> None:
-    """Copy the Twitch patch set from sources/twitch into the build tree."""
-    patches_main = TWITCH_SOURCES / "patches" / "src" / "main"
-    _copy_tree(
-        patches_main / "kotlin" / "dev",
-        piko_directory / "patches" / "src" / "main" / "kotlin" / "dev",
+def _adapt_lurk_extension_build(build_file: Path) -> None:
+    """Adapt Lurk's extensions/shared/build.gradle.kts for the Piko host tree."""
+    _strip_extension_dsl(build_file)
+    text = build_file.read_text(encoding="utf-8")
+    old_dep = "compileOnly(libs.okhttp)"
+    count = text.count(old_dep)
+    if count != 1:
+        raise ValueError(
+            f"Expected 1 occurrence of {old_dep!r} in {build_file}, found {count}"
+        )
+    text = text.replace(
+        old_dep, f'compileOnly("{LURK_OKHTTP_COORDINATE}")'
     )
-    for resource_dir in ("reactnative", "hermes"):
+    build_file.write_text(text, encoding="utf-8")
+    print(f"Adapted {build_file}: pinned okhttp coordinate")
+
+
+def _adapt_lurk_extension_path(piko_directory: Path) -> None:
+    """Point Lurk's SHARED_EXTENSION constant at extensions/lurk.mpe.
+
+    The Piko build host already owns extensions/shared (extensions/shared.mpe),
+    so Lurk's extension is injected as extensions/lurk (extensions/lurk.mpe).
+    """
+    target = (
+        piko_directory
+        / "patches"
+        / "src"
+        / "main"
+        / "kotlin"
+        / "io"
+        / "github"
+        / "jordanwoodson"
+        / "patches"
+        / "shared"
+        / "Extensions.kt"
+    )
+    text = target.read_text(encoding="utf-8")
+    old_val = '"extensions/shared.mpe"'
+    count = text.count(old_val)
+    if count != 1:
+        raise ValueError(
+            f"Expected 1 occurrence of {old_val!r} in {target}, found {count}"
+        )
+    target.write_text(
+        text.replace(old_val, '"extensions/lurk.mpe"'), encoding="utf-8"
+    )
+    print("Adapted Extensions.kt: extensions/shared.mpe -> extensions/lurk.mpe")
+
+
+def _resolve_hermes_compiler(family: int, temp_root: Path) -> tuple[Path, str, str]:
+    """Return (hermesc binary path, compiler version, binary sha256)."""
+    version = _HERMES_VERSIONS[family]
+    folder = {
+        "Linux": "linux64-bin",
+        "Darwin": "osx-bin",
+        "Windows": "win64-bin",
+    }[platform.system()]
+    install_dir = temp_root / f"hermes-compiler-{family}"
+    install_dir.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            "npm",
+            "install",
+            "--no-save",
+            "--no-audit",
+            "--no-fund",
+            "--prefix",
+            str(install_dir),
+            f"hermes-compiler@{version}",
+        ],
+        check=True,
+    )
+    package_file = install_dir / "node_modules" / "hermes-compiler" / "package.json"
+    package = json.loads(package_file.read_text(encoding="utf-8"))
+    if (
+        package.get("name") != "hermes-compiler"
+        or package.get("version") != version
+        or package.get("repository", {}).get("url")
+        != "git+ssh://git@github.com/facebook/hermes.git"
+    ):
+        raise ValueError(f"Unexpected hermes-compiler package provenance: {package}")
+    binary = (
+        package_file.parent
+        / "hermesc"
+        / folder
+        / ("hermesc.exe" if platform.system() == "Windows" else "hermesc")
+    )
+    compiler_sha256 = hashlib.sha256(binary.read_bytes()).hexdigest()
+    expected_sha256 = _HERMES_SHA256[family][folder]
+    if compiler_sha256 != expected_sha256:
+        raise ValueError(
+            f"{binary} has SHA-256 {compiler_sha256}, expected {expected_sha256}"
+        )
+    banner = subprocess.check_output([str(binary), "-version"], text=True)
+    if not re.search(rf"HBC bytecode version:\s*{family}\b", banner):
+        raise ValueError(f"Hermes compiler bytecode family mismatch: {banner!r}")
+    return binary, version, compiler_sha256
+
+
+def compile_lurk_hermes_runtimes(piko_directory: Path, temp_root: Path) -> None:
+    """Compile Lurk's JS runtimes into .hbc/.json resources in the build tree."""
+    runtime_root = LURK_SOURCES / "patches" / "src" / "main" / "runtime"
+    resources_root = piko_directory / "patches" / "src" / "main" / "resources"
+    js_files = sorted(runtime_root.rglob("*.js"))
+    if not js_files:
+        raise FileNotFoundError(f"No Hermes runtime JS files found in {runtime_root}")
+
+    compilers: dict[int, tuple[Path, str, str]] = {}
+    for source in js_files:
+        relative = source.relative_to(runtime_root)
+        app = relative.parts[0]
+        if app in ("kick", "twitch"):
+            family = 99
+        else:
+            raise ValueError(f"Unknown Lurk Hermes runtime family: {relative}")
+        if family not in compilers:
+            compilers[family] = _resolve_hermes_compiler(family, temp_root)
+        binary, version, compiler_sha256 = compilers[family]
+
+        output = resources_root / relative.with_suffix(".hbc")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(
+            [str(binary), "-O", "-emit-binary", "-out", str(output), str(source)],
+            check=True,
+        )
+        data = output.read_bytes()
+        if (
+            len(data) < 32
+            or data[:8] != bytes.fromhex("c61fbc03c103191f")
+            or struct.unpack_from("<I", data, 8)[0] != family
+        ):
+            raise ValueError(f"Emitted HBC header mismatch for {output}")
+        meta = {
+            "format": 1,
+            "version": family,
+            "compiler": version,
+            "compilerRepository": "https://github.com/facebook/hermes",
+            "compilerSha256": compiler_sha256,
+            "sourceSha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+            "bytecodeSha256": hashlib.sha256(data).hexdigest(),
+        }
+        output.with_suffix(".json").write_text(
+            json.dumps(meta, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        print(f"Compiled Lurk Hermes runtime: {relative} -> {output.name}")
+
+
+def inject_lurk_sources(piko_directory: Path, temp_root: Path) -> None:
+    """Copy the Lurk patch set from sources/lurk into the build tree."""
+    subprocess.run(
+        ["python3", str(LURK_SOURCES / "tests" / "shared" / "test_strings.py")],
+        check=True,
+    )
+    patches_main = LURK_SOURCES / "patches" / "src" / "main"
+    _copy_tree(
+        patches_main / "kotlin" / "io",
+        piko_directory / "patches" / "src" / "main" / "kotlin" / "io",
+    )
+    for resource_dir in ("kick", "lurk", "rumble"):
         _copy_tree(
             patches_main / "resources" / resource_dir,
             piko_directory / "patches" / "src" / "main" / "resources" / resource_dir,
         )
+    compile_lurk_hermes_runtimes(piko_directory, temp_root)
     _copy_tree(
-        TWITCH_SOURCES / "extensions" / "twitch",
-        piko_directory / "extensions" / "twitch",
+        LURK_SOURCES / "extensions" / "shared",
+        piko_directory / "extensions" / "lurk",
     )
-    _strip_extension_dsl(
-        piko_directory / "extensions" / "twitch" / "build.gradle.kts"
+    _adapt_lurk_extension_build(
+        piko_directory / "extensions" / "lurk" / "build.gradle.kts"
     )
-    _copy_tree(TWITCH_SOURCES / "shared", piko_directory / "shared")
+    _adapt_lurk_extension_path(piko_directory)
     _append_proguard_keep(piko_directory)
     _rewrite_about_block(piko_directory)
 
@@ -407,16 +587,39 @@ def set_project_version(piko_directory: Path, version: str) -> None:
     properties_path.write_text("".join(lines), encoding="utf-8")
 
 
-def twitch_base_version() -> str:
-    """Version of the upstream twitch-patched release the copy is based on."""
-    changelog = TWITCH_SOURCES / "CHANGELOG.md"
-    if changelog.is_file():
-        match = re.search(
-            r"\[(\d+\.\d+\.\d+)\]", changelog.read_text(encoding="utf-8")
-        )
-        if match:
-            return match.group(1)
-    return "unknown"
+def lurk_base_info() -> tuple[str, str]:
+    """Return (tag, commit) of the upstream lurk-morphe-patches base."""
+    text = LURK_BASE_FILE.read_text(encoding="utf-8")
+    tag_match = re.search(r"^- tag:\s*(\S+)\s*$", text, re.M)
+    commit_match = re.search(r"^- commit:\s*([0-9a-f]{40})\s*$", text, re.M)
+    if not tag_match or not commit_match:
+        raise ValueError(f"Missing tag or commit in {LURK_BASE_FILE}")
+    return tag_match.group(1), commit_match.group(1)
+
+
+def get_lurk_supported_versions() -> dict[str, list[str]]:
+    """Return supported app versions for Twitch, Kick and Rumble from Lurk."""
+    result: dict[str, list[str]] = {}
+    for app in ("twitch", "kick", "rumble"):
+        constants = (
+            LURK_SOURCES
+            / "patches"
+            / "src"
+            / "main"
+            / "kotlin"
+            / "io"
+            / "github"
+            / "jordanwoodson"
+            / "patches"
+            / app
+            / "shared"
+            / "Constants.kt"
+        ).read_text(encoding="utf-8")
+        versions = sorted(set(re.findall(r'AppTarget\(version\s*=\s*"([^"]+)"\)', constants)))
+        if not versions:
+            raise ValueError(f"Could not find Lurk compatible app versions for {app}")
+        result[app] = versions
+    return result
 
 
 # The order of upstream crimera/piko-newx's published patches-list.json
@@ -525,7 +728,9 @@ def reorder_patches_list(patches_list: Path) -> None:
 class CombinedBuild:
     piko_commit: str
     supported_versions: frozenset[str]
-    twitch_base: str
+    lurk_tag: str
+    lurk_commit: str
+    lurk_supported_versions: dict[str, list[str]]
     patches_list: Path | None = field(default=None)
 
 
@@ -543,15 +748,18 @@ def build_combined(
     supported_versions = get_supported_versions(
         (PIKO_SOURCES / XLITE_CONSTANTS).read_text(encoding="utf-8")
     )
+    lurk_tag, lurk_commit = lurk_base_info()
+    lurk_supported_versions = get_lurk_supported_versions()
 
     with tempfile.TemporaryDirectory(prefix="ayufa-patches-jp-") as temporary_directory:
-        piko_directory = Path(temporary_directory) / "piko"
+        temp_root = Path(temporary_directory)
+        piko_directory = temp_root / "piko"
 
         prepare_build_tree(piko_directory)
         _override_patcher_version(piko_directory)
         _adapt_piko_patch_context(piko_directory)
         report_translation_coverage(piko_directory)
-        inject_twitch_sources(piko_directory)
+        inject_lurk_sources(piko_directory, temp_root)
         set_project_version(piko_directory, bundle_version)
 
         subprocess.run(
@@ -602,7 +810,9 @@ def build_combined(
     return CombinedBuild(
         piko_commit=base_commit,
         supported_versions=supported_versions,
-        twitch_base=twitch_base_version(),
+        lurk_tag=lurk_tag,
+        lurk_commit=lurk_commit,
+        lurk_supported_versions=lurk_supported_versions,
         patches_list=patches_list,
     )
 
@@ -640,7 +850,10 @@ def main() -> None:
         "piko_branch": "x-lite",
         "piko_source": "sources/piko (translated source copy)",
         "x_supported_versions": sorted(result.supported_versions),
-        "twitch_base_version": result.twitch_base,
+        "lurk_tag": result.lurk_tag,
+        "lurk_commit": result.lurk_commit,
+        "lurk_source": "sources/lurk (translated source copy)",
+        "lurk_supported_versions": result.lurk_supported_versions,
         "patches_list_generated": result.patches_list is not None,
     }
     metadata_path.write_text(

@@ -10,10 +10,14 @@ permissions:
   pull-requests: write
   contents: read
 
+# Linux x64 jobs of trusted events run on ephemeral Beast VMs (DigitalPals/ci-platform
+# github-runners): push, workflow_dispatch, schedule and same-repository pull requests.
+# Fork pull requests, and everything while the BEAST_RUNNERS variable is "off", use
+# GitHub-hosted runners. The Beast runners' job hook rejects any other event as well.
 jobs:
   pull-request:
     name: Open pull request
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BEAST_RUNNERS != 'off' && (contains(fromJSON('["push","workflow_dispatch","schedule"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted","linux","x64","beast-johns-morphe-patches"]') || 'ubuntu-latest' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7

@@ -17,7 +17,7 @@ private const val SCREENSHOT_PRIVACY =
 /**
  * Removes Locket's screenshot/recording restrictions while the Extra switch is
  * on. The main window flag is cleared on resume, and Sentry is stopped from
- * attaching screenshots to events. The 2.2.3 native build renders dialogs in
+ * attaching screenshots to events. The 2.4.1 native build renders dialogs in
  * the activity window instead of React Native modal hosts, so there is no
  * separate modal secure-window helper to patch.
  */

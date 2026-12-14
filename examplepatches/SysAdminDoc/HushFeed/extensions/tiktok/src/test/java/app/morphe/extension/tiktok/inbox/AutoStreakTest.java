@@ -462,6 +462,25 @@ public class AutoStreakTest {
         assertFalse(report, report.toLowerCase(java.util.Locale.ROOT).contains("matt"));
     }
 
+    /**
+     * The contacts file is TikTok's. Android's default handler deletes a database SQLite calls
+     * corrupt, so a lookup in one it can't read has to leave it as it was.
+     */
+    @Test public void aContactsFileSqliteCannotReadIsLeftAlone() throws Exception {
+        contacts("100", "200", "alice", "Alice");
+        File file = context.getDatabasePath("db_im_contact-100");
+        byte[] damaged = DamagedContacts.damagePagesAfterTheFirst(file);
+
+        assertNull(StreakMessenger.findContact(context, "100", "alice"));
+        assertTrue("the handle lookup deleted the contacts file", file.isFile());
+        assertNull(StreakMessenger.findContactByName(context, "100", "Alice"));
+        assertTrue("the name lookup deleted the contacts file", file.isFile());
+        assertNull(StreakMessenger.findContactByUid(context, "100", "200"));
+        assertTrue("the uid lookup deleted the contacts file", file.isFile());
+
+        assertTrue(java.util.Arrays.equals(damaged, java.nio.file.Files.readAllBytes(file.toPath())));
+    }
+
     private void contacts(String self, String uid, String handle, String name) {
         File file = context.getDatabasePath("db_im_contact-" + self);
         file.getParentFile().mkdirs();
@@ -584,6 +603,40 @@ public class AutoStreakTest {
         // The main thread gets to the queued hand-off only now, after the try was counted as failed.
         shadowOf(Looper.getMainLooper()).idle();
         assertTrue(PushQuickActionReceiver.RECEIVED.isEmpty());
+    }
+
+    /** A friend who changes their @handle keeps getting the streak in the same chat (#626). */
+    @Test public void aFriendWhoRenamedTheirHandleIsFoundByTheChatTheirStreakWentTo() throws Exception {
+        contacts("200", "100", "Friend.One", "Friend");
+        Settings.AUTO_STREAK.save(true);
+        Settings.AUTO_STREAK_RECIPIENT.save("@friend.one");
+        assertTrue(sendNow().contains("Sent to 1/1 chats."));
+
+        // They rename. TikTok's contacts carry the new handle under the same uid.
+        File file = context.getDatabasePath("db_im_contact-200");
+        try (SQLiteDatabase database = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READWRITE)) {
+            database.execSQL("UPDATE IM_USER_BASE_INFO SET UNIQUE_ID = 'friend.renamed' WHERE UID = '100'");
+        }
+        assertEquals("Found Friend in your chats.", AutoStreak.recipientNote(context, "@friend.one"));
+
+        AutoStreak.nowForTests = at(2026, Calendar.OCTOBER, 1, 9, 0);
+        assertTrue(sendNow().contains("Sent to 1/1 chats."));
+
+        assertEquals(2, PushQuickActionReceiver.RECEIVED.size());
+        Uri link = Uri.parse(PushQuickActionReceiver.RECEIVED.get(1).getStringExtra(StreakMessenger.REPLY_EXTRA));
+        assertEquals("0:1:100:200", link.getQueryParameter("conv_id"));
+        assertEquals(AutoStreak.Result.DISPATCHED, AutoStreak.state().result);
+    }
+
+    /** Only a chat with one other person counts, and only while that person is still a contact. */
+    @Test public void aRenamedLookupNeedsAOneToOneChatWithSomeoneStillThere() {
+        contacts("200", "100", "friend.one", "Friend");
+        assertEquals("0:1:100:200", StreakMessenger.renamed(context, "200", "0:1:100:200").conversationId);
+        assertNull("not this account's chat", StreakMessenger.renamed(context, "200", "0:1:100:300"));
+        assertNull("nobody with that uid", StreakMessenger.renamed(context, "200", "0:1:200:999"));
+        assertNull("a group", StreakMessenger.renamed(context, "200", "0:2:7041:1"));
+        assertNull(StreakMessenger.renamed(context, "200", ""));
+        assertNull(StreakMessenger.renamed(context, null, "0:1:100:200"));
     }
 
     @Test public void someoneWithNoChatIsNotMessaged() throws Exception {

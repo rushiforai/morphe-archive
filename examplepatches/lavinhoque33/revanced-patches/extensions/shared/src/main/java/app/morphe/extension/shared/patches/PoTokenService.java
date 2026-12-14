@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -75,13 +76,13 @@ public class PoTokenService extends Service {
     private static final int CURRENT_TOKEN_CALLBACK_TRANSACTION = 2;
     private static final int API_METADATA_MAGIC = -204102970;
 
-    private final IBinder tokenService = new TokenServiceBinder();
-    private final IBinder broker = new BrokerBinder();
+    // The mounted application cannot instantiate a Service through its installed manifest.
+    static final IBinder BROKER = new BrokerBinder();
 
     @Override
     public IBinder onBind(Intent intent) {
         Logger.printInfo(() -> "PoTokenService: onBind: " + intent);
-        return broker;
+        return BROKER;
     }
 
     @Override
@@ -96,7 +97,9 @@ public class PoTokenService extends Service {
         super.onRebind(intent);
     }
 
-    private final class BrokerBinder extends InterfaceBinder {
+    private static final class BrokerBinder extends InterfaceBinder {
+        private final IBinder tokenService = new TokenServiceBinder();
+
         private BrokerBinder() {
             super(BROKER_DESCRIPTOR);
         }
@@ -137,7 +140,7 @@ public class PoTokenService extends Service {
         }
     }
 
-    private final class TokenServiceBinder extends InterfaceBinder {
+    private static final class TokenServiceBinder extends InterfaceBinder {
         private TokenServiceBinder() {
             super(TOKEN_SERVICE_DESCRIPTOR);
         }

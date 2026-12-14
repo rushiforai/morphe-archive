@@ -4,27 +4,26 @@
 Checks that the single bundle really contains both patch sets:
 
 - bundle structure: patch classes dex plus all three extension
-  payloads (newx, shared, twitch) and the
-  resource sets (addresources with the Japanese settings resources,
-  reactnative/, hermes/).
+  payloads (newx, shared, lurk) and the resource sets (addresources
+  with the Japanese settings resources, lurk/strings/ja.json,
+  compiled Hermes runtimes kick/chat.hbc, twitch/chat.hbc,
+  twitch/delayed.hbc).
 - MANIFEST metadata points at this project and carries a
   Patcher-Version.
 - patch inventory: since v1.2.0 the bundle ships upstream's patches
   individually again (no umbrella patches). When a patches-list.json
   from the build is given, it must contain exactly the patches of the
-  two source copies -- 51 for X (com.twitter.android) and 14 for
-  Twitch (tv.twitch.android.app; upstream 13 plus one Ayufa original).
-  (Until v1.8.1 the bundle also carried the KakaoTalk patch set and
-  its universal dependency "Disable Sentry telemetry"; both moved to
-  Ayufa/ayufa-patches in v1.9.0.) Since v1.2.1 the patch NAMES are
-  upstream's English names, never translated: the Morphe patcher
-  executes patches sorted by name, so translated names changed the
-  execution order versus upstream and broke patches on device (see
-  docs/UPSTREAM.md). Only descriptions and in-app UI strings are
-  Japanese, so every listed description must contain Japanese text.
-  Every listed name must also be present in classes.dex. When
-  upstream adds/removes/renames a patch, update EXPECTED_PATCHES
-  together with the source copies (see docs/UPSTREAM.md).
+  two source copies -- 51 for X (com.twitter.android) and 156 for
+  Lurk (Twitch 67, Kick 44, Rumble 45).
+  Since v1.2.1 the patch NAMES are upstream's English names, never
+  translated: the Morphe patcher executes patches sorted by name, so
+  translated names changed the execution order versus upstream and
+  broke patches on device (see docs/UPSTREAM.md). Only descriptions
+  and in-app UI strings are Japanese, so every listed description
+  must contain Japanese text. Every listed name must also be present
+  in classes.dex. When upstream adds/removes/renames a patch, update
+  EXPECTED_PATCHES together with the source copies (see
+  docs/UPSTREAM.md).
 
 Writes a bundle-summary.json next to the bundle and exits non-zero
 when any check fails.
@@ -40,9 +39,18 @@ from pathlib import Path
 EXPECTED_EXTENSIONS = {
     "extensions/newx.mpe",
     "extensions/shared.mpe",
-    "extensions/twitch.mpe",
+    "extensions/lurk.mpe",
 }
 JA_STRINGS_ENTRY = "addresources/values-ja-rJP/newx/strings.xml"
+LURK_JA_STRINGS_ENTRY = "lurk/strings/ja.json"
+EXPECTED_LURK_HERMES_ASSETS = {
+    "kick/chat.hbc",
+    "kick/chat.json",
+    "twitch/chat.hbc",
+    "twitch/chat.json",
+    "twitch/delayed.hbc",
+    "twitch/delayed.json",
+}
 # Named patches with no compatible packages that the bundle
 # legitimately contains. Currently none: the only one, upstream's
 # "Disable Sentry telemetry" (a dependency of the KakaoTalk
@@ -109,23 +117,167 @@ EXPECTED_PATCHES = {
         "NewX: Filter posts by keyword",
         "NewX: Translator",
     },
-    "tv.twitch.android.app": {
-        "Block client-requested ads",
-        "Hide feed and display ads",
-        "Block stream ads",
-        "Auto-claim bonus channel points",
+    "com.kick.mobile": {
+        "Background audio",
+        "Black theme",
+        "Block update prompts",
+        "Chat filters",
+        "Chat search",
+        "Chat text size",
+        "Chat timestamps",
+        "Clean share links",
+        "Clone app",
+        "Default video quality",
+        "Disable analytics",
+        "Disable autoplay",
+        "Disable low latency",
+        "Don't save searches",
+        "Fill screen",
+        "Fix Back on Home",
+        "Fix chat replay",
+        "Guest chat",
+        "Hide Clips",
+        "Hide Home sections",
+        "Hide KICKs tipping",
+        "Hide chat highlights",
+        "Hide mature content warning",
+        "Hide rating prompt",
+        "Hide subscription upsells",
+        "Lurk icon",
+        "Lurk in account menu",
+        "Mute live ads",
+        "Player gestures",
+        "Refresh stream",
+        "Remove tracking permissions",
+        "Rename app",
         "Show deleted messages",
-        "Inspect Twitch APK",
-        "Playback diagnostics",
-        "Favorite emotes",
-        "BTTV, FFZ and 7TV emotes",
-        "Hide subscription discount banners",
-        "Hide Turbo promotions",
-        "Reload stream",
-        "UI settings",
-        # Ayufa original patch (not from upstream; added in v1.3.0).
-        # Its name is English by the same never-translate rule.
-        "Ayufa: Startup tab",
+        "Show exact counts",
+        "Show video stats",
+        "Skip VOD ad sessions",
+        "Skip interval",
+        "Sleep timer",
+        "Startup tab",
+        "Stop host redirects",
+        "System navigation bar",
+        "Tabletop mode",
+        "Third-party badges",
+        "Third-party emotes",
+    },
+    "com.rumble.battles": {
+        "Audio interruptions",
+        "Background audio",
+        "Black theme",
+        "Block ads",
+        "Block update prompts",
+        "Chat filters",
+        "Chat timestamps",
+        "Clean share links",
+        "Clone app",
+        "Default playback speed",
+        "Default video quality",
+        "Disable analytics",
+        "Disable autoplay",
+        "Disable tracking SDKs",
+        "Don't save searches",
+        "Fill screen",
+        "Guest chat",
+        "Hide Create tab",
+        "Hide Home sections",
+        "Hide Join and Shop buttons",
+        "Hide Premium upsells",
+        "Hide Shorts",
+        "Hide chat clutter",
+        "Hide comments and related videos",
+        "Hide cookie notice",
+        "Hide premium-only videos",
+        "Hide tipping and Rants",
+        "Keep screen on while paused",
+        "Local Premium features",
+        "Lurk icon",
+        "Player gestures",
+        "Refresh stream",
+        "Remember playback speed",
+        "Remote control",
+        "Remove tracking permissions",
+        "Rename app",
+        "Resume videos when signed out",
+        "Show deleted messages",
+        "Show exact counts",
+        "Show video stats",
+        "Skip interval",
+        "Sleep timer",
+        "Startup tab",
+        "Tabletop mode",
+        "Video info while paused",
+    },
+    "tv.twitch.android.app": {
+        "Audio button in picture-in-picture",
+        "Auto-claim Drops",
+        "Auto-claim channel points",
+        "Avoid stitched ads",
+        "Background audio",
+        "Black theme",
+        "Block client ads",
+        "Block display ads",
+        "Block update prompts",
+        "Chat appearance",
+        "Chat filters",
+        "Chat overlay",
+        "Chat timestamps",
+        "Clean share links",
+        "Clone app",
+        "Compact chat",
+        "Compact stream info",
+        "Default video quality",
+        "Disable analytics",
+        "Disable autoplay",
+        "Disable low latency",
+        "Don't save searches",
+        "Download clips",
+        "Emote and badge info",
+        "Fill screen",
+        "Fix notifications",
+        "Fix startup hangs",
+        "Fix web page errors",
+        "Force ExoPlayer",
+        "Force landscape",
+        "Guest chat",
+        "Hide Bits tipping",
+        "Hide Clips",
+        "Hide Home sections",
+        "Hide chat header and input",
+        "Hide chat highlights",
+        "Hide content label",
+        "Hide cookie notice",
+        "Hide follow and notification buttons",
+        "Hide mature content warning",
+        "Hide player buttons",
+        "Hide subscription upsells",
+        "Highlight first-time chatters",
+        "Hold backspace",
+        "Hold for 2x speed",
+        "Keep Drops banner",
+        "Latency badge",
+        "Lurk icon",
+        "Mute live ads",
+        "Navigation bar",
+        "Player gestures",
+        "Playlist proxy",
+        "Refresh stream",
+        "Remove tracking permissions",
+        "Rename app",
+        "Show deleted messages",
+        "Show exact counts",
+        "Show video stats",
+        "Sleep timer",
+        "Startup tab",
+        "Tablet layout",
+        "Tabletop mode",
+        "Third-party badges",
+        "Third-party emotes",
+        "Use native player",
+        "VOD chapters",
+        "Watch without signing in",
     },
 }
 # Upstream crimera/piko-newx v3.73.0's published patches-list.json
@@ -191,12 +343,12 @@ EXPECTED_LISTED_COUNT = sum(
 # post dividers).
 DEX_CODE_MARKERS = [
     b"app/crimera/patches/newx",
-    b"dev/twitchpatches/patches",
+    b"io/github/jordanwoodson/patches/twitch",
+    b"io/github/jordanwoodson/patches/kick",
+    b"io/github/jordanwoodson/patches/rumble",
     b"newx.timeline.hide_post_dividers",
 ]
-# The Twitch settings screen title must be inside the Twitch extension
-# payload (the feature toggles live there at runtime).
-TWITCH_EXTENSION_MARKER = "パッチ設定"
+LURK_EXTENSION_MARKER = b"io/github/jordanwoodson/extension"
 def fail(message: str, failures: list[str]) -> None:
     failures.append(message)
     print(f"FAIL: {message}")
@@ -270,23 +422,37 @@ def main() -> int:
             dex = b""
         summary["dex_bytes"] = len(dex)
 
-        twitch_ext = (
-            archive.read("extensions/twitch.mpe")
-            if "extensions/twitch.mpe" in names
+        lurk_ext = (
+            archive.read("extensions/lurk.mpe")
+            if "extensions/lurk.mpe" in names
             else b""
         )
 
-        rn_assets = [n for n in names if n.startswith("reactnative/") and n.endswith(".js")]
-        if len(rn_assets) >= 20:
-            ok(f"reactnative assets present: {len(rn_assets)} js files")
+        missing_hermes = sorted(EXPECTED_LURK_HERMES_ASSETS - names)
+        if not missing_hermes:
+            ok(f"Lurk compiled Hermes assets present: {len(EXPECTED_LURK_HERMES_ASSETS)} files")
         else:
-            fail(f"reactnative assets incomplete: {len(rn_assets)} js files", failures)
-        summary["reactnative_js_files"] = len(rn_assets)
+            fail(f"Lurk Hermes assets missing: {missing_hermes}", failures)
 
-        if any(n.startswith("hermes/") for n in names):
-            ok("hermes assets present")
+        if LURK_JA_STRINGS_ENTRY in names:
+            lurk_ja = json.loads(archive.read(LURK_JA_STRINGS_ENTRY).decode("utf-8"))
+            lurk_screen_count = len(lurk_ja.get("screen", {}))
+            lurk_settings_count = len(lurk_ja.get("settings", {}))
+            lurk_total = lurk_screen_count + lurk_settings_count
+            if lurk_ja.get("language") == "日本語" and lurk_total >= 600:
+                ok(
+                    f"Lurk Japanese strings present: {lurk_total} "
+                    f"(screen {lurk_screen_count} + settings {lurk_settings_count})"
+                )
+            else:
+                fail(
+                    f"Lurk Japanese strings incomplete: language={lurk_ja.get('language')!r}, "
+                    f"total={lurk_total}",
+                    failures,
+                )
+            summary["lurk_ja_strings"] = lurk_total
         else:
-            fail("hermes assets missing", failures)
+            fail(f"Lurk Japanese strings missing: {LURK_JA_STRINGS_ENTRY}", failures)
 
         if JA_STRINGS_ENTRY in names:
             ja_xml = archive.read(JA_STRINGS_ENTRY).decode("utf-8")
@@ -335,10 +501,10 @@ def main() -> int:
             ok(f"dex code marker present: {marker.decode()}")
         else:
             fail(f"dex code marker missing: {marker.decode()}", failures)
-    if TWITCH_EXTENSION_MARKER.encode("utf-8") in twitch_ext:
-        ok("Twitch extension contains the パッチ設定 screen strings")
+    if LURK_EXTENSION_MARKER in lurk_ext:
+        ok("Lurk extension contains io/github/jordanwoodson/extension classes")
     else:
-        fail("Twitch extension lacks パッチ設定 strings", failures)
+        fail("Lurk extension lacks io/github/jordanwoodson/extension classes", failures)
 
     listed: list[dict] = []
     if args.patches_list:
@@ -351,6 +517,8 @@ def main() -> int:
                 f"expected exactly {EXPECTED_LISTED_COUNT} "
                 f"(X {len(EXPECTED_PATCHES['com.twitter.android'])} + "
                 f"Twitch {len(EXPECTED_PATCHES['tv.twitch.android.app'])} + "
+                f"Kick {len(EXPECTED_PATCHES['com.kick.mobile'])} + "
+                f"Rumble {len(EXPECTED_PATCHES['com.rumble.battles'])} + "
                 f"universal {len(EXPECTED_UNIVERSAL_PATCHES)})",
                 failures,
             )
@@ -426,6 +594,12 @@ def main() -> int:
     summary["twitch_patch_count"] = sum(
         1 for p in listed if "tv.twitch.android.app" in p["packages"]
     )
+    summary["kick_patch_count"] = sum(
+        1 for p in listed if "com.kick.mobile" in p["packages"]
+    )
+    summary["rumble_patch_count"] = sum(
+        1 for p in listed if "com.rumble.battles" in p["packages"]
+    )
 
     summary_path = (
         Path(args.summary)
@@ -439,7 +613,9 @@ def main() -> int:
     print(f"summary written: {summary_path}")
     print(
         f"patches: NewX (X) = {summary['newx_patch_count']}, "
-        f"Twitch = {summary['twitch_patch_count']}"
+        f"Twitch = {summary['twitch_patch_count']}, "
+        f"Kick = {summary['kick_patch_count']}, "
+        f"Rumble = {summary['rumble_patch_count']}"
     )
 
     if failures:

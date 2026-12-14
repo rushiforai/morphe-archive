@@ -36,7 +36,5 @@ internal object GiphyPingbackFingerprint : Fingerprint(
     strings = listOf("api_key", "pingback_id"),
 )
 
-/** Opens Tenor's registerview / registershare / registeraction URL (the AsyncTask's background work). */
-internal object TenorRegisterFingerprint : Fingerprint(
-    strings = listOf("GRS_TenorRegisterManager", "url is null"),
-)
+// TenorRegisterFingerprint was removed in 5.9.50.48: the Tenor register code and both strings have
+// zero references (the GIF revenue share now only ships GIPHY). No replacement anchor exists.

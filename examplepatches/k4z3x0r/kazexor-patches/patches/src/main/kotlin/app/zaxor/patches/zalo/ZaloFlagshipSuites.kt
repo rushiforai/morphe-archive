@@ -33,7 +33,7 @@ val zaloPhishingLinkSandboxPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Security & Privacy")
+    category("01 · Security & Privacy")
     dependsOn(
         nativeSignaturePatch,
         phishingLinkGuardPatch,
@@ -48,7 +48,7 @@ val zaloExifCccdVaultPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Security & Privacy")
+    category("01 · Security & Privacy")
     dependsOn(
         nativeSignaturePatch,
         stripPhotoExifPatch,
@@ -63,7 +63,7 @@ val zaloBiometricRelockGuardPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Security & Privacy")
+    category("01 · Security & Privacy")
     dependsOn(
         nativeSignaturePatch,
         biometricAppLockPatch,
@@ -79,7 +79,7 @@ val zaloRecentsBlurNotifShieldPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Security & Privacy")
+    category("01 · Security & Privacy")
     dependsOn(
         nativeSignaturePatch,
         hideInRecentsPatch,
@@ -101,7 +101,7 @@ val zaloMasterGhostModePresencePatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Security & Privacy")
+    category("01 · Security & Privacy")
     dependsOn(
         nativeSignaturePatch,
         oneTapGhostModePatch,
@@ -118,7 +118,7 @@ val zaloAntiRecallVaultKeeperPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Security & Privacy")
+    category("01 · Security & Privacy")
     dependsOn(
         nativeSignaturePatch,
         recalledMessageVaultPatch,
@@ -133,7 +133,7 @@ val zaloStealthReceiptTypingShieldsPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Security & Privacy")
+    category("01 · Security & Privacy")
     dependsOn(
         nativeSignaturePatch,
         hideReadReceiptsPatch,
@@ -151,7 +151,7 @@ val zaloReadOnlyChatLockPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Security & Privacy")
+    category("01 · Security & Privacy")
     dependsOn(
         nativeSignaturePatch,
         readOnlyChatsPatch,
@@ -166,7 +166,7 @@ val zaloCustomTtlE2eeEverywherePatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Security & Privacy")
+    category("01 · Security & Privacy")
     dependsOn(
         nativeSignaturePatch,
         customDisappearingTtlPatch,
@@ -186,7 +186,7 @@ val zaloAdFreeInboxFeedZVideoPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Ads & Telemetry")
+    category("07 · Ads & Telemetry")
     dependsOn(
         nativeSignaturePatch,
         disableSponsoredAdsPatch,
@@ -204,7 +204,7 @@ val zaloZeroTelemetryTrackersBlockerPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Ads & Telemetry")
+    category("07 · Ads & Telemetry")
     dependsOn(
         nativeSignaturePatch,
         disableTelemetryPatch,
@@ -221,7 +221,7 @@ val zaloCleanSearchPrivateDnsNagsPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Ads & Telemetry")
+    category("07 · Ads & Telemetry")
     dependsOn(
         nativeSignaturePatch,
         cleanGlobalSearchPatch,
@@ -243,7 +243,7 @@ val zaloConfirmCallHideListButtonPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Security & Privacy")
+    category("01 · Security & Privacy")
     dependsOn(
         nativeSignaturePatch,
         confirmBeforeCallPatch,
@@ -259,7 +259,7 @@ val zaloConfirmSendStickerLeaveGuardsPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Security & Privacy")
+    category("01 · Security & Privacy")
     dependsOn(
         nativeSignaturePatch,
         confirmSendGuardPatch,
@@ -280,7 +280,7 @@ val zaloOfflineImageOcrQrScannerPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         imageOcrPatch,
@@ -295,7 +295,7 @@ val zaloVietQrBillSplitterEntityStudioPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         chatEntityExtractorPatch,
@@ -310,7 +310,7 @@ val zaloLiveMediaInfoInspectorPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         mediaInfoPatch,
@@ -329,7 +329,7 @@ val zaloContactNotesBookmarksVaultPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         contactNotesPatch,
@@ -345,7 +345,7 @@ val zaloLocalRemindersAutoDraftsPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         localMessageReminderPatch,
@@ -361,7 +361,7 @@ val zaloGlassInboxChipsWorkLabelsPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         inboxFilterChipsPatch,
@@ -377,7 +377,7 @@ val zaloMyCloudPinningNicknamesPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         unlockMyCloudHideAndPinningPatch,
@@ -395,7 +395,7 @@ val zaloOfflineChatHistoryExporterPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         offlineChatExporterPatch,
@@ -414,7 +414,7 @@ val zaloFastPushAcceleratorPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Notifications")
+    category("06 · Notifications")
     dependsOn(
         nativeSignaturePatch,
         fastNotificationsPatch,
@@ -429,7 +429,7 @@ val zaloSmartNotifRulesHistoryCooldownPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Notifications")
+    category("06 · Notifications")
     dependsOn(
         nativeSignaturePatch,
         notificationRulesPatch,
@@ -447,7 +447,7 @@ val zaloNotifQuickReadPromoStrangerPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Notifications")
+    category("06 · Notifications")
     dependsOn(
         nativeSignaturePatch,
         notificationMarkAsReadPatch,
@@ -464,7 +464,7 @@ val zaloCustomPerContactRingtonesPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Notifications")
+    category("06 · Notifications")
     dependsOn(
         nativeSignaturePatch,
         customSoundsPatch,
@@ -484,7 +484,7 @@ val zaloPrismGlassAgslChromePatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Appearance")
+    category("04 · Appearance")
     dependsOn(
         nativeSignaturePatch,
         liquidGlassNavigationBarPatch,
@@ -501,7 +501,7 @@ val zaloAccentTextColorAvatarCometPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Appearance")
+    category("04 · Appearance")
     dependsOn(
         nativeSignaturePatch,
         customAccentColorPatch,
@@ -518,7 +518,7 @@ val zaloWallpaperContrastTimestampsPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Appearance")
+    category("04 · Appearance")
     dependsOn(
         nativeSignaturePatch,
         customChatWallpaperPatch,
@@ -534,7 +534,7 @@ val zaloCustomTypefaceFontScalePatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Appearance")
+    category("04 · Appearance")
     dependsOn(
         nativeSignaturePatch,
         customFontPatch,
@@ -550,7 +550,7 @@ val zaloOledNightDimmer120HzPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Appearance")
+    category("04 · Appearance")
     dependsOn(
         nativeSignaturePatch,
         oledNightDimmerPatch,
@@ -570,7 +570,7 @@ val zaloNavTabsMinimalTopBarPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Layout & Declutter")
+    category("05 · Layout & Declutter")
     dependsOn(
         nativeSignaturePatch,
         customizeNavigationTabsPatch,
@@ -586,7 +586,7 @@ val zaloInboxBoxesOaDeclutterPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Layout & Declutter")
+    category("05 · Layout & Declutter")
     dependsOn(
         nativeSignaturePatch,
         cleanChatListPatch,
@@ -606,7 +606,7 @@ val zaloHideBannersTooltipsRedDotsPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Layout & Declutter")
+    category("05 · Layout & Declutter")
     dependsOn(
         nativeSignaturePatch,
         hideFriendSuggestionsPatch,
@@ -625,7 +625,7 @@ val zaloTimelineStoriesZVideoControlPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Layout & Declutter")
+    category("05 · Layout & Declutter")
     dependsOn(
         nativeSignaturePatch,
         hideStoriesBarPatch,
@@ -646,7 +646,7 @@ val zaloContactsGridFocusReaderMusicPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Layout & Declutter")
+    category("05 · Layout & Declutter")
     dependsOn(
         nativeSignaturePatch,
         searchRecentContactsGridPatch,
@@ -667,7 +667,7 @@ val zaloPureJavaCallRecorderPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Calls & Media")
+    category("02 · Calls & Media")
     dependsOn(
         nativeSignaturePatch,
         callRecordingPatch,
@@ -682,7 +682,7 @@ val zaloCallNetworkHudVolumeBoostPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Calls & Media")
+    category("02 · Calls & Media")
     dependsOn(
         nativeSignaturePatch,
         callNetworkQualityHudPatch,
@@ -698,7 +698,7 @@ val zaloVideoCallEnhancementsToastPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Calls & Media")
+    category("02 · Calls & Media")
     dependsOn(
         nativeSignaturePatch,
         enhanceVideoCallsPatch,
@@ -714,7 +714,7 @@ val zaloFloatingChatHeadsBoundsGuardPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Calls & Media")
+    category("02 · Calls & Media")
     dependsOn(
         nativeSignaturePatch,
         chatHeadsPatch,
@@ -735,7 +735,7 @@ val zaloLosslessPhotoVideoUploadPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Calls & Media")
+    category("02 · Calls & Media")
     dependsOn(
         nativeSignaturePatch,
         sendPhotoAsFilePatch,
@@ -751,7 +751,7 @@ val zaloMediaStorySaverExpiredAccessPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Calls & Media")
+    category("02 · Calls & Media")
     dependsOn(
         nativeSignaturePatch,
         saveMediaPatch,
@@ -767,7 +767,7 @@ val zaloStudioVoiceNotesSpeedSaverPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Calls & Media")
+    category("02 · Calls & Media")
     dependsOn(
         nativeSignaturePatch,
         voiceNoteToolsPatch,
@@ -783,7 +783,7 @@ val zaloStickerGifSaverCompactTrayPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Calls & Media")
+    category("02 · Calls & Media")
     dependsOn(
         nativeSignaturePatch,
         saveStickerPatch,
@@ -802,7 +802,7 @@ val zaloWallCommentGooglePhotosPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Calls & Media")
+    category("02 · Calls & Media")
     dependsOn(
         nativeSignaturePatch,
         wallCommentGooglePhotosPatch,
@@ -821,7 +821,7 @@ val zaloRichComposerVnCalculatorPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         richTextFormattingPatch,
@@ -838,7 +838,7 @@ val zaloInlineTranslatorSmartAutoReplyPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         inlineMessageTranslatorPatch,
@@ -854,7 +854,7 @@ val zaloExternalLinksCopyTimestampsPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         openLinksExternallyPatch,
@@ -872,7 +872,7 @@ val zaloChatErgonomicsMultiSelectPinPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         autoHideKeyboardPatch,
@@ -890,7 +890,7 @@ val zaloCustomReactionsThanosDeletePatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Studios & Productivity")
+    category("03 · Studios & Productivity")
     dependsOn(
         nativeSignaturePatch,
         disableChatEffectsPatch,
@@ -912,7 +912,7 @@ val zaloMicroGDriveBackupOAuthPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Backup & System")
+    category("08 · Backup & System")
     dependsOn(
         nativeSignaturePatch,
         restoreGoogleDriveBackupPatch,
@@ -929,7 +929,7 @@ val zaloBackupIntervalUnlimitedMediaAgePatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Backup & System")
+    category("08 · Backup & System")
     dependsOn(
         nativeSignaturePatch,
         configurableBackupIntervalPatch,
@@ -945,7 +945,7 @@ val zaloMicroGMapsLocationBridgePatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Backup & System")
+    category("08 · Backup & System")
     dependsOn(
         nativeSignaturePatch,
         googleMapsMicroGPatch,
@@ -975,7 +975,7 @@ val zaloHiddenFeaturesLabPatch = patch(
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
-    category("Labs")
+    category("10 · Experimental Labs")
     dependsOn(
         nativeSignaturePatch,
         hiddenZaloFeaturesPatch,

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-10T23:50:00",
-  "description": "Dieci patch per Oto Music 5.1.8 (280050108). Imposta Aura Music come fonte Canvas predefinita e semplifica le impostazioni Canvas.",
-  "download_url": "https://github.com/SimpleDevPerson/oto-patches/releases/download/v1.2.4/oto-patches-1.2.4.mpp",
+  "created_at": "2026-12-13T18:27:27",
+  "description": "Dieci patch per Oto Music 5.1.8 (280050108). Uniforma i popup delle impostazioni Canvas e Last.fm e corregge l’apertura della pagina Last.fm.",
+  "download_url": "https://github.com/SimpleDevPerson/oto-patches/releases/download/v1.2.6/oto-patches-1.2.6.mpp",
   "signature_download_url": "",
-  "version": "1.2.4"
+  "version": "1.2.6"
 }

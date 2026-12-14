@@ -5,8 +5,8 @@ package app.zaxor.patches.netflix
 
 import app.zaxor.patches.netflix.ads.blockUmaPopupsPatch
 import app.zaxor.patches.netflix.ads.declutterHomeFeedPatch
-import app.zaxor.patches.netflix.ads.disableSmartDownloadsPatch
 import app.zaxor.patches.netflix.ads.hideGamesRowsPatch
+import app.zaxor.patches.netflix.ads.hideHouseholdPromptsPatch
 import app.zaxor.patches.netflix.ads.hidePauseAdsPatch
 import app.zaxor.patches.netflix.ads.hidePlayerButtonsPatch
 import app.zaxor.patches.netflix.ads.hideRatingPromptPatch
@@ -14,56 +14,33 @@ import app.zaxor.patches.netflix.ads.muteFeedTrailersPatch
 import app.zaxor.patches.netflix.ads.removeNavTabsPatch
 import app.zaxor.patches.netflix.ads.skipAdsPatch
 import app.zaxor.patches.netflix.appearance.amoledDarkThemePatch
-import app.zaxor.patches.netflix.appearance.appRefreshRatePatch
 import app.zaxor.patches.netflix.appearance.autoSelectProfilePatch
 import app.zaxor.patches.netflix.appearance.customAppNamePatch
-import app.zaxor.patches.netflix.appearance.customBrowseFontScalePatch
-import app.zaxor.patches.netflix.appearance.disableHapticFeedbackPatch
-import app.zaxor.patches.netflix.appearance.doubleBackExitPatch
-import app.zaxor.patches.netflix.appearance.enableSplitScreenPatch
-import app.zaxor.patches.netflix.appearance.grayscaleBrowseModePatch
+import app.zaxor.patches.netflix.appearance.displayAndRefreshSuitePatch
 import app.zaxor.patches.netflix.appearance.hiddenCategoriesPatch
 import app.zaxor.patches.netflix.appearance.skipStartupSplashPatch
 import app.zaxor.patches.netflix.appearance.storageArtworkCleanerPatch
+import app.zaxor.patches.netflix.appearance.systemIntegrationAndNotesPatch
 import app.zaxor.patches.netflix.appearance.unlockCatalogLanguagesPatch
 import app.zaxor.patches.netflix.appearance.watchTimeGuardPatch
-import app.zaxor.patches.netflix.appearance.watchlistNotesPatch
-import app.zaxor.patches.netflix.appearance.thermalPlaybackGovernorPatch
-import app.zaxor.patches.netflix.playback.highContrastSubtitleBoxPatch
-import app.zaxor.patches.netflix.playback.audioChannelBalancePatch
-import app.zaxor.patches.netflix.playback.audioVolumeBoostPatch
+import app.zaxor.patches.netflix.playback.audioDspSuitePatch
 import app.zaxor.patches.netflix.playback.autoPauseNoisyPatch
 import app.zaxor.patches.netflix.playback.autoSkipPatch
 import app.zaxor.patches.netflix.playback.backgroundPlaybackPatch
-import app.zaxor.patches.netflix.playback.cinemaNightFilterPatch
-import app.zaxor.patches.netflix.playback.customControlsTimeoutPatch
-import app.zaxor.patches.netflix.playback.customHoldSpeedPatch
-import app.zaxor.patches.netflix.playback.customSeekStepPatch
 import app.zaxor.patches.netflix.playback.customSubtitleStylePatch
 import app.zaxor.patches.netflix.playback.defaultVideoZoomPatch
 import app.zaxor.patches.netflix.playback.disableAutoplayPatch
 import app.zaxor.patches.netflix.playback.disablePauseTimeoutPatch
-import app.zaxor.patches.netflix.playback.disablePostPlayShrinkPatch
-import app.zaxor.patches.netflix.playback.earHealthGuardPatch
 import app.zaxor.patches.netflix.playback.enablePictureInPicturePatch
 import app.zaxor.patches.netflix.playback.expandedPlaybackSpeedPatch
-import app.zaxor.patches.netflix.playback.hideContentAdvisoryPatch
-import app.zaxor.patches.netflix.playback.horizontalSwipeSeekPatch
-import app.zaxor.patches.netflix.playback.keepBrightnessPatch
-import app.zaxor.patches.netflix.playback.keepScreenAwakePatch
-import app.zaxor.patches.netflix.playback.offlineDownloadTweaksPatch
-import app.zaxor.patches.netflix.playback.perDeviceAudioProfilesPatch
-import app.zaxor.patches.netflix.playback.playerABLoopPatch
-import app.zaxor.patches.netflix.playback.playerOrientationPatch
-import app.zaxor.patches.netflix.playback.playerSwipeGesturesPatch
-import app.zaxor.patches.netflix.playback.playerTouchLockPatch
+import app.zaxor.patches.netflix.playback.playerGesturesSuitePatch
+import app.zaxor.patches.netflix.playback.playerOrientationAndRotationPatch
+import app.zaxor.patches.netflix.playback.playerScreenAndBrightnessPatch
+import app.zaxor.patches.netflix.playback.playerToolboxAndDownloadsPatch
 import app.zaxor.patches.netflix.playback.preferredLanguagePatch
 import app.zaxor.patches.netflix.playback.removeBitrateCapPatch
-import app.zaxor.patches.netflix.playback.respectRotationLockPatch
-import app.zaxor.patches.netflix.playback.sceneBookmarksPatch
 import app.zaxor.patches.netflix.playback.skipStillWatchingPatch
 import app.zaxor.patches.netflix.playback.unlockCodecsAndHdrPatch
-import app.zaxor.patches.netflix.playback.volumeKeySeekPatch
 import app.zaxor.patches.netflix.privacy.blockPromoNotificationsPatch
 import app.zaxor.patches.netflix.privacy.blockTelemetryPatch
 import app.zaxor.patches.netflix.privacy.bypassForcedUpdatePatch
@@ -73,6 +50,7 @@ import app.zaxor.patches.netflix.privacy.networkProxyPatch
 import app.zaxor.patches.netflix.privacy.sanitizeShareLinksPatch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.setup.bypassTamperProtectionPatch
+import app.zaxor.patches.netflix.setup.clonePackagePatch
 import app.zaxor.patches.netflix.setup.disablePlayStoreUpdatesPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants
 import app.zaxor.patches.netflix.shared.NetflixFeatureId
@@ -86,20 +64,18 @@ class NetflixExtensionSyncTest {
     private val allPatches = listOf(
         bypassTamperProtectionPatch,
         netflixSettingsMenuPatch,
+        clonePackagePatch,
         autoSkipPatch,
         skipStillWatchingPatch,
         disablePauseTimeoutPatch,
         backgroundPlaybackPatch,
         enablePictureInPicturePatch,
         disableAutoplayPatch,
-        respectRotationLockPatch,
-        keepBrightnessPatch,
-        customHoldSpeedPatch,
-        customSeekStepPatch,
-        keepScreenAwakePatch,
+        playerOrientationAndRotationPatch,
+        playerScreenAndBrightnessPatch,
+        playerGesturesSuitePatch,
         unlockCodecsAndHdrPatch,
-        offlineDownloadTweaksPatch,
-        playerSwipeGesturesPatch,
+        playerToolboxAndDownloadsPatch,
         skipAdsPatch,
         hidePauseAdsPatch,
         removeNavTabsPatch,
@@ -108,7 +84,7 @@ class NetflixExtensionSyncTest {
         hiddenCategoriesPatch,
         unlockCatalogLanguagesPatch,
         amoledDarkThemePatch,
-        enableSplitScreenPatch,
+        systemIntegrationAndNotesPatch,
         customAppNamePatch,
         blockTelemetryPatch,
         hideDeviceIdentifiersPatch,
@@ -116,46 +92,25 @@ class NetflixExtensionSyncTest {
         autoSelectProfilePatch,
         customSubtitleStylePatch,
         expandedPlaybackSpeedPatch,
-        hideContentAdvisoryPatch,
-        disablePostPlayShrinkPatch,
-        blockUmaPopupsPatch,
-        sanitizeShareLinksPatch,
-        audioVolumeBoostPatch,
-        hidePlayerButtonsPatch,
         defaultVideoZoomPatch,
+        blockUmaPopupsPatch,
+        hideHouseholdPromptsPatch,
+        sanitizeShareLinksPatch,
+        audioDspSuitePatch,
+        hidePlayerButtonsPatch,
         removeBitrateCapPatch,
         preferredLanguagePatch,
-        disableHapticFeedbackPatch,
         disablePlayStoreUpdatesPatch,
         skipStartupSplashPatch,
-        customControlsTimeoutPatch,
-        playerOrientationPatch,
-        cinemaNightFilterPatch,
-        playerABLoopPatch,
-        appRefreshRatePatch,
+        displayAndRefreshSuitePatch,
         muteFeedTrailersPatch,
-        disableSmartDownloadsPatch,
         blockPromoNotificationsPatch,
         hideRatingPromptPatch,
         networkProxyPatch,
-        horizontalSwipeSeekPatch,
-        playerTouchLockPatch,
         watchTimeGuardPatch,
         netflixAppLockPatch,
-        doubleBackExitPatch,
-        earHealthGuardPatch,
-        perDeviceAudioProfilesPatch,
         autoPauseNoisyPatch,
-        volumeKeySeekPatch,
-        sceneBookmarksPatch,
-        audioChannelBalancePatch,
-        watchlistNotesPatch,
-        grayscaleBrowseModePatch,
-        customBrowseFontScalePatch,
         storageArtworkCleanerPatch,
-        // Wave V Original Non-Root Innovations (2 distinct; Night DRC, Binge Timer & Timecode Vault unified into canonical owners)
-        highContrastSubtitleBoxPatch,
-        thermalPlaybackGovernorPatch,
     )
 
     private fun resolveRepoRoot(): File {
@@ -170,11 +125,12 @@ class NetflixExtensionSyncTest {
     private val optInPatches = setOf(
         customAppNamePatch,
         disablePlayStoreUpdatesPatch,
+        clonePackagePatch,
     )
 
     @Test
-    fun `all 71 Netflix Studio & Feature patches have valid defaults and target com_netflix_mediaclient`() {
-        assertEquals(71, allPatches.size)
+    fun `all 49 Netflix Studio & Feature patches have valid defaults and target com_netflix_mediaclient`() {
+        assertEquals(49, allPatches.size)
         val names = allPatches.mapNotNull { it.name }
         assertEquals(allPatches.size, names.size)
         assertEquals(allPatches.size, names.toSet().size)
@@ -227,6 +183,7 @@ class NetflixExtensionSyncTest {
             NetflixFeatureId.HIDE_CONTENT_ADVISORY,
             NetflixFeatureId.DISABLE_POST_PLAY_SHRINK,
             NetflixFeatureId.BLOCK_UMA_POPUPS,
+            NetflixFeatureId.HOUSEHOLD_PROMPT_GUARD,
             NetflixFeatureId.SANITIZE_SHARE_LINKS,
             NetflixFeatureId.AUDIO_VOLUME_BOOST,
             NetflixFeatureId.HIDE_PLAYER_BUTTONS,
@@ -264,8 +221,16 @@ class NetflixExtensionSyncTest {
             NetflixFeatureId.NF_HIGH_CONTRAST_SUBTITLE_BOX,
             NetflixFeatureId.NF_THERMAL_PLAYBACK_GOVERNOR,
             NetflixFeatureId.EXPERIMENTS_FLAG_LAB,
+            NetflixFeatureId.CLONE_PACKAGE,
+            NetflixFeatureId.TRAKT_SCROBBLER,
+            NetflixFeatureId.AI_SUB_TRANSLATOR,
+            NetflixFeatureId.RANDOM_EPISODE_PICKER,
+            NetflixFeatureId.CUSTOM_ASPECT_ZOOM,
+            NetflixFeatureId.STUDY_AUTO_PAUSE,
+            NetflixFeatureId.PIN_MY_LIST_TOP,
+            NetflixFeatureId.INLINE_WORD_LOOKUP,
         )
-        assertEquals(71, kotlinIds.size)
+        assertEquals(80, kotlinIds.size)
 
         val root = resolveRepoRoot()
         val featureFile = File(root, "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixPatchFeature.java")

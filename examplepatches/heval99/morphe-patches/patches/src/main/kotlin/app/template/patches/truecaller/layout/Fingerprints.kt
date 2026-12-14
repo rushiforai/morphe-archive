@@ -294,14 +294,16 @@ internal object CallLogHistoryRowToStringFingerprint : Fingerprint(
     ),
 )
 
-// The revamped call log's row mapper (b98.G(List) in 26.41.5): for each CallLogHistoryEntryData it
-// picks the context action (SAVE_CONTACT, ...), the name (Resource UNKNOWN when there is no name or
-// number) and the subtitle label (Resource RECORDING / VIDEO / WHATSAPP / WHATSAPP_VIDEO / ..., or a
-// text label), then builds one HistoryEntry. The kept enum constants are matched in that order.
+// The revamped call log's row mapper (nf8.l(List, boolean) in 26.48.7): for each
+// CallLogHistoryEntryData it picks the context action (SAVE_CONTACT, ...), the name (Resource
+// UNKNOWN when there is no name or number) and the subtitle label (Resource RECORDING / VIDEO /
+// WHATSAPP / WHATSAPP_VIDEO / ..., or a text label), then builds one HistoryEntry. The kept enum
+// constants are matched in that order. 26.48.7 added a boolean parameter (the preliminary missed-call
+// scan); the return type and the four field filters are unchanged.
 internal object CallLogRowMapperFingerprint : Fingerprint(
     // No access flags: the mapper is public in 26.45.5 and public final in 26.46.7.
     returnType = "L",
-    parameters = listOf("Ljava/util/List;"),
+    parameters = listOf("Ljava/util/List;", "Z"),
     filters = listOf(
         fieldAccess(
             opcode = Opcode.SGET_OBJECT,

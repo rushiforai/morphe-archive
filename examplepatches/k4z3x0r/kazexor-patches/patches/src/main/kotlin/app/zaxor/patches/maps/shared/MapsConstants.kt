@@ -38,11 +38,11 @@ internal object MapsConstants {
     const val MAPS_LATEST_VERSION = "26.49.00.1032234246"
     const val MAPS_LATEST_VERSION_CODE = 1068916962
 
-    const val CATEGORY_SETTINGS = "Settings & Aurora Hub"
-    const val CATEGORY_COCKPIT = "Cockpit HUD & Road-Trip"
-    const val CATEGORY_DISPLAY = "Display, Thermal & Audio"
-    const val CATEGORY_PRIVACY = "Privacy & Security"
-    const val CATEGORY_SYSTEM = "System & Coexistence"
+    const val CATEGORY_SETTINGS = "00 · Core Settings Hub"
+    const val CATEGORY_COCKPIT = "01 · Cockpit HUD & Road-Trip"
+    const val CATEGORY_DISPLAY = "02 · Display, Thermal & Audio"
+    const val CATEGORY_PRIVACY = "03 · Privacy & Security"
+    const val CATEGORY_SYSTEM = "04 · System & Coexistence"
 
     /** Official Google LLC Maps signing certificates (minSdk 33+ and legacy lineage). */
     val GOOGLE_MAPS_SIGNATURES = setOf(

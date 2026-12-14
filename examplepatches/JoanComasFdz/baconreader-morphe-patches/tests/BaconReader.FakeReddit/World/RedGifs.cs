@@ -9,17 +9,20 @@ namespace BaconReader.FakeReddit.World;
 /// RedGIFs, as "Fix Redgifs API", "Fix list thumbnails" and "Improve post media loading" reach it through "E2E fake
 /// Reddit": its API under <c>&lt;base&gt;/_redgifs/</c> (<c>https://api.redgifs.com/</c>) and its videos and images
 /// under <c>&lt;base&gt;/_media/media.redgifs.com/</c>, where its API's answers point. It holds the videos, which posts
-/// link at RedGIFs' own address (<see cref="RedGif.Link"/>), the tokens it gave, and what the app asked.
+/// link at RedGIFs' own address (<see cref="RedGif.Link"/>), the tokens it gave, and what the app asked. A token
+/// stands for the address RedGIFs ties it to by the connection that asked for it: the phone's address is the same on
+/// every connection until <see cref="ForgetTokens"/> or <see cref="GiveEachConnectionItsOwnAddress"/>.
 /// </summary>
 public sealed class RedGifs
 {
     private readonly RedditWorld world;
     private readonly List<RedGif> gifs = [];
-    private readonly Dictionary<string, string> tokens = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TemporaryToken> tokens = new(StringComparer.Ordinal);
     private readonly HashSet<string> clientTokens = new(StringComparer.Ordinal);
     private readonly List<RedGifsRequest> requests = [];
     private int nextToken;
     private int nextId;
+    private bool eachConnectionItsOwnAddress;
 
     internal RedGifs(RedditWorld world) => this.world = world;
 
@@ -59,16 +62,29 @@ public sealed class RedGifs
 
     /// <summary>
     /// Stops taking the tokens it gave, as RedGIFs does when the phone's address changes: each is refused, 401
-    /// WrongSender, until the app asks for a new one.
+    /// Unauthorized, until the app asks for a new one.
     /// </summary>
     public void ForgetTokens()
     {
         lock (world.Sync)
         {
-            foreach (var token in tokens.Keys.ToList())
+            foreach (var (token, given) in tokens.ToList())
             {
-                tokens[token] = "";
+                tokens[token] = given with { Forgotten = true };
             }
+        }
+    }
+
+    /// <summary>
+    /// Forgets the tokens it gave, as the phone joined another network, and from now on takes a token only on the
+    /// connection it gave it on, as RedGIFs does on a network that gives each of the phone's connections its own address.
+    /// </summary>
+    public void GiveEachConnectionItsOwnAddress()
+    {
+        lock (world.Sync)
+        {
+            ForgetTokens();
+            eachConnectionItsOwnAddress = true;
         }
     }
 
@@ -80,14 +96,18 @@ public sealed class RedGifs
         requests.Clear();
         nextToken = 0;
         nextId = 0;
+        eachConnectionItsOwnAddress = false;
     }
 
-    /// <summary>Gives a temporary token to <paramref name="userAgent"/>: RedGIFs takes it only with the same User-Agent.</summary>
-    internal string IssueToken(string userAgent)
+    /// <summary>
+    /// Gives a temporary token to <paramref name="userAgent"/> on <paramref name="connection"/>: RedGIFs takes it only
+    /// with the same User-Agent, from the same address.
+    /// </summary>
+    internal string IssueToken(string userAgent, string connection)
     {
         var token = $"e2e-redgifs-token-{++nextToken}";
-        tokens[token] = userAgent;
-        requests.Add(new RedGifsRequest(RedGifsRequestKind.TemporaryToken, null, userAgent, null, 200));
+        tokens[token] = new TemporaryToken(userAgent, connection, Forgotten: false);
+        requests.Add(new RedGifsRequest(RedGifsRequestKind.TemporaryToken, null, userAgent, token, 200, connection));
         return token;
     }
 
@@ -98,21 +118,28 @@ public sealed class RedGifs
     {
         var token = $"e2e-redgifs-client-token-{++nextToken}";
         clientTokens.Add(token);
-        requests.Add(new RedGifsRequest(RedGifsRequestKind.ClientToken, null, "", null, 200));
+        requests.Add(new RedGifsRequest(RedGifsRequestKind.ClientToken, null, "", token, 200, null));
         return token;
     }
 
     /// <summary>Whether <paramref name="token"/> is one <see cref="IssueClientToken"/> gave.</summary>
     internal bool IsClientToken(string token) => clientTokens.Contains(token);
 
-    /// <summary>The User-Agent <paramref name="token"/> was given to, or null for a token RedGIFs never gave.</summary>
-    internal string? UserAgentOf(string token) => tokens.GetValueOrDefault(token);
+    /// <summary>
+    /// Whether RedGIFs takes the temporary <paramref name="token"/> from <paramref name="userAgent"/> on
+    /// <paramref name="connection"/>: one it gave, not forgotten, to the same User-Agent and, while each connection has
+    /// its own address, on the same connection.
+    /// </summary>
+    internal bool TakesToken(string token, string userAgent, string connection) =>
+        tokens.GetValueOrDefault(token) is { Forgotten: false } given
+            && given.UserAgent == userAgent
+            && (!eachConnectionItsOwnAddress || given.Connection == connection);
 
     /// <summary>The video with the id <paramref name="id"/>, or null for one RedGIFs never had.</summary>
     public RedGif? FindGif(string id) => gifs.FirstOrDefault(gif => string.Equals(gif.Id, id, StringComparison.OrdinalIgnoreCase));
 
-    internal void RecordLookup(string id, string? token, string userAgent, int status) =>
-        requests.Add(new RedGifsRequest(RedGifsRequestKind.Gif, id, userAgent, token, status));
+    internal void RecordLookup(string id, string? token, string userAgent, int status, string connection) =>
+        requests.Add(new RedGifsRequest(RedGifsRequestKind.Gif, id, userAgent, token, status, connection));
 
     // 0 → "a", 25 → "z", 26 → "ba": base 26 in letters.
     private static string Letters(int number)
@@ -156,5 +183,11 @@ public enum RedGifsRequestKind
     Gif,
 }
 
-/// <summary>A request the app sent RedGIFs: what it was, its video's id, its User-Agent and token, and the status answered.</summary>
-public sealed record RedGifsRequest(RedGifsRequestKind Kind, string? GifId, string UserAgent, string? Token, int Status);
+/// <summary>
+/// A request the app sent RedGIFs: what it was, its video's id, its User-Agent, the token it carried or was given, the
+/// status answered, and the connection it came on (none for BaconReader's own OAuth client).
+/// </summary>
+public sealed record RedGifsRequest(RedGifsRequestKind Kind, string? GifId, string UserAgent, string? Token, int Status, string? Connection);
+
+// A temporary token RedGIFs gave: the User-Agent and the connection it was given to, and whether it was forgotten.
+internal sealed record TemporaryToken(string UserAgent, string Connection, bool Forgotten);

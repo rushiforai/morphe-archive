@@ -155,4 +155,23 @@ public class LocketNative223RegressionTest {
         assertTrue(!patched.contains("\"VGA_4_3\""));
         assertTrue(!patched.contains("\"REGIONAL\""));
     }
+
+    @Test
+    public void overlayItemsBridgeUnlocksFullCaptionCatalogOnNative223() {
+        String stock = "[{\"section\":\"General\",\"items\":[{\"overlay_id\":\"caption:standard\"}]}]";
+        String unchanged = LocketNative223ConfigBridge.resolveOverrideWithGate("overlay_items", stock, f -> false);
+        assertEquals(stock, unchanged);
+
+        String unlocked = LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "overlay_items",
+                stock,
+                f -> f == LocketPatchFeature.UNLOCK_OVERLAYS || f == LocketPatchFeature.VIETNAMESE_CAPTION_PRESETS
+        );
+        assertTrue(unlocked.contains("\"caption:music\""));
+        assertTrue(unlocked.contains("\"caption:weather\""));
+        assertTrue(unlocked.contains("\"caption:location\""));
+        assertTrue(unlocked.contains("\"caption:review\""));
+        assertTrue(unlocked.contains("\"caption:poll\""));
+        assertTrue(unlocked.contains("\"caption:streak\""));
+    }
 }

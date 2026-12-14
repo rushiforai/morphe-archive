@@ -13,7 +13,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 /**
  * Adds an "Unsend message" switch to Locket Extra. The switch defaults to on;
  * turning it off disables the Undo Send action in a chat message's long-press
- * menu. In 2.2.3 the action is a native menu item whose enabled flag follows
+ * menu. In 2.4.1 the action is a native menu item whose enabled flag follows
  * this switch; the stock 24-hour window and the server-side acceptance are
  * unchanged, so the patch remains experimental.
  */

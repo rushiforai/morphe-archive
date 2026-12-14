@@ -147,4 +147,27 @@ public final class PatchLabDiagnostics {
             ctx.getSharedPreferences(DIAG_PREFS, Context.MODE_PRIVATE).edit().clear().apply();
         }
     }
+
+    private static volatile long lastPlaybackDebugLogMs = 0L;
+
+    /**
+     * Emits sanitized /videoplayback query flags (no IP/signature) when PatchLab debug logging is on.
+     */
+    public static void logVideoPlaybackIfDebug(String url) {
+        if (url == null || !PatchLabPrefs.isEnabled("debug_logging", false)) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastPlaybackDebugLogMs < 2000L) return;
+        lastPlaybackDebugLogMs = now;
+        try {
+            android.net.Uri u = android.net.Uri.parse(url);
+            Log.i("PatchLab-Spoof", "videoplayback c=" + u.getQueryParameter("c")
+                    + " itag=" + u.getQueryParameter("itag")
+                    + " pcm2=" + u.getQueryParameter("pcm2")
+                    + " epbp=" + u.getQueryParameter("epbp")
+                    + " ump=" + u.getQueryParameter("ump")
+                    + " rn=" + u.getQueryParameter("rn")
+                    + " range=" + u.getQueryParameter("range"));
+        } catch (Throwable ignored) {
+        }
+    }
 }

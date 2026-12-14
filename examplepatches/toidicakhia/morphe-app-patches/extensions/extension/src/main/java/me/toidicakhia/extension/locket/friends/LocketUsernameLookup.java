@@ -211,7 +211,7 @@ public final class LocketUsernameLookup {
         if (TextUtils.isEmpty(username) || !HANDLE.matcher(username).matches()) {
             return null;
         }
-        // The callable invoker runs on the main thread in 2.2.3; run the
+        // The callable invoker runs on the main thread in 2.4.1; run the
         // blocking fallback on the background executor and wait briefly.
         try {
             return EXECUTOR.submit(() -> lookupUsernameJsonBlocking(username)).get(

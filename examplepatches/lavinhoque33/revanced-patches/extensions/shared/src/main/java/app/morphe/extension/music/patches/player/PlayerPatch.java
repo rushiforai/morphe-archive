@@ -60,6 +60,7 @@ import static app.morphe.extension.shared.utils.Utils.runOnMainThreadDelayed;
 import android.graphics.Color;
 import android.os.SystemClock;
 import android.view.View;
+import android.widget.RelativeLayout;
 
 import androidx.annotation.Nullable;
 
@@ -297,6 +298,29 @@ public class PlayerPatch {
         return SETTINGS_INITIALIZED
                 ? CHANGE_SEEK_BAR_POSITION
                 : original;
+    }
+
+    public static void moveSeekBarBelowControls(View playbackControls) {
+        if (!changeSeekBarPosition(false)) return;
+
+        int timeBarId = ResourceUtils.getIdentifier(ResourceType.ID, "time_bar");
+        int controlsId = ResourceUtils.getIdentifier(ResourceType.ID, "controls_container");
+        View timeBar = playbackControls.findViewById(timeBarId);
+        View controls = playbackControls.findViewById(controlsId);
+
+        if (timeBar == null || controls == null || timeBar.getParent() != controls.getParent()
+                || !(timeBar.getLayoutParams() instanceof RelativeLayout.LayoutParams timeBarParams)
+                || !(controls.getLayoutParams() instanceof RelativeLayout.LayoutParams controlsParams)
+                || timeBarParams.getRule(RelativeLayout.BELOW) != 0
+                || controlsParams.getRule(RelativeLayout.BELOW) != timeBarId) {
+            return;
+        }
+
+        // Reverse the native constraint without reparenting the seekbar or its live label.
+        controlsParams.removeRule(RelativeLayout.BELOW);
+        timeBarParams.addRule(RelativeLayout.BELOW, controlsId);
+        controls.setLayoutParams(controlsParams);
+        timeBar.setLayoutParams(timeBarParams);
     }
 
     public static boolean disableMiniPlayerGesture() {

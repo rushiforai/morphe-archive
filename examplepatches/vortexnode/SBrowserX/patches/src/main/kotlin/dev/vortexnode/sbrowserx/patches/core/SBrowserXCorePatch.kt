@@ -9,6 +9,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patcher.patch.resourcePatch
 import dev.vortexnode.sbrowserx.patches.branding.SBrowserPackageRenameTarget
 import dev.vortexnode.sbrowserx.shared.Constants.ANDROID_NS
@@ -213,6 +215,14 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
             aboutSupportPref.setAttributeNS(ANDROID_NS, "android:title", "Support the author")
             aboutSupportPref.setAttributeNS(ANDROID_NS, "android:summary", " ")
             screen.appendChild(aboutSupportPref)
+
+            if (isTestBuildFromMeta()) {
+                val testLangPref = xml.createElement("com.sec.android.app.sbrowser.common.settings.PreferenceCustom")
+                testLangPref.setAttributeNS(ANDROID_NS, "android:key", "sbrowserx_test_language")
+                testLangPref.setAttributeNS(ANDROID_NS, "android:title", "Test language (SBrowserX)")
+                testLangPref.setAttributeNS(ANDROID_NS, "android:summary", " ")
+                screen.appendChild(testLangPref)
+            }
         }
 
         // 2. Privacy & Security: WebRTC in-place dialog + native in-place switches
@@ -285,7 +295,7 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
             screen.appendChild(
                 createIntentPref(
                     xml, "sbrowserx_layout_transparency", "Panel & address bar translucency",
-                    "Bottom bar, address bar, compact pill & side menu blur",
+                    "Bottom bar, address bar, compact bar & side menu blur",
                     targetPkg, TRANSPARENCY_DIALOG_ACTIVITY_CLASS,
                 ),
             )
@@ -300,6 +310,13 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
                 createSwitchPref(
                     xml, "sbrowserx_home_long_press_close_bg", "Long-press Home closes background tabs",
                     "Hold Home (~500 ms) to close all background tabs and open/reload Start Page",
+                    false,
+                ),
+            )
+            screen.appendChild(
+                createSwitchPref(
+                    xml, "sbrowserx_tabs_long_press_close_bg", "Long-press Tabs closes background tabs",
+                    "Hold Tabs (~500 ms) to close all background tabs and open a clean Start Page",
                     false,
                 ),
             )
@@ -341,6 +358,10 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
                 xml, "sbrowserx_va_experimental_pip", "Experimental PiP mode",
                 "Enable PiP video playback for unsupported sites", false,
             )
+            val vaPipIgnoreAfPref = createSwitchPref(
+                xml, "sbrowserx_va_pip_ignore_audio_focus", "Allow PiP video to keep playing with other apps",
+                "Keep PiP video playing even when another app takes audio focus", false,
+            )
             if (bgPlayNode != null) {
                 val nextSibling = bgPlayNode.nextSibling
                 screen.insertBefore(vaHoldPref, nextSibling)
@@ -348,12 +369,14 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
                 screen.insertBefore(vaBrightnessPref, nextSibling)
                 screen.insertBefore(vaPillTimeoutPref, nextSibling)
                 screen.insertBefore(vaExpPipPref, nextSibling)
+                screen.insertBefore(vaPipIgnoreAfPref, nextSibling)
             } else {
                 screen.appendChild(vaHoldPref)
                 screen.appendChild(vaStepPref)
                 screen.appendChild(vaBrightnessPref)
                 screen.appendChild(vaPillTimeoutPref)
                 screen.appendChild(vaExpPipPref)
+                screen.appendChild(vaPipIgnoreAfPref)
             }
 
             screen.appendChild(createCategory(xml, "sbrowserx_useful_category", "SBrowserX"))
@@ -427,6 +450,15 @@ val sbrowserXCorePatch = bytecodePatch(
     dependsOn(sbrowserXCoreResourcePatch)
 
     execute {
+        if (isTestBuildFromMeta()) {
+            findMethodOrThrow(
+                classType = "Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;",
+                methodName = "isTestBuild",
+                parameterTypes = emptyList(),
+                returnType = "Z",
+            ).replaceInstruction(0, "const/4 v0, 0x1")
+        }
+
         findMethodOrThrow(
             classType = SBROWSER_APP_CLASS,
             methodName = "onCreate",
@@ -512,6 +544,45 @@ val sbrowserXCorePatch = bytecodePatch(
             0,
             "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->localizeCustomPreferences(Ljava/lang/Object;)V",
         )
+
+        // Prevent ClassCastException when SwitchPreferenceCustom (or sibling preference classes)
+        // casts a SpannableString title (teal dot) to String inside onAccessibilityNodeInfo.
+        val prefA11yTargets = mutableListOf<String>()
+        classDefForEach { classDef ->
+            if (classDef.type.startsWith("Lcom/sec/android/app/sbrowser/common/settings/") &&
+                classDef.type.contains("Preference") &&
+                classDef.methods.any { it.name == "onAccessibilityNodeInfo" }
+            ) {
+                prefA11yTargets.add(classDef.type)
+            }
+        }
+        var patchedA11yCasts = 0
+        prefA11yTargets.forEach { clsType ->
+            mutableClassDefBy(clsType).methods
+                .filter { it.name == "onAccessibilityNodeInfo" }
+                .forEach { method ->
+                    val insns = method.implementation?.instructions?.toList() ?: return@forEach
+                    for (idx in insns.indices.reversed()) {
+                        val insn = insns[idx]
+                        if (insn.opcode != Opcode.CHECK_CAST) continue
+                        val typeRef = (insn as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.TypeReference
+                            ?: continue
+                        if (typeRef.type != "Ljava/lang/String;") continue
+                        val reg = (insn as OneRegisterInstruction).registerA
+                        val invokeStr = if (reg < 16) {
+                            "invoke-static {v$reg}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->coerceToString(Ljava/lang/Object;)Ljava/lang/String;"
+                        } else {
+                            "invoke-static/range {v$reg .. v$reg}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->coerceToString(Ljava/lang/Object;)Ljava/lang/String;"
+                        }
+                        method.replaceInstruction(idx, invokeStr)
+                        method.addInstruction(idx + 1, "move-result-object v$reg")
+                        patchedA11yCasts++
+                    }
+                }
+        }
+        check(patchedA11yCasts > 0) {
+            "Failed to patch any String check-cast in *Preference*.onAccessibilityNodeInfo"
+        }
 
         // Permanently disable Samsung's built-in Ad Blockers menu & partner recommendations
         findMethodOrThrow(
@@ -1589,6 +1660,89 @@ val sbrowserXCorePatch = bytecodePatch(
             "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onMainControllerDestroyed(Ljava/lang/Object;)V",
         )
 
+        // 9a-splitscreen-va. Issue #63: allow Video Assistant in split-screen / multi-window mode
+        val stripMultiWindowChecks: (app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) -> Unit = { m ->
+            val impl = m.implementation
+            if (impl != null) {
+                val insns = impl.instructions
+                for (i in insns.size - 2 downTo 0) {
+                    val ref = (insns[i] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    val isMwCall = (ref.definingClass == "Lcom/sec/android/app/sbrowser/media/common/MediaUtils;" && ref.name == "isMultiWindow") ||
+                        (ref.definingClass == "Landroid/app/Activity;" && ref.name == "isInMultiWindowMode")
+                    if (isMwCall) {
+                        val next = insns[i + 1]
+                        if (next.opcode == Opcode.MOVE_RESULT) {
+                            val reg = (next as OneRegisterInstruction).registerA
+                            m.replaceInstruction(i, if (reg < 16) "const/4 v$reg, 0x0" else "const/16 v$reg, 0x0")
+                            m.removeInstruction(i + 1)
+                        }
+                    }
+                }
+            }
+        }
+        listOf(
+            "Lcom/sec/android/app/sbrowser/media/assistant/MAController;",
+            "Lcom/sec/android/app/sbrowser/media/assistant/MAManager;",
+            "Lcom/sec/android/app/sbrowser/media/assistant/view/MAButtonView;",
+        ).forEach { cls ->
+            runCatching {
+                mutableClassDefBy(cls).methods.forEach(stripMultiWindowChecks)
+            }
+        }
+        runCatching {
+            val m = findMethodOrThrow(
+                classType = "Lcom/sec/android/app/sbrowser/media/common/MediaUtils;",
+                methodName = "isValidStateForVideoAssistant",
+                parameterTypes = listOf("Landroid/app/Activity;"),
+                returnType = "Z",
+            )
+            stripMultiWindowChecks(m)
+        }
+
+        // 9a-ime-delay. Clamp artificial soft keyboard show delay for snappier responsiveness
+        runCatching {
+            findMethodOrThrow(
+                classType = "Lcom/sec/android/app/sbrowser/common/utils/ImeUtil;",
+                methodName = "showKeyboardWithDelayIfFocused",
+                parameterTypes = listOf("Landroid/view/View;", "J"),
+                returnType = "V",
+            ).addInstructions(
+                0,
+                """
+                    invoke-static {p1, p2}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->clampKeyboardDelay(J)J
+                    move-result-wide p1
+                """.trimIndent(),
+            )
+        }
+
+        // 9a-pip-audiofocus. Allow PiP video to keep playing when other apps take audio focus (opt-in)
+        listOf(
+            "Lorg/chromium/media/AudioFocusDelegateAndroid;",
+            "Lcom/sec/android/app/sbrowser/media/player/video/MPStandaloneVideoView;",
+        ).forEach { afClsName ->
+            runCatching { mutableClassDefBy(afClsName) }.getOrNull()?.let { afCls ->
+                afCls.methods.firstOrNull {
+                    it.name == "onAudioFocusChange" &&
+                        it.parameterTypes.map { p -> p.toString() } == listOf("I") &&
+                        it.returnType == "V"
+                }?.let { m ->
+                    if ((m.implementation?.registerCount ?: 0) >= 3) {
+                        m.addInstructionsWithLabels(
+                            0,
+                            """
+                                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->shouldIgnoreAudioFocusLossInPip(I)Z
+                                move-result v0
+                                if-eqz v0, :sbx_allow_af_change
+                                return-void
+                                :sbx_allow_af_change
+                                nop
+                            """.trimIndent(),
+                        )
+                    }
+                }
+            }
+        }
+
         // 9a-pip-hidden-fix. Prevent C++ WebMediaPlayerImpl from thinking tab/activity is hidden (stops 260ms pause/relayout loop)
         findMethodOrThrow(
             classType = "Lcom/sec/terrace/Terrace;",
@@ -1914,6 +2068,28 @@ val sbrowserXCorePatch = bytecodePatch(
             """.trimIndent(),
         )
 
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/main_view/toolbar/ToolbarEventHandler;",
+            methodName = "onTabsLongClicked",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).let { m ->
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onToolbarTabsLongClick(Ljava/lang/Object;)Z
+                        move-result v0
+                        if-eqz v0, :sbrowserx_orig_tabs_long_click
+                        const/4 v0, 0x1
+                        return v0
+                        :sbrowserx_orig_tabs_long_click
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
         // Inject Permissions, Privacy Notice History & Debug Settings buttons cleanly into AboutFragment
         // AboutFragment.onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V (.locals 9)
         val aboutOnViewCreated = findMethodOrThrow(
@@ -2110,6 +2286,36 @@ val sbrowserXCorePatch = bytecodePatch(
             """.trimIndent(),
         )
 
+        // Issue #64: Pure AMOLED #000000 background & crisp text rendering in Reader Mode Dark theme
+        runCatching {
+            val readerScriptCls = mutableClassDefBy("Lcom/sec/android/app/sbrowser/reader/ReaderScript;")
+            for (mName in listOf("getReaderThemeMethod", "getReaderThemeScript")) {
+                readerScriptCls.methods.firstOrNull {
+                    it.name == mName && it.returnType == "Ljava/lang/String;"
+                }?.let { rm ->
+                    val insns = rm.implementation?.instructions ?: return@let
+                    for (idx in insns.indices.reversed()) {
+                        val insn = insns[idx]
+                        if (insn.opcode == Opcode.RETURN_OBJECT) {
+                            val reg = (insn as OneRegisterInstruction).registerA
+                            val invokeStr = if (reg < 16) {
+                                "invoke-static {v$reg}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->applyAmoledToReaderThemeJs(Ljava/lang/String;)Ljava/lang/String;"
+                            } else {
+                                "invoke-static/range {v$reg .. v$reg}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->applyAmoledToReaderThemeJs(Ljava/lang/String;)Ljava/lang/String;"
+                            }
+                            rm.addInstructions(
+                                idx,
+                                """
+                                    $invokeStr
+                                    move-result-object v$reg
+                                """.trimIndent(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         findMethodOrThrow(
             classType = "Lcom/sec/android/app/sbrowser/main_view/toolbar/LocationBarListenerHandler${'$'}1;",
             methodName = "onReaderIconClicked",
@@ -2213,5 +2419,18 @@ val sbrowserXCorePatch = bytecodePatch(
             """.trimIndent(),
         )
 
+    }
+}
+
+private fun isTestBuildFromMeta(): Boolean {
+    return try {
+        val stream = SBrowserPackageRenameTarget::class.java.classLoader
+            ?.getResourceAsStream("sbrowserx_build_meta.properties") ?: return false
+        val props = java.util.Properties()
+        stream.use { props.load(it) }
+        val ver = props.getProperty("version", "")
+        ver.contains("-test", ignoreCase = true)
+    } catch (_: Throwable) {
+        false
     }
 }

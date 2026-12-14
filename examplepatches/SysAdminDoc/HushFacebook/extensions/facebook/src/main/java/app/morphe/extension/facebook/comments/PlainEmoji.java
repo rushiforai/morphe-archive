@@ -14,8 +14,11 @@ import android.text.Editable;
 import android.text.Selection;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.GridView;
@@ -291,6 +294,8 @@ public final class PlainEmoji {
         boolean dark = Utils.isDarkModeEnabled();
         grid.setBackgroundColor(dark ? DARK_BACKGROUND : LIGHT_BACKGROUND);
         grid.setClickable(true);
+        grid.setNestedScrollingEnabled(true);
+        grid.setOnTouchListener(new HoldsDrags(ViewConfiguration.get(context).getScaledTouchSlop()));
         grid.setAdapter(new BaseAdapter() {
             @Override
             public int getCount() {
@@ -322,6 +327,74 @@ public final class PlainEmoji {
             if (box != null) type(box, emoji.get(position));
         });
         return grid;
+    }
+
+    /**
+     * Keeps the grid's own drags from the drawer around it (#624). The drawer drags as a sheet and
+     * pages sideways, and it took every drag up or down before the grid saw one, so the grid stayed
+     * stuck on its first rows. From the touch down the grid asks the views around it to leave the
+     * gesture alone. Once the finger has moved, a sideways move (the drawer's pages) or a pull past
+     * the end the grid can scroll to (the drawer's sheet) goes back to them, and the rest stays
+     * with the grid. A gesture it hands back, the grid sits out until the next touch: the list
+     * would otherwise start its own scroll on the next move and take the gesture back from the
+     * drawer, and a lift there would land on an emoji as a tap.
+     */
+    static final class HoldsDrags implements View.OnTouchListener {
+        private final int slop;
+        private float downX;
+        private float downY;
+        private boolean decided;
+        private boolean handedBack;
+
+        HoldsDrags(int slop) {
+            this.slop = slop;
+        }
+
+        @Override
+        public boolean onTouch(View grid, MotionEvent event) {
+            ViewParent parent = grid.getParent();
+            if (parent == null) return false;
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = event.getX();
+                    downY = event.getY();
+                    decided = false;
+                    handedBack = false;
+                    parent.requestDisallowInterceptTouchEvent(true);
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (handedBack) return true;
+                    if (decided) break;
+                    float dx = event.getX() - downX;
+                    float dy = event.getY() - downY;
+                    if (Math.abs(dx) <= slop && Math.abs(dy) <= slop) break;
+                    decided = true;
+                    // A finger moving up scrolls the grid down.
+                    if (Math.abs(dx) > Math.abs(dy) || !grid.canScrollVertically(dy < 0 ? 1 : -1)) {
+                        handedBack = true;
+                        parent.requestDisallowInterceptTouchEvent(false);
+                        // The list forgets the touch down it was tracking, so no tap or hold fires.
+                        MotionEvent cancel = MotionEvent.obtain(event);
+                        cancel.setAction(MotionEvent.ACTION_CANCEL);
+                        grid.onTouchEvent(cancel);
+                        cancel.recycle();
+                        return true;
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    parent.requestDisallowInterceptTouchEvent(false);
+                    if (handedBack) {
+                        handedBack = false;
+                        return true;
+                    }
+                    break;
+                default:
+                    if (handedBack) return true;
+                    break;
+            }
+            return false;
+        }
     }
 
     /** Where the grid's taps go: the comment box the drawer opened from, looked up at each tap. */

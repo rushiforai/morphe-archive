@@ -75,46 +75,46 @@ final class SettingsScreen {
         preview.setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(12));
         list.addView(preview);
         updatePreview();
-        choice("Badge size", "The size of the icons and spacing beside names.", Settings.BADGE_SIZE,
+        choice("Badge size", null, Settings.BADGE_SIZE,
                 new String[]{"Small", "Medium", "Large"}, new String[]{"small", "medium", "large"}, "medium");
-        toggle("Show badge background", "Turn off the background and border for icons only.", Settings.BADGE_BACKGROUND, true);
-        toggle("Show country flags", "Display country flags next to names.", Settings.BADGE_FLAGS, true);
-        toggle("Show device icons", "Display device type icons (Apple, Android, Web).", Settings.BADGE_DEVICES, false);
-        toggle("Show VPN/proxy indicator", "Show a shield when the location may not be accurate.", Settings.BADGE_VPN, false);
-        toggle("Show info icon", "Show the circled-i at the end of each badge. Turn it off to free space for long names.",
-                Settings.BADGE_INFO, true);
+        toggle("Badge background", "Pill and border behind icons.", Settings.BADGE_BACKGROUND, true);
+        toggle("Country flags", null, Settings.BADGE_FLAGS, true);
+        toggle("Device icons", "Apple, Android, or Web.", Settings.BADGE_DEVICES, false);
+        toggle("VPN/proxy indicator", "Shield when location may not be accurate.", Settings.BADGE_VPN, false);
+        toggle("Info icon", "Circled-i at the end of the badge.", Settings.BADGE_INFO, true);
 
         section("Filters");
-        choice("When a post matches", "Highlighted posts stay readable; hidden posts are removed from timelines.",
-                Settings.FILTER_MODE, new String[]{"Highlight it", "Hide it"},
+        choice("Filter action", null,
+                Settings.FILTER_MODE, new String[]{"Highlight", "Hide"},
                 new String[]{Settings.MODE_HIGHLIGHT, Settings.MODE_HIDE}, Settings.MODE_HIGHLIGHT);
-        choice("Quoted posts", "What changes when only the quoted account matches.", Settings.QUOTE_SCOPE,
+        choice("Quoted posts", "When only the quoted account matches.", Settings.QUOTE_SCOPE,
                 new String[]{"Quote only", "Whole post"}, new String[]{Settings.SCOPE_QUOTE, Settings.SCOPE_POST},
                 Settings.SCOPE_QUOTE);
-        toggle("Use device country", "Go by the country in \"Connected via\" instead of where the account is based, "
-                + "for flags and filters. Accounts on the web keep their location.", Settings.DEVICE_COUNTRY, false);
+        toggle("Use device country", "Use \"Connected via\" country for flags and filters. Web accounts keep their location.",
+                Settings.DEVICE_COUNTRY, false);
         List<String> filtered = Filters.locations();
         row("Countries and regions", filtered.isEmpty() ? "None" : String.join(", ", filtered), null,
                 v -> new CountryPicker().show());
         filterPreview = new FrameLayout(context);
         list.addView(filterPreview, Ui.matchWidth());
         updateFilterPreview();
-        choice("Highlight contrast", "How strongly highlighted posts stand out. Standard matches X-Posed.",
+        choice("Highlight contrast", null,
                 Settings.HIGHLIGHT_CONTRAST, new String[]{"Subtle", "Standard", "Strong", "Bold"},
                 new String[]{"subtle", "standard", "strong", "bold"}, "standard");
 
         section("Privacy");
-        toggle("Don't report passive engagement",
-                "Impressions, viewing time, video views and opening of highlighted or hidden posts aren't sent to X. "
-                        + "Likes, replies and reposts still are.", Settings.ZERO_ENGAGEMENT, true);
+        toggle("Block passive engagement",
+                "Drops impressions, dwell time, video views, and opens on filtered posts. Likes, replies, and reposts still send.",
+                Settings.ZERO_ENGAGEMENT, true);
         toggle("Community cache",
-                "Look up accounts in the X-Posed community cache and share what X reports with it. "
-                        + "The handles you see are sent to the cache server.", Settings.COMMUNITY_CACHE, true);
+                "Look up and share account info with the X-Posed cache. Handles you see are sent to the cache server.",
+                Settings.COMMUNITY_CACHE, true);
         TextView clear = ui.text("Clear cached accounts", 15, false, DESTRUCTIVE);
         clear.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
         clear.setBackground(ui.rowBackground());
         clear.setOnClickListener(v -> {
             Lookup.clear();
+            HeaderBadges.refreshAll();
             clear.setText("Cleared");
             clear.setTextColor(ui.secondary);
         });
@@ -128,8 +128,7 @@ final class SettingsScreen {
         row("View statistics", summary, null, v -> showStats());
 
         section("About");
-        TextView about = ui.text("Based on X-Posed by Alexander Hagenah (github.com/xaitax/x-account-location-device). "
-                + "Badges show what X reports about an account, not anyone's live location or the device used for a post.",
+        TextView about = ui.text("Based on X-Posed by Alexander Hagenah (github.com/xaitax/x-account-location-device).",
                 13, false, ui.secondary);
         about.setPadding(ui.dp(16), 0, ui.dp(16), 0);
         list.addView(about);
@@ -161,7 +160,7 @@ final class SettingsScreen {
         filterPreview.removeAllViews();
         boolean hide = !Settings.highlightMode(), wholePost = Settings.quoteAffectsPost();
         if (hide && wholePost) {
-            TextView gone = ui.text("Posts quoting a filtered account are removed from your timeline, like posts from it.",
+            TextView gone = ui.text("Posts quoting a filtered account are hidden.",
                     13, false, ui.secondary);
             gone.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
             filterPreview.addView(gone);
@@ -180,7 +179,7 @@ final class SettingsScreen {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(ui.dp(12), 0, 0, 0);
         body.addView(header("Example", "@example · 1h"));
-        body.addView(ui.text("This post quotes an account from a country you filter.", 15, false, ui.text));
+        body.addView(ui.text("Quoting a filtered account.", 15, false, ui.text));
 
         View quote;
         if (hide) {
@@ -235,8 +234,8 @@ final class SettingsScreen {
         long posts = Stats.get(Stats.POSTS);
         List<Stats.Entry> seen = Stats.top(false);
         section("Posts seen");
-        TextView total = ui.text(NUMBERS.format(posts) + " posts from " + seen.size() + " countries and regions"
-                + (Stats.get(Stats.POSTS_UNKNOWN) > 0 ? ", " + NUMBERS.format(Stats.get(Stats.POSTS_UNKNOWN)) + " not yet looked up" : ""),
+        TextView total = ui.text(NUMBERS.format(posts) + " posts across " + seen.size() + " locations"
+                + (Stats.get(Stats.POSTS_UNKNOWN) > 0 ? " · " + NUMBERS.format(Stats.get(Stats.POSTS_UNKNOWN)) + " pending" : ""),
                 13, false, ui.secondary);
         total.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(8));
         page.addView(total);
@@ -247,11 +246,11 @@ final class SettingsScreen {
         long filteredTotal = 0;
         for (Stats.Entry e : filtered) filteredTotal += e.count;
         if (filtered.isEmpty()) {
-            TextView none = ui.text("No filtered posts yet.", 13, false, ui.secondary);
+            TextView none = ui.text("None yet.", 13, false, ui.secondary);
             none.setPadding(ui.dp(16), 0, ui.dp(16), 0);
             page.addView(none);
         } else {
-            TextView share = ui.text(NUMBERS.format(filteredTotal) + " posts, " + percent(filteredTotal, posts) + " of all posts seen",
+            TextView share = ui.text(NUMBERS.format(filteredTotal) + " posts (" + percent(filteredTotal, posts) + ")",
                     13, false, ui.secondary);
             share.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(8));
             page.addView(share);
@@ -260,12 +259,12 @@ final class SettingsScreen {
 
         section("Lookups");
         long requested = Stats.get(Stats.CLOUD_REQUESTED), hits = Stats.get(Stats.CLOUD_HITS);
-        stat("Community cache hit rate", requested == 0 ? "–" : percent(hits, requested),
-                NUMBERS.format(hits) + " of " + NUMBERS.format(requested) + " accounts were already in the cache");
-        stat("Looked up on X", NUMBERS.format(Stats.get(Stats.X_LOOKUPS)),
-                NUMBERS.format(Stats.get(Stats.X_FOUND)) + " with a location, " + NUMBERS.format(Stats.get(Stats.X_FAILED)) + " failed");
-        stat("Shared with the community cache", NUMBERS.format(Stats.get(Stats.CONTRIBUTED_ACCEPTED)),
-                NUMBERS.format(Stats.get(Stats.CONTRIBUTED)) + " accounts sent, counted when the cache accepted them");
+        stat("Cache hit rate", requested == 0 ? "–" : percent(hits, requested),
+                NUMBERS.format(hits) + " of " + NUMBERS.format(requested));
+        stat("X lookups", NUMBERS.format(Stats.get(Stats.X_LOOKUPS)),
+                NUMBERS.format(Stats.get(Stats.X_FOUND)) + " found · " + NUMBERS.format(Stats.get(Stats.X_FAILED)) + " failed");
+        stat("Cache contributions", NUMBERS.format(Stats.get(Stats.CONTRIBUTED_ACCEPTED)),
+                NUMBERS.format(Stats.get(Stats.CONTRIBUTED)) + " sent");
 
         TextView reset = ui.text("Reset statistics", 15, false, DESTRUCTIVE);
         reset.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
