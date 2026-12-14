@@ -1883,14 +1883,6 @@
                 "updatedAt": 1790220042306
             },
             {
-                "name": "nyt-games-vrr-patch",
-                "source": "https://raw.githubusercontent.com/TimBuckrue/nyt-games-vrr-patch/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 275,
-                "createdAt": 1790220042381,
-                "updatedAt": 1790220042381
-            },
-            {
                 "name": "Wagg13Patch_Morphe",
                 "source": "https://raw.githubusercontent.com/WaggBR/Wagg13Patch_Morphe/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -3723,14 +3715,6 @@
                 "updatedAt": 1793685224559
             },
             {
-                "name": "zerobun-morphe-patches",
-                "source": "https://raw.githubusercontent.com/zerobun0/zerobun-morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 563,
-                "createdAt": 1793685228313,
-                "updatedAt": 1793685228313
-            },
-            {
                 "name": "beeper-morphe-patch",
                 "source": "https://raw.githubusercontent.com/CharlesAttend/beeper-morphe-patch/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -5539,14 +5523,6 @@
                 "updatedAt": 1795325869491
             },
             {
-                "name": "kim-launcher-patches",
-                "source": "https://raw.githubusercontent.com/kakazaro/kim-launcher-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 816,
-                "createdAt": 1795325871690,
-                "updatedAt": 1795325871690
-            },
-            {
                 "name": "swiftkey-morphe-patches",
                 "source": "https://raw.githubusercontent.com/Kaysera/swiftkey-morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -6313,14 +6289,6 @@
                 "sortOrder": 916,
                 "createdAt": 1795849414422,
                 "updatedAt": 1795849414422
-            },
-            {
-                "name": "Hushgram",
-                "source": "https://raw.githubusercontent.com/Muthu1203-abi/Hushgram/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 917,
-                "createdAt": 1795849416487,
-                "updatedAt": 1795849416487
             },
             {
                 "name": "sabp-eppy-feng",
@@ -7625,6 +7593,62 @@
                 "sortOrder": 1090,
                 "createdAt": 1797163628172,
                 "updatedAt": 1797163628172
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/Adrianoowo/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1091,
+                "createdAt": 1797252682338,
+                "updatedAt": 1797252682338
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/Andrew-0807/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1092,
+                "createdAt": 1797252683744,
+                "updatedAt": 1797252683744
+            },
+            {
+                "name": "GodUsopp",
+                "source": "https://raw.githubusercontent.com/BakaUsopp/GodUsopp/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1093,
+                "createdAt": 1797252684648,
+                "updatedAt": 1797252684648
+            },
+            {
+                "name": "patches",
+                "source": "https://raw.githubusercontent.com/TylerPauley/patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1094,
+                "createdAt": 1797252696358,
+                "updatedAt": 1797252696358
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/ayanrajpoot10/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1095,
+                "createdAt": 1797252699400,
+                "updatedAt": 1797252699400
+            },
+            {
+                "name": "hayul-patches",
+                "source": "https://raw.githubusercontent.com/huni-ee/hayul-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1096,
+                "createdAt": 1797252707556,
+                "updatedAt": 1797252707556
+            },
+            {
+                "name": "reddit-reader-morphe-source",
+                "source": "https://raw.githubusercontent.com/pholcroft/reddit-reader-morphe-source/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1097,
+                "createdAt": 1797252715760,
+                "updatedAt": 1797252715760
             }
         ]
     }

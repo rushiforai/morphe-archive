@@ -8,6 +8,7 @@
 0xtalos/365score-patches
 0xtalos/vibe-patches
 1-Felix/jimaku-patches
+10kx/lustx-patches
 2738720/morphe-instaprime
 2aesthetic4me/patched-up
 2eno/2eno-patches
@@ -29,6 +30,7 @@ AaronDeimos/revanced-patches
 AbShaheen184/CinemaHQ-Morphe_Patches
 Adiker/reddit-client-patches
 Adish08/morphe-patches
+Adrianoowo/morphe-patches
 AetherMagee/xposed-patches
 AgentKosticka/Jam-Patches
 AioiLight/AL-SMILEPATCH
@@ -46,6 +48,7 @@ AltF4G0x/consumer-clarity
 Amitaisela/travian-morphe-patches
 AmpleReVanced/revanced-patches
 AnTo88-svg/YT-Music-Morphe-Pitch-Patch
+Andrew-0807/morphe-patches
 AngelDark92/steamlink-patches
 AngelDark92/xr-porting-hub
 Aorus22/twitter-bookmarker
@@ -65,6 +68,7 @@ BDCrusher/tiktok-interaction-addons
 BDCrusher/ytmusic-lyrics
 BIRDY141/Birdy-Patches
 BOPBOP-glitch/WhatsApp-share
+BakaUsopp/GodUsopp
 Basil-AS/ru-apps-patches
 Bensonheimer992/Morphe-Patches
 Berkelyum9/reddit-nsfw-only
@@ -400,6 +404,7 @@ Trimpsuz/morphe-busuu
 Trimpsuz/morphe-patches
 Troupster/HDGenie
 Troupster/Twitchster
+TylerPauley/patches
 USFHunTer/sabp-eppy-feng
 UnkyBadTouch/plex-morphe-patches
 Utsavrajputt/Modx-patches
@@ -493,6 +498,7 @@ ausamnco/gboard-enc-patches
 avano/morphe-patches
 awang-karisma/my-patches
 axelbarks/tiktok-patches-for-morphe
+ayanrajpoot10/morphe-patches
 ayhamo/ytmusic-patches
 azain47/blackmagic-camera-patches
 azkiabenington/es-file-explorer-morphe-patches
@@ -655,6 +661,7 @@ gitlab.com/kamander700/aryplus-morphe-patches
 gitlab.com/kmru/nai64extrapatches
 gitlab.com/kmru/nai64patches
 gitlab.com/rokuOP/personal-niagara-weather
+gitlab.com/romphe/patches
 gitlab.com/rudrakshrajpurohit417/rj-patches
 gitlab.com/solo-patches/solo-patches
 gitlab.com/spartan-lab/morphe/waze-custom-patches
@@ -695,6 +702,7 @@ hoo-dles/morphe-patches
 hoodles/morphe-patches
 hu-liberator/patches
 humzakh/HK-Morphe-Patches
+huni-ee/hayul-patches
 hxdes08/hxdes08_samsung_notes_patch
 hxmst/morphe-patches
 hxreborn/hxreborn-tiktok-patches
@@ -885,6 +893,7 @@ pengusto/penguin-gboard
 pengusto/penguin-patches
 phamleduy04/duy-patches
 pholcroft/brother-morphe-patches
+pholcroft/reddit-reader-morphe-source
 pholcroft/uk-tv-morphe-patches
 picarica/My-moprhe-patches
 pigfoot/morphe-patches
