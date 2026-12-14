@@ -1,3 +1,8 @@
-# Repos reported by the last notification (2)
-pengusto/penguin-gboard
-semicoloncolonel/tv-stream-patches
+# Repos reported by the last notification (7)
+Adrianoowo/morphe-patches
+Andrew-0807/morphe-patches
+BakaUsopp/GodUsopp
+TylerPauley/patches
+ayanrajpoot10/morphe-patches
+huni-ee/hayul-patches
+pholcroft/reddit-reader-morphe-source
